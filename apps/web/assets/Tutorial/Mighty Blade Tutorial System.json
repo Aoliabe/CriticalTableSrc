@@ -1,0 +1,90 @@
+{
+ "format": "criticaltable-system",
+ "version": 1,
+ "name": "Mighty Blade Tutorial System",
+ "rolls": {
+  "count": 2,
+  "die": 6,
+  "way": "total",
+  "success": 6,
+  "advantage": true,
+  "explode": false
+ },
+ "criticals": {
+  "threat": 12,
+  "sheetThreat": true,
+  "effect": "dice",
+  "times": 2,
+  "sheetTimes": true,
+  "confirm": false,
+  "missOn1": true
+ },
+ "measures": {
+  "unit": "m",
+  "diagonals": "double"
+ },
+ "resources": [
+  {
+   "name": "PV",
+   "color": "#e53935",
+   "kind": "bar",
+   "target": true,
+   "pinned": true
+  },
+  {
+   "name": "PM",
+   "color": "#1e88e5",
+   "kind": "bar",
+   "pinned": true
+  },
+  {
+   "name": "Defesa",
+   "color": "#43a047",
+   "kind": "value",
+   "pinned": true
+  }
+ ],
+ "targets": {
+  "players": "apply",
+  "defense": "Defesa",
+  "beats": "ge",
+  "margin": 0,
+  "types": [
+   "Perfuração",
+   "Corte",
+   "Contusão"
+  ],
+  "elements": [
+   "Pedra",
+   "Água",
+   "Fogo",
+   "Ar"
+  ],
+  "rules": [],
+  "order": "flat",
+  "save": "full",
+  "saveEffects": "none",
+  "attackFrom": [
+    "Força",
+    "Agilidade",
+    "Inteligência",
+    "Vontade"
+  ],
+  "damageFrom": [],
+  "stacking": "stack",
+  "saveFrom": [],
+  "soak": [
+   "PV"
+  ],
+  "marks": {
+   "steps": [],
+   "below": 1,
+   "every": 0
+  },
+  "armorDoes": "off",
+  "armorBy": "",
+  "armor": "",
+  "armorPc": "ask",
+  "armorNpc": "auto"
+ }
+}

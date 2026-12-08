@@ -1,0 +1,16 @@
+{
+  // the tests run through vitest, which resolves modules differently from the server itself
+  "compilerOptions": {
+    "types": ["node", "express"],
+    "typeRoots": ["../node_modules/@types", "../../../node_modules/@types"],
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["."]
+}

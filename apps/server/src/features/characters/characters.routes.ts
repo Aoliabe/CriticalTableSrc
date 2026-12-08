@@ -1,0 +1,100 @@
+// characters.routes.ts
+//   /characters…             the owner manages their characters (logged in), and writes in their PDF sheets
+//   /session-character/…     someone at a table opens the sheet of a character linked to a token there
+import { Router } from "express";
+import { bodyOf, fileRoute, identify, paramOf, requireAuth, route, userOf } from "../../core/http";
+import type { SendFile } from "../../core/files";
+import type { CharacterService } from "./characters.service";
+
+export function characterRoutes({ characters, sendFile }: { characters: CharacterService; sendFile: SendFile }) {
+  const r = Router();
+
+  r.get("/characters", requireAuth, route(async (_req, res) => {
+    res.json({ characters: await characters.list(userOf(res)) });
+  }, "Could not load your characters"));
+
+  r.post("/characters", requireAuth, route(async (req, res) => {
+    res.json({ character: await characters.create(userOf(res), bodyOf(req)) });
+  }, "Could not create the character"));
+
+  r.patch("/characters/:id", requireAuth, route(async (req, res) => {
+    res.json({ character: await characters.update(userOf(res), req.params.id, bodyOf(req)) });
+  }, "Could not save the character"));
+
+  r.delete("/characters/:id", requireAuth, route(async (req, res) => {
+    await characters.remove(userOf(res), req.params.id);
+    res.json({ ok: true });
+  }, "Could not delete the character"));
+
+  r.post("/characters/:id/files", requireAuth, route(async (req, res) => {
+    res.json({ character: await characters.attach(userOf(res), req.params.id, bodyOf(req).asset, bodyOf(req).session) });
+  }, "Could not attach the file"));
+
+  r.delete("/characters/:id/files/:asset", requireAuth, route(async (req, res) => {
+    res.json({ character: await characters.detach(userOf(res), req.params.id, req.params.asset) });
+  }, "Could not remove the file"));
+
+  r.get("/characters/:id/values/:asset", requireAuth, route(async (req, res) => {
+    res.json({ values: await characters.ownValues(userOf(res), req.params.id, req.params.asset) });
+  }));
+  r.patch("/characters/:id/values/:asset", requireAuth, route(async (req, res) => {
+    res.json({ values: await characters.changeOwnValues(userOf(res), req.params.id, req.params.asset, bodyOf(req)) });
+  }, "Could not save the sheet"));
+  r.get("/characters/:id/files/:asset/cloud", requireAuth, route(async (req, res) => {
+    res.json(await characters.cloudFile(userOf(res), req.params.id, req.params.asset));
+  }));
+  r.post("/characters/:id/files/:asset/replaced", requireAuth, route(async (req, res) => {
+    await characters.replaced(userOf(res), req.params.id, req.params.asset);
+    res.json({ ok: true });
+  }, "Could not save the sheet"));
+
+  r.get("/session-character/:sessionId/:characterId", route(async (req, res) => {
+    res.json({ character: await characters.sheet(paramOf(req, "sessionId"), identify(req), req.params.characterId) });
+  }, "Could not open the sheet"));
+
+  r.get("/session-character/:sessionId/:characterId/file/:assetId", fileRoute(async (req, res) => {
+    const file = await characters.sheetFile(
+      paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.assetId);
+    await sendFile(res, file, { allowPdf: true, allowJson: true });
+  }));
+
+  r.get("/session-character/:sessionId/:characterId/marks/:model", route(async (req, res) => {
+    res.json({ marks: await characters.marks(paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.model) });
+  }));
+  r.patch("/session-character/:sessionId/:characterId/marks/:model", route(async (req, res) => {
+    res.json({ marks: await characters.mark(paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.model, bodyOf(req)) });
+  }, "Could not save it"));
+
+  r.get("/session-character/:sessionId/:characterId/values/:assetId", route(async (req, res) => {
+    res.json({ values: await characters.sheetValues(paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.assetId) });
+  }));
+  r.patch("/session-character/:sessionId/:characterId/values/:assetId", route(async (req, res) => {
+    res.json({ values: await characters.changeSheetValues(paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.assetId, bodyOf(req)) });
+  }, "Could not save the sheet"));
+
+  // ---------------------------------------------------------------- auditing a table's characters (owner, admins, master)
+  r.get("/table-sheets/:sessionId", requireAuth, route(async (req, res) => {
+    res.json(await characters.tableCharacters(userOf(res), req.params.sessionId));
+  }, "Could not load the characters"));
+  r.patch("/table-sheets/:sessionId", requireAuth, route(async (req, res) => {
+    await characters.setControl(userOf(res), req.params.sessionId, bodyOf(req).control);
+    res.json({ ok: true });
+  }, "Could not save it"));
+  r.get("/table-sheets/:sessionId/:characterId", requireAuth, route(async (req, res) => {
+    res.json(await characters.audit(userOf(res), req.params.sessionId, req.params.characterId));
+  }, "Could not open the sheet"));
+  r.post("/table-sheets/:sessionId/:characterId/choice", requireAuth, route(async (req, res) => {
+    res.json(await characters.choose(userOf(res), req.params.sessionId, req.params.characterId, bodyOf(req)));
+  }, "Could not save it"));
+  r.get("/table-sheets/:sessionId/:characterId/values/:assetId", requireAuth, route(async (req, res) => {
+    res.json({ values: await characters.auditValues(userOf(res), req.params.sessionId, req.params.characterId, req.params.assetId, req.query.version) });
+  }));
+  r.get("/table-sheets/:sessionId/:characterId/file/:assetId", requireAuth, fileRoute(async (req, res) => {
+    await sendFile(res, await characters.auditFile(userOf(res), req.params.sessionId, req.params.characterId, req.params.assetId), { allowPdf: true, allowJson: true });
+  }));
+  r.get("/table-sheets/:sessionId/:characterId/portrait", requireAuth, fileRoute(async (req, res) => {
+    await sendFile(res, await characters.auditPortrait(userOf(res), req.params.sessionId, req.params.characterId));
+  }));
+
+  return r;
+}

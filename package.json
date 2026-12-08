@@ -1,0 +1,27 @@
+{
+  "name": "criticaltable",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @criticaltable/web",
+    "server": "npm start -w @criticaltable/server",
+    "build": "npm run build -w @criticaltable/web",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p e2e",
+    "test": "npm test -w @criticaltable/server && npm test -w @criticaltable/web",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "gaxios": "^7.3.1"
+  }
+}

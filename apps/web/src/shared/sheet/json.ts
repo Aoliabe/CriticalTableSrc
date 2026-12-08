@@ -1,0 +1,372 @@
+// json.ts — a character sheet written as JSON (format "criticaltable-sheet"), in place of a PDF. Made of sections of entries;
+// an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
+// docs/character-sheet-json.md. Nothing here knows of the table.
+import { cleanEffectCosts, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
+import type { Rollable, SheetField } from "./types";
+import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
+
+export const SHEET_FORMAT = "criticaltable-sheet";
+
+export type JsonEntry = {
+  label: string;
+  /** what's written: "Chaotic good", 16, "+3" */
+  value?: string | number;
+  /** something to roll when it's clicked: "1d20+5", "+5" (the table's main dice), "2d6+1" */
+  roll?: string;
+  /** "initiative" puts its token in the turn order; "attack" rolls to hit, then `damage` */
+  kind?: "roll" | "initiative" | "attack";
+  damage?: string;
+  /** an attack's critical: from this number on (20), and what it multiplies (2) */
+  threat?: number;
+  times?: number;
+  /** a resource the token tracks, by its name on the table (HP, PM…): now and most */
+  max?: number;
+  /** what's written about it (a power's description, a spell's details): opens under the entry when asked */
+  text?: string;
+  /** what using it costs the one who rolls (its attack button or its `use`): `[{ "resource": "PM", "value": 10 }]`, as effects' costs */
+  cost?: EffectCost[];
+  /** a chat command its button opens the roll pop-up with, after sharing it: "/r heal 2d8+%Sabedoria", "/r atk …", "/r save …" */
+  use?: string;
+  /** what its roll adds up from (a skill: attribute, training, others…); when given, `roll` is their sum */
+  parts?: JsonPart[];
+  /**
+   * What's worked out from other entries (formula.ts): `value` "=10+floor(%Nível/2)+%Destreza", `roll` "+%Luta+2" or
+   * "=1d20+%Luta", `damage` "1d8+%Força", `max` "=%Constituição*4", `use` "/r heal 2d8+%Sabedoria". The field itself holds what it came to.
+   */
+  formulas?: Partial<Record<Calculated, string>>;
+  /** a formula that can't be worked out: why, and the name it stumbled on */
+  wrong?: { field: Calculated; why: FormulaWhy; ref?: string };
+  /** a box: turned off (an armor taken off, a spell not cast), it counts as 0 in every formula; `on` ticks it */
+  check?: boolean;
+  on?: boolean;
+  /** worked out: the entries its formulas name that are turned off, by label */
+  offs?: string[];
+};
+/** Turned off: it counts as 0 wherever it's named. */
+export const isOff = (e: Pick<JsonEntry, "check" | "on">) => !!e.check && !e.on;
+export type Calculated = "value" | "max" | "roll" | "damage" | "use";
+const CALCULATED: Calculated[] = ["value", "max", "roll", "damage"];      // `use` is worked out on its own (only its dice)
+/** A value is a formula when it starts with "="; a roll, damage or max also when it names an entry ("+%Luta"). */
+export const isFormulaOf = (f: Calculated, v: unknown): v is string =>
+  typeof v === "string" && (/^\s*=/.test(v) || (f !== "value" && v.includes("%")));
+/**
+ * One thing a total adds: a number, or the number of another entry (`of`: its label, "Destreza"); `check` makes it a box that
+ * counts only when ticked (`on`). A number may be a formula ("=floor(%Nível/2)"): `formula` holds it, `value` what it came to.
+ */
+export type JsonPart = {
+  label: string; value?: number; of?: string; check?: boolean; on?: boolean;
+  formula?: string; wrong?: { why: FormulaWhy; ref?: string };
+};
+/** A part's number written as a formula: "=…", or one naming an entry ("+%Nível"). */
+const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"));
+export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number };
+export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; sections: JsonSection[] };
+
+const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300 };
+const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
+const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && /^[+-]?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : undefined);
+
+/** Reads and checks a sheet; what doesn't fit is left out, a file that isn't one is refused. */
+export function parseSheetJson(text: string): JsonSheet {
+  let raw: any;
+  try { raw = JSON.parse(text); } catch { throw new Error("This isn't JSON"); }
+  if (!raw || typeof raw !== "object" || raw.format !== SHEET_FORMAT) throw new Error(`This isn't a sheet: "format" must be "${SHEET_FORMAT}"`);
+  return cleanSheet(raw);
+}
+
+export const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+/** The first entry with this label, anywhere on the sheet. */
+export const entryNamed = (sheet: JsonSheet, label: string) => {
+  for (const s of sheet.sections) for (const e of s.entries) if (e.label === label) return e;
+  return undefined;
+};
+/** What a part adds now: another entry's number, or nothing when it's an unticked box. */
+export function partValue(sheet: JsonSheet, p: JsonPart): number {
+  if (p.check && !p.on) return 0;
+  if (p.of) { const e = entryNamed(sheet, p.of); return e && !isOff(e) ? num(e.value) ?? num(e.roll) ?? 0 : 0; }
+  return p.value ?? 0;
+}
+
+/** A sheet object as it's checked (`format` aside): what doesn't fit is left out, totals made of parts are added up. */
+export function cleanSheet(raw: any): JsonSheet {
+  const sections: JsonSection[] = [];
+  let entries = 0;
+  for (const s of Array.isArray(raw.sections) ? raw.sections.slice(0, LIMIT.sections) : []) {
+    if (!s || typeof s !== "object") continue;
+    const list: JsonEntry[] = [];
+    for (const e of Array.isArray(s.entries) ? s.entries : []) {
+      if (!e || typeof e !== "object" || entries >= LIMIT.entries) continue;
+      const label = str(e.label, LIMIT.label);
+      if (!label) continue;
+      const out: JsonEntry = { label };
+      const formulas: Partial<Record<Calculated, string>> = {};
+      for (const f of CALCULATED) {
+        const raw = e.formulas?.[f] ?? e[f];                      // a sheet read again (with a change) keeps its formulas
+        if (isFormulaOf(f, raw) && raw.trim()) formulas[f] = raw.trim().slice(0, LIMIT.formula);
+      }
+      if (Object.keys(formulas).length) out.formulas = formulas;
+      const value = typeof e.value === "number" && isFinite(e.value) ? e.value : str(e.value, LIMIT.text);
+      if (value !== "" && !formulas.value) out.value = value;
+      const roll = str(e.roll, LIMIT.roll).replace(/\s+/g, "");
+      if (roll && DICE.test(roll) && !formulas.roll) out.roll = roll;
+      if (e.kind === "initiative" || e.kind === "attack") out.kind = e.kind;
+      const damage = str(e.damage, LIMIT.roll).replace(/\s+/g, "");
+      if (damage && DICE.test(damage) && !formulas.damage) out.damage = damage;
+      const threat = num(e.threat), times = num(e.times), max = num(e.max);
+      if (threat !== undefined && threat >= 2 && threat <= 100) out.threat = Math.round(threat);
+      if (times !== undefined && times >= 1 && times <= 10) out.times = Math.round(times);
+      if (max !== undefined && !formulas.max) out.max = max;
+      const about = str(e.text, LIMIT.about);
+      if (about) out.text = about;
+      const use = str(e.formulas?.use ?? e.use, LIMIT.formula).replace(/\s+/g, " ");
+      if (useParts(use)) { if (use.includes("%")) out.formulas = { ...out.formulas, use }; else out.use = use; }
+      const parts: JsonPart[] = [];
+      for (const p of Array.isArray(e.parts) ? e.parts.slice(0, LIMIT.parts) : []) {
+        if (!p || typeof p !== "object") continue;
+        const part: JsonPart = { label: str(p.label, LIMIT.part) };
+        const v = num(p.value), of = str(p.of, LIMIT.label), formula = p.formula ?? p.value;
+        if (of) part.of = of;
+        else if (isPartFormula(formula) && formula.trim()) { part.formula = formula.trim().slice(0, LIMIT.formula); part.value = 0; }
+        else part.value = v !== undefined ? Math.round(v) : 0;
+        if (p.check === true) { part.check = true; part.on = p.on === true; }
+        if (part.label || part.of) parts.push(part);
+      }
+      if (parts.length) out.parts = parts;
+      const cost = cleanEffectCosts(e.cost);
+      if (cost.length) out.cost = cost;
+      if (e.check === true) { out.check = true; out.on = e.on === true; }
+      list.push(out);
+      entries++;
+    }
+    const columns = num(s.columns);
+    sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}) });
+  }
+  const name = str(raw.name, LIMIT.label);
+  if (!name) throw new Error('The sheet needs a "name"');
+  const sheet: JsonSheet = { name, sections };
+  settle(sheet);
+  return { name, sections, ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
+}
+
+// ---------------------------------------------------------------- totals and formulas
+/**
+ * Entries by the names a formula may call them: their label (any case, with or without accents), and a part's short name ("DES").
+ * Of two called the same, the first that holds something (an armor listed again, empty, in another section doesn't hide it).
+ */
+function namesOf(sheet: JsonSheet): Map<string, JsonEntry> {
+  const out = new Map<string, JsonEntry>(), put = (k: string, e: JsonEntry) => {
+    const had = out.get(k);
+    if (!had || (empty(had) && !empty(e))) out.set(k, e);
+  };
+  const all = sheet.sections.flatMap(s => s.entries);
+  for (const e of all) put(nameKey(e.label), e);
+  for (const e of all) put(nameKey(e.label, true), e);
+  for (const e of all) for (const p of e.parts ?? []) {
+    const to = p.of && p.label ? out.get(nameKey(p.of)) : undefined;
+    if (to) { put(nameKey(p.label), to); put(nameKey(p.label, true), to); }
+  }
+  return out;
+}
+const find = (names: Map<string, JsonEntry>, ref: string) => names.get(nameKey(ref)) ?? names.get(nameKey(ref, true));
+/** An entry's number: its value, or its roll's modifier ("+12"; "1d20+12" too). */
+const numberIn = (e: JsonEntry) => num(e.value) ?? num(e.roll) ?? (e.roll ? fixedOf(e.roll) : undefined);
+/**
+ * A `use` command in its pieces: "/r heal 2d8+%Sabedoria Cura" → heal, "2d8+%Sabedoria", "Cura". The dice are the first word
+ * (`%{Two words}` and `%"Two words"` held in it) when it has a number or a name in it; a save has only its label.
+ */
+export function useParts(text: string): { word: "atk" | "heal" | "save"; dice: string; label: string } | null {
+  const m = /^\/(?:r|roll)\s+(atk|attack|heal|save)(?:\s+([^]*))?$/i.exec(text.trim());
+  if (!m) return null;
+  const word = m[1]!.toLowerCase() === "heal" ? "heal" : m[1]!.toLowerCase() === "save" ? "save" : "atk", rest = (m[2] ?? "").trim();
+  if (word === "save") return { word, dice: "", label: rest };
+  const d = /^((?:%\{[^}]*\}|%"[^"]*"|\S)+)(?:\s+([^]*))?$/.exec(rest);
+  return d && /[\d%]/.test(d[1]!) ? { word, dice: d[1]!, label: (d[2] ?? "").trim() } : { word, dice: "", label: rest };
+}
+
+const fixedOf = (roll: string) => (roll.replace(/\s/g, "").replace(/[+-]?\d*d\d+/gi, "").match(/[+-]?\d+/g) ?? []).reduce((n, x) => n + Number(x), 0);
+
+/** Nothing written in it (an item that gives nothing now): it counts as 0. */
+const blank = (e: JsonEntry) => (e.value === undefined || e.value === "") && !e.roll;
+const empty = (e: JsonEntry) => blank(e) && !e.formulas && !e.parts;
+/** A name's number on this sheet (for the chat's roll pop-up), or undefined. */
+export function numberOnSheet(sheet: JsonSheet, ref: string): number | undefined {
+  const e = find(namesOf(sheet), ref);
+  if (e && isOff(e)) return 0;
+  return e ? numberIn(e) ?? (blank(e) ? 0 : undefined) : undefined;
+}
+
+/**
+ * Works out every total made of parts and every formula, each once, in whatever order they need each other; one that leads back
+ * to itself, names an entry that isn't there, or isn't a formula, is marked `wrong` (a value shows "?", a roll is left out).
+ */
+function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>) {
+  const names = namesOf(sheet), state = new Map<JsonEntry, "busy" | "done">();
+  // the effects on each entry, and those that reach it through the entries its formulas name
+  const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
+  for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
+  const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part).reduce((n, f) => n + f.n, 0);
+  const lookup = (ref: string): number => {
+    const e = find(names, ref);
+    if (!e) throw new FormulaError("name", ref);
+    if (state.get(e) === "busy") throw new FormulaError("loop", ref);
+    const at = working[working.length - 1];
+    if (isOff(e)) {
+      if (at && !at.offs?.includes(e.label)) at.offs = [...(at.offs ?? []), e.label];
+      return 0;
+    }
+    work(e);
+    const came = reached.get(e);
+    if (at && came?.size) { const s = reached.get(at) ?? new Set<string>(); came.forEach(n => s.add(n)); reached.set(at, s); }
+    const n = numberIn(e) ?? (blank(e) ? 0 : undefined);
+    if (n === undefined) throw new FormulaError(e.wrong ? "name" : "number", ref);
+    // a roll alone keeps its dice as written (the effects join it when it's rolled), but what it's worth in formulas changes
+    return num(e.value) === undefined ? n + sum(e, "value") : n;
+  };
+  const work = (e: JsonEntry) => {
+    if (state.has(e)) return;
+    state.set(e, "busy");
+    working.push(e);
+    for (const f of CALCULATED) {
+      const formula = e.formulas?.[f];
+      if (!formula) continue;
+      try {
+        const s = calc(formula, lookup);
+        if (f === "value") e.value = sumHasDice(s) ? sumText(s) : Math.round(s.k * 100) / 100;
+        else if (f === "max") { if (sumHasDice(s)) throw new FormulaError("dice"); e.max = Math.round(s.k); }
+        else {
+          const text = sumText(s, true);
+          if (!DICE.test(text)) throw new FormulaError("dice");
+          e[f] = text;
+        }
+      } catch (err) {
+        const why: FormulaWhy = err instanceof FormulaError ? err.why : "syntax";
+        e.wrong ??= { field: f, why, ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+        if (f === "value") e.value = "?"; else delete e[f];
+      }
+    }
+    const command = e.formulas?.use && useParts(e.formulas.use);
+    if (command) {
+      try {
+        const dice = command.dice && sumText(calc(command.dice, lookup), true);
+        e.use = [`/r ${command.word}`, dice, command.label].filter(Boolean).join(" ");
+      } catch (err) {
+        e.wrong ??= { field: "use", why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+        delete e.use;
+      }
+    }
+    for (const p of e.parts ?? []) {
+      if (!p.formula) continue;
+      delete p.wrong;
+      try {
+        const s = calc(p.formula, lookup);
+        if (sumHasDice(s)) throw new FormulaError("dice");
+        p.value = Math.round(s.k);
+      } catch (err) {
+        p.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+        e.wrong ??= { field: "roll", ...p.wrong };
+        p.value = 0;
+      }
+    }
+    if (e.parts) e.roll = signed(e.parts.reduce((n, p) => {
+      if (p.check && !p.on) return n;
+      if (!p.of) return n + (p.value ?? 0);
+      try { return n + lookup(p.of); } catch { return n; }
+    }, 0));
+    const mine = own.get(e);
+    if (mine) {
+      const v = num(e.value), add = sum(e, "value"), more = sum(e, "max");
+      if (v !== undefined && add) e.value = Math.round((v + add) * 100) / 100;
+      if (e.max !== undefined && more) e.max = Math.max(0, e.max + more);
+      if (e.max !== undefined && typeof e.value === "number" && more) e.value = Math.min(e.value, e.max);
+      const s = reached.get(e) ?? new Set<string>();
+      mine.forEach(f => s.add(f.name));
+      reached.set(e, s);
+    }
+    working.pop();
+    state.set(e, "done");
+    if (felt && (mine || reached.get(e)?.size)) felt.set(e, { own: mine ?? [], through: [...(reached.get(e) ?? [])].filter(n => !mine?.some(f => f.name === n)) });
+  };
+  for (const s of sheet.sections) for (const e of s.entries) work(e);
+}
+
+// ---------------------------------------------------------------- effects on the sheet
+/** What an effect on the token does to an entry, by its name (`ref`, as a formula names it): its number, or its max. */
+export type SheetFx = { ref: string; part: "value" | "max"; name: string; n: number };
+/** The effects an entry shows: its own, with their numbers, and those reaching it through the entries it's worked out from. */
+export type Felt = { own: SheetFx[]; through: string[] };
+
+/**
+ * The sheet as the token's effects leave it, worked out again: the base stays as it is. `felt`: each changed entry of the copy,
+ * with its base (the same entry of `sheet`) and what changed it.
+ */
+export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet: S; felt: Map<S["sections"][number]["entries"][number], Felt & { base: JsonEntry }> } {
+  if (!fx.length) return { sheet, felt: new Map() };
+  const copy = structuredClone(sheet) as S, felt = new Map<JsonEntry, Felt>();
+  // formulas are worked out again from what they say (and may go wrong again); the rest stays as it's written
+  for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; }
+  settle(copy, fx, felt);
+  const out = new Map<JsonEntry, Felt & { base: JsonEntry }>();
+  copy.sections.forEach((s, i) => s.entries.forEach((e, j) => { const f = felt.get(e); if (f) out.set(e, { ...f, base: sheet.sections[i]!.entries[j]! }); }));
+  return { sheet: copy, felt: out as never };
+}
+
+/** Rollables point at a field; a JSON sheet has none on a page. */
+const field = (label: string): SheetField => ({ name: label, page: 0, rect: [0, 0, 0, 0], text: "", uses: [] });
+
+/** What can be clicked. `main`: the table's main dice ("1d20"), put in front of a bare modifier. */
+export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
+  const full = (r: string) => (/^[+-]/.test(r) ? `${main}${r}` : r);
+  // a part that adds an entry by another name ({ label: "DES", of: "Destreza" }) gives that entry its short name
+  const akas = new Map<string, Set<string>>();
+  for (const s of sheet.sections)
+    for (const e of s.entries)
+      for (const p of e.parts ?? [])
+        if (p.of && p.label && p.label.toLowerCase() !== p.of.toLowerCase()) {
+          const k = p.of.toLowerCase();
+          if (!akas.has(k)) akas.set(k, new Set());
+          akas.get(k)!.add(p.label);
+        }
+  const akaOf = (label: string) => { const a = akas.get(label.toLowerCase()); return a ? { aka: [...a] } : {}; };
+  const out: Rollable[] = [];
+  for (const s of sheet.sections)
+    for (const e of s.entries) {
+      const initiative = e.kind === "initiative" || (!e.kind && /^(init|initiative?|iniciativa)\b/i.test(e.label));
+      if (e.kind === "attack") {
+        out.push({ field: field(e.label), label: e.label, kind: "attack", roll: e.roll ? full(e.roll) : "", ...(e.damage ? { damage: e.damage } : {}), threat: e.threat ?? 20, times: e.times ?? 2, ...(e.cost?.length ? { cost: e.cost } : {}) });
+        if (e.damage) out.push({ field: field(e.label), label: e.label, kind: "damage", roll: e.damage, of: e.label });
+      } else if (e.roll) out.push({ field: field(e.label), label: e.label, ...akaOf(e.label), kind: initiative ? "initiative" : "roll", roll: full(e.roll) });
+    }
+  return out;
+}
+
+/** The token's resources this sheet has (matched by name, any case): a number with `max` fills a bar, a number alone a value. */
+export function jsonValues(sheet: JsonSheet, resources: Resource[]): Record<string, ResourceValue> {
+  const out: Record<string, ResourceValue> = {};
+  const byName = new Map(resources.map(r => [r.name.trim().toLowerCase(), r]));
+  for (const s of sheet.sections)
+    for (const e of s.entries) {
+      const r = byName.get(e.label.toLowerCase());
+      if (!r || out[r.id]) continue;
+      const v = num(e.value) ?? null, m = e.max ?? null;
+      if (v === null && m === null) continue;
+      out[r.id] = r.kind === "bar" ? { v, m: m ?? v } : { v, m: null };
+    }
+  return out;
+}
+
+/** The entry that holds a token resource: the first whose label is its name (any case). */
+export function resourceEntry<E extends JsonEntry>(sheet: { sections: { entries: E[] }[] }, r: Resource): E | undefined {
+  const name = r.name.trim().toLowerCase();
+  for (const s of sheet.sections) for (const e of s.entries) if (e.label.toLowerCase() === name) return e;
+  return undefined;
+}
+/** A resource as its entry has it, nothing made up: no `max` written is no maximum. */
+export function resourceOnSheet(sheet: JsonSheet, r: Resource): ResourceValue | undefined {
+  const e = resourceEntry(sheet, r);
+  const v = e ? num(e.value) ?? null : null, m = e?.max ?? null;
+  return v === null && m === null ? undefined : { v, m: r.kind === "bar" ? m : null };
+}
+/** A number as a sheet writes it: 5, "5", "-2.5". */
+export const plainNumber = num;

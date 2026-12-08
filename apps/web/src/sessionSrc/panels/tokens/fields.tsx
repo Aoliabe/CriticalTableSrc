@@ -1,0 +1,147 @@
+// fields.tsx — the pieces that a token's card, its details and "Add a token" share.
+import { useEffect, useState } from "react";
+import { LIMITS, seesHidden, type HpView, type Resource, type ResourceValue, type Token, type TokenPatch } from "@criticaltable/shared";
+import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
+import { SavedInput, SavedTextarea } from "../../../ui/SavedField";
+import { InlineNotice } from "../../../ui/InlineNotice";
+import { useAction, type Notice } from "../../../ui/useAction";
+import { middleOf } from "../../engine/map";
+import { changeToken, sendToken } from "../../store/actions";
+import { isMonsterHere, mayHide, table } from "../../store/tableStore";
+import { useTable } from "../../store/useTable";
+import { HP_VIEW_NAMES } from "../master/hpViews";
+import { t as tr } from "../../../i18n/i18n";
+
+const SIZES = [tr("token.11Medium"), tr("token.22Large"), tr("token.33Huge"), tr("token.44Gargantuan"), "5×5", "6×6"];
+export function SizeOptions() { return SIZES.map((t, i) => <option key={t} value={i + 1}>{t}</option>); }
+
+// ------------------------------------------------------------------ resources
+type Values = Record<string, ResourceValue>;
+type RowsProps = { values: Values; onSave: (id: number, v: ResourceValue) => void; disabled?: boolean;
+  /** only the pinned ones, the rest one at a time from a drop-down (a token's card) */
+  pinnedOnly?: boolean };
+
+/** One row per resource: "● HP [now] / [max]" for bars, "● Defense [value]" for single values. Saved as you leave a field. */
+export function ResourceRows({ values, onSave, disabled, pinnedOnly }: RowsProps) {
+  const resources = useTable(s => s.resources);
+  const [picked, setPicked] = useState<number | null>(null);
+  if (!resources.length) return <p className="drawer-hint">{tr("token.loadingResources")}</p>;
+  const row = (r: Resource) => <ResourceRow key={r.id} resource={r} value={values[r.id] ?? { v: null, m: null }} save={v => onSave(r.id, v)} disabled={disabled} />;
+  if (!pinnedOnly) return resources.map(row);
+  const others = resources.filter(r => !r.pinned), shown = others.find(r => r.id === picked);
+  return (
+    <>
+      {resources.filter(r => r.pinned).map(row)}
+      {others.length > 0 && (
+        <select className="select-dropdown res-more" aria-label={tr("token.otherResources")} value={shown?.id ?? ""}
+                onChange={e => setPicked(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">{tr("token.otherResources")}</option>
+          {others.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      )}
+      {shown && row(shown)}
+    </>
+  );
+}
+
+const num = (s: string) => (s.trim() === "" ? null : Math.round(Number(s)));
+const text = (n: number | null) => (n === null ? "" : String(n));
+
+type RowProps = { resource: Resource; value: ResourceValue; save: (v: ResourceValue) => void; disabled?: boolean };
+function ResourceRow({ resource: r, value, save, disabled }: RowProps) {
+  const bar = r.kind === "bar";
+  const input = { type: "number", className: "session-input-text", disabled };
+  return (
+    <div className={bar ? "res-row" : "res-row res-single"}>
+      <span className="res-name"><i style={{ background: r.color }} />{r.name}</span>
+      <SavedInput {...input} className="session-input-text res-v" placeholder={bar ? "now" : "value"} aria-label={bar ? tr("token.now", { name: r.name }) : r.name}
+                  value={text(value.v)} onSave={s => save({ v: num(s), m: bar ? value.m : null })} />
+      {bar && (
+        <>
+          <span className="res-sep">/</span>
+          <SavedInput {...input} className="session-input-text res-m" min="0" placeholder={tr("common.max")} aria-label={tr("token.maximum", { name: r.name })}
+                      value={text(value.m)} onSave={s => { const m = num(s); save({ m, v: value.v ?? m }); }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ a token on the table
+/** Changes a token for everyone, and says when that didn't work. One change doesn't wait for another. */
+export function useTokenChange(id: string) {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  const change = (patch: TokenPatch) => {
+    changeToken(id, patch).catch((err: Error) => setNotice({ kind: "err", text: err.message }));
+  };
+  return { change, notice };
+}
+
+type FieldsProps = { token: Token; editable: boolean; change: (patch: TokenPatch) => void; prefix: "tc" | "tv"; autoFocus?: boolean };
+
+export function NameField({ token: t, editable, change, prefix, autoFocus }: FieldsProps) {
+  return <label>{tr("common.name")} <SavedInput className={`session-input-text ${prefix}-name`} maxLength={LIMITS.tokenName} disabled={!editable} autoFocus={autoFocus}
+                                 value={t.name} onSave={v => change({ name: v.trim() })} /></label>;
+}
+export function SizeField({ token: t, editable, change, prefix }: FieldsProps) {
+  return <label>{prefix === "tv" ? tr("token.sizeGrid") : tr("common.size")} <select className={`select-dropdown ${prefix}-size`} disabled={!editable} value={t.size}
+                onChange={e => change({ size: Number(e.target.value) })}><SizeOptions /></select></label>;
+}
+export function NotesField({ token: t, editable, change, prefix }: FieldsProps) {
+  return <label>{tr("sessions.notes")} <SavedTextarea className={`session-input-text ${prefix}-notes`} rows={prefix === "tv" ? 4 : 3} maxLength={LIMITS.tokenNotes}
+                                     placeholder={tr("token.anything")} disabled={!editable}
+                                     value={t.notes} onSave={notes => change({ notes })} /></label>;
+}
+/** Whether someone else's monster is all this is to them: no notes either. */
+export const isBlurred = (t: Token) => !seesHidden(table.getState().role) && isMonsterHere(t);
+
+/** What players see of this one's HP; for those who run the table, on what they bring. */
+export function HpViewField({ token: t, change }: FieldsProps) {
+  const role = useTable(s => s.role);
+  useTable(s => s.members);
+  if (!seesHidden(role) || (!isMonsterHere(t) && !mayHide(t))) return null;
+  return (
+    <label>{tr("token.playersSeeHpAs")} <select className="select-dropdown tv-hp-view" value={t.hpView ?? ""} onChange={e => change({ hpView: (e.target.value || null) as HpView | null })}>
+      <option value="">{isMonsterHere(t) ? tr("token.allMonsters") : tr("common.exactHp")}</option>
+      {Object.entries(HP_VIEW_NAMES).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+    </select></label>
+  );
+}
+
+/** Sends it to another map; for those who run the table. */
+export function MapField({ token: t }: { token: Token }) {
+  const maps = useTable(s => s.maps), mapId = useTable(s => s.mapId);
+  const { run, notice } = useAction(async (id: string) => { const to = maps.find(m => m.id === id); if (to) await sendToken(t.id, id, await middleOf(to)); }, err => err.message);
+  if (maps.length < 2) return null;
+  return (
+    <label>{tr("common.map")} <select className="select-dropdown tv-map" value={mapId ?? ""} onChange={e => void run(e.target.value)}>
+      {maps.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+    </select><InlineNotice notice={notice} /></label>
+  );
+}
+
+/** What players get instead of a monster's numbers. */
+function Blurred({ token: { blur, res } }: { token: Token }) {
+  const resources = useTable(s => s.resources);
+  if (blur!.condition) return <p className="tc-condition" style={{ color: CONDITION_COLORS[blur!.condition] }}>{conditionName(blur!.condition)}</p>;
+  return resources.filter(r => res?.[r.id]).map(r => (
+    <div key={r.id} className="res-row">
+      <span className="res-name"><i style={{ background: r.color }} />{r.name}</span>
+      <span className="tc-blur-bar"><i style={{ width: `${res[r.id]!.v}%`, background: r.color }} /></span>
+    </div>
+  ));
+}
+
+export function TokenResources({ token: t, editable, change, pinnedOnly }: FieldsProps & { pinnedOnly?: boolean }) {
+  if (t.blur) return <Blurred token={t} />;
+  return <ResourceRows values={t.res ?? {}} disabled={!editable} pinnedOnly={pinnedOnly} onSave={(rid, v) => {
+    // on top of what it holds by now: someone else may just have changed another one
+    const res = table.getState().tokens[t.id]?.res ?? {};
+    change({ res: { ...res, [rid]: v } });
+  }} />;
+}

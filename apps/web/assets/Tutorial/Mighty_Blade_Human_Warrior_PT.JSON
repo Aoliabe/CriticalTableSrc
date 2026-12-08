@@ -1,0 +1,173 @@
+{
+    "format": "criticaltable-sheet",
+    "name": "Andrade",
+    "system": "Mighty Blade Classic",
+    "sections": [
+        {
+            "title": "Personagem",
+            "entries": [
+                {
+                    "label": "Espécie",
+                    "value": "Humano"
+                },
+                {
+                    "label": "Classe",
+                    "value": "Guerreiro"
+                },
+                {
+                    "label": "Nível",
+                    "value": "1"
+                },
+                {
+                    "label": "XP",
+                    "value": "0"
+                },
+                {
+                    "label": "Motivação",
+                    "value": "Ter dinheiro pra comer muita batata com bacon, iguaria apresentada por um anão que ele encontrou enquanto caçava"
+                }
+            ]
+        },
+        {
+            "title": "Atributos",
+            "entries": [
+                {
+                    "label": "Força",
+                    "roll": "=+%Força",
+                    "value": "=4+%{Corpo adaptável}"
+                },
+                {
+                    "label": "Agilidade",
+                    "roll": "=+%Agilidade",
+                    "value": "4"
+                },
+                {
+                    "label": "Inteligência",
+                    "roll": "=+%Inteligência",
+                    "value": "3"
+                },
+                {
+                    "label": "Vontade",
+                    "roll": "=+%Vontade",
+                    "value": "3"
+                }
+            ]
+        },
+        {
+            "title": "Pontos",
+            "entries": [
+                {
+                    "label": "PV",
+                    "value": "60",
+                    "max": "60"
+                },
+                {
+                    "label": "PM",
+                    "value": "60",
+                    "max": "60"
+                },
+                {
+                    "label": "Defesa",
+                    "value": "=5+%Agilidade+%{Armadura de Batalha}"
+                }
+            ]
+        },
+        {
+            "title": "Habilidades",
+            "entries": [
+                {
+                    "label": "Corpo adaptável",
+                    "value": "1",
+                    "text": "Ao adquirir esta habilidade, adicione +1 em um atributo qualquer à sua escolha."
+                },
+                {
+                    "label": "Ataque giratório",
+                    "text": "Ação 10PM Faça um ataque para cada oponente que estiver ao seu alcance corporal."
+                },
+                {
+                    "label": "Ataque simultâneo",
+                    "text": "Ação 20PM Faça um ataque normal contra um oponente. Se acertar, todos os aliados que estiverem adjacentes ao mesmo oponente poderão fazer um ataque corporal normal extra."
+                },
+                {
+                    "label": "Investida mortal",
+                    "text": "Ação 10PM Em carga você pode desferir um poderoso golpe. Se estiver distante do oponente, você pode correr até ele e fazer um ataque normal que causa +10 de dano."
+                }
+            ]
+        },
+        {
+            "title": "Equipamento",
+            "entries": [
+                {
+                    "label": "Armadura de Batalha",
+                    "value": "4",
+                    "text": "Corpo isolante Baixa Mobilidade FN 4"
+                },
+                {
+                    "label": "Espada Longa",
+                    "value": "10",
+                    "text": "Corte duas mãos"
+                },
+                {
+                    "label": "Mochila de viagem"
+                },
+                {
+                    "label": "Moedas",
+                    "value": "0"
+                }
+            ]
+        },
+        {
+            "title": "Ataques",
+            "entries": [
+                {
+                    "label": "Ataque normal",
+                    "kind": "attack",
+                    "roll": "=2d6+%Força",
+                    "damage": "=%{Espada Longa}",
+                    "threat": 12,
+                    "times": 2
+                },
+                {
+                    "label": "Ataque giratório",
+                    "kind": "attack",
+                    "roll": "=2d6+%Força",
+                    "damage": "=%{Espada Longa}",
+                    "threat": 12,
+                    "times": 2,
+                    "cost": [{ "resource": "PM", "value": 10 }] 
+                },
+                {
+                    "label": "Ataque simultâneo",
+                    "kind": "attack",
+                    "roll": "=2d6+%Força",
+                    "damage": "=%{Espada Longa}",
+                    "threat": 12,
+                    "times": 2,
+                    "cost": [{ "resource": "PM", "value": 20 }] 
+                },
+                {
+                    "label": "Investida mortal",
+                    "kind": "attack",
+                    "roll": "=2d6+%Força",
+                    "damage": "=10+%{Espada Longa}",
+                    "threat": 12,
+                    "time": 2,
+                    "cost": [{ "resource": "PM", "value": 10 }] 
+                }
+            ]
+        },
+        {
+            "title": "Perícias",
+            "entries": [
+                {
+                    "label": "Iniciativa",
+                    "roll": "=2d6+%Agilidade"
+                },
+		{
+                    "label": "Deslocamento",
+                    "value": "6"
+                }
+            ]
+        }
+    ]
+}

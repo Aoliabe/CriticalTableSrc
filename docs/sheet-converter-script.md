@@ -1,0 +1,84 @@
+# Converter scripts: other sheet formats into JSON sheets
+
+A table can read character files of another format (a Roll20 export, a sheet from another site…) as its JSON sheets
+([character-sheet-json.md](character-sheet-json.md)) through **converter scripts** that the master adds:
+Game master panel → System → Sheets.
+
+When a player gives a token a `.json` that isn't a `criticaltable-sheet`, the table runs the file through the scripts, and
+the sheet it returns is shown like any JSON sheet. The file itself stays as it is; replacing or removing a script changes
+how it reads the next time it opens.
+
+A table may have several (up to 6, 400,000 characters in all): one game can have several sheet formats, and players
+bringing either can still play together. They're tried in the order listed: a script whose `accepts(data)` says no is
+passed over, one that fails lets the next one try, and the first that gives back a sheet reads the file.
+
+## Using one
+
+1. Game master panel → System → Sheets.
+2. Give it the script in the converter area: drop the `.js` file there, pick it from your library, Google Drive or
+   OneDrive, or paste a link to it. A `.js` (or `.mjs`) kept in the library shows only there, not among the files tokens
+   are given. Add more the same way; one with the name of one already there replaces it. ↑ tries one earlier, × removes it.
+3. Players give their tokens the other format's file as it is (the Roll20 export, say); the table shows it converted.
+
+Someone else's script works the same way: you don't need to write one to use one.
+
+## Writing one
+
+A plain `.js` file (no `import`/`export`) that defines a function `convert(data)`:
+
+```js
+function convert(data) {
+  const c = data.character ?? data;
+  return {
+    format: "criticaltable-sheet",
+    name: c.name,
+    sections: [{ title: "Attributes", entries: [{ label: "Strength", value: 16, roll: "1d20+3" }] }],
+  };
+}
+```
+
+- `data` is the player's file, already parsed from JSON.
+- Return the sheet as an object (or its JSON text). It may be `async`.
+- Throw an `Error` to refuse a file: its message is shown to the player (when no other script reads it).
+- Optionally, define `accepts(data)` returning `true` for the files that are this script's own (it may be `async`). Do,
+  when the table may have other converters: without it the script is handed every file the ones before it don't take.
+- Each converter row has CHAR / NPC / MON toggles: a token's sheet is tried first with the converters for its kind (in a
+  system file, `"for": ["monster"]`; no `for`: all kinds). The model sheet is also set per kind.
+- What it returns is checked like any JSON sheet (the same limits: 50 sections, 300 entries…).
+
+```js
+function accepts(data) {
+  return Array.isArray(data.character?.attribs ?? data.attribs);     // a Roll20 export
+}
+```
+
+To try it before adding it, run it in Node on a file of that format:
+
+```
+node -e "const fs=require('fs'); const convert=new Function(fs.readFileSync('my-converter.js','utf8')+'; return convert')(); console.log(JSON.stringify(convert(JSON.parse(fs.readFileSync('character.json','utf8'))), null, 2))"
+```
+
+Tips:
+
+- Look at a few files of the format, and at what the original site shows for them, before mapping fields: exports often
+  keep stale totals that the site recomputes, so recompute what you can from the base values.
+- Entries with `roll` become rollable, and `parts` let a total follow its pieces (an attribute, a trained box); see
+  [character-sheet-json.md](character-sheet-json.md).
+- Keep it one file with no `import`: anything it needs (tables, formulas) goes inside it.
+
+## Where it runs, and what it can't do
+
+The script is the master's code running in every player's browser, so it runs sealed off: in a hidden sandboxed frame of
+an origin of its own, inside a worker. It can't see the page, the login, the cookies or the other players, can't reach the
+network, and is stopped after **5 seconds**. At most **200,000 characters**.
+
+It is kept in the table's system, so it goes along when the system is saved to a file (System → Files) and loaded at
+another table.
+
+## Scripts there are
+
+- **Tormenta20 (Roll20)**: made by `tools/roll20-tormenta20/convert.mjs --script` (see its README), one per Roll20 sheet:
+  `tormenta20-Roll20-converter.js` for the older "Tormenta20" sheet (attributes as scores) and
+  `tormenta20-jogo-do-ano-Roll20-converter.js` for "Tormenta20 - Jogo do Ano" (attributes as modifiers). Each `accepts`
+  only its own sheet's exports, so a table can have both. Warnings about stale Roll20 totals go at the top of the sheet's
+  notes.

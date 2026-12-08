@@ -1,0 +1,209 @@
+// Characters belong to their user; at a table, some people may open their sheet.
+import { describe, expect, it, vi } from "vitest";
+import { flushScenes, Person, guest, libraryItem, member, query, table, useServer, user } from "./support/server";
+
+useServer();
+
+const create = async (p: Person, name = "Aria") => (await p.http("POST", "/api/characters", { name })).body.character;
+const patch = (p: Person, id: number, body: object) => p.http("PATCH", `/api/characters/${id}`, body);
+const mine = async (p: Person) => (await p.http("GET", "/api/characters")).body.characters as any[];
+
+describe("your own characters", () => {
+  it("can be made, listed, renamed and deleted", async () => {
+    const p = await user();
+    const c = await create(p, "  Aria <b>  ");
+    expect(c).toEqual({ id: expect.any(Number), name: "Aria b", portrait: null, portraitCrop: { scale: 1, x: 0, y: 0 },
+      publicSheet: false, files: [], sessions: [] });
+    expect(await mine(p)).toEqual([c]);
+    expect((await patch(p, c.id, { name: "Bela" })).body.character.name).toBe("Bela");
+    expect((await p.http("DELETE", `/api/characters/${c.id}`)).status).toBe(200);
+    expect(await mine(p)).toEqual([]);
+  });
+
+  it("need a name", async () => {
+    const p = await user();
+    expect((await p.http("POST", "/api/characters", { name: "   " })).status).toBe(400);
+    const c = await create(p);
+    expect((await patch(p, c.id, { name: "" })).status).toBe(400);
+  });
+
+  it("need a login", async () => {
+    const nobody = new Person();
+    expect((await nobody.http("GET", "/api/characters")).status).toBe(401);
+    expect((await nobody.http("POST", "/api/characters", { name: "X" })).status).toBe(401);
+  });
+
+  it("stop at 50", async () => {
+    const p = await user();
+    await query("INSERT INTO user_characters (user_id, name) VALUES ?", [Array.from({ length: 50 }, (_, i) => [p.id, `c${i}`])]);
+    const r = await p.http("POST", "/api/characters", { name: "One too many" });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatch(/up to 50/);
+  });
+
+  it("can't be touched by anyone else", async () => {
+    const p = await user(), other = await user();
+    const c = await create(p);
+    const asset = await libraryItem(other, "pdf");
+    expect((await patch(other, c.id, { name: "Stolen" })).status).toBe(404);
+    expect((await other.http("POST", `/api/characters/${c.id}/files`, { asset })).status).toBe(404);
+    expect((await other.http("DELETE", `/api/characters/${c.id}`)).status).toBe(404);
+    expect(await mine(p)).toEqual([c]);
+    expect(await mine(other)).toEqual([]);
+  });
+});
+
+describe("the picture", () => {
+  it("is an image or video from your own library", async () => {
+    const p = await user(), other = await user();
+    const c = await create(p);
+    const [own, pdf, foreign] = [await libraryItem(p), await libraryItem(p, "pdf"), await libraryItem(other)];
+    expect((await patch(p, c.id, { portrait: own })).body.character.portrait).toBe(own);
+    expect((await patch(p, c.id, { portrait: pdf })).status).toBe(400);
+    expect((await patch(p, c.id, { portrait: foreign })).status).toBe(400);
+    expect((await patch(p, c.id, { portrait: null })).body.character.portrait).toBeNull();
+  });
+
+  it("keeps its framing within limits, and a new picture starts unframed", async () => {
+    const p = await user();
+    const c = await create(p);
+    const [one, two] = [await libraryItem(p), await libraryItem(p)];
+    const framed = await patch(p, c.id, { portrait: one, portraitCrop: { scale: 9, x: 99, y: -99 } });
+    expect(framed.body.character.portraitCrop).toEqual({ scale: 4, x: 10, y: -10 });
+    const renamed = await patch(p, c.id, { name: "Aria II" });
+    expect(renamed.body.character.portraitCrop).toEqual({ scale: 4, x: 10, y: -10 });
+    const changed = await patch(p, c.id, { portrait: two });
+    expect(changed.body.character.portraitCrop).toEqual({ scale: 1, x: 0, y: 0 });
+  });
+});
+
+describe("sheet files", () => {
+  it("are PDFs or images from your own library; the same one only once", async () => {
+    const p = await user(), other = await user();
+    const c = await create(p);
+    const add = (asset: number) => p.http("POST", `/api/characters/${c.id}/files`, { asset });
+    const [pdf, video, foreign] = [await libraryItem(p, "pdf", "Sheet"), await libraryItem(p, "video"), await libraryItem(other, "pdf")];
+    expect((await add(pdf)).body.character.files).toEqual([{ id: pdf, title: "Sheet", type: "pdf" }]);
+    expect((await add(pdf)).body.character.files).toHaveLength(1);
+    expect((await add(video)).status).toBe(400);
+    expect((await add(foreign)).status).toBe(400);
+    expect((await p.http("DELETE", `/api/characters/${c.id}/files/${pdf}`)).body.character.files).toEqual([]);
+  });
+
+  it("stop at 10", async () => {
+    const p = await user();
+    const c = await create(p);
+    for (let i = 0; i < 10; i++) await p.http("POST", `/api/characters/${c.id}/files`, { asset: await libraryItem(p, "pdf") });
+    expect((await p.http("POST", `/api/characters/${c.id}/files`, { asset: await libraryItem(p, "pdf") })).status).toBe(400);
+  });
+});
+
+describe("opening a sheet at a table", () => {
+  /** Ann's character stands on the table as a token; everyone else is around. */
+  async function scene() {
+    const owner = await user();
+    const t = await table(owner);
+    const [master, ann, bob] = [await member(owner, t, "master"), await member(owner, t, "player"), await member(owner, t, "player")];
+    const c = await create(ann);
+    await ann.enter(t);
+    await ann.ack("token:add", { asset: { assetId: "a".repeat(64), name: "a", mime: "image/png", size: 1 }, character: c.id });
+    const token = (await ann.ask("token:list", { session_id: t }, "token:all")).tokens[0];
+    const open = async (p: Person) => (await p.http("GET", `/api/session-character/${t}/${c.id}`)).status;
+    return { t, owner, master, ann, bob, c, token, open };
+  }
+
+  it("private: its owner, and who runs the table", async () => {
+    const s = await scene();
+    expect(await s.open(s.ann)).toBe(200);
+    expect(await s.open(s.owner)).toBe(200);
+    expect(await s.open(s.master)).toBe(200);
+    expect(await s.open(s.bob)).toBe(403);
+    expect(await s.open(await guest(s.owner, s.t))).toBe(403);
+    expect(await s.open(await user())).toBe(403);           // not at the table
+  });
+
+  it("public: everyone at the table, and nobody outside", async () => {
+    const s = await scene();
+    await patch(s.ann, s.c.id, { publicSheet: true });
+    expect(await s.open(s.bob)).toBe(200);
+    expect(await s.open(await guest(s.owner, s.t))).toBe(200);
+    expect(await s.open(await user())).toBe(403);
+  });
+
+  it("the table's choice wins, both ways", async () => {
+    const s = await scene();
+    await s.master.enter(s.t);
+    const share = (v: boolean | null) => s.master.ack("token:update", { id: s.token.id, patch: { sheetShared: v } });
+    await share(true);
+    expect(await s.open(s.bob)).toBe(200);
+    await patch(s.ann, s.c.id, { publicSheet: true });
+    await share(false);
+    expect(await s.open(s.bob)).toBe(403);
+    expect(await s.open(s.ann)).toBe(200);
+    await share(null);
+    expect(await s.open(s.bob)).toBe(200);
+  });
+
+  it("only while it stands on that table", async () => {
+    const s = await scene();
+    await patch(s.ann, s.c.id, { publicSheet: true });
+    await s.ann.ack("token:remove", { id: s.token.id });
+    expect(await s.open(s.bob)).toBe(404);
+    expect(await s.open(s.master)).toBe(404);
+    expect(await s.open(s.ann)).toBe(200);
+  });
+
+  it("files follow the same rule, and only files of that sheet", async () => {
+    const s = await scene();
+    const foreign = await libraryItem(s.ann, "pdf");
+    const file = (p: Person, id: number) => p.http("GET", `/api/session-character/${s.t}/${s.c.id}/file/${id}`);
+    expect((await file(s.bob, foreign)).status).toBe(403);
+    expect((await file(s.master, foreign)).status).toBe(404);
+  });
+
+  it("tells the profile which tables a character is on", async () => {
+    const s = await scene();
+    await flushScenes();
+    expect((await mine(s.ann))[0].sessions).toEqual([{ id: s.t, name: "Test table" }]);
+  });
+});
+
+describe("a character's picture, from its token", () => {
+  const picture = (n: string, lib?: number) => ({ assetId: n.repeat(64), name: "a", mime: "image/png", size: 1, ...(lib ? { lib } : {}) });
+  const portrait = async (p: Person, id: number) => (await mine(p)).find(c => c.id === id).portrait;
+  async function setup() {
+    const owner = await user(), t = await table(owner), ann = await member(owner, t, "player");
+    await ann.enter(t);
+    return { t, ann, own: await libraryItem(ann), others: await libraryItem(owner) };
+  }
+
+  it("is taken when a token with a picture from its owner's library is placed or linked, while it has none", async () => {
+    const { t, ann, own, others } = await setup();
+    const placed = await create(ann, "Placed");
+    await ann.ack("token:add", { asset: picture("a", own), character: placed.id, crop: { scale: 2, x: 0.1, y: 0 } });
+    expect((await mine(ann)).find(c => c.id === placed.id)).toMatchObject({ portrait: own, portraitCrop: { scale: 2, x: 0.1, y: 0 } });
+
+    const linked = await create(ann, "Linked");
+    await ann.ack("token:add", { asset: picture("b", own) });
+    const token = (await ann.ask("token:list", { session_id: t }, "token:all")).tokens.find((x: any) => !x.character);
+    await ann.ack("token:update", { id: token.id, patch: { character: linked.id } });
+    expect(await portrait(ann, linked.id)).toBe(own);
+
+    // one it has already stays; someone else's picture isn't taken
+    const other = await libraryItem(ann);
+    await ann.ack("token:add", { asset: picture("c", other), character: placed.id });
+    expect(await portrait(ann, placed.id)).toBe(own);
+    const theirs = await create(ann, "Theirs");
+    await ann.ack("token:add", { asset: picture("d", others), character: theirs.id });
+    expect(await portrait(ann, theirs.id)).toBe(null);
+  });
+
+  it("is taken once a dropped picture reaches its owner's library", async () => {
+    const { ann, own } = await setup();
+    const c = await create(ann);
+    await ann.ack("token:add", { asset: picture("e"), character: c.id });
+    expect(await portrait(ann, c.id)).toBe(null);
+    ann.socket.emit("asset:source", { assetId: "e".repeat(64), lib: own });
+    await vi.waitFor(async () => expect(await portrait(ann, c.id)).toBe(own));
+  });
+});

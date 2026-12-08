@@ -1,0 +1,154 @@
+// library.repository.ts — the files people keep in their library (the bytes stay in their cloud account, or at a link).
+import type { Crop } from "@criticaltable/shared";
+import type { Db } from "../../core/db";
+import type { Page } from "../../core/clean";
+import type { StoredFile } from "../../core/files";
+
+export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean };
+export type NewItem = Omit<LibraryItem, "id" | "takenDown"> & { shareRule: string; asPicture: boolean; crop: Crop };
+
+const toItem = (r: any): LibraryItem => ({
+  id: r.asset_id, owner: r.user_id, provider: r.provider, link: r.link,
+  type: r.file_type, title: r.title, extension: r.file_extension, takenDown: !!r.taken_down_at,
+});
+
+/** Not taken down by an admin, and its owner isn't banned: only such files are shown or passed on. */
+const SHOWN = `a.taken_down_at IS NULL AND NOT EXISTS (SELECT 1 FROM users b WHERE b.user_id = a.user_id AND b.banned_at IS NOT NULL)`;
+
+const ARE_FRIENDS = `EXISTS (SELECT 1 FROM friends f WHERE f.status = 'accepted'
+  AND ((f.user_id = ? AND f.friend_id = a.user_id) OR (f.friend_id = ? AND f.user_id = a.user_id)))`;
+
+/** Titles (or, without one, links) that hold `name`, whatever its case; `%` and `_` are taken as they are. */
+const named = (name: string): { sql: string; args: string[] } => name
+  ? { sql: " AND COALESCE(NULLIF(a.title, ''), a.link) LIKE ?", args: [`%${name.replace(/[\\%_]/g, "\\$&")}%`] }
+  : { sql: "", args: [] };
+
+/** The characters a file is a sheet or portrait of: its owner's by name, other people's only counted. Removing it takes their sheet away. */
+const USES = `FROM user_characters c WHERE (c.portrait_asset = a.asset_id
+  OR EXISTS (SELECT 1 FROM character_files f WHERE f.character_id = c.character_id AND f.asset_id = a.asset_id))`;
+const USED_MINE = `(SELECT GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') ${USES} AND c.user_id = a.user_id)`;
+const USED_OTHERS = `(SELECT COUNT(*) ${USES} AND c.user_id <> a.user_id)`;
+
+export const createLibraryRepository = (db: Db) => {
+const shared = async (where: string, whereArgs: unknown[], p: Page, name: string): Promise<{ total: number; rows: any[] }> => {
+  const n = named(name);
+  const from = `FROM user_assets a JOIN users u ON u.user_id = a.user_id WHERE ${where} AND a.taken_down_at IS NULL AND u.banned_at IS NULL${n.sql}`;
+  const args = [...whereArgs, ...n.args];
+  const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
+  const rows = await db.rows(
+    `SELECT a.asset_id, a.link, a.file_type, a.share_rule, a.title, u.display_name ${from}
+      ORDER BY a.created_at DESC, a.asset_id DESC LIMIT ? OFFSET ?`, [...args, p.limit, p.offset]);
+  return { total, rows };
+};
+
+return {
+  async find(id: number): Promise<LibraryItem | null> {
+    const r = await db.row(`SELECT a.* FROM user_assets a WHERE a.asset_id = ? AND ${SHOWN}`, [id]);
+    return r ? toItem(r) : null;
+  },
+
+  /** An item `userId` may see: their own, a public one, or one a friend shares. */
+  async visible(id: number, userId: number): Promise<LibraryItem | null> {
+    const r = await db.row(
+      `SELECT a.* FROM user_assets a
+        WHERE a.asset_id = ? AND ${SHOWN} AND (a.user_id = ? OR a.share_rule = 'all' OR (a.share_rule = 'friends' AND ${ARE_FRIENDS})
+              -- a table's model sheet, given to one of their own characters
+              OR EXISTS (SELECT 1 FROM character_files f JOIN user_characters c ON c.character_id = f.character_id
+                          WHERE f.asset_id = a.asset_id AND c.user_id = ?))`,
+      [id, userId, userId, userId, userId]);
+    return r ? toItem(r) : null;
+  },
+
+  /** Also one that was taken down. */
+  async findFile(userId: number, provider: string, link: string): Promise<LibraryItem | null> {
+    const r = await db.row("SELECT * FROM user_assets WHERE user_id = ? AND provider = ? AND link = ?", [userId, provider, link]);
+    return r ? toItem(r) : null;
+  },
+
+  /** The rows as the pages read them, newest first; `name` narrows them to titles that hold it. */
+  async ofUser(userId: number, p: Page, name = ""): Promise<{ total: number; rows: any[] }> {
+    const n = named(name);
+    const from = `FROM user_assets a WHERE a.user_id = ? AND a.taken_down_at IS NULL${n.sql}`;
+    const args = [userId, ...n.args];
+    const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
+    const rows = await db.rows(`SELECT a.*, ${USED_MINE} AS used_by, ${USED_OTHERS} AS used_others ${from}
+      ORDER BY a.created_at DESC, a.asset_id DESC LIMIT ? OFFSET ?`, [...args, p.limit, p.offset]);
+    return { total, rows: rows.map(r => ({ ...r, used_others: Number(r.used_others) })) };
+  },
+
+  /** What `userId`'s friends share (with them, or with everyone). */
+  ofFriends: (userId: number, p: Page, name = "") =>
+    shared(`a.share_rule IN ('friends','all') AND a.user_id <> ? AND ${ARE_FRIENDS}`, [userId, userId, userId], p, name),
+
+  /** What everyone else made public. */
+  ofEveryone: (userId: number, p: Page, name = "") =>
+    shared("a.share_rule = 'all' AND a.user_id <> ?", [userId], p, name),
+
+  /** Adds an item; as your picture, it takes the place of the one before. */
+  async add(item: NewItem): Promise<number> {
+    return db.transaction(async tx => {
+      if (item.asPicture) await tx.run("UPDATE user_assets SET is_user_token = 0 WHERE user_id = ?", [item.owner]);
+      const r = await tx.run(
+        `INSERT INTO user_assets (user_id, provider, link, file_type, share_rule, title, created_at, updated_at,
+                                  is_user_token, file_extension, token_scale, token_x, token_y)
+         VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?)`,
+        [item.owner, item.provider, item.link, item.type, item.shareRule, item.title, item.asPicture ? 1 : 0,
+         item.extension ?? "", item.crop.scale, item.crop.x, item.crop.y]);
+      return r.insertId;
+    });
+  },
+
+  /** `userId`'s copy of the item `sourceId` (a cloud file copied into their own cloud), also one taken down. */
+  async clonedOf(userId: number, sourceId: number): Promise<number | null> {
+    const r = await db.row("SELECT asset_id FROM user_assets WHERE user_id = ? AND cloned_from = ?", [userId, sourceId]);
+    return r ? r.asset_id : null;
+  },
+
+  /** Marks `id` (of `userId`) as copied from `sourceId`. */
+  async markCloned(id: number, userId: number, sourceId: number): Promise<boolean> {
+    return (await db.run("UPDATE user_assets SET cloned_from = ? WHERE asset_id = ? AND user_id = ? AND cloned_from IS NULL",
+      [sourceId, id, userId])).affectedRows > 0;
+  },
+
+  /** One taken down stays, as evidence. */
+  async remove(id: number, userId: number): Promise<boolean> {
+    return (await db.run("DELETE FROM user_assets WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL", [id, userId])).affectedRows > 0;
+  },
+
+  async rename(id: number, userId: number, title: string): Promise<boolean> {
+    return (await db.run("UPDATE user_assets SET title = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL",
+      [title, id, userId])).affectedRows > 0;
+  },
+
+  async share(id: number, userId: number, rule: string): Promise<boolean> {
+    return (await db.run("UPDATE user_assets SET share_rule = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL",
+      [rule, id, userId])).affectedRows > 0;
+  },
+
+  // ---------------------------------------------------------------- the profile picture
+  /** The row as the pages read it. */
+  async picture(userId: number): Promise<any | null> {
+    return (await db.row(
+      `SELECT file_type, file_extension, provider, link, token_scale, token_x, token_y
+         FROM user_assets WHERE user_id = ? AND is_user_token = 1 AND taken_down_at IS NULL LIMIT 1`, [userId])) ?? null;
+
+  },
+  async usePicture(id: number, userId: number, crop: Crop) {
+    await db.transaction(async tx => {
+      await tx.run("UPDATE user_assets SET is_user_token = 0 WHERE user_id = ?", [userId]);
+      await tx.run(
+        "UPDATE user_assets SET is_user_token = 1, token_scale = ?, token_x = ?, token_y = ? WHERE asset_id = ? AND user_id = ?",
+        [crop.scale, crop.x, crop.y, id, userId]);
+    });
+  },
+  async framePicture(userId: number, crop: Crop): Promise<boolean> {
+    return (await db.run(
+      "UPDATE user_assets SET token_scale = ?, token_x = ?, token_y = ? WHERE user_id = ? AND is_user_token = 1",
+      [crop.scale, crop.x, crop.y, userId])).affectedRows > 0;
+  },
+  async clearPicture(userId: number) {
+    await db.run("UPDATE user_assets SET is_user_token = 0 WHERE user_id = ?", [userId]);
+  },
+};
+};
+export type LibraryRepository = ReturnType<typeof createLibraryRepository>;

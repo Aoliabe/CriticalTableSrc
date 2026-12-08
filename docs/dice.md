@@ -1,0 +1,65 @@
+# Dice notation
+
+Type `/r` in the chat, then what to roll. `/gm` rolls in secret, for those who run the table. The server rolls the dice with a cryptographic random number generator.
+
+```
+/r 2d6+3 sword
+```
+
+Anything after the expression is its **label** (`sword`).
+
+## Dice and numbers
+
+| Written | Means |
+|---|---|
+| `1d20`, `d20` | one twenty-sided die |
+| `2d6+1d4+3` | groups and numbers, added (`-` subtracts) |
+| `d%` | `1d100` |
+| `4dF` | Fate dice: each is −1, 0 or +1 |
+
+Around the whole expression, `max( )`, `min( )` or `avg( )` show each die at its highest, lowest or middle instead of rolling it: `max(2d8+2)` is 18, `min(2d8+2)` is 4, `avg(2d8+2)` is 11 (the average rounds down). Those dice don't explode or roll again.
+
+At most 100 dice per group as written, and 200 counting the ones that explode or are rolled again. Dice have 2 to 1000 sides. An expression has at most 20 parts.
+
+## After the dice
+
+These modifiers go right after a group (`4d6r1kh3`), in any order, each once. They are applied in this order:
+
+1. **Reroll**: `r1`, `r<=2`, `r<3`. A die showing that or less is rolled once more. The first roll shows struck out.
+2. **Explode**: `!` means a die at its highest rolls one more die, which may explode too. `!5` means 5 or more explodes. The extra dice show with a dashed border. Fate dice don't explode.
+3. **Keep or drop**: `kh3` keeps the highest 3, `kl1` keeps the lowest 1. `dh1` drops the highest 1, `dl1` drops the lowest 1.
+4. **Failures** (pools only): `f1` means each die showing 1 or less takes one success away.
+
+## Against a number
+
+| Written | Means |
+|---|---|
+| `6d10>=8` | a **pool**: the total is how many dice show 8 or more |
+| `6d10!>=8` | a pool where tens roll again |
+| `6d10f1>=8` | a pool where each 1 takes a success away |
+| `1d20+5>=15` | the **total** must be 15 or more |
+| `1d100<=45` | the total must be 45 or less |
+
+`>` and `<` (without `=`) mean strictly more or strictly less.
+
+## Shortcuts the table understands
+
+The table's game is set in Game master panel → System. Its rolls can be written short:
+
+- `/r +7 stealth` is the main dice plus 7 (`1d20+7`), a number to be under (`1d100<=45`), or a pool (`6d10>=8`). Pools may be set to explode.
+- `/r adv +7` and `/r dis +7` roll with advantage or disadvantage (`2d20kh1+7`), when the game has them.
+- `/r initiative:@name+8` rolls a token into the turn order.
+- `/r effect:@name:blind:2` puts an effect on a token, for 2 rounds.
+- `/r -2d6+4 sword` hurts and `/r +2d8+2 cure` heals: when the table has a resource that rolls may change (HP by default), a window opens to pick the targets (click tokens, or take those in an area), the resources and any effects. When System → Rolls names a defense, an attack roll is compared to each target's: only those hit take the damage, doubled (or more) on a critical. Each target's share can be set to ×0, ×½, ×1 or ×2 or marked as saved, and the damage type and element picked; tokens then follow the rules of their effects (resistance, immunity, reduction…), as System → Rolls sets them. The roll then changes them; the master can undo it from the chat.
+
+## Examples by game style
+
+| Style | Roll |
+|---|---|
+| d20 games | `1d20+5`, `2d20kh1+5` (advantage), `4d6kh3` (an ability score) |
+| Percentile | `1d100<=45` |
+| Dice pools (tens again) | `7d10!>=8` |
+| Pools with botches | `5d10f1>=7` |
+| Fate / Fudge | `4dF+2` |
+| Exploding steps | `1d8!+1d6!` |
+| Reroll ones | `2d6r1+3` |

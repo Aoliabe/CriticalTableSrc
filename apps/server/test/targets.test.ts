@@ -1,0 +1,402 @@
+// Rolls on targets: damage and healing on targetable resources, hidden tokens kept from players, the master's approval and undo.
+import { describe, expect, it } from "vitest";
+import { Person, member, table, useServer, user } from "./support/server";
+
+useServer();
+
+const image = { assetId: "a".repeat(64), name: "orc.png", mime: "image/png", size: 1234 };
+const tokens = async (p: Person, t: string) => (await p.ask("token:list", { session_id: t }, "token:all")).tokens as any[];
+const hpOf = async (p: Person, t: string) => (await p.ask("resources:list", { session_id: t }, "resources:data")).resources[0].id as number;
+async function put(p: Person, t: string, name: string, v: number, m: number, hp: number, hidden = false) {
+  const before = new Set((await tokens(p, t)).map(x => x.id));
+  expect(await p.ack("token:add", { asset: image, name })).toEqual({ ok: true });
+  const tk = (await tokens(p, t)).find(x => !before.has(x.id));
+  expect(await p.ack("token:update", { id: tk.id, patch: { res: { [hp]: { v, m } }, ...(hidden ? { hidden: true } : {}) } })).toEqual({ ok: true });
+  return tk;
+}
+const hp = async (p: Person, t: string, id: string, res: number) => (await tokens(p, t)).find(x => x.id === id).res[res].v;
+
+async function party() {
+  const gm = await user("gm");
+  const t = await table(gm);
+  const ann = await member(gm, t, "player");
+  for (const p of [gm, ann]) await p.enter(t);
+  const res = await hpOf(gm, t);
+  const orc = await put(gm, t, "Orc", 20, 20, res), ghost = await put(gm, t, "Ghost", 10, 10, res, true), nor = await put(ann, t, "Nortella", 5, 12, res);
+  return { gm, ann, t, res, orc, ghost, nor };
+}
+
+describe("rolls on targets", () => {
+  it("hurt and heal; players don't see hidden targets nor how much changed; the master undoes it", async () => {
+    const { gm, ann, t, res, orc, ghost, nor } = await party();
+    const toGm = gm.next("chat:message"), toAnn = ann.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "-1d2+2", targets: [orc.id, ghost.id], resources: [res], effects: [{ name: "Burning", turns: 2 }] })).toEqual({ ok: true });
+    const m = await toGm, seen = await toAnn;
+    expect(m.result.targeted).toMatchObject({ way: "hurt", applied: true });
+    expect(m.result.targeted.hits.map((h: any) => h.delta)).toEqual([-m.result.total, -m.result.total]);
+    expect(seen.result.targeted.hits).toEqual([{ token: orc.id, name: "Orc", res, resName: "HP" }]);
+    expect(await hp(gm, t, orc.id, res)).toBe(20 - m.result.total);
+    expect((await tokens(gm, t)).find(x => x.id === orc.id).effects.map((e: any) => e.name)).toEqual(["Burning"]);
+
+    expect(await ann.ack("chat:apply", { id: m.id, on: false })).toMatchObject({ ok: false });
+    const changed = ann.next("chat:changed");
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect((await changed).result.targeted.applied).toBe(false);
+    expect(await hp(gm, t, orc.id, res)).toBe(20);
+    expect(await hp(gm, t, ghost.id, res)).toBe(10);
+    expect((await tokens(gm, t)).find(x => x.id === orc.id).effects ?? []).toEqual([]);
+
+    expect(await ann.ack("chat:target", { way: "heal", dice: "+1d2+20", targets: [nor.id], resources: [res] })).toEqual({ ok: true });
+    expect(await hp(gm, t, nor.id, res)).toBe(12);                                    // stops at the max
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "3", targets: [nor.id], resources: [res] })).toEqual({ ok: true });   // a flat number will do
+    expect(await hp(gm, t, nor.id, res)).toBe(9);
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1d2", targets: [ghost.id], resources: [res] })).toMatchObject({ ok: false });
+  });
+
+  it("waits for the master when the table says so", async () => {
+    const { gm, ann, t, res, orc, nor } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { players: "approve" } } })).toEqual({ ok: true });
+    const said = gm.next("chat:message");
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1d2+4", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.applied).toBe(false);
+    expect(await hp(gm, t, orc.id, res)).toBe(20);
+    expect(await gm.ack("chat:apply", { id: m.id, on: true })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(20 - m.result.total);
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1d2+2", targets: [nor.id], resources: [res] })).toEqual({ ok: true });
+    expect(await hp(gm, t, nor.id, res)).toBeLessThanOrEqual(2);                                   // her own: at once
+  });
+
+  it("an attack hits, misses or crits against each target's defense", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 10 } } })).toEqual({ ok: true });
+    let said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", attack: "1d2+20", targets: [orc.id, ghost.id], resources: [res] })).toEqual({ ok: true });
+    const m = await said, d = m.result.total;
+    expect(m.result.targeted.hits.map((h: any) => h.outcome)).toEqual(["hit", "crit"]);   // 21-22 against 20 and 10
+    expect(await hp(gm, t, orc.id, res)).toBe(20 - d);
+    expect(await hp(gm, t, ghost.id, res)).toBe(10 - 2 * d);
+    said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", attack: "1d2", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect((await said).result.targeted.hits[0].outcome).toBe("miss");
+    expect(await hp(gm, t, orc.id, res)).toBe(20 - d);
+  });
+
+  it("an attack crits on its own threat, with its own multiplier, only when it hits", async () => {
+    const { gm, t, res, orc } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 0 } } })).toEqual({ ok: true });
+    let said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", attack: "1d20+30", crit: { threat: 2, times: 3 }, targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    const m = await said, d = m.result.total, attack = m.result.targeted.attack, natural = attack.total - 30;
+    if (natural >= 2) {
+      expect(attack.natural).toBe(natural);
+      expect(m.result.targeted.hits[0]).toMatchObject({ outcome: "crit", times: 3 });
+      expect(await hp(gm, t, orc.id, res)).toBe(20 - 3 * d);
+    } else {
+      expect(attack.natural).toBeUndefined();
+      expect(m.result.targeted.hits[0].outcome).toBe("hit");
+    }
+    said = gm.next("chat:message");                                                    // a miss is never a critical
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", attack: "1d20-30", crit: { threat: 2, times: 3 }, targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect((await said).result.targeted.hits[0].outcome).toBe("miss");
+    said = gm.next("chat:message");                                                    // without one asked: the system's (here none)
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", attack: "1d20+30", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect((await said).result.targeted.hits[0].outcome).toBe("hit");
+  });
+
+  it("tokens follow the rules of the effects they have; the roller may multiply a target's share", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    const rules = [{ name: "Fire ward", kind: "resist", types: ["cold", "fire"], value: 50 }, { name: "Stone", kind: "reduce", types: [], value: 3 }];
+    expect(await gm.ack("settings:set", { system: { targets: { types: ["slashing"], elements: ["fire"], rules } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", targets: [orc.id], resources: [res], effects: [{ name: "Fire ward", turns: null }, { name: "Stone", turns: null }] })).toEqual({ ok: true });
+    const before = await hp(gm, t, orc.id, res);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", type: "slashing", element: "fire", targets: [orc.id, ghost.id], resources: [res], saved: [ghost.id] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(before - 4);                              // (11 or 12 − 3) × ½
+    expect([4, 5]).toContain(await hp(gm, t, ghost.id, res));                    // saved: half of 11 or 12
+  });
+
+  it("the type's damage and the element's are rolled apart, each with its own rules", async () => {
+    const { gm, t, res, orc } = await party();
+    const rules = [{ name: "Fire ward", kind: "resist", type: "fire", value: 50 }];
+    expect(await gm.ack("settings:set", { system: { targets: { types: ["slashing"], elements: ["fire"], rules } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", targets: [orc.id], resources: [res], effects: [{ name: "Fire ward", turns: null }] })).toEqual({ ok: true });
+    const before = await hp(gm, t, orc.id, res);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+5", second: "1d2+5", type: "slashing", element: "fire", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect([before - 9, before - 10]).toContain(await hp(gm, t, orc.id, res));          // 6-7 slashing + half of 6-7 fire
+  });
+
+  it("damage in several parts, each its own type or element; or no damage, only effects", async () => {
+    const { gm, t, res, orc } = await party();
+    const rules = [{ name: "Fire ward", kind: "resist", types: ["fire"], value: 50 }];
+    expect(await gm.ack("settings:set", { system: { targets: { types: ["slashing"], elements: ["fire", "cold"], rules } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", targets: [orc.id], resources: [res], effects: [{ name: "Fire ward", turns: null }] })).toEqual({ ok: true });
+    const before = await hp(gm, t, orc.id, res);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+5", type: "slashing", more: [{ dice: "1d2+5", kind: "fire" }, { dice: "1d2+1", kind: "cold" }],
+      targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect(before - await hp(gm, t, orc.id, res)).toBeGreaterThanOrEqual(6 + 3 + 2);   // 6-7 slashing + half of 6-7 fire + 2-3 cold
+    expect(before - await hp(gm, t, orc.id, res)).toBeLessThanOrEqual(7 + 3 + 3);
+    const now = await hp(gm, t, orc.id, res);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "", noDamage: true, targets: [orc.id], resources: [res], effects: [{ name: "Net", turns: 2 }] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(now);
+    expect((await tokens(gm, t)).find(x => x.id === orc.id).effects?.map((e: any) => e.name)).toContain("Net");
+    // a heal with no healing: only the aura
+    expect(await gm.ack("chat:target", { way: "heal", dice: "", noDamage: true, targets: [orc.id], resources: [res], effects: [{ name: "Aura", turns: 1 }] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(now);
+    expect((await tokens(gm, t)).find(x => x.id === orc.id).effects?.map((e: any) => e.name)).toContain("Aura");
+  });
+
+  it("the master says what a save does to damage and to effects", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    const effectsOf = async (id: string) => (await tokens(gm, t)).find(x => x.id === id).effects?.map((e: any) => [e.name, e.turns]) ?? [];
+    const burn = { way: "hurt", dice: "1d2+10", targets: [orc.id, ghost.id], resources: [res], saved: [ghost.id], effects: [{ name: "Burning", turns: 3 }] };
+    expect(await gm.ack("chat:target", burn)).toEqual({ ok: true });
+    expect(await effectsOf(ghost.id)).toEqual([]);                                      // default: no effects
+    expect(await gm.ack("settings:set", { system: { targets: { save: "full", saveEffects: "half" } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { ...burn, targets: [ghost.id] })).toEqual({ ok: true });
+    expect(await effectsOf(ghost.id)).toEqual([["Burning", 2]]);
+    expect(await hp(gm, t, ghost.id, res)).toBeLessThanOrEqual(-6);                     // 10, half of 11-12, then all of it
+  });
+
+  it("damage becomes marks past the master's thresholds", async () => {
+    const { gm, t, res, orc } = await party();
+    const marks = { steps: [{ at: "5", n: 2 }, { at: "HP", n: 3 }], below: 1, every: 0 };
+    expect(await gm.ack("settings:set", { system: { targets: { marks, soak: ["HP"] } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(18);                                       // 11-12: past 5, under HP 20
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(17);                                       // under the first: 1
+  });
+
+  it("armor drops a step: at once for monsters, when asked for players' tokens", async () => {
+    const { gm, ann, t, res, orc, nor } = await party();
+    const now = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;
+    expect(await gm.ack("resources:save", { session_id: t, resources: [...now, { id: null, name: "Armor", color: "red", kind: "value" }] })).toEqual({ ok: true });
+    const armor = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources.find((r: any) => r.name === "Armor").id;
+    for (const [tk, p, v] of [[orc, gm, 20], [nor, ann, 5]] as const)
+      expect(await p.ack("token:update", { id: tk.id, patch: { res: { [res]: { v, m: 20 }, [armor]: { v: 2, m: 2 } } } })).toEqual({ ok: true });
+    const marks = { steps: [{ at: "5", n: 2 }, { at: "10", n: 3 }], below: 1, every: 0 };
+    expect(await gm.ack("settings:set", { system: { targets: { marks, armorDoes: "step", armor: "Armor", armorPc: "ask", armorNpc: "auto" } } })).toEqual({ ok: true });
+    const armorOf = async (id: string) => (await tokens(gm, t)).find(x => x.id === id).res[armor].v;
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect([await hp(gm, t, orc.id, res), await armorOf(orc.id)]).toEqual([18, 1]);       // 3 marks, armor: 2
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [nor.id], resources: [res] })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.hits[0].armor).toBe("can");
+    expect([await hp(gm, t, nor.id, res), await armorOf(nor.id)]).toEqual([2, 2]);
+    expect(await gm.ack("chat:armor", { id: m.id, token: orc.id })).toMatchObject({ ok: false });
+    const changed = gm.next("chat:changed");
+    expect(await ann.ack("chat:armor", { id: m.id, token: nor.id })).toEqual({ ok: true });
+    expect((await changed).result.targeted).toMatchObject({ armored: [nor.id], hits: [{ armor: "used", delta: -2 }] });
+    expect([await hp(gm, t, nor.id, res), await armorOf(nor.id)]).toEqual([3, 1]);
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect([await hp(gm, t, nor.id, res), await armorOf(nor.id)]).toEqual([5, 2]);         // undo gives the armor back
+  });
+
+  it("armor takes a flat amount or a percentage off, read from the target's resources", async () => {
+    const { gm, t, res, orc } = await party();
+    const now = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;
+    expect(await gm.ack("resources:save", { session_id: t, resources: [...now, { id: null, name: "DR", color: "red", kind: "value" }] })).toEqual({ ok: true });
+    const dr = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources.find((r: any) => r.name === "DR").id;
+    expect(await gm.ack("token:update", { id: orc.id, patch: { res: { [res]: { v: 40, m: 40 }, [dr]: { v: 3, m: 3 } } } })).toEqual({ ok: true });
+    expect(await gm.ack("settings:set", { system: { targets: { armorDoes: "flat", armorBy: "DR + 1" } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect([32, 33]).toContain(await hp(gm, t, orc.id, res));                          // 11-12 less 4, nothing spent
+    const before = await hp(gm, t, orc.id, res);
+    expect(await gm.ack("settings:set", { system: { targets: { armorDoes: "percent", armorBy: "50" } } })).toEqual({ ok: true });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect([before - 5, before - 6]).toContain(await hp(gm, t, orc.id, res));            // half of 11-12
+  });
+});
+
+describe("effects that change resources", () => {
+  /** HP and a Temp HP bar that damage goes through first; a shield, a healing aura and a blessing the master made. */
+  async function shielded() {
+    const p = await party();
+    const list = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    expect(await p.gm.ack("resources:save", { session_id: p.t, resources: [...list, { name: "Temp HP", color: "#888888", kind: "bar", target: true }, { name: "Defense", color: "#888888", kind: "value" }] })).toEqual({ ok: true });
+    const all = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    const temp = all.find(r => r.name === "Temp HP").id as number, def = all.find(r => r.name === "Defense").id as number;
+    expect(await p.gm.ack("settings:set", {
+      system: { targets: { soak: ["Temp HP", "HP"] } },
+      effects: { put: [
+        { name: "Shield", mods: [], duration: "fight", spent: true, res: [{ resource: "Temp HP", value: 10, when: "while" }] },
+        { name: "Aura", mods: [], duration: "2", res: [{ resource: "HP", value: 3, when: "turn" }, { resource: "Defense", value: 2, when: "while" }] },
+      ] },
+    })).toEqual({ ok: true });
+    return { ...p, temp, def };
+  }
+  const resOf = async (p: Person, t: string, id: string) => (await tokens(p, t)).find(x => x.id === id).res;
+  const effectsOf = async (p: Person, t: string, id: string) => ((await tokens(p, t)).find(x => x.id === id).effects ?? []).map((e: any) => e.name);
+
+  it("a shield gives temporary HP that damage goes through first, and ends once it's used up", async () => {
+    const { gm, t, res, temp, orc } = await shielded();
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Shield", turns: "fight" })).toEqual({ ok: true });
+    expect((await resOf(gm, t, orc.id))[temp]).toEqual({ v: 10, m: 10 });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+4", targets: [orc.id], resources: [temp, res] })).toEqual({ ok: true });
+    const hit = await resOf(gm, t, orc.id);
+    expect([[4, 10], [5, 10]]).toContainEqual([hit[temp].v, hit[temp].m]);
+    expect(hit[res].v).toBe(20);
+    expect(await effectsOf(gm, t, orc.id)).toEqual(["Shield"]);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [orc.id], resources: [temp, res] })).toEqual({ ok: true });
+    const after = await resOf(gm, t, orc.id);
+    expect(after[temp]).toEqual({ v: 0, m: 0 });
+    expect(after[res].v).toBeLessThan(20);
+    expect(await effectsOf(gm, t, orc.id)).toEqual([]);
+  });
+
+  it("an aura heals each turn and gives Defense while it lasts; it goes back when it ends, or the turn is taken back", async () => {
+    const { gm, t, res, def, orc } = await shielded();
+    expect(await gm.ack("token:update", { id: orc.id, patch: { res: { [res]: { v: 10, m: 20 } } } })).toEqual({ ok: true });
+    expect(await gm.ack("fight:set", { id: orc.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Aura", turns: 2 })).toEqual({ ok: true });
+    expect((await resOf(gm, t, orc.id))[def].v).toBe(2);
+    await gm.ack("fight:next", { turn: orc.id });                       // put on during its turn: that one doesn't count
+    expect((await resOf(gm, t, orc.id))[res].v).toBe(10);
+    await gm.ack("fight:next", { turn: orc.id });
+    expect((await resOf(gm, t, orc.id))[res].v).toBe(13);
+    await gm.ack("fight:back", { turn: orc.id });
+    expect((await resOf(gm, t, orc.id))[res].v).toBe(10);
+    await gm.ack("fight:next", { turn: orc.id });
+    await gm.ack("fight:next", { turn: orc.id });
+    const after = await resOf(gm, t, orc.id);
+    expect([after[res].v, after[def].v]).toEqual([16, 0]);
+    expect(await effectsOf(gm, t, orc.id)).toEqual([]);
+  });
+
+  it("an aura that heals at the start of the turn, only those in its area as they come to their turn; taken back with the turn", async () => {
+    const { gm, ann, t, res, orc, nor } = await shielded();
+    expect(await gm.ack("settings:set", { effects: { put: [{ name: "Cura", mods: [], duration: "fight", start: true, res: [{ resource: "HP", value: 3, when: "turn" }] }] } })).toEqual({ ok: true });
+    for (const id of [orc.id, nor.id]) expect(await gm.ack("token:update", { id, patch: { res: { [res]: { v: 10, m: 20 } } } })).toEqual({ ok: true });
+    const drawn = gm.next("draw:added");
+    expect(await gm.ack("draw:add", { drawing: { kind: "circle", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#ff0000" } })).toEqual({ ok: true });
+    const area = (await drawn).id as string, held = gm.next("draw:added");
+    expect(await gm.ack("chat:target", { way: "heal", dice: "", noDamage: true, targets: [orc.id, nor.id], area, inside: true, resources: [res], effects: [{ name: "Cura", turns: null }] })).toEqual({ ok: true });
+    expect((await held).inside).toEqual([orc.id, nor.id]);
+    expect(await ann.ack("area:inside", { area, tokens: [] })).toMatchObject({ ok: false });       // not hers
+    const told = gm.next("draw:added");
+    expect(await gm.ack("area:inside", { area, tokens: [orc.id, "nobody"] })).toEqual({ ok: true });  // Nortella walked out
+    expect((await told).inside).toEqual([orc.id]);
+    expect(await gm.ack("fight:set", { id: orc.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("fight:set", { id: nor.id, init: 5 })).toEqual({ ok: true });
+    expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(13);                                            // its turn began in the area
+    await gm.ack("fight:next", { turn: orc.id });
+    expect([await hp(gm, t, orc.id, res), await hp(gm, t, nor.id, res)]).toEqual([13, 10]);   // not at its end; Nortella is out
+    await gm.ack("fight:next", { turn: nor.id });
+    expect(await hp(gm, t, orc.id, res)).toBe(16);
+    await gm.ack("fight:back", { turn: orc.id });
+    expect(await hp(gm, t, orc.id, res)).toBe(13);
+    expect(await gm.ack("draw:remove", { id: area })).toEqual({ ok: true });
+    expect([await effectsOf(gm, t, orc.id), await effectsOf(gm, t, nor.id)]).toEqual([[], []]);
+  });
+
+  it("takes the caster's values for its formulas, as they were when it was put on, within the limits", async () => {
+    const { gm, t, res, def, orc } = await shielded();
+    expect(await gm.ack("settings:set", { effects: { put: [{ name: "Holy", mods: [], duration: "3", res: [{ resource: "Defense", value: "1+%CHA", when: "while" }] }], drop: [] } })).toEqual({ ok: true });
+    const holy = { way: "hurt", dice: "", noDamage: true, targets: [orc.id], resources: [res], effects: [{ name: "Holy", turns: 3 }] };
+    expect(await gm.ack("chat:target", { ...holy, vars: { cha: 4, Junk: 50 } })).toEqual({ ok: true });
+    const on = (await tokens(gm, t)).find(x => x.id === orc.id);
+    expect(on.res[def].v).toBe(5);
+    expect(on.effects[0].vars).toEqual({ cha: 4 });                                // only what its formulas ask for
+    expect(await gm.ack("chat:target", { ...holy, vars: { CHA: 99999 } })).toEqual({ ok: true });
+    expect((await resOf(gm, t, orc.id))[def].v).toBe(9999);                       // the same again starts over, clamped
+    expect(await gm.ack("chat:target", holy)).toEqual({ ok: true });
+    expect((await resOf(gm, t, orc.id))[def].v).toBe(1);                          // none sent: it counts 0
+  });
+
+  it("one that lasts the fight ends with it, giving back what it gave", async () => {
+    const { gm, t, temp, orc } = await shielded();
+    expect(await gm.ack("fight:set", { id: orc.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Shield", turns: "fight" })).toEqual({ ok: true });
+    expect(await gm.ack("fight:end", {})).toEqual({ ok: true });
+    expect((await resOf(gm, t, orc.id))[temp]).toEqual({ v: 0, m: 0 });
+    expect(await effectsOf(gm, t, orc.id)).toEqual([]);
+  });
+});
+
+describe("what a roll costs its caster, and kept areas", () => {
+  /** Mana and Defense on Nortella; Rage costs 2 Mana each turn and makes its caster Reckless (-2 Defense). */
+  async function caster() {
+    const p = await party();
+    const list = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    expect(await p.gm.ack("resources:save", { session_id: p.t, resources: [...list, { name: "Mana", color: "#888888", kind: "value" }, { name: "Defense", color: "#888888", kind: "value" }] })).toEqual({ ok: true });
+    const all = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    const mana = all.find(r => r.name === "Mana").id as number, def = all.find(r => r.name === "Defense").id as number;
+    expect(await p.gm.ack("settings:set", { effects: { put: [
+      { name: "Rage", mods: [], duration: "3", self: "Reckless", cost: [{ resource: "Mana", value: 2, each: true }] },
+      { name: "Reckless", mods: [], res: [{ resource: "Defense", value: -2, when: "while" }] },
+    ] } })).toEqual({ ok: true });
+    expect(await p.ann.ack("token:update", { id: p.nor.id, patch: { res: { [mana]: { v: 5, m: null }, [def]: { v: 10, m: null } } } })).toEqual({ ok: true });
+    return { ...p, mana, def };
+  }
+  const nor = async (p: Person, t: string, id: string) => (await tokens(p, t)).find(x => x.id === id);
+
+  it("pays once and each turn; the trade-off goes on the caster; it ends when they can't pay", async () => {
+    const { gm, ann, t, res, mana, def, orc, nor: me } = await caster();
+    const rage = { way: "hurt", dice: "", noDamage: true, targets: [orc.id], resources: [res], effects: [{ name: "Rage", turns: 3 }], roller: me.id };
+    expect(await ann.ack("chat:target", { ...rage, costs: [{ res: mana, n: 99 }] })).toMatchObject({ ok: false });
+    expect(await ann.ack("chat:target", { ...rage, roller: orc.id, costs: [{ res: mana, n: 1 }] })).toMatchObject({ ok: false });
+    expect(await ann.ack("chat:target", { ...rage, costs: [{ res: mana, n: 2, each: true }, { res: mana, n: 1 }] })).toEqual({ ok: true });
+    let now = await nor(gm, t, me.id);
+    expect([now.res[mana].v, now.res[def].v]).toEqual([2, 8]);
+    expect(now.effects.map((e: any) => e.name)).toEqual(["⟳ Rage", "Reckless"]);
+    expect(await gm.ack("fight:set", { id: me.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });
+    await gm.ack("fight:next", { turn: me.id });
+    expect((await nor(gm, t, me.id)).res[mana].v).toBe(0);
+    await gm.ack("fight:next", { turn: me.id });                                    // nothing left to pay with
+    now = await nor(gm, t, me.id);
+    expect(now.res[mana].v).toBe(0);
+    expect(now.effects.map((e: any) => e.name)).toEqual(["Reckless"]);
+  });
+
+  it("a kept area reaches the targets out of it once they come in, and its upkeep ends with it", async () => {
+    const { gm, ann, t, res, mana, orc, nor: me } = await caster();
+    const drawn = gm.next("draw:added");
+    expect(await ann.ack("draw:add", { drawing: { kind: "circle", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#ff0000" } })).toEqual({ ok: true });
+    const area = (await drawn).id as string;
+    const aimed = gm.next("draw:added"), said = gm.next("chat:message");
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1d2+4", label: "Wall", targets: [orc.id], later: [orc.id], area, resources: [res], roller: me.id, costs: [{ res: mana, n: 1, each: true }] })).toEqual({ ok: true });
+    expect((await said).result.targeted.hits).toEqual([]);
+    expect((await aimed).aim).toMatchObject({ wait: [orc.id], res: [res] });
+    expect(await hp(gm, t, orc.id, res)).toBe(20);
+    const entered = gm.next("chat:message");
+    expect(await ann.ack("area:enter", { area, token: orc.id })).toEqual({ ok: true });
+    expect((await entered).result.targeted).toMatchObject({ entered: true, applied: true });
+    const hurt = await hp(gm, t, orc.id, res);
+    expect([14, 15]).toContain(hurt);
+    expect(await ann.ack("area:enter", { area, token: orc.id })).toEqual({ ok: true });     // once only
+    expect(await hp(gm, t, orc.id, res)).toBe(hurt);
+    expect((await nor(gm, t, me.id)).effects.map((e: any) => e.name)).toEqual(["⟳ Wall"]);
+    expect(await ann.ack("draw:remove", { id: area })).toEqual({ ok: true });
+    expect((await nor(gm, t, me.id)).effects ?? []).toEqual([]);
+  });
+  it("what reaches a character's token goes into its sheet too, through whoever runs the table, for resources that say so", async () => {
+    const { gm, ann, t, res, orc } = await party();
+    const ch = (await gm.http("POST", "/api/characters", { name: "Orc" })).body.character.id;
+    expect(await gm.ack("token:update", { id: orc.id, patch: { character: ch } })).toEqual({ ok: true });
+    const told = gm.next("token:sheet"), annSees = ann.listen("token:sheet");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "3", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect(await told).toEqual({ id: orc.id, change: { [res]: { v: -3 } } });
+    expect(annSees).toEqual([]);
+
+    const now = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;
+    expect(now[0].sheet).toBe(true);                                    // a bar goes into the sheet by default
+    expect(await gm.ack("resources:save", { session_id: t, resources: [{ ...now[0], sheet: false }, ...now.slice(1)] })).toEqual({ ok: true });
+    const quiet = gm.listen("token:sheet");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "2", targets: [orc.id], resources: [res] })).toEqual({ ok: true });
+    expect(await hp(gm, t, orc.id, res)).toBe(15);
+    expect(quiet).toEqual([]);
+  });
+  it("a kept area holds the names of its roll's effects", async () => {
+    const { gm, ann, res, orc, nor: me } = await caster();
+    const drawn = gm.next("draw:added");
+    expect(await ann.ack("draw:add", { drawing: { kind: "circle", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#ff0000" } })).toEqual({ ok: true });
+    const area = (await drawn).id as string, held = gm.next("draw:added");
+    expect(await ann.ack("chat:target", { way: "heal", dice: "", label: "Aura", noDamage: true, targets: [orc.id], later: [orc.id], area, resources: [res], roller: me.id,
+      effects: [{ name: "Blessed", turns: null }] })).toEqual({ ok: true });
+    expect((await held).effects).toEqual(["Blessed"]);
+  });
+});

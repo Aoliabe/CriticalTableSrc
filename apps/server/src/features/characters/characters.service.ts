@@ -1,0 +1,403 @@
+// characters.service.ts — characters live with their user (Level 1: a name, a picture, sheet files).
+// Who may open a sheet at a table: its owner; the session's owner, admins and master; and everyone at the
+// table when the owner switched "visible to everyone" on.
+import { LIMITS, MARKS, SHEET_MODEL, SHEET_VALUES, cleanCrop, cleanMark, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type Identity, type Marks, type Role, type SheetCharacter, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
+import { idOf, nameLine, textOf } from "../../core/clean";
+import { forbidden, invalid, notFound } from "../../core/errors";
+import type { StoredFile } from "../../core/files";
+import type { Live } from "../../core/live";
+import type { CharacterChanges, CharacterRepository, CharacterRow } from "./characters.repository";
+
+/** What characters need from the rest of the server. */
+export type CharacterNeeds = {
+  repo: CharacterRepository;
+  library: { find(assetId: number): Promise<{ id: number; owner: number; type: string } | null> };
+  access: { roleOf(sessionId: string, who: Identity): Promise<Role | null> };
+  live: Pick<Live, "toTable">;
+  scenes: {
+    tokensOf(sessionId: string): Promise<Token[]>;
+    /** on all maps */
+    allTokensOf(sessionId: string): Promise<Token[]>;
+    /** the tables where a token stands for each of these characters */
+    tablesWith(characterIds: number[]): Promise<Map<number, Character["sessions"]>>;
+    /** the table's rules (its model sheet) */
+    system(sessionId: string): Promise<System>;
+  };
+};
+
+const PICTURES = ["image", "video"], SHEETS = ["pdf", "json", "image"];
+
+export function createCharacterService({ repo, library, access, live, scenes }: CharacterNeeds) {
+  /** Characters with everything their owner sees. */
+  async function complete(rows: CharacterRow[]): Promise<Character[]> {
+    const ids = rows.map(c => c.id);
+    const [files, tables] = await Promise.all([repo.files(ids), scenes.tablesWith(ids)]);
+    return rows.map(({ owner: _, ...c }) => ({ ...c, files: files.get(c.id) ?? [], sessions: tables.get(c.id) ?? [] }));
+  }
+  const whole = async (id: number) => {
+    const row = await repo.find(id);
+    if (!row) throw notFound("Character not found");
+    return (await complete([row]))[0]!;
+  };
+
+  /** `userId`'s own character; anyone else's doesn't exist for them. */
+  async function mine(userId: number, characterId: unknown): Promise<CharacterRow> {
+    const id = idOf(characterId);
+    const c = id ? await repo.find(id) : null;
+    if (!c || c.owner !== userId) throw notFound("Character not found");
+    return c;
+  }
+
+  /** An item of `userId`'s own library, of one of these kinds, or null. */
+  async function ownItem(userId: number, assetId: unknown, types: string[]): Promise<number | null> {
+    const id = idOf(assetId);
+    const a = id ? await library.find(id) : null;
+    return a && a.owner === userId && types.includes(a.type) ? a.id : null;
+  }
+
+  /**
+   * The model sheet of a table `userId` is at (shared/system.ts, SheetModel), when that's the file asked for: a file of the
+   * library of someone who runs the table (so no one can name another person's private file as a model to get it).
+   */
+  async function tableModel(userId: number, sessionId: unknown, assetId: unknown): Promise<number | null> {
+    const id = idOf(assetId), session = textOf(sessionId);
+    if (!id || !session || !(await access.roleOf(session, { userId }))) return null;
+    if (!isModelSheet(await scenes.system(session), id)) return null;
+    const a = await library.find(id);
+    return a && (a.type === "pdf" || a.type === "json") && runsTable(await access.roleOf(session, { userId: a.owner })) ? a.id : null;
+  }
+
+  const cleanName = (v: unknown) => {
+    const name = nameLine(v, LIMITS.characterName);
+    if (!name) throw invalid("Give the character a name");
+    return name;
+  };
+
+  /** Whether `who` may see the sheet of a character on this table, and what they are to it. */
+  async function sheetAccess(sessionId: string, who: Identity, characterId: unknown) {
+    const id = idOf(characterId);
+    if (!id) throw invalid("Bad character");
+    const role = await access.roleOf(sessionId, who);
+    if (!role) throw forbidden("You're not at this table");
+    const c = await repo.find(id);
+    if (!c) throw notFound("This character no longer exists");
+
+    const standing = (await (seesEverySheet(role) ? scenes.allTokensOf(sessionId) : scenes.tokensOf(sessionId))).filter(t => t.character === id && sees(role, t));
+    const isMine = !!who.userId && who.userId === c.owner;
+    if (!standing.length && !isMine) throw notFound("This character isn't on this table");
+    // the table's own choice (set by its owner/admin/master) wins over the character owner's default
+    const tableShared = standing.some(t => t.sheetShared === true) ? true
+      : standing.some(t => t.sheetShared === false) ? false : null;
+    const manager = seesEverySheet(role), controls = standing.some(t => t.owner === personKey(who));
+    if (!isMine && !manager && !controls && !(tableShared ?? c.publicSheet))
+      throw forbidden("This sheet is private: only its owner and the table's master can open it.");
+    return { character: c, mine: isMine, manager, controls, tableShared };
+  }
+
+  /** A PDF or JSON sheet of this character's (a JSON sheet's values are the changes made to it: shared/sheet/jsonEdits.ts). */
+  async function sheetAsset(characterId: number, assetId: unknown): Promise<number> {
+    const asset = idOf(assetId);
+    if (!asset || !(await repo.files([characterId])).get(characterId)!.some(f => f.id === asset && (f.type === "pdf" || f.type === "json")))
+      throw notFound("That file isn't part of this sheet");
+    return asset;
+  }
+
+  /** Writes `data.values` over what's typed in one of the character's PDFs, and tells the tables where it stands. */
+  async function writeValues(characterId: number, assetId: unknown, data: Record<string, unknown>, tables: string[]): Promise<SheetValues> {
+    const asset = await sheetAsset(characterId, assetId), change = cleanChange(data);
+    const before = await repo.sheetValues(characterId, asset), next = applied(before, change);
+    await repo.changeSheetValues(characterId, asset, change);
+    if ((await repo.controlledOf(tables)).length) await keepVersion(characterId, asset, before, next);
+    tellTables(characterId, asset, tables);
+    return repo.sheetValues(characterId, asset);
+  }
+  const cleanChange = (data: Record<string, unknown>) => {
+    const change = cleanSheetChange(data.values);
+    if (!change) throw invalid("Bad request");
+    return change;
+  };
+  const applied = (was: SheetValues, change: Record<string, SheetValue | null>): SheetValues => {
+    const next: SheetValues = { ...was };
+    for (const [k, v] of Object.entries(change)) if (v === null) delete next[k]; else next[k] = v;
+    if (Object.keys(next).length > SHEET_VALUES.fields || JSON.stringify(next).length > SHEET_VALUES.size) throw invalid("That's a lot written on one sheet");
+    return next;
+  };
+  /**
+   * A table controls sheet changes: what the owner writes never changes a version a table may use. The sheet as it was becomes
+   * the first version; the change goes to the newest one while it's a draft (no table picked it), or starts a new draft.
+   */
+  async function keepVersion(characterId: number, asset: number, before: SheetValues, next: SheetValues) {
+    const all = await repo.versions(characterId, asset);
+    if (!all.length) await repo.addVersion(characterId, asset, before, false);
+    const last = all[all.length - 1];
+    if (last?.draft) await repo.setVersion(last.id, next);
+    else await repo.addVersion(characterId, asset, next, true);
+  }
+  /** The tables that control sheet changes where a token stands for this character. */
+  const controllingTables = async (characterId: number) => repo.controlledOf(await tablesOf(characterId));
+  /** The version of a file's typed values a controlled table shows: the one it picked, or else the first one. */
+  async function tableVersion(sessionId: string, characterId: number, asset: number): Promise<number | null> {
+    const choice = await repo.choice(sessionId, characterId);
+    if (choice?.asset === asset && choice.version) return choice.version;
+    return (await repo.versions(characterId, asset))[0]?.id ?? null;
+  }
+  /** Someone who runs this table (owner, admin, master); `manages`: owner or admin. */
+  async function runs(sessionId: string, userId: number) {
+    const role = await access.roleOf(sessionId, { userId });
+    if (!runsTable(role)) throw forbidden("Only the table's owner, admins and master can do that");
+    return { manages: isManager(role) };
+  }
+  /** A character with a token on this table (any map), with its owner. */
+  async function onTable(sessionId: string, characterId: unknown) {
+    const id = idOf(characterId);
+    if (!id || !(await scenes.allTokensOf(sessionId)).some(t => t.character === id)) throw notFound("This character isn't on this table");
+    const row = await repo.find(id);
+    if (!row) throw notFound("This character no longer exists");
+    return { ...(await complete([row]))[0]!, owner: row.owner };
+  }
+  const tellTables = (character: number, asset: number, tables: string[]) => {
+    for (const t of tables) live.toTable(t).emit("sheet:values", { character, asset });
+  };
+  /** Every table where a token stands for it. */
+  const tablesOf = async (characterId: number) => ((await scenes.tablesWith([characterId])).get(characterId) ?? []).map(s => s.id);
+
+  const modelOf = (raw: unknown) => {
+    const model = textOf(raw);
+    if (!SHEET_MODEL.test(model)) throw invalid("Bad sheet");
+    return model;
+  };
+
+  return {
+    async list(userId: number) { return complete(await repo.ofUser(userId)); },
+
+    async create(userId: number, data: Record<string, unknown>): Promise<Character> {
+      const name = cleanName(data.name);
+      if (await repo.count(userId) >= LIMITS.characters) throw invalid(`You can keep up to ${LIMITS.characters} characters`);
+      const portrait = data.portrait ? await ownItem(userId, data.portrait, PICTURES) : null;
+      return whole(await repo.create(userId, { name, portrait, publicSheet: !!data.publicSheet }));
+    },
+
+    async update(userId: number, characterId: unknown, data: Record<string, unknown>): Promise<Character> {
+      const { id } = await mine(userId, characterId);
+      const changes: CharacterChanges = {};
+      if ("name" in data) changes.name = cleanName(data.name);
+      if ("portrait" in data) {
+        changes.portrait = data.portrait === null ? null : await ownItem(userId, data.portrait, PICTURES);
+        if (data.portrait !== null && !changes.portrait) throw invalid("Pick an image from your library");
+        changes.portraitCrop = cleanCrop({});                 // a new picture starts unframed
+      }
+      if (data.portraitCrop && typeof data.portraitCrop === "object") changes.portraitCrop = cleanCrop(data.portraitCrop);
+      if ("publicSheet" in data) changes.publicSheet = !!data.publicSheet;
+      await repo.update(id, changes);
+      return whole(id);
+    },
+
+    async remove(userId: number, characterId: unknown) { await repo.remove((await mine(userId, characterId)).id); },
+
+    /** Adds a file of your library to the sheet: a PDF, or an image of it. */
+    /** One of `userId`'s own files, or the model sheet of the table `sessionId` (when given) they're at. */
+    async attach(userId: number, characterId: unknown, assetId: unknown, sessionId?: unknown): Promise<Character> {
+      const { id } = await mine(userId, characterId);
+      if ((await repo.files([id])).get(id)!.length >= LIMITS.characterFiles)
+        throw invalid(`Up to ${LIMITS.characterFiles} files per character`);
+      const asset = await ownItem(userId, assetId, SHEETS) ?? await tableModel(userId, sessionId, assetId);
+      if (!asset) throw invalid("Pick a PDF or an image from your library");
+      await repo.attach(id, asset);
+      return whole(id);
+    },
+
+    /**
+     * Takes a file off the character. A table that controls sheet changes keeps its files, unless the owner also runs it (owner,
+     * admin or master): then the tables they run that had picked the file go back to showing all of them.
+     */
+    async detach(userId: number, characterId: unknown, assetId: unknown): Promise<Character> {
+      const { id } = await mine(userId, characterId);
+      const asset = idOf(assetId);
+      if (!asset) return whole(id);
+      const ran = async (tables: string[]) => {
+        const roles = await Promise.all(tables.map(t => access.roleOf(t, { userId })));
+        return tables.filter((_, i) => runsTable(roles[i]!));
+      };
+      const controlling = await controllingTables(id);
+      if ((await ran(controlling)).length < controlling.length) throw forbidden("A table controls this character's sheet changes: its files stay, add a new sheet instead");
+      const choosing = await repo.choosing(id, asset), runBy = await ran(choosing);
+      if (runBy.length < choosing.length) throw forbidden("A table uses this file as the character's sheet: its master has to pick another first");
+      await repo.unchoose(runBy, id);
+      await repo.detach(id, asset);
+      return whole(id);
+    },
+
+    // ---------------------------------------------------------------- the owner, in the profile
+    /** What's typed in one of your character's PDFs. */
+    async ownValues(userId: number, characterId: unknown, assetId: unknown): Promise<SheetValues> {
+      const { id } = await mine(userId, characterId);
+      return repo.sheetValues(id, await sheetAsset(id, assetId));
+    },
+    async changeOwnValues(userId: number, characterId: unknown, assetId: unknown, data: Record<string, unknown>): Promise<SheetValues> {
+      const { id } = await mine(userId, characterId);
+      return writeValues(id, assetId, data, await tablesOf(id));
+    },
+    /** Where one of your character's PDFs is kept, to write over it; and how many other characters of yours use it. */
+    async cloudFile(userId: number, characterId: unknown, assetId: unknown): Promise<{ provider: string; link: string; others: number; controlled: boolean }> {
+      const { id } = await mine(userId, characterId);
+      const asset = await sheetAsset(id, assetId), file = await repo.storedFile(id, asset);
+      if (!file || file.owner !== userId) throw notFound("That file isn't part of this sheet");
+      return { provider: file.provider, link: file.link, others: (await repo.charactersWith(asset)).filter(c => c !== id).length,
+               controlled: (await controllingTables(id)).length > 0 };
+    },
+    /** The PDF was written over with what's typed in it: nothing typed is left over it. */
+    async replaced(userId: number, characterId: unknown, assetId: unknown): Promise<void> {
+      const { id } = await mine(userId, characterId);
+      const asset = await sheetAsset(id, assetId);
+      if ((await controllingTables(id)).length) throw forbidden("A table controls this character's sheet changes: save it as a new sheet");
+      await repo.clearSheetValues(id, asset);
+      tellTables(id, asset, await tablesOf(id));
+    },
+
+    /** True for one of `userId`'s own characters. */
+    async isOwn(userId: number | undefined, characterId: unknown) {
+      const id = typeof characterId === "number" ? idOf(characterId) : null;
+      return !!userId && !!id && (await repo.find(id))?.owner === userId;
+    },
+
+    /**
+     * A token's picture becomes its character's, framed the same, while the character has none: only a picture in the
+     * character owner's own library. (A dropped picture reaches the library after the token, so a character made with it
+     * started without one.)
+     */
+    async takePicture(characterId: unknown, lib: unknown, crop: unknown) {
+      const id = typeof characterId === "number" ? idOf(characterId) : null;
+      const c = id ? await repo.find(id) : null;
+      if (!c || c.portrait) return;
+      const portrait = await ownItem(c.owner, lib, PICTURES);
+      if (portrait) await repo.update(c.id, { portrait, portraitCrop: cleanCrop(crop && typeof crop === "object" ? crop : {}) });
+    },
+
+    // ---------------------------------------------------------------- at a table
+    async sheet(sessionId: string, who: Identity, characterId: unknown): Promise<SheetCharacter> {
+      const { character, ...seen } = await sheetAccess(sessionId, who, characterId);
+      const whole = (await complete([character]))[0]!;
+      if (!(await repo.controlled(sessionId))) return { ...whole, ...seen };
+      const choice = await repo.choice(sessionId, character.id);
+      const files = choice ? whole.files.filter(f => f.id === choice.asset) : whole.files;
+      return { ...whole, files: files.length ? files : whole.files, ...seen, controlled: true };
+    },
+
+    /** Where to fetch one of the sheet's files from. */
+    async sheetFile(sessionId: string, who: Identity, characterId: unknown, assetId: unknown): Promise<StoredFile> {
+      const asset = idOf(assetId);
+      if (!asset) throw invalid("Bad request");
+      const { character } = await sheetAccess(sessionId, who, characterId);
+      const file = await repo.storedFile(character.id, asset);
+      if (!file) throw notFound("That file isn't part of this sheet");
+      return file;
+    },
+
+    /** What was said about the fields of that model: at this table, and by the character's owner (who has the last word). */
+    async marks(sessionId: string, who: Identity, characterId: unknown, rawModel: unknown): Promise<Marks> {
+      const { character } = await sheetAccess(sessionId, who, characterId), model = modelOf(rawModel);
+      return { ...await repo.marks({ session: sessionId }, model), ...await repo.marks({ user: character.owner }, model) };
+    },
+    async mark(sessionId: string, who: Identity, characterId: unknown, rawModel: unknown, data: Record<string, unknown>): Promise<Marks> {
+      const { character, mine, manager } = await sheetAccess(sessionId, who, characterId), model = modelOf(rawModel);
+      if (!mine && !manager) throw forbidden("Only its owner and the table's master can correct a sheet");
+      const of = mine ? { user: character.owner } : { session: sessionId }, marks = await repo.marks(of, model);
+      const field = textOf(data.field), mark = data.mark === null ? null : cleanMark(data.mark);
+      if (!field || field.length > MARKS.name || field === "__proto__" || (data.mark !== null && !mark)) throw invalid("Bad request");
+      if (mark) marks[field] = mark; else delete marks[field];
+      if (Object.keys(marks).length > MARKS.most) throw invalid("That's a lot of corrections on one sheet");
+      await repo.saveMarks(of, model, marks);
+      return { ...await repo.marks({ session: sessionId }, model), ...await repo.marks({ user: character.owner }, model) };
+    },
+
+    /** What's typed in one of the sheet's files, over what the file says. */
+    async sheetValues(sessionId: string, who: Identity, characterId: unknown, assetId: unknown): Promise<SheetValues> {
+      const { character } = await sheetAccess(sessionId, who, characterId);
+      const asset = await sheetAsset(character.id, assetId);
+      const version = (await repo.controlled(sessionId)) ? await tableVersion(sessionId, character.id, asset) : null;
+      return version ? (await repo.version(version))!.values : repo.sheetValues(character.id, asset);
+    },
+    /** Whoever may roll on it may write in it. */
+    async changeSheetValues(sessionId: string, who: Identity, characterId: unknown, assetId: unknown, data: Record<string, unknown>): Promise<SheetValues> {
+      const { character, mine, manager, controls } = await sheetAccess(sessionId, who, characterId);
+      if (!mine && !manager && !controls) throw forbidden("Only its owner, whoever plays it and the table's master can write in this sheet");
+      if (await repo.controlled(sessionId)) {
+        if (!manager) throw forbidden("This table controls sheet changes: write in it from your profile, and the master picks the version to use");
+        // the master writes in the version the table uses (the sheet as it is becomes one, if there's none yet)
+        const asset = await sheetAsset(character.id, assetId), change = cleanChange(data);
+        const version = await tableVersion(sessionId, character.id, asset)
+          ?? await repo.addVersion(character.id, asset, await repo.sheetValues(character.id, asset), false);
+        applied((await repo.version(version))!.values, change);
+        await repo.changeVersion(version, change);
+        tellTables(character.id, asset, [sessionId]);
+        return (await repo.version(version))!.values;
+      }
+      return writeValues(character.id, assetId, data, [...new Set([sessionId, ...await tablesOf(character.id)])]);
+    },
+
+    // ---------------------------------------------------------------- auditing a table's characters (owner, admins, master)
+    /** The characters with a token on this table, and whether it controls sheet changes. */
+    async tableCharacters(userId: number, rawSession: unknown): Promise<TableCharacters> {
+      const sessionId = textOf(rawSession), { manages } = await runs(sessionId, userId);
+      const ids = [...new Set((await scenes.allTokensOf(sessionId)).map(t => t.character).filter((c): c is number => typeof c === "number"))];
+      const rows = (await Promise.all(ids.map(id => repo.find(id)))).filter((c): c is CharacterRow => !!c);
+      const owners = new Map(rows.map(r => [r.id, r.owner]));
+      const characters = (await complete(rows)).map(c => ({ ...c, owner: owners.get(c.id)! })).sort((a, b) => a.name.localeCompare(b.name));
+      return { control: await repo.controlled(sessionId), manages, characters };
+    },
+    async setControl(userId: number, rawSession: unknown, on: unknown) {
+      const sessionId = textOf(rawSession);
+      if (!(await runs(sessionId, userId)).manages) throw forbidden("Only the table's owner and admins can change this");
+      await repo.setControlled(sessionId, !!on);
+    },
+    async audit(userId: number, rawSession: unknown, characterId: unknown): Promise<CharacterAudit> {
+      const sessionId = textOf(rawSession);
+      await runs(sessionId, userId);
+      const character = await onTable(sessionId, characterId);
+      return { character, versions: await repo.versions(character.id), choice: await repo.choice(sessionId, character.id) };
+    },
+    /** What's typed in one version; or, with no version, in the file now. */
+    async auditValues(userId: number, rawSession: unknown, characterId: unknown, assetId: unknown, versionId: unknown): Promise<SheetValues> {
+      const sessionId = textOf(rawSession);
+      await runs(sessionId, userId);
+      const { id } = await onTable(sessionId, characterId), asset = await sheetAsset(id, assetId), v = idOf(versionId);
+      if (!v) return repo.sheetValues(id, asset);
+      const version = await repo.version(v);
+      if (!version || version.character !== id || version.asset !== asset) throw notFound("That version isn't part of this sheet");
+      return version.values;
+    },
+    /** The table uses this file (and, for a PDF, this version of what's typed; none = the sheet as it is now, kept as a version). */
+    async choose(userId: number, rawSession: unknown, characterId: unknown, data: Record<string, unknown>): Promise<CharacterAudit> {
+      const sessionId = textOf(rawSession);
+      await runs(sessionId, userId);
+      const c = await onTable(sessionId, characterId), asset = idOf(data.asset), file = c.files.find(f => f.id === asset);
+      if (!file) throw notFound("That file isn't part of this sheet");
+      let version: number | null = null;
+      if (file.type === "pdf") {
+        const v = idOf(data.version), found = v ? await repo.version(v) : null;
+        if (v && (!found || found.character !== c.id || found.asset !== file.id)) throw notFound("That version isn't part of this sheet");
+        version = found ? found.id : await repo.addVersion(c.id, file.id, await repo.sheetValues(c.id, file.id), false);
+        await repo.sealVersion(version);
+      }
+      await repo.choose(sessionId, c.id, file.id, version, userId);
+      tellTables(c.id, file.id, [sessionId]);
+      return { character: c, versions: await repo.versions(c.id), choice: await repo.choice(sessionId, c.id) };
+    },
+    /** One of the character's sheet files, to look at while auditing. */
+    async auditFile(userId: number, rawSession: unknown, characterId: unknown, assetId: unknown): Promise<StoredFile> {
+      const sessionId = textOf(rawSession);
+      await runs(sessionId, userId);
+      const { id } = await onTable(sessionId, characterId), asset = idOf(assetId), file = asset ? await repo.storedFile(id, asset) : null;
+      if (!file) throw notFound("That file isn't part of this sheet");
+      return file;
+    },
+    async auditPortrait(userId: number, rawSession: unknown, characterId: unknown): Promise<StoredFile> {
+      const sessionId = textOf(rawSession);
+      await runs(sessionId, userId);
+      const file = await repo.portraitFile((await onTable(sessionId, characterId)).id);
+      if (!file) throw notFound("No picture");
+      return file;
+    },
+  };
+}
+export type CharacterService = ReturnType<typeof createCharacterService>;

@@ -1,0 +1,56 @@
+# Roll20 Tormenta20 → CriticalTable sheet
+
+Converts Roll20 character exports into `criticaltable-sheet` JSON (see `docs/character-sheet-json.md`), ready to import on
+a token. Two Roll20 sheets are understood: the older **"Tormenta20"** (attribute *scores*, e.g. FOR 9, CAR 26) and the
+official **"Tormenta20 - Jogo do Ano"** (attribute *modifiers*). Which one is told from the sheet HTML given.
+
+```
+node tools/roll20-tormenta20/convert.mjs <tormenta20.html> <out dir> <character.json>...
+```
+
+`tormenta20.html` is that sheet's own HTML (Roll20's `roll20-character-sheets` repo: folder "Tormenta20" for the older
+one — the one the Coração de Rubi characters use — or "Tormenta20 - Jogo do Ano"). Its autocalc formulas and select
+defaults are read from it, so skill totals follow the sheet's formulas.
+
+### As a table's converter script
+
+```
+node tools/roll20-tormenta20/convert.mjs <tormenta20.html> --script tormenta20-converter.js
+```
+
+writes the same conversion as one self-contained script (the sheet's formulas inlined, and which sheet it is). Add it in
+Game master panel → System → Sheets, and players can give their tokens the Roll20 export as it is
+(docs/sheet-converter-script.md). The part of `convert.mjs` between `core:` and `core end` goes into it as is, so keep
+that part free of Node (`fs`, `path`).
+
+Each script is made for one of the two sheets; a table playing with exports of both adds both, and each script's
+`accepts(data)` takes only its own sheet's exports:
+
+- `tormenta20-Roll20-converter.js` — from the older sheet's HTML (`oldSheet = true`): attributes are scores, modifier worked out.
+- `tormenta20-jogo-do-ano-Roll20-converter.js` — from Jogo do Ano's HTML (`oldSheet = false`): attributes are already modifiers (e.g. the
+  Bravos e Destemidos characters: FOR 0, DES 5 on Roll20 come in as +0, +5).
+
+`sheetModel(doc)` tells them apart by the export: the older one stores `defesadestreza` (or `for_mod_fake`,
+`equipweight`); Jogo do Ano's `fakefor`, `cstype`, `modatributodefesa`, `equipslot` or `menace_*`; failing those, scores
+average around 10 and modifiers around 2. Converting from the command line warns when an export is from the other sheet.
+
+## What maps where
+
+| CriticalTable | Roll20 |
+|---|---|
+| Personagem | `playername`, `trace`, `torigin`, `tlevel` (class), `charnivel` |
+| PV / PM | `vida` / `vidatotal + vidatemp`, `mana` / `manatotal + manatemp` |
+| Defesa | (parts in its `text`) 10 + `armaduradefesa1` + `armaduradefesa2` + `defesaoutros` + an attribute. Older sheet: Destreza when `defesadestreza` is Sim (1, the default). Jogo do Ano: `modatributodefesa` (Destreza by default) when `defesaatributo` is 1 |
+| CD de magia | Jogo do Ano only: `cdtotal` formula |
+| Atributos | older sheet: the score, modifier = floor(score / 2) − 5 (9 → −1, 26 → +8). Jogo do Ano: the value is the modifier |
+| Perícias | `parts`: the attribute (`of` its Atributos entry), ½ nível, treino (a box, ticked when trained), outros, and any armor penalty or other adjustment; the table adds them up, so a changed attribute or ticked box moves the total. Iniciativa is `kind: initiative` |
+| Ataques | `repeating_attacks` (value: the skill used, `ataquetipodedano`, `ataquealcance`; text: `ataquedescricao`): roll = `ataquepericia` total + `bonusataque`; damage = `danoataque` + `dadoextraataque` + `modatributodano` + `danoextraataque`; `margemcriticoataque` → threat, `multiplicadorcriticoataque` → times. Divider rows are skipped |
+| Habilidades, Poderes, Magias 1–5 | names as entries, each description as the entry's `text`; spells show school and CD, and their Tipo, CD, Execução, Alcance, Duração, Alvo/Área, Resistência open with the description. CD: older sheet, `spellcd` as written (an inline roll like `[[12+@{metade_do_nivel}+@{int_mod}]]` is worked out); Jogo do Ano, `cdtotal` + `spellcd`. "-" counts as none |
+| Equipamento | armor, shield, `repeating_equipment` (`equipquantity` × kg: `equipweight` on the older sheet, `equipslot` on Jogo do Ano), Carga (their sum), `ts` (T$), `to` (TO) |
+| Notes | proficiencies, `charnotes`, the Roll20 macros (not imported as rolls) |
+
+Recomputed instead of trusted (sheet-worker values, often stale or duplicated in exports — Roll20 then shows modifiers
+of 0): attribute modifiers, `bonus_treino` (2 / 4 from level 7 / 6 from level 15 / 8 from level 22),
+`penalidades_armadura`, the older sheet's load penalty (2 when Carga is over 3 × the Força score), Defense. Temporary
+buffs and conditions count as 0. A training box never ticked on Roll20 isn't in the export at all; it counts as unticked (0), not as the box's
+value (1). A Defense that differs from the stored one is printed so it can be checked.

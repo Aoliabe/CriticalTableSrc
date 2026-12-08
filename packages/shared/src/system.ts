@@ -1,0 +1,407 @@
+// The rules a table plays by, as far as its rolls and distances go: what those who run it set (Game master panel -> System).
+// No game is named here: each table sets its own dice, criticals and measures.
+import { DIAGONALS, type Measures } from "./grid";
+import { LIMITS, clampNumber } from "./limits";
+import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
+import { TOKEN_KINDS, type TokenKind } from "./tokens";
+import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
+import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
+import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
+
+/**
+ * What a critical does to the damage: more dice, with what's added to them once; more of both; the total that was rolled, multiplied;
+ * the most the dice can show on top of what's rolled; or nothing.
+ */
+export const CRIT_EFFECTS = ["dice", "all", "total", "most", "none"] as const;
+export type CritEffect = (typeof CRIT_EFFECTS)[number];
+
+export type Criticals = {
+  /** the main dice show this, or better */
+  threat: number;
+  /** a sheet's own ("19-20") counts too */
+  sheetThreat: boolean;
+  effect: CritEffect;
+  times: number;
+  /** a sheet's own ("x3") counts instead */
+  sheetTimes: boolean;
+  /** it's rolled again, to confirm it */
+  confirm: boolean;
+  /** a 1 misses: no damage is rolled */
+  missOn1: boolean;
+};
+
+/** How a check is rolled: the higher the better; under a number; or as many dice as the number says, counting those that succeed. */
+export const ROLL_WAYS = ["total", "under", "pool"] as const;
+export type RollWay = (typeof ROLL_WAYS)[number];
+export const MAIN_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
+export type Rolls = {
+  /** the main dice: how many of them (a pool has its own number), and their sides */
+  count: number;
+  die: number;
+  way: RollWay;
+  /** in a pool, a die that shows this, or more */
+  success: number;
+  /** one die more, and the best (or the worst) are kept */
+  advantage: boolean;
+  /** in a pool, a die at its highest rolls one more */
+  explode: boolean;
+};
+/**
+ * One of the effects the master made (Game master panel -> System -> Effects): what it adds to or takes from the rolls of that name.
+ * The table keeps them so everyone at it may put one on a token.
+ */
+export type TableEffect = { name: string; mods: { rollable: string; value: EffectValue }[] } & EffectOptions;
+export const TABLE_EFFECTS = { effects: 200, mods: 40, rollable: 80, value: 999 };
+/**
+ * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4");
+ * the saving throw its targets are asked for (a sheet roll's name: "Fortitude"); and the effect left on those who make it.
+ */
+export type EffectOptions = { duration?: string; save?: string; onSave?: string;
+  /** the resources it changes while it lasts, or each turn (effectResources.ts); and whether it ends once what it gave is used up (a shield) */
+  res?: EffectRes[]; spent?: boolean;
+  /** its "each turn" changes come at the start of its bearer's turn (none: at its end) */
+  start?: boolean;
+  /** what it costs whoever puts it on (by resource name): once, or each of their turns while it lasts (a kept area, a channelled heal) */
+  cost?: EffectCost[];
+  /** another of the master's effects it puts on whoever puts it on, for as long (a trade-off: -Defense for +Attack) */
+  self?: string;
+  /** what it changes in its bearer's turn (System -> Turn economy): +1 action, moves = 0… */
+  turn?: TurnChange[];
+  /** a light around its bearer while it lasts (a torch, a light spell) */
+  light?: EffectLight };
+/** A cost of an effect to its caster: so much of a resource, once or each of their turns. */
+export type EffectCost = { resource: string; value: number; each?: boolean };
+export const EFFECT_COSTS = { count: 4, value: 999 } as const;
+/** Costs within limits: a resource name, a whole number above 0, each resource and way once. */
+export function cleanEffectCosts(raw: unknown): EffectCost[] {
+  const out: EffectCost[] = [];
+  for (const c of Array.isArray(raw) ? raw : []) {
+    const resource = line(c?.resource, LIMITS.resourceName), value = Math.round(clampNumber(c?.value, 0, EFFECT_COSTS.value, 0)), each = c?.each === true;
+    if (!resource || value < 1 || out.length >= EFFECT_COSTS.count) continue;
+    if (out.some(x => !!x.each === each && x.resource.toLowerCase() === resource.toLowerCase())) continue;
+    out.push({ resource, value, ...(each ? { each } : {}) });
+  }
+  return out;
+}
+/** A duration: a number of turns, or dice ("2", "1d4", "d6+1"). */
+export const DURATION = /^(?:\d{1,2}|\d{0,2}d\d{1,3}(?:[+-]\d{1,2})?)$/i;
+/** A duration as the master writes it: turns or dice, or "fight" (until it ends) or "scene" (until the token leaves). */
+export const isDuration = (d: string) => DURATION.test(d) || isUntil(d);
+/** The options of an effect, within limits (none given: none kept). */
+export function cleanEffectOptions(raw: unknown): EffectOptions {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const duration = line(r.duration, 12).replace(/\s/g, ""), save = line(r.save, TABLE_EFFECTS.rollable), onSave = line(r.onSave, LIMITS.effectName);
+  const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
+  const start = r.start === true && res.some(x => x.when === "turn");
+  const cost = cleanEffectCosts(r.cost), self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
+  return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
+    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}) };
+}
+/** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
+export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {
+  const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.replace(/\s/g, "") : "";
+  if (/^\d+$/.test(text)) return clampNumber(Number(text), 1, LIMITS.effectTurns, 1);      // too many: as many as there may be
+  if (!DURATION.test(text)) return null;
+  const n = roll(text);
+  return clampNumber(Math.round(n), 1, LIMITS.effectTurns, 1);
+}
+/** `measures`: on all the table's maps. `name`: what the master called these rules, or the file they came from called them ("" = none). */
+/**
+ * `players`: whether a player's roll on tokens they can't edit changes them at once, or once the master approves.
+ * `defense`: the resource an attack is compared to (its name, "" = attacks always hit); `beats`: the attack hits at ≥ or >.
+ * `margin`: beating the defense by this much is a critical (0 = never), which multiplies the damage by the criticals' times.
+ */
+export type TargetRules = {
+  players: PlayerTargets; defense: string; beats: Beats; margin: number;
+  /** damage types the master named; the rules tokens may follow; flat reductions first or percentages first */
+  types: string[]; rules: TargetRule[]; order: RuleOrder;
+  /** elements (fire, cold…), named apart from damage types (slashing…): a roll may have one of each */
+  elements: string[];
+  /** what a saving throw leaves of the damage */
+  save: SaveRule;
+  /** what a saving throw does to the effects the roll puts */
+  saveEffects: SaveEffects;
+  /** the sheet's rolls an attack test may be rolled with (Fight, Aim, Performance…), and those whose bonus adds to damage */
+  attackFrom: string[]; damageFrom: string[];
+  /** an attack with a damage type and an element rolled apart: one attack for mitigation, two, or the roller says */
+  stacking: DamageStacking;
+  /** the sheet rolls a saving throw is made with (Fortitude, Reflex…) */
+  saveFrom: string[];
+  /** resources damage goes through in this order, by name (a shield, temp HP, HP): each takes what it has, the last the rest */
+  soak: string[];
+  /** damage turned into marks; no steps = off */
+  marks: DamageMarks;
+  /** what armor does, and how much it takes off when it reduces damage (numbers and the target's resources added: "DR + 2") */
+  armorDoes: ArmorDoes; armorBy: string;
+  /** the resource one point of which is spent each time ("" = nothing spent: always on), and who spends it for players' tokens and the rest */
+  armor: string; armorPc: ArmorWay; armorNpc: ArmorWay;
+  /** what happens to each kind of token when the last resource of `soak` drops below a number: nothing, it faints or it dies */
+  down: DownRules;
+};
+export const DOWN_WAYS = ["none", "faint", "dead"] as const;
+export type DownWay = (typeof DOWN_WAYS)[number];
+/** A token that fainted or died. */
+export type Down = Exclude<DownWay, "none">;
+export type DownRule = { does: DownWay; below: number };
+export type DownRules = Record<TokenKind, DownRule>;
+const NO_DOWN: DownRule = { does: "none", below: 1 };
+/** Whether a token is down by the table's rules: its last `soak` resource under the number its kind has. */
+export function downOf(t: { res: Record<string, { v: number | null; m: number | null } | undefined> }, rules: Pick<TargetRules, "soak" | "down">, kind: TokenKind, all: { id: number; name: string }[]): Down | null {
+  const rule = rules.down[kind], last = rules.soak[rules.soak.length - 1];
+  if (!rule || rule.does === "none" || !last) return null;
+  const r = all.find(x => x.name.toLowerCase() === last.toLowerCase()), v = r && t.res[r.id];
+  const n = v ? v.v ?? v.m : null;
+  return n !== null && n !== undefined && n < rule.below ? rule.does : null;
+}
+/**
+ * A master's script that turns a character file of another format (a Roll20 export…) into a "criticaltable-sheet". Its code defines
+ * `convert(data)`; it only ever runs sealed off (apps/web/src/shared/sheet/converter.ts). docs/sheet-converter-script.md.
+ */
+export type SheetConverter = { name: string; code: string;
+  /** the tokens whose sheets it reads first (Characters, NPCs, Monsters); none: all of them */
+  for?: TokenKind[] };
+/** Bigger than any real one. */
+export const CONVERTER_CHARS = 200_000;
+/**
+ * A table may have a few converters (one game, several sheet formats: they're tried in order, and a script's `accepts(data)` says
+ * whether a file is its own). The system goes around whole on each change, so all of them together stay well under a socket message.
+ */
+export const CONVERTERS = { count: 6, chars: 400_000 } as const;
+/**
+ * The table's model sheet: a fillable PDF or a JSON sheet of the master's library that new characters at the table get as their
+ * empty sheet ("+ Empty sheet" when adding a token). Each character writes its own values on it, so the file itself stays as it is.
+ * A file of one person's library, so not kept in saved system files.
+ */
+export type SheetModel = { asset: number; title: string; type: "pdf" | "json" };
+/** A model sheet for each kind of token: a short sheet for monsters, a full one for characters. */
+export type SheetModels = Partial<Record<TokenKind, SheetModel>>;
+export type System = { name: string; rolls: Rolls; criticals: Criticals; measures: Measures; effects: TableEffect[]; targets: TargetRules; converters: SheetConverter[]; models: SheetModels;
+  /** how much a token may do each turn */ turns: TurnEconomy;
+  /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision };
+/** Whether a library file is one of the table's model sheets (everyone's: it goes by each character's name). */
+export const isModelSheet = (system: Pick<System, "models">, asset: number) => Object.values(system.models).some(m => m?.asset === asset);
+/** The converters a token of that kind tries first: those for its kind, then the others (none given: all, in order). */
+export function convertersFor<C extends Pick<SheetConverter, "for">>(all: C[], kind?: TokenKind): C[] {
+  if (!kind) return all;
+  const mine = all.filter(c => !c.for?.length || c.for.includes(kind));
+  return [...mine, ...all.filter(c => !mine.includes(c))];
+}
+
+const D20: Rolls = { count: 1, die: 20, way: "total", success: 10, advantage: true, explode: false };
+export const DEFAULT_SYSTEM: System = {
+  name: "",
+  rolls: D20,
+  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false },
+  measures: { unit: "ft", diagonals: "one" },
+  effects: [],
+  converters: [],
+  models: {},
+  turns: DEFAULT_TURNS,
+  vision: { normal: null, twilight: null, dark: null },
+  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: NO_DOWN, npc: NO_DOWN, monster: NO_DOWN } },
+};
+
+const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+/** The master's effects, within limits: named, each name once, each with something it changes. */
+export function cleanTableEffects(raw: unknown): TableEffect[] {
+  const out: TableEffect[] = [], seen = new Set<string>();
+  for (const e of Array.isArray(raw) ? raw : []) {
+    const name = line(e?.name, LIMITS.effectName);
+    if (out.length >= TABLE_EFFECTS.effects || !name || seen.has(name.toLowerCase())) continue;
+    const mods = new Map<string, EffectValue>();
+    for (const m of Array.isArray(e.mods) ? e.mods : []) {
+      const rollable = line(m?.rollable, TABLE_EFFECTS.rollable), value = cleanEffectValue(m?.value, TABLE_EFFECTS.value);
+      if (rollable && value !== null && mods.size < TABLE_EFFECTS.mods) mods.set(rollable, value);
+    }
+    seen.add(name.toLowerCase());
+    out.push({ name, mods: [...mods].map(([rollable, value]) => ({ rollable, value })), ...cleanEffectOptions(e) });
+  }
+  return out;
+}
+
+/** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
+function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+  const names = (list: unknown) => {
+    const out: string[] = [];
+    for (const t of Array.isArray(list) ? list : []) {
+      const n = line(t, RULE_LIMITS.name);
+      if (n && out.length < RULE_LIMITS.types && !out.some(x => x.toLowerCase() === n.toLowerCase())) out.push(n);
+    }
+    return out;
+  };
+  const types = names(raw?.types), elements = names(raw?.elements);
+  const rules: TargetRule[] = [];
+  for (const r of Array.isArray(raw?.rules) ? raw.rules : []) {
+    const name = line(r?.name, RULE_LIMITS.name), kind = RULE_KINDS.includes(r?.kind) ? r.kind as RuleKind : null;
+    if (!kind || rules.length >= RULE_LIMITS.rules) continue;                 // no name: every token
+    const asked: unknown[] = Array.isArray(r?.types) ? r.types : r?.type ? [r.type] : [];      // "type": one, as files had it before
+    const of = [...new Set(asked.map(a => [...types, ...elements].find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
+    const value = kind === "immune" || kind === "max" ? 0 : Math.round(clampNumber(r?.value, 0, kind === "reduce" ? 999 : 100, 0));
+    const by = kind === "immune" || kind === "max" ? "" : line(r?.by, LIMITS.resourceName);
+    rules.push({ name, kind, types: of, value, ...(by ? { by } : {}) });
+  }
+  return { types, elements, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
+    saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
+    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
+    marks: {
+      steps: (Array.isArray(raw?.marks?.steps) ? raw.marks.steps : []).slice(0, MARK_LIMITS.steps)
+        .map((s: any) => ({ at: line(s?.at, RULE_LIMITS.name), n: Math.round(clampNumber(s?.n, 0, MARK_LIMITS.n, 1)) })).filter((s: MarkStep) => s.at),
+      below: Math.round(clampNumber(raw?.marks?.below, 0, MARK_LIMITS.n, 1)), every: Math.round(clampNumber(raw?.marks?.every, 0, MARK_LIMITS.every, 0)),
+    },
+    armorDoes: ARMOR_DOES.includes(raw?.armorDoes) ? raw.armorDoes : raw?.armor ? "step" : "off", armorBy: line(raw?.armorBy, 40),
+    armor: line(raw?.armor, RULE_LIMITS.name),
+    armorPc: ARMOR_WAYS.includes(raw?.armorPc) ? raw.armorPc : "ask", armorNpc: ARMOR_WAYS.includes(raw?.armorNpc) ? raw.armorNpc : "auto",
+    down: Object.fromEntries(TOKEN_KINDS.map(k => { const d = raw?.down?.[k];
+      return [k, { does: DOWN_WAYS.includes(d?.does) ? d.does : "none", below: Math.round(clampNumber(d?.below, -999, 9999, 1)) }]; })) as DownRules };
+}
+
+/** A converter script, or null when there's none (or it's too big to be one). */
+export function cleanConverter(raw: any): SheetConverter | null {
+  const code = typeof raw?.code === "string" ? raw.code : "";
+  if (!code.trim() || code.length > CONVERTER_CHARS) return null;
+  const kinds = Array.isArray(raw?.for) ? TOKEN_KINDS.filter(k => raw.for.includes(k)) : [];
+  return { name: line(raw?.name, 80) || "converter.js", code, ...(kinds.length && kinds.length < TOKEN_KINDS.length ? { for: kinds } : {}) };
+}
+/**
+ * The converters, in order, within limits: each name once (a later one of the same name is left out), as many as fit. `legacy`
+ * is the one converter systems kept before there could be several.
+ */
+export function cleanConverters(raw: unknown, legacy?: unknown): SheetConverter[] {
+  const out: SheetConverter[] = [], seen = new Set<string>();
+  let chars = 0;
+  for (const r of Array.isArray(raw) ? raw : legacy ? [legacy] : []) {
+    const c = cleanConverter(r);
+    if (!c || seen.has(c.name.toLowerCase()) || out.length >= CONVERTERS.count || chars + c.code.length > CONVERTERS.chars) continue;
+    seen.add(c.name.toLowerCase());
+    chars += c.code.length;
+    out.push(c);
+  }
+  return out;
+}
+
+/** A model sheet as it came in, or null. */
+export function cleanSheetModel(raw: any): SheetModel | null {
+  const asset = Number(raw?.asset);
+  if (!Number.isSafeInteger(asset) || asset <= 0 || (raw?.type !== "pdf" && raw?.type !== "json")) return null;
+  return { asset, title: line(raw?.title, 200) || "sheet", type: raw.type };
+}
+
+/** The model sheets by kind; `legacy`, the one model systems kept before there was one for each kind, serves them all. */
+export function cleanSheetModels(raw: unknown, legacy?: unknown): SheetModels {
+  const out: SheetModels = {}, one = cleanSheetModel(legacy);
+  for (const k of TOKEN_KINDS) {
+    const m = raw && typeof raw === "object" ? cleanSheetModel((raw as Record<string, unknown>)[k]) : one;
+    if (m) out[k] = m;
+  }
+  return out;
+}
+
+/** Within limits, whatever came in. */
+export function cleanSystem(raw: any): System {
+  const c = raw?.criticals ?? {}, d = DEFAULT_SYSTEM.criticals, bool = (v: unknown, or: boolean) => (typeof v === "boolean" ? v : or);
+  const r = raw?.rolls ?? {}, whole = (v: unknown, min: number, max: number, or: number) => Math.round(clampNumber(v, min, max, or));
+  const die: number = MAIN_DICE.includes(r.die) ? r.die : D20.die;
+  const rolls: Rolls = {
+    count: whole(r.count, 1, 5, D20.count), die, way: ROLL_WAYS.includes(r.way) ? r.way : D20.way,
+    success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), explode: bool(r.explode, D20.explode),
+  };
+  const [from, to] = threats(rolls), m = raw?.measures ?? {};
+  return {
+    name: line(raw?.name, LIMITS.systemName),
+    rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },
+    effects: cleanTableEffects(raw?.effects),
+    converters: cleanConverters(raw?.converters, raw?.converter),
+    models: cleanSheetModels(raw?.models, raw?.model),
+    turns: cleanTurns(raw?.turns),
+    vision: cleanVision(raw?.vision),
+    targets: {
+      players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
+      defense: line(raw?.targets?.defense, 20), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),
+      ...cleanRules(raw?.targets),
+    },
+    criticals: {
+      threat: whole(c.threat, from, to, bestOf(rolls)), sheetThreat: bool(c.sheetThreat, d.sheetThreat),
+      effect: CRIT_EFFECTS.includes(c.effect) ? c.effect : d.effect,
+      times: Math.round(clampNumber(c.times, 2, 10, d.times)), sheetTimes: bool(c.sheetTimes, d.sheetTimes),
+      confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1),
+    },
+  };
+}
+
+/** Between which numbers the main dice may be a critical. */
+export const threats = ({ way, count, die }: Rolls): [number, number] => (way === "under" ? [count, count * die - 1] : [count + 1, count * die]);
+/** The best the main dice can show, and the worst. */
+export const bestOf = ({ way, count, die }: Rolls) => (way === "under" ? count : count * die);
+export const worstOf = ({ way, count, die }: Rolls) => (way === "under" ? count * die : count);
+
+// ------------------------------------------------------------------ checks
+/** Advantage, or disadvantage. */
+export type Luck = "adv" | "dis" | null;
+const signed = (n: number) => (n === 0 ? "" : n > 0 ? `+${n}` : String(n));
+
+/** The main dice; of a pool, one of them. */
+export function mainDice({ way, count, die }: Rolls, luck: Luck = null): string {
+  if (way === "pool") return `1d${die}`;
+  return luck ? `${count + 1}d${die}${(luck === "adv") === (way === "total") ? "kh" : "kl"}${count}` : `${count}d${die}`;
+}
+/** What's rolled for a number: a bonus, what it must be under, or how many dice. */
+export function checkRoll(r: Rolls, n: number, luck: Luck = null): string {
+  return r.way === "pool" ? `${Math.max(1, n)}d${r.die}${r.explode ? "!" : ""}>=${r.success}` : r.way === "under" ? `${mainDice(r, luck)}<=${Math.max(0, n)}` : mainDice(r, luck) + signed(n);
+}
+/** A bonus, a number to be under, how many dice: to show what a check looks like. */
+export const CHECK_EXAMPLE: Record<RollWay, number> = { total: 5, under: 45, pool: 6 };
+/** What a sheet says of a critical is of a d20. */
+export const isD20 = (r: Rolls) => r.way === "total" && r.count === 1 && r.die === 20;
+/** Dice that begin with the main ones, with advantage or disadvantage; null: they don't. */
+function lucky(r: Rolls, dice: string, luck: Luck): string | null {
+  const m = /^\s*(\d*)d(\d+)(?!\d|[kd])/i.exec(dice);
+  return m && r.way !== "pool" && Number(m[1] || 1) === r.count && Number(m[2]) === r.die ? mainDice(r, luck) + dice.slice(m[0].length) : null;
+}
+/** A sheet's "1d20+7" is its number's check (sheets are read as if every game had a d20); other dice stay as they are. */
+export function sheetRoll(r: Rolls, dice: string, luck: Luck = null): string {
+  const m = /^1?d20([+-]\d+)?$/i.exec(dice);
+  return m ? checkRoll(r, Number(m[1] ?? 0), luck) : (luck && lucky(r, dice, luck)) ?? dice;
+}
+/** What was written to roll: "+7" is a check ("45" and "6" too, when it's under a number or a pool); "adv" and "dis" change it. */
+export function readRoll(r: Rolls, text: string): string {
+  const t = text.trim(), m = r.way === "pool" ? null : /^(adv|dis)(?:antage|advantage)?(?=[\s\d+-]|$)\s*/i.exec(t);
+  const luck = m && (m[1]!.toLowerCase() as "adv" | "dis"), rest = t.slice(m?.[0].length ?? 0);
+  const n = (r.way !== "total" ? /^[+-]?\s*\d{1,4}(?=\s|$)/ : luck ? /^[+-]?\s*\d{1,4}(?=[\s+-]|$)/ : /^[+-]\s*\d{1,4}(?=[\s+-]|$)/).exec(rest)?.[0];
+  if (n !== undefined) return checkRoll(r, Number(n.replace(/\s/g, "")), luck) + rest.slice(n.length);
+  if (!luck) return t;
+  return /^(?!\d*d\d)(?!\d)/i.test(rest) ? `${mainDice(r, luck)} ${rest}`.trim() : lucky(r, rest, luck) ?? t;
+}
+
+/** An attack's own: what the sheet says, and what the table counts of it. */
+export const critOf = ({ threat, sheetThreat, times, sheetTimes }: Criticals, sheet: { threat: number; times: number }) => ({
+  threat: sheetThreat ? Math.min(threat, sheet.threat) : threat,
+  times: sheetTimes && sheet.times !== 2 ? sheet.times : times,
+});
+
+const TERM = /([+-]?)\s*(?:(\d*)d(\d+|%|f)((?:r<?=?\d+|!\d*|(?:kh|kl|dh|dl)\d+|f\d+)*)|(\d+))/gi;
+/** How the damage of a critical is rolled; `times`: what its total is multiplied by. */
+export function criticalDamage(damage: string, effect: CritEffect, times: number): { roll: string; times: number } {
+  if (effect === "none") return { roll: damage, times: 1 };
+  if (effect === "total") return { roll: damage, times };
+  let most = 0;
+  const roll = damage.replace(TERM, (whole, sign: string, count: string, sides: string, mods: string, plain: string | undefined) => {
+    if (plain !== undefined) return effect === "all" ? `${sign}${Number(plain) * times}` : whole;
+    const n = Number(count) || 1, k = /(kh|kl|dh|dl)(\d+)/i.exec(mods), face = /^f$/i.test(sides) ? 1 : sides === "%" ? 100 : Number(sides);
+    const kept = !k ? n : /^k/i.test(k[1]!) ? Math.min(n, Number(k[2])) : Math.max(0, n - Number(k[2]));
+    if (effect === "most") { if (sign !== "-") most += kept * face; return whole; }
+    return `${sign}${n * times}d${sides}${mods}`;
+  });
+  return { roll: most ? `${roll}+${most * (times - 1)}` : roll, times: 1 };
+}
+
+/** What the pop-up of a roll opens as: an attack, a healing (both on targets) or a saving throw (a test, no targets). */
+export type AimWay = TargetWay | "save";
+/** A roll that opens the pop-up: only "/r atk 2d6+4 Sword", "/r heal 2d8" and "/r save Fortitude" (dice and label optional). */
+export function aimedRoll(text: string): { way: AimWay; dice: string; label: string } | null {
+  const m = /^\/(?:r|roll)\s+(atk|attack|heal|save)(?:\s+([^]*))?$/i.exec(text.trim());
+  if (!m) return null;
+  const word = m[1]!.toLowerCase(), way: AimWay = word === "heal" ? "heal" : word === "save" ? "save" : "hurt", rest = (m[2] ?? "").trim();
+  if (way === "save") return { way, dice: "", label: rest };
+  const d = /^((?:max|min|avg)\s*\([\dd+\-\s]*\)|[\dd+\-*/()!]*\d)(?:\s+([^]*))?$/i.exec(rest);
+  return d && /\d/.test(d[1]!) ? { way, dice: d[1]!, label: (d[2] ?? "").trim() } : { way, dice: "", label: rest };
+}

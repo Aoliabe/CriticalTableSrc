@@ -1,0 +1,36 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Aria Windrunner",
+  "system": "D&D 5e",
+  "sections": [
+    {
+      "title": "Basics",
+      "entries": [
+        { "label": "Class", "value": "Ranger 3" },
+        { "label": "HP", "value": 27, "max": 27 },
+        { "label": "AC", "value": 15 },
+        { "label": "Initiative", "roll": "+3", "kind": "initiative" }
+      ]
+    },
+    {
+      "title": "Abilities",
+      "columns": 3,
+      "entries": [
+        { "label": "Strength", "value": 10, "roll": "+0" },
+        { "label": "Dexterity", "value": 16, "roll": "+3" },
+        { "label": "Constitution", "value": 14, "roll": "+2" },
+        { "label": "Intelligence", "value": 10, "roll": "+0" },
+        { "label": "Wisdom", "value": 14, "roll": "+2" },
+        { "label": "Charisma", "value": 8, "roll": "-1" }
+      ]
+    },
+    {
+      "title": "Attacks",
+      "entries": [
+        { "label": "Longbow", "kind": "attack", "roll": "+5", "damage": "1d8+3" },
+        { "label": "Shortsword", "kind": "attack", "roll": "+5", "damage": "1d6+3", "threat": 20, "times": 2 }
+      ]
+    }
+  ],
+  "notes": "Carries a silver locket from her sister."
+}

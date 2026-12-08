@@ -1,0 +1,110 @@
+// jsonEdits.ts — what a character changed on a JSON sheet (a converted Roll20 export…), kept apart from the file the way a PDF's
+// typed fields are (character_sheet_values: field name → text or a ticked box), and laid over the sheet before it's shown or
+// rolled from. The file stays as it came: a new export read again keeps the changes made here.
+//
+// Keys: an entry is "<section title>/<label>" as the file has it ("#2" after a label already seen in that section), or
+// "<section title>/+<new id>" for one added here. Then:
+//   <entry>|value, |label, |roll, |damage, |text, |max, |threat, |times, |use  text
+//   <entry>|gone   true: left out
+//   <entry>|check  true: it's a box that can be turned off; false: it isn't one (whatever the file says)
+//   <entry>|on     its box: turned on or off
+//   <entry>|new    on an added entry: its kind ("" or "attack")
+//   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
+//   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
+//   notes|<n>      the notes, in pieces of NOTES_PIECE characters
+import type { SheetValue, SheetValues } from "@criticaltable/shared";
+import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet } from "./json";
+
+export const NOTES_PIECE = 4000;
+export const NOTES_PIECES = 10;
+export const FIELDS = ["value", "label", "roll", "damage", "text", "max", "threat", "times", "use"] as const;
+export type EntryField = (typeof FIELDS)[number];
+
+/** Each entry's key, in the sheet's order (sections, then entries). */
+export function entryIds(sheet: JsonSheet): string[][] {
+  return sheet.sections.map(s => {
+    const seen = new Map<string, number>();
+    return s.entries.map(e => {
+      const n = (seen.get(e.label) ?? 0) + 1;
+      seen.set(e.label, n);
+      return `${s.title}/${e.label}${n > 1 ? `#${n}` : ""}`;
+    });
+  });
+}
+
+/** The places of a section's entries after one is dragged before (or, `after`, behind) another. */
+export function moveChange(ids: readonly string[], from: string, to: string, after = false): Record<string, SheetValue> {
+  const rest = ids.filter(x => x !== from), n = rest.indexOf(to);
+  if (n < 0 || from === to) return {};
+  rest.splice(after ? n + 1 : n, 0, from);
+  return Object.fromEntries(rest.map((id, i) => [`${id}|at`, String(i)]));
+}
+
+/** A new entry's key in that section. */
+export const newEntryId = (section: string) => `${section}/+${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/** The notes as they're kept: pieces, and nulls for the pieces no longer needed. */
+export function notesChange(text: string): Record<string, SheetValue | null> {
+  const out: Record<string, SheetValue | null> = {};
+  for (let i = 0; i < NOTES_PIECES; i++) out[`notes|${i}`] = text.slice(i * NOTES_PIECE, (i + 1) * NOTES_PIECE) || null;
+  return out;
+}
+
+/** An edited entry, as it's shown; it keeps its key (`id`). */
+export type EditedEntry = JsonEntry & { id: string };
+export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSection, "entries"> & { entries: EditedEntry[] })[] };
+
+/** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet. */
+export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
+  const ids = entryIds(sheet);
+  const text = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : undefined);
+  const edit = (id: string, e: JsonEntry): (JsonEntry & { id: string }) | null => {
+    if (values[`${id}|gone`] === true) return null;
+    const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
+    for (const f of FIELDS) {
+      const v = text(`${id}|${f}`);
+      if (v === undefined) continue;
+      if (out.formulas) delete out.formulas[f];                  // what's typed takes the formula's place ("=…" makes another)
+      if (v.trim() === "" && f !== "label") delete out[f];
+      else out[f] = v;
+    }
+    const check = values[`${id}|check`], on = values[`${id}|on`];
+    if (check === true) out.check = true;
+    if (check === false) { delete out.check; delete out.on; }
+    if (out.check && typeof on === "boolean") out.on = on;
+    if (e.parts) out.parts = e.parts.map((p, n) => {
+      const part = { ...p }, v = text(`${id}|p${n}`), of = text(`${id}|p${n}of`), on = values[`${id}|p${n}on`];
+      if (v !== undefined && !part.of) {
+        if (/^\s*=/.test(v) || v.includes("%")) part.formula = v.trim();
+        else { delete part.formula; part.value = Number(v) || 0; }
+      }
+      if (of !== undefined && part.of) part.of = of;
+      if (typeof on === "boolean" && part.check) part.on = on;
+      return part;
+    });
+    return out;
+  };
+  const sections = sheet.sections.map((s, i) => {
+    const entries = s.entries.map((e, j) => edit(ids[i][j], e)).filter((e): e is EditedEntry => !!e);
+    const added = Object.keys(values)
+      .filter(k => k.startsWith(`${s.title}/+`) && k.endsWith("|new") && k.slice(s.title.length + 1).indexOf("/") < 0)
+      .sort()
+      .map(k => {
+        const id = k.slice(0, -"|new".length);
+        return edit(id, { label: "", ...(values[k] === "attack" ? { kind: "attack" as const } : {}) });
+      })
+      .filter((e): e is EditedEntry => !!e);
+    const all = [...entries, ...added], at = (e: EditedEntry, n: number) => { const v = Number(text(`${e.id}|at`)); return Number.isFinite(v) && text(`${e.id}|at`) !== undefined ? v : n; };
+    return { ...s, entries: all.map((e, n) => ({ e, n: at(e, n) })).sort((a, b) => a.n - b.n).map(x => x.e) };
+  });
+  const pieces = Array.from({ length: NOTES_PIECES }, (_, i) => text(`notes|${i}`));
+  const notes = pieces.some(p => p !== undefined) ? pieces.map(p => p ?? "").join("") : sheet.notes;
+  // Checked as any sheet; keys go back on by position (an entry the checks leave out, an empty label, takes its key with it).
+  const raw = { ...sheet, notes, sections };
+  const clean = cleanSheet(raw) as unknown as EditedSheet;
+  clean.sections.forEach((s, i) => {
+    const kept = sections[i].entries.filter(e => e.label.trim());
+    s.entries.forEach((e, j) => { e.id = kept[j].id; });
+  });
+  return clean;
+}

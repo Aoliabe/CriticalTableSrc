@@ -1,0 +1,57 @@
+/* a character sheet written as JSON: at the tables (JsonSheet.tsx) and in the profile (JsonSheetViewer.tsx) */
+.json-sheet { padding: 12px 16px; color: #eee; overflow: auto; }
+.json-sheet h2 { margin: 0 0 8px; }
+.json-sheet h2 small { color: #aaa; font-weight: normal; font-size: 0.7em; }
+.json-section { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #444; border-radius: 6px; }
+.json-section h3 { margin: 0 0 6px; font-size: 1em; color: #e0b84c; }
+.json-section dl { display: grid; gap: 4px 10px; margin: 0; align-items: center; }
+.json-section dt { color: #bbb; }
+.json-section dd { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.json-roll { color: #aaa; font-family: monospace; }
+.json-fx > span { color: #7fb3ff; text-decoration: underline dotted; cursor: help; }
+.json-notes { white-space: pre-wrap; margin: 0; }
+.json-about-toggle { all: unset; cursor: pointer; color: inherit; }
+.json-about-toggle:hover, .json-about-toggle:focus-visible { color: #e0b84c; }
+.json-section dd.json-about { grid-column: 1 / -1; display: block; white-space: pre-wrap; margin: 0 0 6px 14px; padding: 6px 8px; border-left: 2px solid #e0b84c55; color: #ddd; font-size: 0.92em; }
+@media (max-width: 600px) { .json-section dl { grid-template-columns: auto 1fr !important; } }
+.json-icon { all: unset; cursor: pointer; display: inline-flex; vertical-align: middle; margin-right: 4px; padding: 1px; border-radius: 3px; opacity: 0.75; }
+.json-icon img { width: 16px; height: 16px; object-fit: contain; }
+.json-icon:hover, .json-icon:focus-visible { opacity: 1; background: #333; }
+.json-box { margin-right: 4px; color: #777; }
+.json-box.on { color: #e0b84c; }
+/* an entry's handle: dragged to another place in its section */
+.json-drag { cursor: grab; margin-right: 4px; color: #777; opacity: .5; user-select: none; }
+.json-drag:hover { opacity: 1; }
+.json-drop { box-shadow: inset 0 2px 0 #e0b84c; }
+.json-switch { all: unset; cursor: pointer; margin-right: 4px; color: #777; }
+.json-switch.on { color: #e0b84c; }
+.json-switch:hover, .json-switch:focus-visible { color: #fff; }
+dt.json-off { color: #777; }
+dd.json-off > span { opacity: .5; text-decoration: line-through; }
+/* the form (✎) */
+.json-form-hint { margin: 0 0 10px; color: #aaa; font-size: 0.9em; }
+.json-edit-list { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.json-edit-row { display: grid; grid-template-columns: auto minmax(7em, 13em) 1fr auto; gap: 4px; align-items: start; }
+.je-fields { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.je-tools { display: inline-flex; white-space: nowrap; padding-top: 2px; }
+.json-form input, .json-form select, .json-form textarea { background: #1b1b1b; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 2px 6px; font: inherit; font-size: 0.92em; }
+.json-form input:focus, .json-form select:focus, .json-form textarea:focus { border-color: #e0b84c; outline: none; }
+.json-form .je-label { min-width: 0; }
+.json-form .je-value { flex: 1 1 4em; min-width: 3em; }
+.json-form .je-roll { width: 6.5em; font-family: monospace; }
+.json-form .je-use { flex: 1; min-width: 12em; font-family: monospace; }
+.json-form .je-num { width: 3.5em; text-align: right; }
+.je-parts { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-width: 0; color: #bbb; font-size: 0.92em; }
+.je-check, .je-part { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.je-total { color: #e0b84c; }
+.je-calc { color: #e0b84c; white-space: nowrap; margin: 0 4px; }
+.je-calc.wrong, .json-wrong { color: #e57373; }
+.je-attack { display: flex; flex-wrap: wrap; gap: 4px 10px; flex-basis: 100%; color: #bbb; font-size: 0.92em; }
+.je-tool { all: unset; cursor: pointer; padding: 0 6px; color: #888; border-radius: 4px; }
+.je-tool:hover, .je-tool:focus-visible, .je-tool.on { color: #e0b84c; }
+.je-tool img { width: 14px; height: 14px; vertical-align: -2px; opacity: .55; }
+.je-tool:hover img, .je-tool:focus-visible img, .je-tool.on img { opacity: 1; }
+.je-gone.armed { color: #fff; background: #a33; }
+.json-form textarea.je-text { display: block; width: 100%; box-sizing: border-box; min-height: 5em; margin: 4px 0 2px; resize: vertical; }
+.json-form textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; min-height: 10em; resize: vertical; }
+.json-add { margin-top: 2px; }

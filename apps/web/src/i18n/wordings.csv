@@ -1,0 +1,1968 @@
+key,en,pt
+# Shared: buttons and lists on every page
+common.accept,Accept,Aceitar
+common.cancel,Cancel,Cancelar
+common.save,Save,Salvar
+common.close,Close,Fechar
+common.create,Create,Criar
+common.delete,Delete,Excluir
+common.no,No,Não
+common.remove,Remove,Remover
+common.saved,Saved.,Salvo.
+common.tryAgain,Try again,Tentar de novo
+list.failed,Could not load this list: {error},Não foi possível carregar esta lista: {error}
+list.previous,Previous,Anterior
+list.next,Next,Próxima
+list.page,Page {page} of {total},Página {page} de {total}
+import.importFrom,Import from {name},Importar do {name}
+import.pickFrom,Pick from {name},Escolher do {name}
+import.fromLink,Import from a link,Importar de um link
+import.connectFirst,Connect {name} in your profile (Assets) first.,Conecte o {name} no seu perfil (Arquivos) primeiro.
+import.googleNotLoaded,Google's file picker didn't load. Reload the page and try again.,O seletor de arquivos do Google não carregou. Recarregue a página e tente de novo.
+import.done,Asset imported.,Arquivo importado.
+import.failed,Could not import the file: {error},Não foi possível importar o arquivo: {error}
+# Roles at a table
+role.owner,owner,dono
+role.admin,admin,admin
+role.master,master,mestre
+role.player,player,jogador
+role.spectator,spectator,espectador
+role.owner.title,Owner,Dono
+role.admin.title,Admin,Admin
+role.master.title,Master,Mestre
+role.player.title,Player,Jogador
+role.spectator.title,Spectator,Espectador
+# Profile: header and tabs
+profile.title,Profile,Perfil
+profile.loadFailed,Your profile could not be loaded: {error}.,Não foi possível carregar seu perfil: {error}.
+profile.noName,No display name set,Sem nome de exibição
+profile.logOff,Log off,Sair
+profile.tab.sessions,Sessions,Sessões
+profile.tab.social,Social,Social
+profile.tab.assets,Assets,Arquivos
+profile.tab.characters,Characters,Personagens
+profile.tab.account,Account,Conta
+profile.tab.get_involved,Get involved,Participe
+involved.thanks,"Thank you for your interest in CriticalTable! You can help keep the server running with a donation, and you can make your own content for it.","Obrigado pelo interesse no CriticalTable! Você pode ajudar a manter o servidor com uma doação e também criar seu próprio conteúdo."
+involved.donate,Donate,Doe
+involved.pixQr,Pix QR code to donate,QR code Pix para doar
+involved.create,Make your own content,Crie seu próprio conteúdo
+involved.sheetJson,Character sheets in JSON,Fichas de personagem em JSON
+involved.sheetConverter,"Converters: bring sheets from other sites (Roll20…), use and write them","Conversores: traga fichas de outros sites (Roll20…), use e crie os seus"
+involved.systemFile,System files in JSON or text,Arquivos de sistema em JSON ou texto
+involved.diceNotation,Dice notation,Notação de dados
+involved.contributing,How to contribute,Como contribuir
+involved.sourceCode,Source code,Código-fonte
+profile.cloud.linked,{name} is linked.,{name} conectado.
+profile.cloud.failed,Couldn't link {name}. Try again.,Não foi possível conectar o {name}. Tente de novo.
+profile.way.connected,Your account is connected with {name}.,Sua conta está conectada ao {name}.
+profile.way.taken,That {name} account belongs to someone else here.,Essa conta do {name} já pertence a outra pessoa aqui.
+profile.way.failed,Couldn't connect with {name}. Try again.,Não foi possível conectar ao {name}. Tente de novo.
+profile.way.denied,You didn't let {name} connect.,Você não permitiu a conexão com o {name}.
+picture.change,Change your picture,Trocar sua foto
+picture.changeShort,Change,Trocar
+picture.yours,Your picture,Sua foto
+picture.notInLibrary,Couldn't find that file in your library.,Esse arquivo não foi encontrado na sua biblioteca.
+news.title,What's new,Novidades
+news.close,Close what's new,Fechar novidades
+news.terms.title,New terms of service,Novos termos de serviço
+"news.terms.text","Our terms of service changed. Click here to read them and agree.","Nossos termos de serviço mudaram. Clique aqui para lê-los e aceitar."
+news.privacy.title,New privacy policy,Nova política de privacidade
+"news.privacy.text","Our privacy policy changed. Click here to read it.","Nossa política de privacidade mudou. Clique aqui para lê-la."
+terms.title,Terms of service,Termos de serviço
+terms.ask,Please read the terms of service to the end and agree to them to use CriticalTable.,Leia os termos de serviço até o fim e aceite-os para usar o CriticalTable.
+terms.updated,Last changed on {date}.,Última mudança em {date}.
+terms.readToEnd,Scroll to the end to agree.,Role até o fim para aceitar.
+terms.agree,I agree,Eu aceito
+terms.accepted,You agreed to these terms.,Você aceitou estes termos.
+# Profile: Sessions tab
+sessions.tutorial,Play the tutorial,Jogar o tutorial
+sessions.tutorialHint,New here? Learn the table at your own tutorial table.,Novo aqui? Aprenda a mesa na sua própria mesa de tutorial.
+sessions.mine,My sessions,Minhas sessões
+sessions.none,Nothing here yet.,Nada aqui ainda.
+sessions.noSchedule,No schedule,Sem data marcada
+sessions.new,New,Nova
+sessions.reject,Reject,Recusar
+sessions.manage,Manage,Gerenciar
+sessions.notes,Notes,Notas
+sessions.notesOf,Notes of {name},Notas de {name}
+sessions.closeNotes,Close the notes,Fechar as notas
+sessions.leave,Leave,Sair
+sessions.leaveAsk,Leave this session?,Sair desta sessão?
+sessions.enter,Enter,Entrar
+sessions.newName,New session name,Nome da nova sessão
+sessions.giveName,Give the session a name first.,Dê um nome à sessão primeiro.
+sessions.created,"""{name}"" created.","""{name}"" criada."
+sessions.create,Create new session,Criar nova sessão
+notes.back,Back to the notes,Voltar às notas
+notes.handout,Handout,Material
+notes.onlyAtTable,This file is only at the table.,Este arquivo só está na mesa.
+manage.title,Session management,Gerenciar sessão
+manage.schedule,Schedule next session:,Marcar a próxima sessão:
+manage.next,Next session,Próxima sessão
+manage.unscheduled,Off the schedule.,Sem data marcada.
+manage.invite,Invite Members,Convidar membros
+manage.userName,User name,Nome do usuário
+manage.role,Role,Papel
+manage.typeName,Type a name first.,Digite um nome primeiro.
+manage.invited,Invite sent to {name}.,Convite enviado para {name}.
+manage.inviteButton,Invite,Convidar
+manage.members,Members,Membros
+manage.requests,Asking to join,Pedindo para entrar
+manage.guest,guest,convidado
+manage.accept.player,Accept player,Aceitar jogador
+manage.accept.spectator,Accept spectator,Aceitar espectador
+manage.reject.player,Reject player,Recusar jogador
+manage.reject.spectator,Reject spectator,Recusar espectador
+manage.slots.player,Players:,Jogadores:
+manage.slots.spectator,Spectators:,Espectadores:
+manage.atTable,{n} at the table,{n} na mesa
+manage.pending,pending · {role},pendente · {role}
+manage.status.owner,owner,dono
+manage.status.canceled,canceled,cancelado
+manage.status.banned,banned,banido
+manage.roleOf,Role of {name},Papel de {name}
+manage.ownerAsk,Make {name} the owner? You stay as admin.,Tornar {name} o dono? Você continua como admin.
+manage.handOver,Hand over,Passar
+manage.deleteAsk,"Delete permanently, with everyone's notes?","Excluir para sempre, com as notas de todos?"
+manage.delete,Delete session,Excluir sessão
+# Profile: Friends and Requests tabs
+friends.placeholder,Enter friend name,Nome do amigo
+friends.typeName,Type your friend's display name first.,Digite o nome de exibição do seu amigo primeiro.
+friends.answer,{message}: {name},{message}: {name}
+friends.add,Add Friend,Adicionar amigo
+friends.mine,My Friends,Meus amigos
+friends.none,You haven't added friends yet. Want a chicken?,Você ainda não adicionou amigos. Quer uma galinha?
+friends.search,Search your friends by name,Buscar amigos pelo nome
+friends.noMatch,No friend with that name.,Nenhum amigo com esse nome.
+friends.removeAsk,Remove this friend?,Remover este amigo?
+friends.unfriend,Unfriend,Desfazer amizade
+friends.block,Block,Bloquear
+friends.blockAsk,Block? No more requests from them.,Bloquear? Sem mais pedidos dessa pessoa.
+friends.blocked,Blocked,Bloqueados
+friends.blockPlaceholder,Name to block,Nome para bloquear
+friends.typeBlockName,Type their display name first.,Digite o nome de exibição primeiro.
+friends.unblock,Unblock,Desbloquear
+requests.incoming,Incoming Friend Requests,Pedidos de amizade recebidos
+requests.sent,Sent Friend Requests,Pedidos de amizade enviados
+requests.deny,Deny,Recusar
+requests.wants.player,wants to play,quer jogar
+requests.wants.spectator,wants to watch,quer assistir
+# Profile: Assets tab
+assets.repos,Asset Repositories,Onde ficam os arquivos
+assets.authorize,Authorize {name} Access,Autorizar acesso ao {name}
+assets.cancelAuth,Cancel Authorization?,Cancelar autorização?
+assets.linked,{name} Linked,{name} conectado
+assets.title,Assets,Arquivos
+assets.searchMine,Search your assets by name,Buscar seus arquivos pelo nome
+assets.searchFriends,Search your friends' assets by name,Buscar arquivos dos amigos pelo nome
+assets.searchPublic,Search public assets by name,Buscar arquivos públicos pelo nome
+assets.noMatch,No assets match that name.,Nenhum arquivo com esse nome.
+assets.noneMine,Nothing here yet: import a file above.,Nada aqui ainda: importe um arquivo acima.
+assets.noneFriends,Your friends haven't shared anything yet.,Seus amigos ainda não compartilharam nada.
+assets.nonePublic,Nobody has made an asset public yet.,Ninguém deixou um arquivo público ainda.
+assets.removeHint,"Takes it off this list; the file stays in your drive or at its link, but tables using it lose it","Tira da lista; o arquivo continua no seu drive ou no link, mas as mesas que o usam o perdem"
+assets.removeAsk,Remove? File kept; tables lose it.,Remover? O arquivo fica; as mesas o perdem.
+assets.friends,Friend Assets,Arquivos dos amigos
+assets.public,Public Assets,Arquivos públicos
+assets.publicHint,"Shared with everyone. Set one of your own to ""public"" to list it here for others.","Compartilhados com todos. Deixe um dos seus como ""público"" para que apareça aqui para os outros."
+assets.preview,Preview,Ver
+assets.openTab,Open in a tab,Abrir em uma aba
+assets.previewFailed,Couldn't open the file.,Não deu para abrir o arquivo.
+assets.download,Download,Baixar
+assets.downloadFailed,Could not download this asset,Não foi possível baixar este arquivo
+assets.clone,Clone,Copiar
+assets.cloned,Copied to your assets.,Copiado para seus arquivos.
+assets.cloneNeedsCloud,"This file lives in its owner's cloud: link your Google Drive or OneDrive above, and Clone copies it into yours.","Este arquivo fica na nuvem do dono: vincule seu Google Drive ou OneDrive acima, e Copiar o coloca na sua."
+assets.rename,Rename,Renomear
+assets.renameTitle,Name shown for this file,Nome mostrado para este arquivo
+assets.whoSees,Who can see it,Quem pode ver
+assets.share.private,private,privado
+assets.share.friends,friends,amigos
+assets.share.all,public,público
+assets.shareFailed,Could not change the sharing rule,Não foi possível mudar quem pode ver
+report.button,Report,Denunciar
+report.title,Report,Denunciar
+report.why,Why are you reporting this asset?,Por que você está denunciando este arquivo?
+report.reason.spam,It's spam,É spam
+report.reason.nudity,Nudity or sexual content,Nudez ou conteúdo sexual
+report.reason.child,Child sexual abuse,Abuso sexual infantil
+report.reason.hate,Hate speech or symbols,Discurso ou símbolos de ódio
+report.reason.violence,Violence or gore,Violência ou conteúdo chocante
+report.reason.harassment,Bullying or harassment,Bullying ou assédio
+report.reason.copyright,Intellectual property violation,Violação de propriedade intelectual
+report.reason.scam,Scam or fraud,Golpe ou fraude
+report.reason.other,Something else,Outro motivo
+report.childNote,"Our team reviews these first, removes the file and reports the account holder to the authorities.","Nossa equipe analisa estas primeiro, remove o arquivo e denuncia o titular da conta às autoridades."
+report.details,Anything else we should know? (optional),Algo mais que devemos saber? (opcional)
+report.back,Back,Voltar
+report.send,Send report,Enviar denúncia
+report.failed,Could not send the report,Não foi possível enviar a denúncia
+report.thanks,Thanks for letting us know,Obrigado por nos avisar
+report.thanksMore,"Our team will review it. The owner isn't told who reported it.","Nossa equipe vai analisar. O dono não fica sabendo quem denunciou."
+# Profile: Characters tab
+characters.mine,My characters,Meus personagens
+characters.none,No characters yet.,Nenhum personagem ainda.
+characters.newName,New character's name,Nome do novo personagem
+characters.giveName,Give the character a name.,Dê um nome ao personagem.
+characters.edit,Edit {name},Editar {name}
+characters.editShort,Edit,Editar
+characters.files.one,Sheet: {n} file,Ficha: {n} arquivo
+characters.files.other,Sheet: {n} files,Ficha: {n} arquivos
+characters.noSheet,No sheet yet,Sem ficha ainda
+characters.at,At {tables},Em {tables}
+characters.noTable,Not on any table yet.,Ainda não está em nenhuma mesa.
+characters.all,All characters,Todos os personagens
+characters.name,Character name,Nome do personagem
+characters.sheet,Sheet,Ficha
+characters.atTables,At these tables,Nestas mesas
+characters.public,"By default, everyone at a table can open the sheet","Por padrão, todos na mesa podem abrir a ficha"
+characters.publicHint,"Off: only you and the table's owner, admins and master. A table's master can still change it for their table.","Desligado: só você e o dono, os admins e o mestre da mesa. O mestre ainda pode mudar isso na mesa dele."
+characters.deleteAsk,Delete {name}? Its tokens lose their sheet; the files stay in your library.,Excluir {name}? Os tokens perdem a ficha; os arquivos ficam na sua biblioteca.
+characters.delete,Delete character,Excluir personagem
+# Profile: Account tab
+account.nameEmail,Name and email,Nome e email
+account.displayName,Display name,Nome de exibição
+account.email,Email,Email
+account.currentPassword,Your current password,Sua senha atual
+account.save,Save changes,Salvar alterações
+account.password,Password,Senha
+account.newPassword,New password,Nova senha
+account.newPasswordAgain,"New password, again","Nova senha, de novo"
+account.mismatch,Passwords don't match,As senhas não são iguais
+account.changePassword,Change password,Trocar senha
+account.noPassword,You have no password yet.,Você ainda não tem senha.
+account.emailLink,Email me a link to set one,Me envie um link para criar uma
+account.sentTo,Sent to {email}.,Enviado para {email}.
+account.connected,Connected accounts,Contas conectadas
+account.connectedWith,Connected with {name},Conectada ao {name}
+account.connectWith,Connect with {name},Conectar ao {name}
+account.disconnect,Disconnect,Desconectar
+account.disconnectAsk,Disconnect from {name}?,Desconectar do {name}?
+account.language,Language,Idioma
+account.support,Support,Suporte
+account.subject,Subject,Assunto
+account.topic.bug,Bug,Erro
+account.topic.question,Question,Dúvida
+account.topic.idea,Idea,Ideia
+account.topic.account,Account,Conta
+account.topic.other,Other,Outro
+account.message,Message,Mensagem
+account.send,Send,Enviar
+account.answerAt,We answer at {email}.,Respondemos em {email}.
+account.newsletter,Newsletter,Novidades por email
+account.newsletterAsk,Email me CriticalTable's news,Quero receber as novidades do CriticalTable por email
+account.legal,Terms and privacy,Termos e privacidade
+account.terms,Terms of Service,Termos de Serviço
+account.privacy,Privacy Policy,Política de Privacidade
+# Log in
+login.networkErrorTryingLog,Network error trying to log in,Erro de rede ao entrar
+login.couldNotLog,Could not log in: {message},Não foi possível entrar: {message}
+login.keepMeSigned,Keep me signed in,Manter conectado
+login.forgotPassword,Forgot your password?,Esqueceu sua senha?
+login.sendResetLink,Send reset link,Enviar link de redefinição
+login.welcomeBack,Welcome back,Que bom te ver de novo
+login.passwordWasChangedPlease,Your password was changed. Please log in again.,Sua senha foi alterada. Entre de novo.
+login.noAccountYet,No account yet?,Ainda não tem conta?
+login.couldnTLogYou,{way} couldn't log you in. Please try again.,O {way} não conseguiu te conectar. Tente de novo.
+login.youDidnTLet,You didn't let {way} log you in.,Você não permitiu que o {way} te conectasse.
+login.hasnTCheckedEmail,"{way} hasn't checked an email of yours, so it can't be used here.","O {way} não confirmou nenhum email seu, então não pode ser usado aqui."
+login.accountSuspendedBreakingTerms,This account is suspended for breaking the Terms of Service.,Esta conta está suspensa por violar os Termos de Serviço.
+login.logging,Logging in…,Entrando…
+login.chooseName,Choose your name,Escolha seu nome
+login.youAlreadyHaveAccount,You already have an account,Você já tem uma conta
+login.connectWith,Connect with {way},Conectar ao {way}
+login.passwordJustOnce,"Its password, just this once","A senha dela, só desta vez"
+login.madeWithOther,"It was made with {other}. You can connect {way} to it in your profile, under Account.","Ela foi criada com {other}. Você pode conectar o {way} a ela no seu perfil, em Conta."
+files.fileDoesnTFitUse,That file doesn't fit here; use {kinds}.,Esse arquivo não serve aqui; use {kinds}.
+# Shared by every page
+restart.default,ATTENTION! SERVER WILL RESTART TO BE UPDATED IN %time. SAVE YOUR GAMES. THANK YOU FOR YOUR UNDERSTANDING,ATENÇÃO! O SERVIDOR SERÁ REINICIADO PARA SER ATUALIZADO EM %time. SALVE SEUS JOGOS. OBRIGADO PELA COMPREENSÃO
+common.backLogin,Back to login,Voltar para o login
+common.or,or,ou
+common.register,Register,Cadastrar
+common.logIn,Log in,Entrar
+common.somethingBrokePage,Something broke on this page.,Algo quebrou nesta página.
+common.reload,Reload it,Recarregar
+common.saving,Saving…,Salvando…
+common.file,File,Arquivo
+common.nothingMatches,Nothing matches.,Nada encontrado.
+common.noSheetYet,No sheet yet.,Nenhuma ficha ainda.
+common.openNewTab,Open in a new tab,Abrir em uma nova aba
+common.title,Title,Título
+common.untitled,Untitled,Sem título
+common.continueWith,Continue with {way},Continuar com {way}
+common.dragReorder,Drag to reorder,Arraste para reordenar
+common.move,Move {name},Mover {name}
+common.networkError,Network error,Erro de rede
+common.somethingWentWrong,Something went wrong,Algo deu errado
+common.yes,Yes,Sim
+common.serverIsnTAnswering,The server isn't answering. Try again in a moment.,O servidor não está respondendo. Tente de novo em instantes.
+common.reset,Reset,Redefinir
+common.zoom,Zoom,Zoom
+common.token,Token,Token
+common.hiddenFromPlayers,Hidden from the players,Escondido dos jogadores
+common.size,Size,Tamanho
+common.undo,Undo,Desfazer
+common.clear,Clear,Limpar
+common.rolls,Rolls,Rolagens
+common.sharedWithTableAs,Shared with the table as the map.,Compartilhado com a mesa como o mapa.
+common.map,Map,Mapa
+common.maps,Maps,Mapas
+common.reveal,Reveal,Revelar
+common.couldNotAddHandout,Could not add the handout,Não foi possível adicionar o material
+common.someoneWhoLeft,Someone who left,Alguém que saiu
+common.exactHp,Exact HP,PV exatos
+common.couldNotShareMap,Could not share the map,Não foi possível compartilhar o mapa
+common.couldNotAddMap,Could not add the map,Não foi possível adicionar o mapa
+common.newMap,New scene,Nova cena
+common.music,Music,Música
+common.resources,Resources,Recursos
+common.max,max,máx.
+common.name,Name,Nome
+common.meters,meters,metros
+common.feet,feet,pés
+# The state of fields that save themselves
+saving.saving,Saving…,Salvando…
+saving.saved,Saved,Salvo
+saving.notSaved,Not saved,Não salvo
+# Register
+register.networkErrorWhileRegistering,Network error while registering,Erro de rede ao cadastrar
+register.couldNotRegister,Could not register: {message},Não foi possível cadastrar: {message}
+register.createAccount,Create an account,Criar uma conta
+register.alreadyRegistered,Already registered?,Já tem cadastro?
+register.pageTitle,Register account,Criar conta
+# New password
+reset.linkInvalidRequestNew,This link is invalid. Request a new one.,Este link é inválido. Peça um novo.
+reset.takingYouLoginPage,{message} Taking you to the login page…,{message} Levando você para a página de login…
+reset.networkErrorTryAgain,Network error: try again in a moment,Erro de rede: tente de novo em instantes
+reset.chooseNewPassword,Choose a new password,Escolha uma nova senha
+reset.savePassword,Save password,Salvar senha
+reset.confirm,Confirm,Confirmar
+# Files: pickers and sheets
+files.zoomOut,Zoom out,Diminuir zoom
+files.zoomIn,Zoom in,Aumentar zoom
+files.fitWidth,Fit the width,Ajustar à largura
+files.fit,Fit,Ajustar
+files.connectGoogleDriveOnedrive,Connect Google Drive or OneDrive in your profile (Assets) first.,Conecte o Google Drive ou o OneDrive no seu perfil (Arquivos) primeiro.
+files.couldnTSaveFile,Couldn't save the file.,Não foi possível salvar o arquivo.
+files.fileWasAddedLibrary,That file is {type}; it was added to your library but doesn't fit here.,"Esse arquivo é {type}; ele foi adicionado à sua biblioteca, mas não serve aqui."
+files.clickChooseFile,or click to choose a file,ou clique para escolher um arquivo
+files.keptInBrowser,"Kept in this browser. Link Google Drive or OneDrive (profile → Assets) to reach it anywhere.","Fica neste navegador. Conecte o Google Drive ou o OneDrive (perfil → Arquivos) para tê-lo em qualquer lugar."
+files.connectGoogleDriveOnedrive2,Connect Google Drive or OneDrive (profile → Assets) to upload new files,Conecte o Google Drive ou o OneDrive (perfil → Arquivos) para enviar arquivos novos
+files.savingCloud,Saving to your cloud…,Salvando na sua nuvem…
+files.chooseFromLibrary,Choose from your library,Escolher da sua biblioteca
+files.chooseFromLibrary2,Choose from your library…,Escolher da sua biblioteca…
+files.nothingSuitableLibraryYet,Nothing suitable in your library yet,Nada que sirva na sua biblioteca ainda
+files.pickFileFirst,Pick a file first.,Escolha um arquivo primeiro.
+files.use,Use,Usar
+files.pickFrom,Or pick from,Ou escolha do
+files.dropPicture,Drop a picture,Solte uma imagem
+files.removePicture,Remove the picture,Remover a imagem
+files.couldNotUseFile,Could not use that file.,Não foi possível usar esse arquivo.
+files.opening,Opening it…,Abrindo…
+files.fromLibrary,From your library…,Da sua biblioteca…
+files.noneLibrary,None in your library,Nenhum na sua biblioteca
+files.tutorialLibrary,Tutorial library,Biblioteca do tutorial
+files.yourLibrary,Your library,Sua biblioteca
+files.imageVideo,image or video,imagem ou vídeo
+files.youtube,", or YouTube",", ou YouTube"
+files.importViaLink,Import via link,Importar por link
+files.pasteLink,Paste a link ({what}),Cole um link ({what})
+files.linkTitle,Title (optional),Título (opcional)
+files.linkTitleGuess,Title (blank: {name}),Título (vazio: {name})
+files.pasteImageVideoLink,Paste an image or video link,Cole um link de imagem ou vídeo
+files.pasteLinkFirst,Paste a link first.,Cole um link primeiro.
+files.linkDoesnTEnd,That link doesn't end like a {what}.,Esse link não termina como {what}.
+files.linkDoesnTLook,That link doesn't look like an image or video.,Esse link não parece ser de uma imagem ou vídeo.
+files.import,Import,Importar
+files.markdownIsHandout,A .md file is read as a handout: import it in the Handouts panel.,Um arquivo .md é lido como material: importe-o no painel de Materiais.
+files.linkNotReached,Couldn't open that link: it may be private or gone.,Não deu para abrir esse link: talvez seja privado ou não exista mais.
+files.couldNotReadText,Couldn't read the words of that file. Is it a public .md file?,Não deu para ler o texto desse arquivo. É um arquivo .md público?
+files.selectOnedriveFile,Select a OneDrive file,Selecione um arquivo do OneDrive
+files.sDoesnTFit,That's {type}; it doesn't fit here.,Isso é {type}; não serve aqui.
+files.connectGoogleDriveOnedrive3,"Connect Google Drive or OneDrive in profile → Assets first, so the file has somewhere to live.","Conecte o Google Drive ou o OneDrive em perfil → Arquivos primeiro, para o arquivo ter onde ficar."
+files.couldnTSave,Couldn't save it,Não foi possível salvar
+files.useLink,Use a link,Usar um link
+files.picture,a picture,uma imagem
+files.file,a file,um arquivo
+files.dropClickChooseOne,"Drop {what}, or click to choose one","Solte {what}, ou clique para escolher"
+files.kind.pdf,a PDF,um PDF
+files.kind.image,an image,uma imagem
+files.canTLoadPicture,Can't load this picture right now,Não dá para carregar esta imagem agora
+files.noPicture,No picture,Sem imagem
+files.nothingYet,Nothing yet,Nada ainda
+files.searchLibrary,Search your library,Buscar na sua biblioteca
+files.loadingLibrary,Loading your library…,Carregando sua biblioteca…
+files.nothingFitsHereLibrary,Nothing that fits here in your library yet.,Nada na sua biblioteca serve aqui ainda.
+files.changePicture,Change the picture,Trocar a imagem
+files.sPicture,{name}'s picture,Imagem de {name}
+files.dropSheetPdfImage,"Drop the sheet (PDF, JSON or image)","Solte a ficha (PDF, JSON ou imagem)"
+files.file2,File #{id},Arquivo nº {id}
+files.putAnotherFileNewer,Put another file (or a newer version) in its place,Colocar outro arquivo (ou uma versão mais nova) no lugar
+files.replace,Replace,Substituir
+files.removeFromSheetStays,Remove from the sheet? (It stays in your library.),Remover da ficha? (Ele continua na sua biblioteca.)
+files.eGSecondPage,e.g. a second page as an image,ex.: uma segunda página como imagem
+files.addAnotherFile,+ Add another file,+ Adicionar outro arquivo
+files.addSheetFile,Add a sheet file,Adicionar um arquivo de ficha
+files.replaceSheetFile,Replace the sheet file,Substituir o arquivo da ficha
+# Notes
+notes.stopSharingOnlyYou,Stop sharing: only you see it,Parar de compartilhar: só você vê
+notes.shareWithTable,Share with the table,Compartilhar com a mesa
+notes.deleteNote,Delete this note?,Excluir esta nota?
+notes.note,Note,Nota
+notes.search,Search,Buscar
+notes.searchNotes,Search the notes,Buscar nas notas
+notes.newNote,New note,Nova nota
+notes.whichNotes,Which notes,Quais notas
+notes.sharedWithTable,Shared with the table,Compartilhada com a mesa
+notes.onlyYouSee,Only you see it,Só você vê
+notes.noNotesYet,No notes yet.,Nenhuma nota ainda.
+notes.show.All,All,Todas
+notes.show.Mine,Mine,Minhas
+notes.show.Shared,Shared,Compartilhadas
+notes.show.Handouts,Handouts,Materiais
+# The table
+table.couldNotDrawFog,Could not draw the fog,Não foi possível desenhar a névoa
+table.uvttWalls,"{walls} walls and {doors} doors came with the map.","{walls} paredes e {doors} portas vieram com o mapa."
+table.mapImportedWithPx,Map imported with a {size}px grid.,Mapa importado com uma grade de {size}px.
+table.couldNotImportMap,Could not import the map,Não foi possível importar o mapa
+table.couldNotLoadMap,Could not load the map from the other players. Ask someone to share it again.,Não foi possível carregar o mapa dos outros jogadores. Peça para alguém compartilhá-lo de novo.
+table.underFog,Under the fog,Sob a névoa
+table.isnTYoutubeVideo,That isn't a YouTube video.,Isso não é um vídeo do YouTube.
+table.browserCanTPlay,This browser can't play that video.,Este navegador não consegue tocar esse vídeo.
+table.videoGonePrivate,That video is gone or private.,Esse vídeo foi removido ou é privado.
+table.videoCanTPlay,"That video can't play outside YouTube, or it's gone.","Esse vídeo não pode tocar fora do YouTube, ou foi removido."
+table.youtubeCouldnTPlay,YouTube couldn't play that video.,O YouTube não conseguiu tocar esse vídeo.
+table.tipConnectGoogleDrive,"Tip: connect Google Drive or OneDrive in your profile (Assets) so your maps, tokens and music stay available when you're offline.","Dica: conecte o Google Drive ou o OneDrive no seu perfil (Arquivos) para que seus mapas, tokens e músicas continuem disponíveis quando você estiver offline."
+table.fileSharedFromBrowser,This file is shared from your browser: others can load it while you're here.,Este arquivo é compartilhado do seu navegador: os outros podem carregá-lo enquanto você estiver aqui.
+table.couldnTSaveCopy,Couldn't save a copy to your cloud.,Não foi possível salvar uma cópia na sua nuvem.
+table.canTOpenSession,Can't open this session,Não dá para abrir esta sessão
+table.couldNotSave,Could not save,Não foi possível salvar
+table.dropMapHere,Drop a map here,Solte um mapa aqui
+table.fitMap,Fit the map,Ajustar o mapa
+table.fitMapWidth,Fit map to width,Ajustar o mapa à largura
+table.fitMapHeight,Fit map to height,Ajustar o mapa à altura
+table.recenterMap,Recenter the map,Centralizar o mapa
+table.spectatorsCanTChange,Spectators can't change the table.,Espectadores não podem mudar a mesa.
+table.onlyManagersChangeMap,"Only the owner, an admin or the master can change the map.","Só o dono, um admin ou o mestre podem mudar o mapa."
+table.onlyManagersPlayMusic,"Only the owner, an admin or the master can play music.","Só o dono, um admin ou o mestre podem tocar música."
+table.dropWhat,"Drop an image, a video, a PDF or JSON sheet, music, or a .uvtt / .dd2vtt map file.","Solte uma imagem, um vídeo, uma ficha PDF ou JSON, música ou um mapa .uvtt / .dd2vtt."
+table.logInBringSheet,Log in to bring a character sheet.,Entre para trazer uma ficha de personagem.
+table.fileCanTBeMap,That file can't be opened as a map.,Esse arquivo não pode ser aberto como mapa.
+table.pickMapFile,"Pick an image, a video, or a .uvtt / .dd2vtt map.","Escolha uma imagem, um vídeo ou um mapa .uvtt / .dd2vtt."
+table.lookWherePoints,Look where {who} points,Olhe para onde {who} aponta
+table.lookThere,Look there,Olhe ali
+table.notValidUvtt,That file isn't a valid .uvtt / .dd2vtt map.,Esse arquivo não é um mapa .uvtt / .dd2vtt válido.
+table.uvttNoImage,This map file has no image inside.,Este arquivo de mapa não tem imagem dentro.
+table.uvttDamaged,The image inside this map file is damaged.,A imagem dentro deste arquivo de mapa está danificada.
+# Table: adventure panel
+adventure.turnOrder,Turn order,Ordem de turnos
+adventure.tools,Tools,Ferramentas
+adventure.closeAdventurePanel,Close the adventure panel,Fechar o painel de aventura
+adventure.adventure,Adventure,Aventura
+adventure.addEffect,Add an effect,Adicionar um efeito
+adventure.nameFirst,Name it first.,Dê um nome primeiro.
+adventure.effect,Effect,Efeito
+adventure.mastersEffects,Master's effects,Efeitos do mestre
+adventure.turnsEmptyUntilS,Turns (empty: until it's removed),Turnos (vazio: até ser removido)
+adventure.emptyUntilSRemoved,Empty: until it's removed,Vazio: até ser removido
+adventure.add,Add,Adicionar
+adventure.donTAdd,Don't add it,Não adicionar
+adventure.rulerSpaceRightButton,Ruler (Space or the right button: a corner),Régua (Espaço ou o botão direito: um canto)
+scene.masterPing,Master ping,Sinal do mestre
+adventure.masterPing,"Master ping: lights a cell and everyone looks there","Sinal do mestre: acende uma casa e todos olham para lá"
+adventure.pingHoldLeftButton,"Ping (or hold the left button, without a tool)","Sinal (ou segure o botão esquerdo, sem ferramenta)"
+adventure.areasAltNotGrid,Areas (Alt: not on the grid),Áreas (Alt: fora da grade)
+adventure.draw,Draw,Desenhar
+adventure.moveWhatSDrawn,Move what's drawn,Mover o que foi desenhado
+adventure.eraser,Eraser,Borracha
+adventure.circle,Circle,Círculo
+adventure.cone,Cone,Cone
+adventure.line,Line,Linha
+adventure.square,Square,Quadrado
+adventure.shiftEveryoneLooksThere,{title}. Shift: everyone looks there,{title}. Shift: todos olham para lá
+adventure.whoSees,Who sees it,Quem vê
+adventure.playersSee,Players see it,Os jogadores veem
+adventure.onlyThoseWhoRun,Only those who run the table see it,Só quem conduz a mesa vê
+adventure.areas,Areas,Áreas
+adventure.howWideOpens,How wide it opens,Quanto abre
+adventure.followToken,Follow the token,Seguir o token
+adventure.color,Your color,Sua cor
+adventure.anotherColor,Another color,Outra cor
+adventure.clearMine,Clear mine,Apagar os meus
+adventure.clearAll,Clear all,Apagar tudo
+adventure.stopEscape,Stop (Escape),Parar (Esc)
+adventure.stopUsingTool,Stop using the tool,Parar de usar a ferramenta
+adventure.backTurnBefore,Back to the turn before,Voltar ao turno anterior
+adventure.begin,Begin,Começar
+adventure.round,Round {round},Rodada {round}
+adventure.endTimedEffectsEnd,End it? Timed effects end too.,Encerrar? Os efeitos com duração também terminam.
+adventure.end,End,Encerrar
+adventure.takeOutOrder,Take out of the order,Tirar da ordem
+adventure.nobodyHereYet,Nobody here yet.,Ninguém aqui ainda.
+adventure.modifierWholeRoll2d6,"The modifier, or a whole roll: 2d6+1","O modificador, ou uma rolagem inteira: 2d6+1"
+adventure.roll,Roll,Rolar
+adventure.hidden,Hidden,Escondido
+adventure.addEffectTo,Add an effect to {name},Adicionar um efeito a {name}
+adventure.thisToken,this token,este token
+adventure.turnsMore.one,{name}: {n} more turn,{name}: mais {n} turno
+adventure.turnsMore.other,{name}: {n} more turns,{name}: mais {n} turnos
+adventure.removeEffect,Remove {effect},Remover {effect}
+adventure.takeOutOf,Take {name} out of the order,Tirar {name} da ordem
+adventure.initiativeOf,Initiative of {name},Iniciativa de {name}
+adventure.initiativeModifierOf,Initiative modifier of {name},Modificador de iniciativa de {name}
+adventure.rollInitiativeFor,Roll initiative for {name},Rolar iniciativa para {name}
+# Table: chat
+chat.everything,Everything,Tudo
+chat.messages,Messages,Mensagens
+chat.closeChat,Close the chat,Fechar o chat
+chat.openChat,Open the chat,Abrir o chat
+chat.chat,Chat,Chat
+chat.noRollsYet,No rolls yet.,Nenhuma rolagem ainda.
+chat.noMessagesYet,No messages yet.,Nenhuma mensagem ainda.
+chat.playersDonTSee,The players don't see this,Os jogadores não veem isto
+chat.erase,Erase this message for everyone,Apagar esta mensagem para todos
+chat.writeSomethingFirst,Write something first.,Escreva algo primeiro.
+chat.suggestions,Suggestions,Sugestões
+chat.diceCommands,Dice and commands,Dados e comandos
+chat.rollDice,Roll dice,Rolar dados
+chat.onlyThoseWhoRun,Only those who run the table see your rolls,Só quem conduz a mesa vê suas rolagens
+chat.everyoneSeesRolls,Everyone sees your rolls,Todos veem suas rolagens
+chat.rollSecret,Roll in secret,Rolar em segredo
+chat.checkWithBonus,"A check, with its bonus","Um teste, com o bônus"
+chat.checkUnderNumber,"A check, under a number","Um teste, abaixo de um número"
+chat.checkWithManyDice,"A check, with that many dice","Um teste, com essa quantidade de dados"
+chat.withAdvantageDisDisadvantage,With advantage (dis: disadvantage),Com vantagem (dis: desvantagem)
+chat.2d63Sword,2d6+3 sword,2d6+3 espada
+chat.diceWhatTheyRe,"Dice, and what they're for","Dados, e para que servem"
+chat.keepHighest3Kl,Keep the highest 3 (kl: lowest),Ficar com os 3 maiores (kl: menores)
+chat.explodeOnMax,A 6 rolls one more (!5: 5 or more),Um 6 rola mais um (!5: 5 ou mais)
+chat.fateDice,"Fate dice: −, 0 or +","Dados Fate: −, 0 ou +"
+chat.rollJoinTurnOrder,"Roll, and join the turn order","Rolar, e entrar na ordem de turnos"
+chat.putThem2Their,"Put it on them, for 2 of their turns","Aplicar neles, por 2 turnos deles"
+chat.messageOrRoll,"Message, or /r {roll}","Mensagem, ou /r {roll}"
+chat.attack,attack,ataque
+# Table: the door
+door.backMyProfile,Back to my profile,Voltar ao meu perfil
+door.privateSession,Private session,Sessão privada
+door.weRemindedSessionManager,We reminded the session manager.,Avisamos o responsável pela sessão de novo.
+door.youCanTJoin,You can't join this session.,Você não pode entrar nesta sessão.
+door.youVeBeenInvited,You've been invited to this table.,Você foi convidado para esta mesa.
+door.joinSession,Join session,Entrar na sessão
+door.joinAsGuest,Join as guest,Entrar como convidado
+door.youHavePendingInvitation,You have a pending invitation. Accept it in your profile first.,Você tem um convite pendente. Aceite-o no seu perfil primeiro.
+door.goMyProfile,Go to my profile,Ir para o meu perfil
+door.sessionManagerDeclinedRequest,The session manager declined your request.,O responsável pela sessão recusou seu pedido.
+door.sessionPrivateSessionManager,This session is private. The session manager has to let you in.,Esta sessão é privada. O responsável pela sessão precisa deixar você entrar.
+door.askAgain,Ask again,Pedir de novo
+door.askJoin,Ask to join,Pedir para entrar
+door.askJoinAsGuest,Ask to join as guest,Pedir para entrar como convidado
+door.networkErrorTryAgain,Network error. Try again.,Erro de rede. Tente de novo.
+door.signedAs,Signed in as {name},Conectado como {name}
+door.joinAsGuest2,or join as a guest,ou entre como convidado
+door.name,Your name,Seu nome
+door.waitingSessionManagerLet,Waiting for the session manager to let you in…,Esperando o responsável pela sessão deixar você entrar…
+door.sessionDoesnTExist,This session doesn't exist (anymore).,Esta sessão não existe (mais).
+door.couldNotReachServer,Could not reach the server. Try reloading the page.,Não foi possível falar com o servidor. Tente recarregar a página.
+# Table: settings
+drawer.addLibrary,Add to your library,Adicionar à sua biblioteca
+drawer.myAssets,My assets,Meus arquivos
+drawer.friendsAssets,Friends' assets,Arquivos dos amigos
+drawer.logUseSavedAsset,Log in to use your saved asset library here.,Entre para usar aqui sua biblioteca de arquivos.
+drawer.useFileFromComputer,Use a file from this computer,Usar um arquivo deste computador
+drawer.upload,Upload,Enviar
+drawer.useAs,Use as…,Usar como…
+drawer.couldNotLoadList,Could not load the list.,Não foi possível carregar a lista.
+drawer.previousPage,Previous page,Página anterior
+drawer.nextPage,Next page,Próxima página
+drawer.useAsMapEveryone,Use as the map for everyone,Usar como o mapa de todos
+drawer.addAsToken,Add as a token,Adicionar como token
+drawer.canTBeUsed,Can't be used as a map or token,Não pode ser usado como mapa nem token
+drawer.open,Open,Abrir
+drawer.waitingJoin,Waiting to join,Esperando para entrar
+drawer.role,Role for {name},Papel de {name}
+drawer.allow,Allow,Permitir
+drawer.kick,Kick,Expulsar
+drawer.ban,Ban,Banir
+drawer.eGMana,e.g. Mana,ex.: Mana
+drawer.resourceName,Resource name,Nome do recurso
+drawer.moveUp,Move up,Subir
+drawer.barNowMax,Bar: now / max,Barra: atual / máx.
+drawer.singleValue,Single value,Valor único
+drawer.addResource,＋ Add resource,＋ Adicionar recurso
+drawer.giveEveryResourceName,Give every resource a name.,Dê um nome a cada recurso.
+drawer.saveEveryone,Save for everyone,Salvar para todos
+drawer.closeSettings,Close the settings,Fechar as configurações
+drawer.settings,Settings,Configurações
+drawer.session,Session,Sessão
+drawer.notScheduled,Not scheduled,Sem data marcada
+drawer.exitProfile,Exit to your profile,Sair para o seu perfil
+drawer.exitHomePage,Exit to the home page,Sair para a página inicial
+drawer.nextSession,Next session:,Próxima sessão:
+drawer.colorOf,Color of {name},Cor de {name}
+drawer.resource,resource,recurso
+drawer.thisResource,this resource,este recurso
+drawer.removeNamed,Remove {name},Remover {name}
+drawer.howTracked,How {name} is tracked,Como {name} é acompanhado
+drawer.rollsChange,Rolls with targets change {name} (click: they don't),Rolagens com alvos mudam {name} (clique: não mudam)
+drawer.rollsDontChange,Rolls with targets don't change {name} (click: they do),Rolagens com alvos não mudam {name} (clique: mudam)
+drawer.savedForEveryone,Saved for everyone.,Salvo para todos.
+drawer.savedTokensGot.one,Saved for everyone. One token got values from the sheet.,Salvo para todos. Um token recebeu valores da ficha.
+drawer.savedTokensGot.other,Saved for everyone. {n} tokens got values from the sheet.,Salvo para todos. {n} tokens receberam valores da ficha.
+drawer.pickImageOrVideo,Pick an image or a video.,Escolha uma imagem ou um vídeo.
+drawer.couldNotDownload,Could not download this asset,Não foi possível baixar este arquivo
+# Table: handouts
+handouts.fileHasnTArrived,This file hasn't arrived yet.,Este arquivo ainda não chegou.
+handouts.pickFile,"Pick a picture, a video or a PDF.","Escolha uma imagem, um vídeo ou um PDF."
+# Table: game master panel
+gm.nextSession,The next session,A próxima sessão
+gm.handoutsShownEveryone,Handouts shown to everyone,Materiais mostrados a todos
+gm.chatMessages,Chat messages,Mensagens do chat
+gm.chooseChannel,Choose a channel,Escolher um canal
+gm.postedThere,Posted there,O que é postado lá
+gm.openChannel,Open the channel,Abrir o canal
+gm.disconnect,Disconnect it?,Desconectar?
+gm.rectangle,Rectangle,Retângulo
+gm.polygon,Polygon,Polígono
+gm.brushAddsFog,Brush: adds fog,Pincel: põe névoa
+gm.eraserTakesFogAway,Eraser: takes fog away,Borracha: tira névoa
+gm.noMapYet,No map yet.,Nenhum mapa ainda.
+gm.fogTools,Fog tools,Ferramentas de névoa
+gm.whatShapesDo,What shapes do,O que as formas fazem
+gm.cover,Cover,Cobrir
+gm.sizeCells,Size in cells,Tamanho em casas
+gm.coverAll,Cover all,Cobrir tudo
+gm.paintOn,Paint on,Pintar em
+gm.shadeHint,Characters see there as in this light.,Personagens enxergam ali como nesta luz.
+gm.revealWholeMap,Reveal the whole map?,Revelar o mapa inteiro?
+gm.revealAll,Reveal all,Revelar tudo
+gm.seeAsPlayersDo,See it as the players do,Ver como os jogadores veem
+gm.gridSettings,Grid settings,Configurações da grade
+gm.showGrid,Show the grid,Mostrar a grade
+gm.shape,Shape,Forma
+gm.squares,Squares,Quadrados
+gm.hexagons,Hexagons,Hexágonos
+gm.isometric,Isometric,Isométrica
+gm.cellWidth,Cell width,Largura da casa
+gm.cellSize,Cell size,Tamanho da casa
+gm.cellHeight,Cell height,Altura da casa
+gm.cellsAcrossMap,Cells across the map,Casas na largura do mapa
+gm.cellsDownMap,Cells down the map,Casas na altura do mapa
+gm.down,down,de altura
+gm.shiftLeftRight,Shift left / right,Deslocar para esquerda / direita
+gm.shiftUpDown,Shift up / down,Deslocar para cima / baixo
+gm.lineColor,Line color,Cor da linha
+gm.opacity,Opacity,Opacidade
+gm.lineOpacity,Line opacity,Opacidade da linha
+gm.eachCell,Each cell is,Cada casa vale
+gm.distanceOneCell,Distance of one cell,Distância de uma casa
+gm.savedEveryone,Saved for everyone,Salvo para todos
+gm.undoChanges,Undo changes,Desfazer alterações
+gm.addHandout,Add a handout,Adicionar um material
+gm.newHandout,New handout,Novo material
+gm.imageVideoPdf,"image, video or PDF","imagem, vídeo ou PDF"
+gm.imageVideoPdfMd,"image, video, PDF or .md text","imagem, vídeo, PDF ou texto .md"
+gm.everyone,Everyone,Todos
+gm.takeBack,Take {name} back,Recolher {name}
+gm.letEveryoneSee,Let everyone see {name},Deixar todos verem {name}
+gm.open,Open it,Abrir
+gm.open2,Open {name},Abrir {name}
+gm.delete,Delete {name},Excluir {name}
+gm.delete2,Delete it?,Excluir?
+gm.show,Show {name},Mostrar {name}
+gm.show2,Show,Mostrar
+gm.backHandouts,Back to the handouts,Voltar aos materiais
+gm.handoutSFile,The handout's file,O arquivo do material
+gm.removeFile,Remove the file,Remover o arquivo
+gm.text,Text,Texto
+gm.bars,Bars,Barras
+gm.conditionWounded,"Condition (""Wounded"")","Condição (""Ferido"")"
+gm.nothing,Nothing,Nada
+gm.friend,A friend,Um amigo
+gm.link,A link,Um link
+gm.friendSName,Friend's name,Nome do amigo
+gm.friendSDisplayName,Friend's display name,Nome de exibição do amigo
+gm.roleInvitedFriend,Role for the invited friend,Papel do amigo convidado
+gm.typeFriendSName,Type a friend's name first.,Digite o nome de um amigo primeiro.
+gm.inviteSent,Invite sent to {who}.,Convite enviado para {who}.
+gm.1Day,1 day,1 dia
+gm.7Days,7 days,7 dias
+gm.30Days,30 days,30 dias
+gm.untilTurnedOff,Until turned off,Até ser desligado
+gm.copied,Copied!,Copiado!
+gm.couldnTCopySelect,Couldn't copy — select the link and copy it by hand.,Não foi possível copiar — selecione o link e copie à mão.
+gm.joinsAs,Joins as,Entra como
+gm.works,Works for,Vale por
+gm.anyoneWithJoinsWithout,Anyone with it joins without approval,Quem tiver o link entra sem aprovação
+gm.createLink,Create link,Criar link
+gm.noActiveLinks,No active links.,Nenhum link ativo.
+gm.inviteLink,Invite link,Link de convite
+gm.noExpiry,no expiry,sem validade
+gm.linkUsed,· used,· usado
+gm.copy,Copy,Copiar
+gm.posted,Posted.,Postado.
+gm.postDiscord,Post to Discord,Postar no Discord
+gm.turnLinkOff,Turn this link off?,Desligar este link?
+gm.turnOff,Turn off,Desligar
+gm.chooseMapFile,Choose a map file,Escolher um arquivo de mapa
+gm.anotherPictureMap,Add another map to this scene,Adicionar outro mapa a esta cena
+gm.dropMapHere,Drop a map here,Solte um mapa aqui
+gm.clickChooseImageVideo,"or click to choose · image, video, .uvtt or .dd2vtt","ou clique para escolher · imagem, vídeo, .uvtt ou .dd2vtt"
+gm.addMap,Add a scene,Adicionar uma cena
+gm.imageVideoUvttDd2vtt,"image, video, .uvtt, .dd2vtt or saved scene","imagem, vídeo, .uvtt, .dd2vtt ou cena salva"
+gm.goLookAt,Go and look at it,Ir ver
+gm.lookAt,Look at {name},Ver {name}
+gm.mapName,Map name,Nome do mapa
+gm.deleteWithTokens,"Delete it, with its tokens?","Excluir, com os tokens?"
+gm.copy2,Copy {name},Copiar {name}
+gm.playersAreHere,Players are here,Os jogadores estão aqui
+gm.showPlayers,Show {name} to the players,Mostrar {name} aos jogadores
+gm.social,Social,Social
+gm.maps,Maps,Mapas
+gm.tokens,Tokens,Tokens
+gm.handouts,Handouts,Materiais
+gm.system,System,Sistema
+gm.closeGameMasterPanel,Close the game master panel,Fechar o painel do mestre
+gm.gameMaster,Game master,Mestre
+gm.grid,Grid,Grade
+gm.fogWar,Fog of war,Névoa de guerra
+gm.vision,Vision,Visão
+gm.addToken,Add a token,Adicionar um token
+gm.map,On this map,Neste mapa
+gm.pause,Pause,Pausar
+gm.play,Play,Tocar
+gm.delete3,Delete {title},Excluir {title}
+gm.couldNotAddMusic,Could not add the music,Não foi possível adicionar a música
+gm.addMusic,Add music,Adicionar música
+gm.adding,Adding…,Adicionando…
+gm.mp3OggM4aWav,"mp3, ogg, m4a, wav or flac; or a YouTube link","mp3, ogg, m4a, wav ou flac; ou um link do YouTube"
+gm.playsWholeListAgain,"Plays the whole list, again and again","Toca a lista inteira, sem parar"
+gm.playsOneAgainAgain,Plays this one again and again,"Toca esta, sem parar"
+gm.stopsAfterLastOne,Stops after the last one,Para depois da última
+gm.playingNow,Playing now,Tocando agora
+gm.stop,Stop,Parar
+gm.everyoneSVolume,Everyone's volume,Volume de todos
+gm.nobodyHereHasFile,Nobody here has this file.,Ninguém aqui tem este arquivo.
+gm.where,Where it is,Onde está
+gm.sheetNumbers,Numbers on the sheets,Números das fichas
+files.kind.video,a video,um vídeo
+files.kind.audio,an audio file,um áudio
+files.kind.json,a JSON or text file,um arquivo JSON ou de texto
+files.dropOrClick,Drop {what} or click,Solte {what} ou clique
+files.clickChooseSavedYour,or click to choose · saved to your {cloud},ou clique para escolher · salvo no seu {cloud}
+files.tooLarge200,File is too large (max 200 MB),Arquivo grande demais (máx. 200 MB)
+files.couldNotReceive,Could not receive the file,Não foi possível receber o arquivo
+files.renewConnection,Your {cloud} connection needs to be renewed in your profile.,Sua conexão com o {cloud} precisa ser renovada no seu perfil.
+files.driveDidnTAllow,Google Drive didn't allow saving. Reconnect Google Drive in your profile (Assets) to give the app permission to save files.,O Google Drive não deixou salvar. Conecte o Google Drive de novo no seu perfil (Arquivos) para dar permissão de salvar arquivos.
+files.driveAnswered,Google Drive answered {status} while saving.,O Google Drive respondeu {status} ao salvar.
+files.driveNoUpload,Couldn't start the upload to Google Drive (no upload address came back).,Não foi possível começar o envio ao Google Drive (nenhum endereço de envio voltou).
+files.savedNotInLibrary,"Saved to your cloud, but couldn't add it to your library.","Salvo na sua nuvem, mas não foi possível adicioná-lo à sua biblioteca."
+files.couldnTLoadPicture,Couldn't load that picture,Não foi possível carregar essa imagem
+files.couldnTOpenFolder,Couldn't open that folder in OneDrive.,Não foi possível abrir essa pasta no OneDrive.
+gm.showPlayers2,Show to the players,Mostrar aos jogadores
+gm.whereYouAre,Where you are,Onde você está
+gm.playersThere,· players:,· jogadores:
+gm.goBack,Go back,Voltar
+gm.schedule,Schedule,Agenda
+gm.discord,Discord,Discord
+gm.nextSessionDateTime,Next session date and time,Data e hora da próxima sessão
+gm.pickDateFirst,Pick a date first.,Escolha uma data primeiro.
+gm.save,Save,Salvar
+gm.moreDice,More dice,Mais dados
+gm.moreDiceMoreBonus,"More dice, and more bonus","Mais dados, e mais bônus"
+gm.totalMultiplied,"The total, multiplied","O total, multiplicado"
+gm.diceMostTheyCan,"The dice, and the most they can show","Os dados, e o máximo que podem mostrar"
+gm.nothingMore,Nothing more,Nada a mais
+gm.totalHigherBetter,"The total: the higher, the better","O total: quanto maior, melhor"
+gm.underNumber,Under a number,Abaixo de um número
+gm.asManyDiceAs,As many dice as the number: each may succeed,Tantos dados quanto o número: cada um pode ter sucesso
+gm.1Cell,1 cell,1 casa
+gm.1CellThen2,"1 cell, then 2, alternating","1 casa, depois 2, alternando"
+gm.2Cells,2 cells,2 casas
+gm.exactDistance,The exact distance,A distância exata
+gm.dice,Dice,Dados
+gm.howManyDice,How many dice,Quantos dados
+gm.mainDie,Main die,Dado principal
+gm.whatCounts,What counts,O que conta
+gm.dieSucceedsWith,A die succeeds with,Um dado tem sucesso com
+gm.orMore,or more,ou mais
+gm.advantageDisadvantage,Advantage and disadvantage,Vantagem e desvantagem
+gm.diceExplode,A die at its highest rolls one more,Um dado no máximo rola mais um
+gm.criticals,Criticals,Críticos
+gm.diceShow,Dice that show,Dados que mostram
+gm.dShows,A d{die} that shows,Um d{die} que mostra
+gm.criticalFrom,A critical from,Um crítico a partir de
+gm.orLess,or less,ou menos
+gm.whatSheetSays19,or what the sheet says (19-20),ou o que a ficha disser (19-20)
+gm.damage,Damage,Dano
+gm.damageCritical,Damage of a critical,Dano de um crítico
+gm.times,Times,Vezes
+gm.whatSheetSaysX3,or what the sheet says (x3),ou o que a ficha disser (x3)
+gm.rolledAgainConfirm,"Rolled again, to confirm it","Rolado de novo, para confirmar"
+gm.measuring,Measuring,Medidas
+gm.turnEconomy,Turn economy,Economia de turno
+gm.turnMode.off,Off,Desligada
+gm.turnMode.count,Count,Contar
+gm.turnMode.warn,Warn,Avisar
+gm.turnMode.block,Block,Bloquear
+gm.turnMode.off.hint,Nothing is counted,Nada é contado
+gm.turnMode.count.hint,Shown on the turn order only,Só aparece na ordem de turno
+gm.turnMode.warn.hint,The chat says when a token goes over,O chat avisa quando um token passa do limite
+gm.turnMode.block.hint,Players can't go over,Jogadores não passam do limite
+gm.turnMoves,Movement,Movimento
+gm.turnActions,Action,Ação
+gm.turnReactions,Reaction,Reação
+gm.turnUnlimited,−1 = unlimited,−1 = ilimitado
+gm.turnToAction,Convert to action,Converter em ação
+gm.turnToMove,Convert to movement,Converter em movimento
+gm.turnSplit,Split movement,Dividir movimento
+gm.turnSplit.hint,"Acting doesn't end the move: the token may go on moving after it","Agir não encerra o movimento: o token pode continuar se movendo depois"
+gm.turnSpeed,Movement from,Deslocamento vem de
+gm.turnSpeed.hint,"The token resource that says how far one move goes. Going farther spends the next move or action.","O recurso do token que diz até onde vai um movimento. Ir além gasta o próximo movimento ou ação."
+gm.turnSpeedNone,"Count moves, not distance","Contar movimentos, não distância"
+gm.turnBonus,Bonus action,Ação bônus
+turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
+gm.effects,Effects,Efeitos
+effects.loading,Opening your effects…,Abrindo seus efeitos…
+effects.new,New effect,Novo efeito
+effects.name,Effect name,Nome do efeito
+effects.search,Search rolls,Procurar rolagens
+effects.valueOf,How much {name} changes,Quanto muda {name}
+effects.noRollables,No sheet read yet,Nenhuma ficha lida ainda
+effects.nameIt,Give the effect a name.,Dê um nome ao efeito.
+effects.duration,"Duration (turns or dice, as 1d4)","Duração (turnos ou dados, como 1d4)"
+effects.save,Save roll,Rolagem de resistência
+effects.onSave,Effect left on a save,Efeito que fica quem resiste
+effects.badDuration,"The duration is a number of turns or dice, as 1d4+1.","A duração é um número de turnos ou dados, como 1d4+1."
+effects.lasts,{n} turns,{n} turnos
+effects.saveShort,save {name},resiste com {name}
+effects.onSaveShort,saved: {name},resistiu: {name}
+chat.rollSave,Roll {save} for {name},Rolar {save} de {name}
+chat.markSaved,{name} saved,{name} resistiu
+chat.notSaved,{name} didn't save,{name} não resistiu
+gm.emailTo,Their email address,O email da pessoa
+gm.emailLink,Email a link,Enviar link por email
+gm.emailSent,Invite sent to {who}.,Convite enviado para {who}.
+srv.couldNotSendTheInvite,Could not send the invite,Não deu para enviar o convite
+srv.emailIsnTSetUpHere,Email isn't set up here,O email não está configurado aqui
+srv.thatDoesnTLookLikeAnEmail,That doesn't look like an email address,Isso não parece um endereço de email
+srv.youVeSentSeveralInvitesThisHour,You've sent several invites this hour; try again later,Você enviou vários convites nesta hora; tente mais tarde
+srv.couldNotMarkTheSave,Could not mark the save,Não deu para marcar a resistência
+effects.damageOf,{name} (damage),{name} (dano)
+effects.broughtIn,{n} effects brought in.,{n} efeitos trazidos.
+effects.couldNotRead,Couldn't read the effects file.,Não deu para ler o arquivo de efeitos.
+effects.couldNotSave,Couldn't save the effects.,Não deu para salvar os efeitos.
+effects.notEffectsFile,That file has no effects.,Esse arquivo não tem efeitos.
+effects.connectCloud,Connect Google Drive or OneDrive in your profile to keep effects.,Conecte o Google Drive ou o OneDrive no seu perfil para guardar efeitos.
+systems.title,Saved systems,Sistemas salvos
+systems.name,System name,Nome do sistema
+systems.fileName,System,Sistema
+systems.nameIt,Give the system a name to save it.,Dê um nome ao sistema para salvá-lo.
+systems.connectCloud,Connect Google Drive or OneDrive in your profile to keep systems.,Conecte o Google Drive ou o OneDrive no seu perfil para guardar sistemas.
+systems.saved,System saved in your cloud.,Sistema salvo na sua nuvem.
+systems.drop,"Drop a .json or .txt file here, or click to choose one","Solte um arquivo .json ou .txt aqui, ou clique para escolher um"
+systems.notSystemFile,That file holds no system.,Esse arquivo não tem um sistema.
+systems.couldNotRead,Couldn't read the system file.,Não deu para ler o arquivo do sistema.
+systems.couldNotSave,Couldn't save the system.,Não deu para salvar o sistema.
+systems.ask,"Load this system? The sections ticked replace this table's; the rest stay as they are.","Carregar este sistema? As seções marcadas substituem as desta mesa; o resto fica como está."
+systems.askNamed,"Load {name}? The sections ticked replace this table's; the rest stay as they are.","Carregar {name}? As seções marcadas substituem as desta mesa; o resto fica como está."
+systems.load,Load,Carregar
+systems.loaded,System loaded.,Sistema carregado.
+systems.loadedNamed,{name} loaded.,{name} carregado.
+systems.export,Download file,Baixar arquivo
+systems.import,Import,Importar
+systems.onlyName,"This file has only a name.","Este arquivo só tem um nome."
+systems.resourcesNote,"Resources become the file's; tokens keep the values of those with the same name.","Os recursos passam a ser os do arquivo; os tokens mantêm os valores dos que têm o mesmo nome."
+systems.part.rolls,Rolls,Rolagens
+systems.part.targets,Damage,Dano
+systems.part.criticals,Criticals,Críticos
+systems.part.measures,Measuring,Medidas
+systems.part.turns,Turn economy,Economia de turno
+systems.part.resources,Resources,Recursos
+systems.part.effects,Effects,Efeitos
+systems.part.converters,Sheet converters,Conversores de ficha
+sheetStd.title,Sheets,Fichas
+sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha
+sheetStd.drop,"Drop a .json or .txt file here, or click to choose one","Solte um arquivo .json ou .txt aqui, ou clique para escolher um"
+sheetStd.notSheet,That file holds no sheet.,Esse arquivo não tem uma ficha.
+sheetStd.couldNotRead,Couldn't read the sheet file.,Não deu para ler o arquivo da ficha.
+sheetStd.readRoll20,Roll20 sheet read: {name}.,Ficha do Roll20 lida: {name}.
+sheetStd.readPlain,Sheet read: {name}.,Ficha lida: {name}.
+sheetStd.fields,{n} fields.,{n} campos.
+sheetStd.withMax,With a max: {names}.,Com máximo: {names}.
+sheetStd.lists,"Lists: {names}.","Listas: {names}."
+sheetStd.rolls,{n} rolls.,{n} rolagens.
+sheetStd.noScriptYet,"No converter script yet: add one above to turn files like this into sheets.","Ainda não há script conversor: adicione um acima para transformar arquivos assim em fichas."
+sheetStd.scriptHint,Converter scripts: how they work and how to write one,Scripts conversores: como funcionam e como criar um
+sheetStd.scriptDrop,"Drop a converter .js here, or click to choose it","Solte um .js conversor aqui, ou clique para escolhê-lo"
+sheetStd.scriptAdd,"Drop another converter .js here to add it, or click to choose it","Solte outro .js conversor aqui para adicioná-lo, ou clique para escolhê-lo"
+sheetStd.scriptList,"Converters, in the order they are tried","Conversores, na ordem em que são tentados"
+sheetStd.scriptKb,{kb} KB,{kb} KB
+sheetStd.scriptUp,Try {name} earlier,Tentar {name} antes
+sheetStd.scriptOrder,Tried in this order: the first that takes a file reads it.,Tentados nesta ordem: o primeiro que aceita o arquivo o lê.
+sheetStd.notScript,"That isn't a converter script: pick a .js or .mjs file.","Isso não é um script conversor: escolha um arquivo .js ou .mjs."
+sheetStd.scriptSet,{name} was added to this table's converters.,{name} foi adicionado aos conversores desta mesa.
+sheetStd.scriptReplaced,{name} was replaced with the new one.,{name} foi substituído pelo novo.
+sheetStd.scriptsFull,"No room for it: at most {n} converters, {chars} characters in all.","Não cabe: no máximo {n} conversores, {chars} caracteres ao todo."
+sheetStd.scriptTooBig,"That script is empty or too big (200,000 characters at most).","Esse script está vazio ou é grande demais (no máximo 200.000 caracteres)."
+sheetStd.converted,"Converted by {by}: {name}, {sections} sections, {entries} entries.","Convertida por {by}: {name}, {sections} seções, {entries} itens."
+sheetModel.title,Model sheet,Ficha modelo
+sheetModel.hint,"New characters at this table can start on an empty sheet like this one (""+ Empty sheet"" when adding a token). A fillable PDF is used as it is; a JSON sheet is emptied first.","Personagens novos nesta mesa podem começar numa ficha vazia como esta (""+ Ficha vazia"" ao adicionar um token). Um PDF preenchível é usado como está; uma ficha JSON é esvaziada antes."
+sheetModel.remove,Stop using this model sheet,Parar de usar esta ficha modelo
+sheetModel.fromSample,Make a model from {name}'s sheet,Fazer um modelo da ficha de {name}
+sheetModel.drop,"Drop a fillable PDF or a JSON sheet, or click to choose","Solte um PDF preenchível ou uma ficha JSON, ou clique para escolher"
+sheetModel.name,Name on the sheet,Nome na ficha
+sheetModel.sectionsHint,"Checked sections keep their entries, emptied. Unchecked ones are the character's own lists (attacks, powers, gear) and start with none.","Seções marcadas mantêm seus itens, vazios. As desmarcadas são listas do próprio personagem (ataques, poderes, equipamento) e começam sem nenhum."
+sheetModel.untitled,(untitled),(sem título)
+sheetModel.kept,"{n} entries, emptied","{n} itens, vazios"
+sheetModel.emptied,"{n} entries left out","{n} itens deixados de fora"
+sheetModel.save,Save as the model sheet,Salvar como ficha modelo
+sheetModel.defaultName,{system} sheet,Ficha {system}
+sheetModel.set,{name} is the table's model sheet.,{name} é a ficha modelo da mesa.
+sheetModel.noFields,"That PDF has no fields to fill, so it can't be a model sheet.","Esse PDF não tem campos para preencher, então não pode ser ficha modelo."
+token.emptySheet,Empty sheet,Ficha vazia
+token.emptySheetHint,"A new character, on an empty sheet like {name}","Um personagem novo, numa ficha vazia como {name}"
+gm.unit,Unit,Unidade
+gm.feet,Feet,Pés
+gm.meters,Meters,Metros
+gm.diagonalCountsAs,A diagonal counts as,Uma diagonal conta como
+gm.playersSee,Players see,Os jogadores veem
+gm.whatPlayersSeeMonsters,What players see of monsters' HP,O que os jogadores veem dos PV dos monstros
+gm.hpMonstersNpcs,Of the HP of monsters and NPCs,Dos PV de monstros e PdMs
+gm.go,Go to it,Ir até ele
+gm.nobodyHere,Nobody here,Ninguém aqui
+gm.noTokensYet,No tokens yet.,Nenhum token ainda.
+gm.barHint,"{name}: 12, or -7, or +3","{name}: 12, ou -7, ou +3"
+gm.barOf,{name} of {name2},{name} de {name2}
+gm.barMaxOf,{name} maximum of {name2},{name} máximo de {name2}
+gm.normalLight,Normal light,Luz normal
+gm.twilight,Twilight,Penumbra
+gm.darkness,Darkness,Escuridão
+gm.whoseSightPlayersGet,Whose sight players get,A visão de quem os jogadores recebem
+gm.onlyTheirOwnSight,Only their own sight,Só a própria visão
+gm.wholePartySSight,The whole party's sight,A visão do grupo todo
+gm.spectatorsSee,Spectators see,Os espectadores veem
+gm.spectatorVision,Spectator vision,Visão dos espectadores
+gm.equalToParty,What the party sees,O que o grupo vê
+gm.seeAll,All that isn't hidden,Tudo o que não está escondido
+gm.lightMap,Light on this map,Luz neste mapa
+gm.noCharactersMap,No characters on this map.,Nenhum personagem neste mapa.
+gm.go2,Go to {name},Ir até {name}
+gm.fightAtEnds,"The fight at {name} ends, with its timed effects.","A luta em {name} termina, junto com seus efeitos temporários."
+gm.until,until {when},até {when}
+gm.showHandout,Show {title},Mostrar {title}
+gm.theHandout,the handout,o material
+gm.naturalMisses,A natural {n} misses,Um {n} natural erra
+gm.howFarSees,"{light}: how far {name} sees, in {unit}. Empty: the standard","{light}: até onde {name} enxerga, em {unit}. Vazio: o padrão"
+gm.visionStandard,Standard,Padrão
+gm.visionStandardHint,What a character with an empty box sees,O que um personagem com a caixa vazia enxerga
+gm.visionStandardOf,"{light}: how far characters see by default, in {unit}. Empty: no limit","{light}: até onde os personagens enxergam por padrão, em {unit}. Vazio: sem limite"
+# Table: music
+music.musicHasnTArrived,The music hasn't arrived yet,A música ainda não chegou
+music.clickHearMusic,Click to hear the music,Clique para ouvir a música
+music.youtubeCouldnTPlay,YouTube couldn't play the music,O YouTube não conseguiu tocar a música
+music.musicSilent,Music (silent),Música (sem som)
+music.volume,Your volume,Seu volume
+music.silent,Silent,Sem som
+music.theVideo,The music's video,O vídeo da música
+music.youtubeDidnTLoad,YouTube's player didn't load.,O player do YouTube não carregou.
+music.youtubeTooLong,YouTube took too long to answer.,O YouTube demorou demais para responder.
+music.browserCanTPlay,This browser can't play that file.,Este navegador não consegue tocar esse arquivo.
+music.pickFile,Pick a music file.,Escolha um arquivo de música.
+music.videoTooLong,That video is too long (max 6 hours).,Esse vídeo é longo demais (máx. 6 horas).
+# Table: sheets
+sheets.browserBlockedWindowAllow,The browser blocked the window. Allow pop-ups for this site.,O navegador bloqueou a janela. Permita pop-ups para este site.
+sheets.backTable,Back to the table,Voltar para a mesa
+sheets.windowOwn,In a window of its own,Em uma janela própria
+sheets.minimize,Minimize,Minimizar
+sheets.dragResize,Drag to resize,Arraste para redimensionar
+sheets.bringBack,Bring it back,Trazer de volta
+sheets.notRolling,Not for rolling,Não é para rolar
+sheets.checkWithNumber,A check with its number,Um teste com o número
+sheets.dice,The dice in it,Os dados nele
+sheets.initiative,Initiative,Iniciativa
+sheets.attackHit,Attack: to hit,Ataque: acerto
+sheets.attackDamage,Attack: damage,Ataque: dano
+sheets.attackCritical,Attack: critical,Ataque: crítico
+sheets.openingSheet,Opening the sheet…,Abrindo a ficha…
+sheets.couldNotOpen,Could not open the sheet.,Não foi possível abrir a ficha.
+sheets.showText,Show what it says,Mostrar a descrição
+sheets.sendToChat,Send to the chat,Enviar ao chat
+sheets.attackWithIt,Attack with it,Atacar com isto
+sheets.hideText,Hide what it says,Esconder a descrição
+sheets.notJson,That file isn't valid JSON.,Esse arquivo não é um JSON válido.
+sheets.noConverter,"This JSON isn't a CriticalTable sheet, and this table has no converter script (Game master panel → System → Sheets).","Este JSON não é uma ficha do CriticalTable, e esta mesa não tem script conversor (Painel do mestre → Sistema → Fichas)."
+sheets.noConverterTook,None of this table's converters takes this file (Game master panel → System → Sheets).,Nenhum conversor desta mesa aceita este arquivo (Painel do mestre → Sistema → Fichas).
+sheets.converterSlow,it took too long (over 5 seconds),demorou demais (mais de 5 segundos)
+sheets.converterFailed,"The converter {name} failed: {why}","O conversor {name} falhou: {why}"
+sheets.whatField,What this field is,O que é este campo
+sheets.asFound,As found,Como foi encontrado
+sheets.asFoundNothing,: nothing,: nada
+sheets.name,Its name,O nome
+sheets.disadvantage,Disadvantage,Desvantagem
+sheets.advantage,Advantage,Vantagem
+sheets.couldNotMakePdf,Could not make the PDF,Não foi possível gerar o PDF
+sheets.writeSheet,Write in the sheet,Escrever na ficha
+sheets.couldNotSave,Could not save the sheet,Não foi possível salvar a ficha
+sheets.formHint,"Changes are saved as you leave each box, for this character only; the file stays as it is. =10+%Destreza works a value out from other entries.","As mudanças são salvas ao sair de cada campo, só para este personagem; o arquivo fica como está. =10+%Destreza calcula um valor a partir de outras entradas."
+sheets.formulaName,No entry named {name},Nenhuma entrada chamada {name}
+sheets.formulaNumber,{name} holds no number,{name} não tem um número
+sheets.formulaLoop,{name} leads back to this entry,{name} leva de volta a esta entrada
+sheets.formulaSyntax,This formula can't be read,Não dá para ler esta fórmula
+sheets.formulaDice,"Here dice can only be added, or multiplied by a number","Aqui dados só podem ser somados, ou multiplicados por um número"
+sheets.addEntry,Add,Adicionar
+sheets.dragEntry,Drag to move,Arraste para mover
+sheets.addAttack,Attack,Ataque
+sheets.newEntry,New,Novo
+sheets.notes,Notes,Anotações
+sheets.fieldLabel,Name,Nome
+sheets.fieldValue,Value,Valor
+sheets.fieldMax,Most,Máximo
+sheets.fieldRoll,Roll (+5 or 1d6+2),Rolagem (+5 ou 1d6+2)
+sheets.fieldHit,Attack bonus (+5),Bônus de ataque (+5)
+sheets.fieldDamage,Damage (1d8+2),Dano (1d8+2)
+sheets.fieldThreat,Critical from (20),Crítico a partir de (20)
+sheets.fieldTimes,Critical multiplier (2),Multiplicador de crítico (2)
+sheets.fieldText,Description,Descrição
+sheets.fieldUse,"Chat command its button opens (/r heal, /r atk, /r save)","Comando do chat que o botão abre (/r heal, /r atk, /r save)"
+sheets.capHit,hit,ataque
+sheets.capDamage,damage,dano
+sheets.capCritical,critical,crítico
+sheets.removeEntry,Remove,Remover
+sheets.canTurnOff,Can be turned off (counts as 0 in formulas),Pode ser desligado (conta como 0 nas fórmulas)
+sheets.turnOn,Turn on: counts in formulas,Ligar: conta nas fórmulas
+sheets.turnOff,Turn off: counts as 0 in formulas,Desligar: conta como 0 nas fórmulas
+sheets.turnedOn,{name} turns {entry} on,{name} ativa {entry}
+sheets.turnedOff,{name} turns {entry} off,{name} desativa {entry}
+sheets.offNamed,Off: {names},Desligado: {names}
+sheets.removeSure,Remove?,Remover?
+sheets.correctWhatCanBe,Correct what can be rolled,Corrigir o que pode ser rolado
+sheets.downloadFilledPdf,Download the filled PDF,Baixar o PDF preenchido
+sheets.file,File {id},Arquivo {id}
+sheets.pictureSheetFilesWho,"Picture, sheet files and who can see it","Imagem, arquivos da ficha e quem pode ver"
+sheets.editProfile,Edit in your profile,Editar no seu perfil
+sheets.unlinkCharacterSheetStay,Unlink? The character and its sheet stay in your profile.,Desvincular? O personagem e a ficha continuam no seu perfil.
+sheets.unlink,Unlink,Desvincular
+sheets.unlinkFromToken,Unlink from this token,Desvincular deste token
+sheets.alsoUseToken,Also use it for this token,Usar também para este token
+sheets.byDefaultEveryoneAt,"By default, everyone at a table can open this sheet","Por padrão, todos na mesa podem abrir esta ficha"
+sheets.atTable,At this table,Nesta mesa
+sheets.playersAtTableCan,Players at this table can open this sheet,Os jogadores desta mesa podem abrir esta ficha
+sheets.useOwnerSChoice,Use the owner's choice,Usar a escolha do dono
+sheets.masterSetShown,This table's master has set it to shown here.,O mestre desta mesa deixou visível aqui.
+sheets.masterSetHidden,This table's master has set it to hidden here.,O mestre desta mesa deixou oculto aqui.
+sheets.openSheet,Open the sheet,Abrir a ficha
+sheets.save,Save,Salvar
+sheets.saveFilledInCloud,Save the filled sheet in your cloud,Salvar a ficha preenchida na sua nuvem
+sheets.saveSheet,Save the sheet,Salvar a ficha
+sheets.saveSheetHint,"The PDF, with what is written in it, goes to your cloud (Google Drive or OneDrive).","O PDF, com o que está escrito nele, vai para a sua nuvem (Google Drive ou OneDrive)."
+sheets.saveAsNewSheet,New sheet,Nova ficha
+sheets.saveAsNewSheetHint,"A new file in your cloud, added to this character; this one stays as it is.","Um novo arquivo na sua nuvem, adicionado a este personagem; este fica como está."
+sheets.replaceThisFile,Replace,Substituir
+sheets.replaceSheetHint,"Writes over this file in your cloud. What was typed becomes part of the PDF, so the fields are cleared.","Grava por cima deste arquivo na sua nuvem. O que foi digitado passa a fazer parte do PDF, então os campos são limpos."
+sheets.replaceAlsoOthers,"Writes over this file in your cloud, which {count} other character(s) also use: their sheet changes too. What was typed here is cleared.","Grava por cima deste arquivo na sua nuvem, que {count} outro(s) personagem(ns) também usa(m): a ficha deles muda também. O que foi digitado aqui é limpo."
+sheets.replaceOnlyOwnCloud,Only a file kept in your own Google Drive or OneDrive can be replaced.,Só um arquivo guardado no seu próprio Google Drive ou OneDrive pode ser substituído.
+sheets.saveNeedsCloud,Connect Google Drive or OneDrive (in your library) to save sheets.,Conecte o Google Drive ou o OneDrive (na sua biblioteca) para salvar fichas.
+sheets.savedAsNewSheet,Saved as a new sheet.,Salva como uma nova ficha.
+sheets.sheetReplaced,The sheet file was replaced.,O arquivo da ficha foi substituído.
+# Table: tokens
+token.useAsStart,Use “,Usar “
+token.useAsEnd,” as…,” como…
+token.useManyAs,Use these {n} pictures as…,Usar estas {n} imagens como…
+token.characterSheet,Character sheet,Ficha de personagem
+token.11Medium,1×1 (medium),1×1 (médio)
+token.22Large,2×2 (large),2×2 (grande)
+token.33Huge,3×3 (huge),3×3 (enorme)
+token.44Gargantuan,4×4 (gargantuan),4×4 (imenso)
+token.loadingResources,Loading resources…,Carregando recursos…
+token.now,{name} now,{name} atual
+token.maximum,{name} maximum,{name} máximo
+token.sizeGrid,Size on the grid,Tamanho na grade
+token.anything,Anything…,Qualquer coisa…
+token.playersSeeHpAs,Players see its HP as,Os jogadores veem os PV como
+token.allMonsters,All monsters',O de todos os monstros
+token.revealPlayers,Reveal to the players,Revelar aos jogadores
+token.hideFromPlayers,Hide from the players,Esconder dos jogadores
+token.hide,Hide,Esconder
+token.what,What it is,O que é
+token.controlledBy,Controlled by,Controlado por
+token.you,You,Você
+token.playerCharacter,Player character,Personagem de jogador
+token.playerCharacters,Player characters,Personagens de jogadores
+token.monster,Monster,Monstro
+token.monsters,Monsters,Monstros
+token.pickImageVideoFile,Pick an image or a video file.,Escolha um arquivo de imagem ou vídeo.
+token.movingTooBig,Videos and GIFs for tokens can be up to {mb} MB.,Vídeos e GIFs para tokens podem ter até {mb} MB.
+token.couldnTLoadCharacter,Couldn't load the character's picture — choose one below.,Não foi possível carregar a imagem do personagem — escolha uma abaixo.
+token.chooseImageFirst,Choose an image first.,Escolha uma imagem primeiro.
+token.dropImageVideoClick,"Drop an image or video, or click to choose a file","Solte uma imagem ou vídeo, ou clique para escolher um arquivo"
+token.guestFiles,Your pictures stay in this browser and are shared with the table.,Suas imagens ficam neste navegador e são compartilhadas com a mesa.
+token.dropImageHere,Drop an image here,Solte uma imagem aqui
+token.clickChoose,or click to choose,ou clique para escolher
+token.chooseAnotherImage,Choose another image,Escolher outra imagem
+token.eGGoblinArcher,e.g. Goblin archer,ex.: Goblin arqueiro
+token.optional,Optional,Opcional
+token.placeTable,Place on table,Colocar na mesa
+token.character,Character,Personagem
+token.characterOptional,Character (optional),Personagem (opcional)
+token.none,— none —,— nenhum —
+token.withoutSheet,Without this sheet,Sem esta ficha
+token.dropPdf,Drop a PDF or JSON sheet,Solte uma ficha PDF ou JSON
+token.anotherSheet,+ Another sheet,+ Outra ficha
+token.tokenDetails,Token details,Detalhes do token
+token.imageFramingAllDetails,Image framing and all details,Enquadramento da imagem e todos os detalhes
+token.more,More…,Mais…
+token.removeFromTable,Remove from the table?,Remover da mesa?
+token.openCharacterSSheet,Open this character's sheet next to the map,Abrir a ficha deste personagem ao lado do mapa
+token.giveTokenCharacterSheet,Give this token a character sheet (your characters live in your profile),Dar uma ficha de personagem a este token (seus personagens ficam no seu perfil)
+token.linkCharacter,Link a character,Vincular um personagem
+token.changeCharacter,Change character,Trocar personagem
+token.pickCharacterFirst,Pick a character first.,Escolha um personagem primeiro.
+token.characterToken,Character for this token,Personagem deste token
+token.choose,Choose…,Escolher…
+token.newCharacterFromToken,＋ New character from this token,＋ Novo personagem a partir deste token
+token.link,Link,Vincular
+token.backDoesnTSave,Back (doesn't save),Voltar (não salva)
+token.back,‹ Back,‹ Voltar
+token.takesTheseFromCharacter,Takes these from the character's sheet,Pega estes da ficha do personagem
+token.sheetSaysNothingAbout,The sheet says nothing about these.,A ficha não diz nada sobre estes.
+token.fromSheet,From the sheet,Da ficha
+token.removeFromTable2,Remove from the table,Remover da mesa
+token.frameThenSaveImage,"Frame it, then Save image.","Enquadre, depois clique em Salvar imagem."
+token.imageHasnTArrived,The image hasn't arrived yet.,A imagem ainda não chegou.
+token.pickAnotherImageVideo,Pick another image or video (or drop one on the picture),Escolher outra imagem ou vídeo (ou solte um na imagem)
+token.changeImage,Change image…,Trocar imagem…
+token.useCharacterSPicture,Use the character's picture,Usar a imagem do personagem
+token.tokenHasNewImage,The token has its new image.,O token está com a imagem nova.
+token.saveImage,Save image,Salvar imagem
+token.onTable,{name} is on the table.,{name} está na mesa.
+token.onTableHidden,"{name} is on the table, hidden.","{name} está na mesa, oculto."
+token.manyOnTable,{n} × {name} are on the table.,{n} × {name} estão na mesa.
+token.copies,How many,Quantos
+token.copiesHint,"Several tokens at once, numbered; with a sheet, each one is its own character","Vários tokens de uma vez, numerados; com ficha, cada um é um personagem"
+token.asOnSheet,{names}: as on the sheet.,{names}: como na ficha.
+token.newCharacter,New character,Novo personagem
+token.couldnTLoadPicture,Couldn't load the character's picture.,Não foi possível carregar a imagem do personagem.
+token.quickTitle,{name}: resources,{name}: recursos
+token.quickChange,Change {name},Mudar {name}
+token.quickHow,"-5 takes 5 away, +5 adds 5, 12 sets it; Enter","-5 tira 5, +5 soma 5, 12 define; Enter"
+# The front page
+front.about,"A virtual tabletop for any game: drop a map, drop your character sheet, and play.","Uma mesa virtual para qualquer jogo: solte um mapa, solte sua ficha de personagem e jogue."
+front.account,Account,Conta
+front.createAccount,Create an account,Criar uma conta
+front.onThisPage,On this page,Nesta página
+front.start,Start,Início
+front.anyGame,Any game.,Qualquer jogo.
+front.yourSheets,Your sheets.,Suas fichas.
+front.oneTable,One table.,Uma mesa.
+front.dropAndPlay,"Drop a map, drop your character sheet, and play.","Solte um mapa, solte sua ficha de personagem e jogue."
+front.startTable,Start a table,Comece uma mesa
+front.continueDiscord,Continue with Discord,Continuar com o Discord
+front.whatItDoes,What it does,O que ele faz
+front.dragName,Drag it,Arraste
+front.dragTitle,Drag it. It's on the table.,Arraste. Já está na mesa.
+front.dragText,"Maps, tokens, handouts and music. Animated ones too.","Mapas, tokens, materiais e música. Animados também."
+front.sheetName,Your sheet,Sua ficha
+front.sheetTitle,Your sheet is ready to roll,Sua ficha pronta para rolar
+front.sheetText,Drop the PDF and click what you want to roll. No need to type it all in again.,Solte o PDF e clique no que quer rolar. Sem precisar digitar tudo de novo.
+front.discordTitle,From Discord to the table,Do Discord para a mesa
+front.discordText,"Post one link. Your players join in a few clicks, even without an account.","Poste um link. Seus jogadores entram em poucos cliques, mesmo sem conta."
+front.sightName,Fog and light,Névoa e luz
+front.sightTitle,See what they see,Veja o que eles veem
+front.sightText,"Fog, light and darkvision, for each character.","Névoa, luz e visão no escuro, para cada personagem."
+front.turnsName,Turns,Turnos
+front.turnsTitle,Whose turn is it?,De quem é a vez?
+front.turnsText,Everyone knows. Effects count down by themselves.,Todos sabem. Os efeitos se contam sozinhos.
+front.filesName,Your files,Seus arquivos
+front.filesTitle,Your files stay yours,Seus arquivos continuam seus
+front.filesText,Kept in your own Google Drive or OneDrive.,Guardados no seu próprio Google Drive ou OneDrive.
+front.more,And more,E mais
+front.musicTitle,Music for everyone,Música para todos
+front.musicText,"The whole table hears the same moment, each as loud as they like.","A mesa toda ouve o mesmo momento, cada um no volume que quiser."
+front.handoutTitle,A letter for one,Uma carta para um
+front.handoutText,"Show a handout to everyone, or to just one player.","Mostre um material para todos, ou para um só jogador."
+front.monstersTitle,Monsters keep their secrets,Monstros guardam seus segredos
+front.monstersText,Choose what players see of their HP.,Escolha o que os jogadores veem dos PV deles.
+front.secretTitle,Roll in secret,Role em segredo
+front.secretText,Only those who run the table see it.,Só quem conduz a mesa vê.
+front.measureTitle,"Measure, point and draw","Meça, aponte e desenhe"
+front.measureText,"Rulers, pings, areas and a pencil that everyone sees.","Réguas, sinais, áreas e um lápis que todos veem."
+front.notesTitle,Notes that stay,Notas que ficam
+front.notesText,"Yours, or the whole table's, also between sessions.","Suas, ou da mesa toda, também entre sessões."
+front.join,Join,Entrar
+front.joinTitle,Gather your party,Reúna seu grupo
+front.joinText,"Free, with everything in it.","Grátis, com tudo incluído."
+# Health shown for monsters
+condition.down,Down,Caído
+condition.nearDeath,Near death,À beira da morte
+condition.badlyWounded,Badly wounded,Muito ferido
+condition.wounded,Wounded,Ferido
+condition.hurt,Hurt,Machucado
+condition.unhurt,Unhurt,Ileso
+# Messages from the server: the English is the server's own text, word for word
+srv.internalError,Internal error,Erro interno
+srv.internalServerError,Internal server error,Erro interno do servidor
+srv.couldNotOpenTheFile,Could not open the file,Não foi possível abrir o arquivo
+srv.notAuthenticated,Not authenticated,Você não entrou na sua conta
+srv.forbidden,Forbidden,Proibido
+srv.slowDownALittle,Slow down a little,"Mais devagar, por favor"
+srv.onlyHttpsLinksAreAllowed,Only https links are allowed,Só são aceitos links https
+srv.blockedAddress,Blocked address,Endereço bloqueado
+srv.tooManyRedirects,Too many redirects,Redirecionamentos demais
+srv.somethingWentWrong,Something went wrong,Algo deu errado
+srv.errorRegisteringUser,Error registering user,Erro ao registrar o usuário
+srv.loginInternalError,Login internal error,Erro interno ao entrar
+srv.internalErrorSavingTheNewsletter,Internal error saving the newsletter choice,Erro interno ao salvar a escolha da newsletter
+srv.profileUpdatedSuccessfully,Profile updated successfully,Perfil atualizado
+srv.internalErrorUpdatingProfile,Internal error updating profile,Erro interno ao atualizar o perfil
+srv.internalErrorChangingThePassword,Internal error changing the password,Erro interno ao trocar a senha
+srv.sentWellAnswerAtYour,Sent. We'll answer at your account's email.,Enviado. Responderemos no e-mail da sua conta.
+srv.internalErrorSendingTheMessage,Internal error sending the message,Erro interno ao enviar a mensagem
+srv.ifThatEmailIsRegistered,"If that email is registered, a reset link is on its way.","Se esse e-mail estiver cadastrado, um link para trocar a senha está a caminho."
+srv.passwordUpdatedYouCanNow,Password updated. You can now log in.,Senha atualizada. Agora você pode entrar.
+srv.internalErrorResettingPassword,Internal error resetting password,Erro interno ao trocar a senha
+srv.thisAccountIsSuspendedFor,This account is suspended for breaking the Terms of Service,Esta conta está suspensa por violar os Termos de Serviço
+srv.pleaseEnterAValidEmail,Please enter a valid email,Digite um e-mail válido
+srv.passwordMustHave8To,Password must have 8 to 72 characters,A senha deve ter de 8 a 72 caracteres
+srv.nameAlreadyInUse,Name already in use,Esse nome já está em uso
+srv.emailAlreadyInUse,Email already in use,Esse e-mail já está em uso
+srv.nameOrEmailAlreadyIn,Name or email already in use,Nome ou e-mail já em uso
+srv.youHaveNoPasswordYet,You have no password yet: set one first,Você ainda não tem senha: crie uma primeiro
+srv.currentPasswordIsIncorrect,Current password is incorrect,A senha atual está incorreta
+srv.displayNameAlreadyInUse,Display name already in use,Esse nome de exibição já está em uso
+srv.invalidEmailOrPassword,Invalid email or password,E-mail ou senha inválidos
+srv.userNotFound,User not found,Usuário não encontrado
+srv.thatEmailCantBeUsed,That email can't be used,Esse e-mail não pode ser usado
+srv.thatsThePasswordYouHave,That's the password you have now,Essa já é a sua senha
+srv.writeYourMessage,Write your message,Escreva sua mensagem
+srv.keepItUnderCharacters,Keep it under {n} characters,Use menos de {n} caracteres
+srv.youveSentSeveralMessagesThis,You've sent several messages this hour; try again later,Você mandou várias mensagens nesta hora; tente mais tarde
+srv.thisLinkIsInvalidOr,This link is invalid or has expired,Este link é inválido ou expirou
+srv.thatTookTooLongContinue,That took too long. Continue with {way} again.,Demorou demais. Continue com {way} de novo.
+srv.thatEmailIsAlreadyConnected,That email is already connected with another {way} account,Esse e-mail já está ligado a outra conta {way}
+srv.thatAccountIsGoneContinue,That account is gone. Continue with {way} again.,Essa conta não existe mais. Continue com {way} de novo.
+srv.tooManyAttemptsContinueWith,Too many attempts. Continue with {way} again.,Tentativas demais. Continue com {way} de novo.
+srv.thatsNotThePassword,That's not the password,Essa não é a senha
+srv.youdHaveNoWayIn,"You'd have no way in: set a password first, with “Forgot your password?” on the login page","Você ficaria sem como entrar: crie uma senha antes, com “Esqueceu sua senha?” na página de entrada"
+srv.couldNotLoadYourCharacters,Could not load your characters,Não foi possível carregar seus personagens
+srv.couldNotCreateTheCharacter,Could not create the character,Não foi possível criar o personagem
+srv.couldNotSaveTheCharacter,Could not save the character,Não foi possível salvar o personagem
+srv.couldNotDeleteTheCharacter,Could not delete the character,Não foi possível excluir o personagem
+srv.couldNotAttachTheFile,Could not attach the file,Não foi possível anexar o arquivo
+srv.couldNotRemoveTheFile,Could not remove the file,Não foi possível remover o arquivo
+srv.couldNotOpenTheSheet,Could not open the sheet,Não foi possível abrir a ficha
+srv.couldNotSaveIt,Could not save it,Não foi possível salvar
+srv.couldNotSaveTheSheet,Could not save the sheet,Não foi possível salvar a ficha
+srv.characterNotFound,Character not found,Personagem não encontrado
+srv.giveTheCharacterAName,Give the character a name,Dê um nome ao personagem
+srv.badCharacter,Bad character,Personagem inválido
+srv.youreNotAtThisTable,You're not at this table,Você não está nesta mesa
+srv.thisCharacterNoLongerExists,This character no longer exists,Este personagem não existe mais
+srv.thisCharacterIsntOnThis,This character isn't on this table,Este personagem não está nesta mesa
+srv.thisSheetIsPrivateOnly,This sheet is private: only its owner and the table's master can open it.,Esta ficha é privada: só o dono e o mestre da mesa podem abri-la.
+srv.thatFileIsntPartOf,That file isn't part of this sheet,Esse arquivo não faz parte desta ficha
+srv.badSheet,Bad sheet,Ficha inválida
+srv.youCanKeepUpTo,You can keep up to {n} characters,Você pode ter até {n} personagens
+srv.pickAnImageFromYour,Pick an image from your library,Escolha uma imagem da sua biblioteca
+srv.upToFilesPerCharacter,Up to {n} files per character,Até {n} arquivos por personagem
+srv.pickAPdfOrAn,Pick a PDF or an image from your library,Escolha um PDF ou uma imagem da sua biblioteca
+srv.badRequest,Bad request,Pedido inválido
+srv.onlyItsOwnerAndThe,Only its owner and the table's master can correct a sheet,Só o dono e o mestre da mesa podem corrigir uma ficha
+srv.thatsALotOfCorrections,That's a lot of corrections on one sheet,São correções demais numa ficha só
+srv.onlyItsOwnerWhoeverPlays,"Only its owner, whoever plays it and the table's master can write in this sheet","Só o dono, quem a joga e o mestre da mesa podem escrever nesta ficha"
+srv.thatsALotWrittenOn,That's a lot written on one sheet,É muita coisa escrita numa ficha só
+srv.onlyTheOwnerAnAdmin,"Only the owner, an admin or the master can roll in secret","Só o dono, um admin ou o mestre podem rolar em segredo"
+srv.writeSomethingFirst,Write something first,Escreva algo primeiro
+srv.keepMessagesUnderCharacters,Keep messages under {n} characters,As mensagens devem ter menos de {n} caracteres
+srv.thatsNotARollTo,That's not a roll to hit,Isso não é uma rolagem de ataque
+srv.thatsNotDamage,That's not damage,Isso não é dano
+srv.couldNotRoll,Could not roll,Não foi possível rolar
+srv.couldNotSendTheMessage,Could not send the message,Não foi possível enviar a mensagem
+srv.couldNotEraseTheMessage,Could not erase the message,Não foi possível apagar a mensagem
+srv.thatMessageIsnTThere,That message isn't there,Essa mensagem não está aí
+srv.rollBetween1AndDice,Roll between 1 and {n} dice at a time.,Role de 1 a {n} dados por vez.
+srv.diceNeedBetween2And,Dice need between 2 and {n} sides.,Os dados precisam ter de 2 a {n} lados.
+srv.thatsALotOfParts,That's a lot of parts — keep it to {n}.,São partes demais — no máximo {n}.
+srv.writeWhatToRollAfter,Write what to roll after /r — for example /r 1d20+5,Escreva o que rolar depois de /r — por exemplo /r 1d20+5
+srv.thereAreNoDiceIn,There are no dice in that — try something like /r 1d20+5,Não há dados nisso — tente algo como /r 1d20+5
+srv.thatWouldRollMoreThan,That would roll more than {n} dice.,Isso rolaria mais de {n} dados.
+srv.fateDiceDonTExplode,Fate dice don't explode.,Dados Fate não explodem.
+srv.diceCanOnlyExplodeOn,Dice can only explode on 2 or more.,Dados só explodem com 2 ou mais.
+srv.everyFaceWouldBeRolled,Every face would be rolled again.,Todas as faces seriam rerroladas.
+srv.writeEachOfROnce,"Write each of r, !, kh, f… once after the dice.","Escreva cada um de r, !, kh, f… uma vez só depois dos dados."
+srv.failuresFOnlyCountIn,Failures (f) only count in a pool — for example 6d10f1>=8,Falhas (f) só contam numa parada de dados — por exemplo 6d10f1>=8
+srv.unknownProvider,Unknown provider,Serviço desconhecido
+srv.notLinkedOrTheToken,"Not linked, or the token could not be refreshed","Não está conectado, ou não foi possível renovar o acesso"
+srv.providerNotLinked,Provider not linked,Serviço não conectado
+srv.unsupportedProvider,Unsupported provider,Serviço não suportado
+srv.couldNotFetchTheFile,Could not fetch the file,Não foi possível buscar o arquivo
+srv.emptyResponse,Empty response,Resposta vazia
+srv.notASupportedFileType,Not a supported file type,Tipo de arquivo não suportado
+srv.fileTooLarge,File too large,Arquivo grande demais
+srv.couldNotSaveThat,Could not save that,Não foi possível salvar isso
+srv.couldNotDisconnect,Could not disconnect,Não foi possível desconectar
+srv.couldNotPostIt,Could not post it,Não foi possível publicar
+srv.discordIsntSetUpOn,Discord isn't set up on this server,O Discord não está configurado neste servidor
+srv.noChannelIsConnected,No channel is connected,Nenhum canal está conectado
+srv.thisInviteLinkHasExpired,This invite link has expired or was turned off,Este link de convite expirou ou foi desativado
+srv.thatLinkIsNotFor,That link is not for a whole channel,Esse link não é de um canal inteiro
+srv.thatChannelIsntConnectedAnymore,That channel isn't connected anymore,Esse canal não está mais conectado
+srv.discordDidntTakeItTry,Discord didn't take it. Try again.,O Discord não aceitou. Tente de novo.
+srv.spectatorsCantDraw,Spectators can't draw,Espectadores não podem desenhar
+srv.thatTokenIsGone,That token is gone,Esse token não existe mais
+srv.thatCantBeDrawn,That can't be drawn,Isso não pode ser desenhado
+srv.thatsALotOfDrawings,That's a lot of drawings: take some away first,São desenhos demais: tire alguns primeiro
+srv.thatsGoneAlready,That's gone already,Isso já foi tirado
+srv.youCanOnlyMoveYour,You can only move your own,Você só pode mover os seus
+srv.itCantGoThere,It can't go there,Não pode ir para lá
+srv.spectatorsCantDoThat,Spectators can't do that,Espectadores não podem fazer isso
+srv.couldNotDrawIt,Could not draw it,Não foi possível desenhar
+srv.couldNotMoveIt,Could not move it,Não foi possível mover
+srv.couldNotTakeItAway,Could not take it away,Não foi possível tirar
+srv.couldNotClearIt,Could not clear it,Não foi possível limpar
+srv.onlyTheOwnerAnAdmin2,"Only the owner, an admin or the master can do that","Só o dono, um admin ou o mestre podem fazer isso"
+srv.writeTheModifierAsA,"Write the modifier as a number, for example +8","Escreva o modificador como número, por exemplo +8"
+srv.youCantDoThatIn,You can't do that in this session,Você não pode fazer isso nesta sessão
+srv.giveTheEffectAName,Give the effect a name,Dê um nome ao efeito
+srv.thatsALotOfEffects,That's a lot of effects on one token,São efeitos demais num token só
+srv.thereAreCalledUse,There are {count} called {name}: use {names},Há {count} chamados {name}: use {names}
+srv.nobodyHereIsCalled,Nobody here is called {name},Ninguém aqui se chama {name}
+srv.writeItLikeREffect,Write it like /r effect:@goblin:blind:1,Escreva assim: /r effect:@goblin:cego:1
+srv.youDontHaveATo,You don't have a {name} to roll for,Você não tem um {name} para rolar
+srv.writeItLikeRInitiative,Write it like /r initiative:@name+8,Escreva assim: /r initiative:@nome+8
+srv.youCanOnlyRollFor,You can only roll for your own tokens,Você só pode rolar pelos seus próprios tokens
+srv.youCanOnlyDoThat,You can only do that for your own tokens,Você só pode fazer isso com seus próprios tokens
+srv.nobodyIsInTheTurn,Nobody is in the turn order yet,Ninguém está na ordem de turnos ainda
+srv.youCantTakeThatEffect,You can't take that effect off,Você não pode tirar esse efeito
+srv.couldNotEndTheTurn,Could not end the turn,Não foi possível encerrar o turno
+srv.couldNotGoBack,Could not go back,Não foi possível voltar
+srv.couldNotEndIt,Could not end it,Não foi possível encerrar
+srv.couldNotAddTheEffect,Could not add the effect,Não foi possível adicionar o efeito
+srv.couldNotRemoveTheEffect,Could not remove the effect,Não foi possível remover o efeito
+srv.internalErrorFetchingFriends,Internal error fetching friends,Erro interno ao buscar os amigos
+srv.internalErrorSearchingFriends,Internal error searching friends,Erro interno ao procurar amigos
+srv.internalErrorSendingFriendRequest,Internal error sending friend request,Erro interno ao enviar o pedido de amizade
+srv.friendRequestsCanceled,Friend requests canceled,Pedidos de amizade cancelados
+srv.internalErrorCancelingRequests,Internal error canceling requests,Erro interno ao cancelar os pedidos
+srv.friendRequestsUpdated,Friend requests updated,Pedidos de amizade atualizados
+srv.internalErrorRespondingToRequests,Internal error responding to requests,Erro interno ao responder aos pedidos
+srv.cannotAddYourselfAsA,"Cannot add yourself as a friend, but the chickens will always be here for you","Você não pode se adicionar como amigo, mas as galinhas sempre estarão aqui por você"
+srv.youreAlreadyFriends,You're already friends,Vocês já são amigos
+srv.youreNowFriends,You're now friends,Agora vocês são amigos
+srv.friendRequestSent,Friend request sent,Pedido de amizade enviado
+srv.youBlockedThisUser,You blocked this user. Unblock them first.,Você bloqueou este usuário. Desbloqueie primeiro.
+srv.youCantSendAFriendRequest,You can't send a friend request to this user,Você não pode enviar um pedido de amizade a este usuário
+srv.youCantBlockYourself,You can't block yourself,Você não pode bloquear a si mesmo
+srv.missingParameters,Missing parameters,Faltam parâmetros
+srv.missingParametersUseridAndFriend,Missing parameters: userId and friend_id,Faltam parâmetros: userId e friend_id
+srv.couldNotLoadTheHandouts,Could not load the handouts,Não foi possível carregar os materiais
+srv.couldNotAddTheHandout,Could not add the handout,Não foi possível adicionar o material
+srv.couldNotSaveTheHandout,Could not save the handout,Não foi possível salvar o material
+srv.couldNotShowTheHandout,Could not show the handout,Não foi possível mostrar o material
+srv.couldNotDeleteTheHandout,Could not delete the handout,Não foi possível excluir o material
+srv.thatHandoutIsGone,That handout is gone,Esse material não existe mais
+srv.aHandoutIsAPicture,"A handout is a picture, a video or a PDF","Um material é uma imagem, um vídeo ou um PDF"
+srv.thatsALotOfHandouts,That's a lot of handouts: delete some first,São materiais demais: exclua alguns primeiro
+srv.chooseWhoSeesIt,Choose who sees it,Escolha quem vê
+srv.previewFailed,Preview failed,A prévia falhou
+srv.downloadFailed,Download failed,O download falhou
+srv.errorFetchingToken,Error fetching token,Erro ao buscar o token
+srv.missingOrInvalidParameters,Missing or invalid parameters,Parâmetros ausentes ou inválidos
+srv.thatLinkIsTooLong,That link is too long,Esse link é longo demais
+srv.assetNotFound,Asset not found,Arquivo não encontrado
+srv.couldNotValidateThisFile,Could not validate this file. Is the account linked?,Não foi possível validar este arquivo. A conta está conectada?
+srv.thisFileWasTakenDown,This file was taken down for breaking the Terms of Service,Este arquivo foi retirado por violar os Termos de Serviço
+srv.invalidParameters,Invalid parameters,Parâmetros inválidos
+srv.noToken,No token,Nenhum token
+srv.noTokenImage,No token image,Nenhuma imagem de token
+srv.noTokenToAdjust,No token to adjust,Nenhum token para ajustar
+srv.internalErrorSendingTheReport,Internal error sending the report,Erro interno ao enviar a denúncia
+srv.notFound,Not found,Não encontrado
+srv.chooseWhyYoureReportingIt,Choose why you're reporting it,Escolha por que está denunciando
+srv.theAssetIsGoneAlready,The asset is gone already,O arquivo já não existe
+srv.theAssetIsGone,The asset is gone,O arquivo não existe mais
+srv.thatTrackIsGone,That track is gone,Essa faixa não existe mais
+srv.thatIsntAYoutubeVideo,That isn't a YouTube video,Isso não é um vídeo do YouTube
+srv.thatIsntAMusicFile,That isn't a music file,Isso não é um arquivo de música
+srv.thatFileIsTooLarge,That file is too large (max 60 MB),Esse arquivo é grande demais (máx. 60 MB)
+srv.thatFileCantBePlayed,That file can't be played,Esse arquivo não pode ser tocado
+srv.thatsALotOfMusic,That's a lot of music: delete some first,É música demais: exclua algumas primeiro
+srv.giveItATitle,Give it a title,Dê um título
+srv.addSomeMusicFirst,Add some music first,Adicione alguma música primeiro
+srv.nothingIsPlaying,Nothing is playing,Nada está tocando
+srv.couldNotAddTheMusic,Could not add the music,Não foi possível adicionar a música
+srv.couldNotRenameIt,Could not rename it,Não foi possível renomear
+srv.couldNotDeleteIt,Could not delete it,Não foi possível excluir
+srv.couldNotPlayIt,Could not play it,Não foi possível tocar
+srv.couldNotPauseIt,Could not pause it,Não foi possível pausar
+srv.couldNotStopIt,Could not stop it,Não foi possível parar
+srv.couldNotGoThere,Could not go there,Não foi possível ir para lá
+srv.couldNotLoadTheNotes,Could not load the notes,Não foi possível carregar as notas
+srv.couldNotAddTheNote,Could not add the note,Não foi possível adicionar a nota
+srv.couldNotSaveTheNote,Could not save the note,Não foi possível salvar a nota
+srv.couldNotDeleteTheNote,Could not delete the note,Não foi possível excluir a nota
+srv.thatNoteIsGone,That note is gone,Essa nota não existe mais
+srv.spectatorsOnlyRead,Spectators only read,Espectadores só leem
+srv.thatsALotOfNotes,That's a lot of notes: delete some first,São notas demais: exclua algumas primeiro
+srv.onlyItsAuthorCanChange,Only its author can change a note,Só o autor pode mudar uma nota
+srv.youCantDeleteThatNote,You can't delete that note,Você não pode excluir essa nota
+srv.onlyTheOwnerAnAdmin3,"Only the owner, an admin or the master can change resources","Só o dono, um admin ou o mestre podem mudar os recursos"
+srv.keepBetween1AndResources,Keep between 1 and {n} resources,Mantenha entre 1 e {n} recursos
+srv.everyResourceNeedsAName,Every resource needs a name,Todo recurso precisa de um nome
+srv.twoResourcesHaveTheSame,Two resources have the same name,Dois recursos têm o mesmo nome
+srv.couldNotSaveTheResources,Could not save the resources,Não foi possível salvar os recursos
+srv.theresNothingToUndo,There's nothing to undo,Não há nada para desfazer
+srv.couldNotDrawTheFog,Could not draw the fog,Não foi possível desenhar a névoa
+srv.couldNotUndoIt,Could not undo it,Não foi possível desfazer
+srv.thatMapIsGone,That map is gone,Esse mapa não existe mais
+srv.thatsALotOfMaps,That's a lot of maps: delete some first,São mapas demais: exclua alguns primeiro
+srv.giveTheMapAName,Give the map a name,Dê um nome ao mapa
+srv.thePlayersAreOnThis,The players are on this map,Os jogadores estão neste mapa
+srv.chooseOneOfTheOptions,Choose one of the options,Escolha uma das opções
+srv.thatMapAlreadyHasToo,That map already has too many tokens,Esse mapa já tem tokens demais
+srv.couldNotOpenTheMap,Could not open the map,Não foi possível abrir o mapa
+srv.couldNotAddTheMap,Could not add the map,Não foi possível adicionar o mapa
+srv.couldNotCopyTheMap,Could not copy the map,Não foi possível copiar o mapa
+srv.couldNotDeleteTheMap,Could not delete the map,Não foi possível excluir o mapa
+srv.couldNotShowTheMap,Could not show the map,Não foi possível mostrar o mapa
+srv.couldNotMoveTheToken,Could not move the token,Não foi possível mover o token
+srv.invalidImage,Invalid image,Imagem inválida
+srv.onlyTheOwnerAnAdmin4,"Only the owner, an admin or the master can change the grid","Só o dono, um admin ou o mestre podem mudar a grade"
+srv.notAllowed,Not allowed,Não permitido
+srv.badAssetId,Bad asset id,Id de arquivo inválido
+srv.notAtThisTable,Not at this table,Não está nesta mesa
+srv.nobodySavedThisFileAnywhere,Nobody saved this file anywhere yet,Ninguém salvou este arquivo em lugar nenhum ainda
+srv.theSavedCopyWasRemoved,The saved copy was removed from its owner's library,A cópia salva foi removida da biblioteca do dono
+srv.couldNotSaveTheGrid,Could not save the grid,Não foi possível salvar a grade
+srv.gridShared,Grid shared,Grade compartilhada
+srv.sessionNotFound,Session not found,Sessão não encontrada
+srv.youCantJoinThisSession,You can't join this session,Você não pode entrar nesta sessão
+srv.pleaseTypeANameAt,Please type a name (at least 2 characters),Digite um nome (pelo menos 2 caracteres)
+srv.tooManyPendingRequestsTry,Too many pending requests. Try again later.,Pedidos pendentes demais. Tente mais tarde.
+srv.invalidRole,Invalid role,Papel inválido
+srv.thisInviteLinkIsNot,This invite link is not valid,Este link de convite não é válido
+srv.missingSessionOrUserName,Missing session or user name,Falta a sessão ou o nome de usuário
+srv.userNameNotFound,User name not found,Nome de usuário não encontrado
+srv.thatUserOwnsThisSession,That user owns this session,Esse usuário é o dono desta sessão
+srv.alreadyAMember,Already a member,Já é membro
+srv.alreadyInvited,Already invited,Já foi convidado
+srv.thisUserIsBannedRemove,This user is banned. Remove them in the list first to allow a new invite.,Este usuário está banido. Tire-o da lista primeiro para permitir um novo convite.
+srv.giveTheSessionAName,Give the session a name,Dê um nome à sessão
+srv.invalidDate,Invalid date,Data inválida
+srv.couldNotCreateTheSession,Could not create the session,Não foi possível criar a sessão
+srv.couldNotLoadYourSessions,Could not load your sessions,Não foi possível carregar suas sessões
+srv.couldNotLoadTheSession,Could not load the session details,Não foi possível carregar os detalhes da sessão
+srv.couldNotSaveTheDate,Could not save the date,Não foi possível salvar a data
+srv.couldNotDeleteTheSession,Could not delete the session,Não foi possível excluir a sessão
+srv.couldNotSendTheInvitation,Could not send the invitation,Não foi possível enviar o convite
+srv.couldNotSaveYourAnswer,Could not save your answer,Não foi possível salvar sua resposta
+srv.couldNotChangeTheRole,Could not change the role,Não foi possível mudar o papel
+srv.couldNotRemoveThisMember,Could not remove this member,Não foi possível remover este membro
+srv.couldNotBanThisMember,Could not ban this member,Não foi possível banir este membro
+srv.couldNotSaveTheDecision,Could not save the decision,Não foi possível salvar a decisão
+srv.couldNotCreateTheLink,Could not create the link,Não foi possível criar o link
+srv.couldNotTurnOffThe,Could not turn off the link,Não foi possível desativar o link
+srv.tokensMustBeAnImage,Tokens must be an image or a video,Tokens devem ser uma imagem ou um vídeo
+srv.nobodyHereToControlIt,Nobody here to control it,Ninguém aqui para controlá-lo
+srv.youCantAddTokensIn,You can't add tokens in this session,Você não pode adicionar tokens nesta sessão
+srv.thisTableAlreadyHasToo,This table already has too many tokens,Esta mesa já tem tokens demais
+srv.youCanOnlyChangeYour,You can only change your own tokens,Você só pode mudar seus próprios tokens
+srv.aPlayersTokenCantBe,A player's token can't be hidden,O token de um jogador não pode ser escondido
+srv.thatsOnlyForMonsters,That's only for monsters,Isso é só para monstros
+srv.thatsOnlyForCharacters,That's only for characters,Isso é só para personagens
+srv.youCanOnlyLinkYour,You can only link your own characters,Você só pode vincular seus próprios personagens
+srv.youCanOnlyRemoveYour,You can only remove your own tokens,Você só pode remover seus próprios tokens
+srv.youCanOnlyMoveYour2,You can only move your own tokens,Você só pode mover seus próprios tokens
+srv.couldNotAddTheToken,Could not add the token,Não foi possível adicionar o token
+srv.couldNotSaveTheToken,Could not save the token,Não foi possível salvar o token
+srv.couldNotRemoveTheToken,Could not remove the token,Não foi possível remover o token
+srv.nameMustHave2To,Name must have 2 to 30 characters and no < or >,"O nome deve ter de 2 a 30 caracteres, sem < nem >"
+srv.theTermsChangedPleaseReadThemAgain,The terms changed: please read them again,Os termos mudaram: leia-os de novo
+srv.thereAreNoTermsOfServiceYet,There are no terms of service yet,Ainda não há termos de serviço
+srv.unknownLanguage,Unknown language,Idioma desconhecido
+scene.scene,Scene,Cena
+scene.close,Close the scene panel,Fechar o painel de cena
+scene.scenes,Scenes,Cenas
+scene.maps,Maps,Mapas
+scene.perception,Perception,Percepção
+scene.newScene,New scene,Nova cena
+scene.newEmpty,New empty scene,Nova cena vazia
+scene.entrance,Entrance,Entrada
+scene.lights,Lights,Luzes
+scene.light,Light,Luz
+scene.lightsHint,Brighter than the map within its reach; walls stop it.,Mais clara que o mapa ao seu alcance; paredes a barram.
+scene.lightsNormal,The map is in normal light: lights change nothing.,O mapa está em luz normal: luzes não mudam nada.
+scene.lightLevel,How bright,Quão clara
+scene.lightRange,Reach,Alcance
+scene.goToLight,Go to it,Ir até ela
+scene.entranceHint,Players' tokens that come to this scene are put here.,Fichas de jogadores que chegam a esta cena são postas aqui.
+scene.noEntrance,None: around where they are sent,Nenhuma: em volta de onde forem enviadas
+scene.goToEntrance,Go to it,Ir até ela
+scene.pickEntrance,Mark it on the table,Marcar na mesa
+scene.clickTable,Click the table (Esc cancels),Clique na mesa (Esc cancela)
+scene.clear,Clear,Limpar
+scene.addMap,Add a map to this scene,Adicionar um mapa a esta cena
+scene.noMaps,This scene has no maps yet.,Esta cena ainda não tem mapas.
+scene.pickHint,"Pick a map in the list, or click it on the table.","Escolha um mapa na lista, ou clique nele na mesa."
+scene.objects,Objects,Objetos
+scene.object,Object,Objeto
+scene.addObject,Add an object (roof or treetops),Adicionar um objeto (telhado ou copas)
+scene.objectFiles,Image or video,Imagem ou vídeo
+scene.noObjects,This scene has no objects yet.,Esta cena ainda não tem objetos.
+scene.pickObjectHint,"Pick an object in the list, or click it on the table.","Escolha um objeto na lista, ou clique nele na mesa."
+scene.toObject,→ Object,→ Objeto
+scene.toObjectHint,Make it an object (Objects tab),Torná-lo um objeto (aba Objetos)
+scene.toMap,→ Map,→ Mapa
+scene.toMapHint,Make it a map again (Maps tab),Torná-lo um mapa de novo (aba Mapas)
+scene.objectLayer,Under or over the tokens,Sob ou sobre os tokens
+scene.layer.below,Below,Abaixo
+scene.layer.belowHint,Under the tokens,Sob os tokens
+scene.layer.above,Above,Acima
+scene.layer.aboveHint,"Over the tokens, like a roof","Sobre os tokens, como um telhado"
+scene.seeThrough,See-through,Transparente
+scene.seeThroughHint,Fades around the tokens under it,Esmaece em volta dos tokens sob ele
+scene.pick,Pick it and go to it,Escolher e ir até ele
+scene.pickName,Pick {name},Escolher {name}
+scene.shown,Players see it,Os jogadores o veem
+scene.hidden,Hidden from players,Oculto dos jogadores
+scene.deleteMap,Delete this map from the scene?,Excluir este mapa da cena?
+scene.move,Move it by dragging on the table,Mover arrastando na mesa
+scene.rotateLeft,Rotate left,Girar para a esquerda
+scene.rotateRight,Rotate right,Girar para a direita
+scene.mirrorH,Mirror horizontally,Espelhar na horizontal
+scene.mirrorV,Mirror vertically,Espelhar na vertical
+scene.where,"At {x}, {y} — {w} × {h} px","Em {x}, {y} — {w} × {h} px"
+scene.resizeHint,"Drag its corners on the table to resize it (Shift: freely). Moved, it catches the grid (Alt: freely). The first in the list lies on top.","Arraste os cantos na mesa para redimensionar (Shift: livremente). Ao mover, ele se prende à grade (Alt: livremente). O primeiro da lista fica por cima."
+scene.copyHint,"Ctrl+C, Ctrl+V: a copy at the mouse","Ctrl+C, Ctrl+V: uma cópia no mouse"
+scene.deleteHint,Delete: removes it from the scene,Delete: tira da cena
+scene.duplicate,Duplicate,Duplicar
+scene.duplicateHint,A copy one square off,Uma cópia um quadrado ao lado
+scene.tooMany,"The scene holds 30 pictures: {n} didn't fit.","A cena comporta 30 imagens: {n} não couberam."
+scene.walls,Walls,Paredes
+scene.line,Line: click where the wall turns; right-click or Esc stops,Linha: clique onde a parede faz a curva; botão direito ou Esc para
+scene.doorTool,Door: click both ends; a click on its mark opens it,Porta: clique nas duas pontas; um clique na marca a abre
+scene.wallColor,Color of the walls,Cor das paredes
+scene.snapCorner,"Lines catch the grid's corners (Alt: freely)","Linhas se prendem aos cantos da grade (Alt: livremente)"
+scene.snapCenter,"Lines catch the middles of the cells (Alt: freely)","Linhas se prendem ao centro das células (Alt: livremente)"
+scene.brush,Brush: draw walls freely,Pincel: desenhe paredes à mão livre
+scene.eraser,Eraser: drag over walls to erase them,Borracha: arraste sobre as paredes para apagá-las
+scene.wallsHint,Walls stop players' tokens and everyone's sight. Click a wall to delete it.,Paredes barram as fichas dos jogadores e a visão de todos. Clique numa parede para excluí-la.
+scene.wallCount,{n} walls,{n} paredes
+scene.wallBlocks,What new walls stop,O que as novas paredes barram
+scene.wallBlocksAll,Both,Ambos
+scene.wallBlocksAllHint,Stops tokens and sight,Barra fichas e visão
+scene.wallBlocksMove,Movement,Movimento
+scene.wallBlocksMoveHint,"Stops tokens, not sight (2.5D façades)","Barra fichas, não a visão (fachadas 2.5D)"
+scene.wallBlocksSight,Sight,Visão
+scene.wallBlocksSightHint,"Stops sight, not tokens","Barra a visão, não as fichas"
+scene.wallsUndoHint,Ctrl+Z / Ctrl+Y: undo / redo.,Ctrl+Z / Ctrl+Y: desfazer / refazer.
+scene.nothingToUndo,No walls to undo,Nenhuma parede para desfazer
+scene.nothingToRedo,No walls to redo,Nenhuma parede para refazer
+scene.clearWalls,Delete all walls,Excluir todas as paredes
+scene.clearWallsQ,Delete all the walls of this scene?,Excluir todas as paredes desta cena?
+scene.couldNotSave,Could not save it,Não foi possível salvar
+srv.thatSALotOfMapsInOneSceneDeleteSomeFirst,"That's a lot of maps in one scene: delete some first","São mapas demais numa cena: exclua alguns antes"
+srv.thatSALotOfWallsEraseSomeFirst,"That's a lot of walls: erase some first","São paredes demais: apague algumas antes"
+srv.aWallIsInTheWay,"A wall is in the way","Há uma parede no caminho"
+srv.couldNotSaveTheWalls,"Could not save the walls","Não foi possível salvar as paredes"
+gm.rolls,Rolls,Rolagens
+gm.playersOnTargets,A player's roll on tokens they don't control,Rolagem de jogador em tokens que não controla
+gm.targetsApply,Changes them at once,Muda na hora
+gm.targetsApprove,Waits for the master,Espera o mestre
+gm.defense,Attacks against,Ataques contra
+gm.noDefense,Nothing (they always hit),Nada (sempre acertam)
+gm.hitsAt,Hits when the attack is,Acerta quando o ataque é
+gm.beatsGe,Equal or higher,Igual ou maior
+gm.beatsGt,Higher,Maior
+gm.damageTypes,Damage types,Tipos de dano
+gm.reductionOrder,Reductions,Reduções
+gm.flatFirst,Flat first then %,Fixas antes de %
+gm.percentFirst,% first then flat,% antes das fixas
+gm.tokenRules,Rules for tokens,Regras para tokens
+gm.ruleEffect,Effect that gives it,Efeito que a dá
+gm.ruleKind,Rule,Regra
+gm.ruleType,Damage type or element,Tipo de dano ou elemento
+gm.ruleValue,Value,Valor
+gm.anyType,All damage,Todo dano
+gm.rule,Rule,Regra
+gm.newRule,Rule {n},Regra {n}
+gm.rule.resist,Resistance %,Resistência %
+gm.rule.vuln,Vulnerability %,Vulnerabilidade %
+gm.rule.immune,Immunity,Imunidade
+gm.rule.reduce,Reduction,Redução
+gm.rule.heal,Less healing %,Menos cura %
+gm.rule.max,Max roll,Rolagem máxima
+chat.damageType,Damage type,Tipo de dano
+chat.factor,Share,Parte
+gm.elements,Elements,Elementos
+gm.damageSection,Damage,Dano
+gm.saveLeaves,Damage after a save,Dano após resistir
+gm.save.half,Half the damage,Metade do dano
+gm.save.quarter,A quarter of the damage,Um quarto do dano
+gm.save.none,No damage,Nenhum dano
+gm.save.full,All the damage,Todo o dano
+gm.saveEffects,Effects after a save,Efeitos após resistir
+gm.saveEffects.none,No effects,Nenhum efeito
+gm.saveEffects.all,All the effects,Todos os efeitos
+gm.saveEffects.half,Effects for half the turns,Efeitos por metade dos turnos
+chat.element,Element,Elemento
+chat.saved,Saved,Resistiu
+gm.soak,Damage goes through (in order),O dano passa por (em ordem)
+gm.soakResource,Resource,Recurso
+gm.deathFaint,Death & Faint,Morte e desmaio
+gm.down.none,Nothing,Nada
+gm.down.faint,Faints,Desmaia
+gm.down.dead,Dies,Morre
+gm.isDown.dead,Dead,Morto
+gm.isDown.faint,Fainted,Desmaiado
+gm.downBelow,when {res} is below,quando {res} fica abaixo de
+gm.downNeedsSoak,Pick the resources damage goes through first.,Escolha antes os recursos por onde o dano passa.
+gm.thresholds,Thresholds (damage becomes marks),Limiares (dano vira marcas)
+gm.threshold,Threshold,Limiar
+gm.damageAtLeast,Damage at least,Dano de pelo menos
+gm.thresholdAt,Resource or number,Recurso ou número
+gm.marksMade,Marks,Marcas
+gm.marks,marks,marcas
+gm.belowFirst,Below the first,Abaixo do primeiro
+gm.everyOver,One more mark for each (0 = off) above the top one,Uma marca a mais a cada (0 = não) acima do maior
+gm.armor,Armor,Armadura
+gm.noArmor,Nothing: always on,Nada: sempre ativa
+gm.armorSpends,Spends,Gasta
+gm.armorBy,Reduction,Redução
+gm.armorDoes.off,Off,Desligada
+gm.armorDoes.step,Drops one threshold step,Baixa um limiar
+gm.armorDoes.flat,Reduces damage by,Reduz o dano em
+gm.armorDoes.percent,Reduces damage by %,Reduz o dano em %
+gm.armorPc,Players,Jogadores
+gm.armorNpc,Monsters,Monstros
+gm.armorWay.auto,Automatic,Automático
+gm.armorWay.ask,Target's controller decides,Quem controla o alvo decide
+chat.useArmor,{name}: use armor,{name}: usar armadura
+chat.armorUsed,Armor,Armadura
+gm.attackFrom,Attack rolls from,Testes de ataque com
+gm.damageFrom,Damage adds from,Dano soma
+gm.stacking,Damage rolls,Rolagens de dano
+gm.stacking.stack,Damage stacks,Dano se soma
+gm.stacking.apart,Separate damage,Danos separados
+gm.stacking.ask,Case by case,Caso a caso
+gm.saveFrom,Saving throws with,Testes de resistência com
+gm.addFromSheets,Add from the sheets,Adicionar das fichas
+gm.lookingAtSheets,Reading the sheets…,Lendo as fichas…
+gm.pickSheetRoll,Pick a roll,Escolha um teste
+gm.noSheetRolls,No new rolls on the table's sheets,Nenhum teste novo nas fichas da mesa
+chat.save,Saving throw,Teste de resistência
+chat.saveWith,Save with,Resistir com
+chat.saveTest,Saving throw roll,Teste de resistência
+chat.spends,Spends,Gasta
+chat.spendAmount,Amount spent,Quantidade gasta
+chat.spendResource,Resource spent,Recurso gasto
+chat.spent,{n} {res} spent,{n} {res} gastos
+chat.notEnough,{name} has only {n} {res},{name} só tem {n} {res}
+chat.attackTest,Attack roll,Teste de ataque
+chat.luck,Advantage or disadvantage,Vantagem ou desvantagem
+chat.luckNormal,Normal,Normal
+chat.luckNotMain,"Doesn't start with the table's dice: rolled as written","Não começa com os dados da mesa: rola como está"
+chat.roller,Who rolls,Quem rola
+chat.sheetAttack,Sheet attack,Ataque da ficha
+chat.sheetAttackNone,None (fill by hand),Nenhum (preencher à mão)
+chat.turnCost,Turn cost,Custo no turno
+chat.cost.action,1 action,1 ação
+chat.cost.action2,2 actions,2 ações
+chat.cost.action3,3 actions,3 ações
+chat.cost.bonus,Bonus action,Ação bônus
+chat.cost.reaction,Reaction,Reação
+chat.cost.free,Free,Livre
+chat.saveReacts,Spends a reaction,Gasta uma reação
+chat.attackWith,Attack with,Atacar com
+chat.damageAdds,Damage adds,Dano soma
+chat.damageAttribute,Damage attribute,Atributo no dano
+chat.damageAddsNone,No attribute,Nenhum atributo
+chat.damageAddsUnset,Set in System: Damage adds from,Defina em Sistema: Dano soma
+chat.damageAddsMissing,{name} (not on the sheet),{name} (não está na ficha)
+chat.damage,Damage,Dano
+chat.healing,Healing,Cura
+gm.critMargin,Critical when it beats by,Crítico quando passa por
+chat.attack.roll,Attack,Ataque
+chat.hit,Hit,Acertou
+chat.miss,Miss,Errou
+chat.crit,Critical,Crítico
+chat.rollOnTargets,Roll on targets,Rolagem em alvos
+chat.hurt,Attack,Ataque
+chat.heal,Heal,Cura
+chat.dice,Dice,Dados
+chat.targetsPicked,{n} targets,{n} alvos
+chat.targetsInArea,Targets in an area,Alvos numa área
+chat.noTest,No test,Sem teste
+chat.critical,Critical,Crítico
+chat.criticalFrom,"A critical when the dice show this, or more","Crítico quando os dados mostram isto, ou mais"
+chat.criticalUpTo,"A critical when the dice show this, or less","Crítico quando os dados mostram isto, ou menos"
+chat.criticalTimes,What a critical multiplies the damage by,Por quanto um crítico multiplica o dano
+chat.naturalCritical,"natural {n}: critical","natural {n}: crítico"
+chat.keepArea,Keep area,Manter área
+chat.followMe,Follow me,Seguir-me
+chat.followMeHint,The area follows the rolling token,A área segue o token que rola
+chat.onlyInside,Only inside area,Só dentro da área
+chat.onlyInsideHint,Its effects work only on turns the target is in the area,Os efeitos só valem nos turnos em que o alvo está na área
+chat.damageStacks,Damage rolls stack,Rolagens de dano se somam
+chat.anyTarget,Targets anywhere,Alvos em qualquer lugar
+chat.elementDamage,Element damage,Dano do elemento
+chat.damages,Damages,Danifica
+chat.heals,Heals,Cura
+chat.dropTarget,Drop this target,Tirar este alvo
+chat.effectName,Effect,Efeito
+chat.turns,Turns,Turnos
+chat.removeEffect,Remove the effect,Remover o efeito
+chat.effect,Effect,Efeito
+chat.formulaLacks,Counts 0: {names},Conta 0: {names}
+chat.rollWithoutTargets,No targets,Sem alvos
+chat.roll,Roll,Rolar
+chat.notApplied,Waiting for the master,Esperando o mestre
+chat.undo,Undo,Desfazer
+chat.apply,Apply,Aplicar
+sheets.controlChanges,Control character sheet changes,Controlar mudanças nas fichas
+sheets.controlHint,"Players can't write over their sheets here: each change becomes a new version, and the table's owner, admins and master pick the one to use","Os jogadores não sobrescrevem as fichas aqui: cada mudança vira uma nova versão, e o dono, admins e mestre da mesa escolhem qual usar"
+sheets.characters,Characters,Personagens
+sheets.charactersOf,{name}'s characters,Personagens de {name}
+sheets.fileCount,"Sheet: {count} file(s)","Ficha: {count} arquivo(s)"
+sheets.inTables,In {names},Em {names}
+sheets.inNoTable,Not on a table yet,Ainda não está em uma mesa
+sheets.audit,Audit,Auditar
+sheets.versionN,Version {n},Versão {n}
+sheets.versionDraft,draft,rascunho
+sheets.versionNow,As it is now,Como está agora
+sheets.inUse,In use here,Em uso aqui
+sheets.useHere,Use at this table,Usar nesta mesa
+sheets.replaceControlled,"A table controls this character's sheet changes: save it as a new sheet.","Uma mesa controla as mudanças na ficha deste personagem: salve como nova ficha."
+srv.onlyTheTablesOwnerAdminsMaster,"Only the table's owner, admins and master can do that","Só o dono, admins e mestre da mesa podem fazer isso"
+srv.onlyTheTablesOwnerAndAdminsChange,Only the table's owner and admins can change this,Só o dono e os admins da mesa podem mudar isso
+srv.aTableControlsThisCharacters,A table controls this character's sheet changes: save it as a new sheet,Uma mesa controla as mudanças na ficha deste personagem: salve como nova ficha
+srv.aTableControlsThisCharactersFiles,"A table controls this character's sheet changes: its files stay, add a new sheet instead","Uma mesa controla as mudanças na ficha deste personagem: os arquivos ficam, adicione uma nova ficha"
+srv.aTableUsesThisFileAsSheet,A table uses this file as the character's sheet: its master has to pick another first,Uma mesa usa este arquivo como ficha do personagem: o mestre dela precisa escolher outro antes
+srv.thisTableControlsSheetChanges,"This table controls sheet changes: write in it from your profile, and the master picks the version to use","Esta mesa controla as mudanças nas fichas: escreva nela pelo seu perfil, e o mestre escolhe a versão a usar"
+srv.thatVersionIsntPartOf,That version isn't part of this sheet,Essa versão não faz parte desta ficha
+srv.couldNotLoadTheCharacters,Could not load the characters,Não foi possível carregar os personagens
+srv.itsYourTurn,"@{name}, it's your turn!","@{name}, é a sua vez!"
+srv.initiativeTotal,{name}: initiative {n},{name}: iniciativa {n}
+srv.effectEnded,{name}: {effect} ended,{name}: {effect} acabou
+srv.initiativeLabel,Initiative: {name},Iniciativa: {name}
+token.otherResources,Other resources,Outros recursos
+drawer.pinned,{name} shows on every token's card (click: only in its drop-down),{name} aparece no card de todo token (clique: só na lista)
+drawer.notPinned,{name} is in the token card's drop-down (click: always show it),{name} fica na lista do card do token (clique: sempre mostrar)
+drawer.toSheet,"Damage, heals and effects on {name} change the sheet too (click: only the token)","Dano, curas e efeitos em {name} mudam a ficha também (clique: só o token)"
+drawer.notToSheet,"Damage, heals and effects on {name} change only the token (click: the sheet too)","Dano, curas e efeitos em {name} mudam só o token (clique: a ficha também)"
+srv.naturalFor,Natural {n} for {name}!,{n} natural para {name}!
+assets.removeUsed,"Remove? {who} lose this sheet or portrait, and tables lose the file.","Remover? {who} perdem esta ficha ou retrato, e as mesas perdem o arquivo."
+assets.othersCharacters,{n} of other people's characters,{n} personagens de outras pessoas
+register.agreeTo,I have read and agree to the,Li e aceito os
+srv.agreeToTheTermsOfServiceFirst,Agree to the terms of service first,Aceite os termos de serviço primeiro
+gm.ruleAlways,Every token (no effect needed),Todo token (sem efeito)
+gm.ruleBy,"Amount: a number, or a resource of the token","Quantia: um número, ou um recurso do token"
+gm.ruleByNumber,A number,Um número
+effects.changesRolls,changes {n} rolls,muda {n} rolagens
+effects.noSave,No save roll,Sem resistência
+effects.noSaves,"Name the saving throws in System → Rolls, ""Saving throws with""","Nomeie os testes de resistência em Sistema → Rolagens, ""Testes de resistência com"""
+gm.ruleTypeMore,type or element,tipo ou elemento
+effects.lastsHow,How long it lasts,Quanto tempo dura
+effects.untilTurns,Turns,Turnos
+effects.untilFight,until the fight ends,até o fim do combate
+effects.untilScene,until it leaves the scene,até sair da cena
+effects.resWhen,When,Quando
+effects.whileOn,While it lasts,Enquanto durar
+effects.eachTurn,Each turn,A cada turno
+effects.resWhile,{value} {name},{value} {name}
+effects.resTurn,{value} {name} each turn,{value} {name} a cada turno
+effects.part.now,Now,Atual
+effects.part.max,Max,Máx.
+effects.maxOf,max {name},{name} máx.
+effects.spent,Ends once it's used up (a shield),Acaba quando se esgota (um escudo)
+effects.spentHint,Ends when its shield runs out,Acaba quando o escudo se esgota
+effects.spentShort,ends when used up,acaba ao se esgotar
+effects.resHint,"Numbers, dice (1d4) or the caster's values (5+%CHA). Bars: Now heals or hurts once; Max is taken back when it ends (both: a shield). Each turn: heal, mana, poison.","Números, dados (1d4) ou valores de quem lança (5+%CAR). Barras: Atual cura ou fere uma vez; Máx. volta ao fim (os dois: um escudo). A cada turno: cura, mana, veneno."
+chat.noDamage,No damage,Sem dano
+chat.noHealing,No healing,Sem cura
+chat.typeOrElement,Type or element,Tipo ou elemento
+chat.removeDamage,Remove this damage,Remover este dano
+effects.valueHolder,+2 or 1d4,+2 ou 1d4
+effects.sheetRolls,Sheet rolls,Rolagens das fichas
+effects.attackRolls,Attack rolls,Rolagens de ataque
+effects.damageRolls,Damage rolls,Rolagens de dano
+effects.badValue,"{name}: a number, dice or formula, like +2, 1d4 or 5+%CHA","{name}: um número, dados ou fórmula, como +2, 1d4 ou 5+%CAR"
+kinds.shortPc,CHAR,PERS
+kinds.shortNpc,NPC,NPC
+kinds.shortMonster,MON,MON
+sheetModel.kinds,Tokens that start from this sheet,Tokens que começam desta ficha
+sheetStd.scriptKinds,Sheets this converter reads first,Fichas que este conversor lê primeiro
+card.title,Public card,Cartão público
+card.loading,Loading the card…,Carregando o cartão…
+card.noPersonal,"Don't share personal information (real name, address, phone).","Não compartilhe informações pessoais (nome real, endereço, telefone)."
+card.bio,Bio,Bio
+card.iAm,I am:,Sou:
+card.iAm.player,Player,Jogador
+card.iAm.master,Master,Mestre
+card.iAm.both,Player and master,Jogador e mestre
+card.since,Member since {date},Membro desde {date}
+card.looking,Looking for a table,Procurando mesa
+card.languages,Languages:,Idiomas:
+card.systems,Systems:,Sistemas:
+card.systemsHint,"D&D 5e, Call of Cthulhu, …","D&D 5e, Chamado de Cthulhu, …"
+card.hours,When I can play:,Quando posso jogar:
+card.hoursHint,"drag to mark, in your time","arraste para marcar, no seu horário"
+card.characters,Characters:,Personagens:
+card.charactersHint,up to {n},até {n}
+card.noCharacters,No characters yet.,Nenhum personagem ainda.
+card.characterNote,A short description,Uma descrição curta
+card.seenBy,Who sees my card:,Quem vê meu cartão:
+card.seenBy.public,Everyone,Todos
+card.seenBy.friends,Friends,Amigos
+card.seenBy.guild,Guild,Guilda
+card.seenBy.played,People I play with,Quem joga comigo
+srv.thisCardIsnTSharedWithYou,This card isn't shared with you,Este cartão não está compartilhado com você
+srv.thoseHoursArenTValid,Those hours aren't valid,Esses horários não são válidos
+srv.atMostCharactersOnTheCard,At most {n} characters on the card,No máximo {n} personagens no cartão
+srv.couldNotLoadYourCard,Could not load your card,Não foi possível carregar seu cartão
+srv.couldNotSaveYourCard,Could not save your card,Não foi possível salvar seu cartão
+srv.couldNotLoadTheCard,Could not load the card,Não foi possível carregar o cartão
+finder.title,Session Finder,Buscar mesas
+finder.back,← Social,← Social
+finder.lookingTo,Looking to,Procurando
+finder.mode.play,Play,Jogar
+finder.mode.spectate,Watch,Assistir
+finder.system,System,Sistema
+finder.anySystem,Any system,Qualquer sistema
+finder.language,Language,Idioma
+finder.anyLanguage,Any language,Qualquer idioma
+finder.free,When I'm free:,Quando estou livre:
+finder.freeHint,"drag to mark, in your time; empty: any time","arraste para marcar, no seu horário; vazio: qualquer hora"
+finder.myHours,My card's hours,Horários do meu cartão
+finder.anyTime,Any time,Qualquer hora
+finder.yourTables,Your tables' cards:,Cartões das suas mesas:
+finder.listed,listed,listada
+finder.notListed,not listed,não listada
+finder.found.one,{n} table found,{n} mesa encontrada
+finder.found.other,{n} tables found,{n} mesas encontradas
+finder.none,No tables found. Try fewer filters.,Nenhuma mesa encontrada. Tente menos filtros.
+finder.by,by,por
+finder.about,About the table,Sobre a mesa
+finder.playerSpots,Player spots:,Vagas de jogador:
+finder.spectatorSpots,Spectator spots:,Vagas de espectador:
+finder.taken,{n} of {of} taken,{n} de {of} ocupadas
+finder.when,When we play:,Quando jogamos:
+finder.askToPlay,Ask to play,Pedir para jogar
+finder.askToWatch,Ask to watch,Pedir para assistir
+finder.public,Public: listed in the Session Finder,Pública: aparece na busca de mesas
+finder.publicHint,Others can find this table and ask to join,Outros podem achar esta mesa e pedir para entrar
+finder.editCard,Public card…,Cartão público…
+finder.cardTitle,Table's public card,Cartão público da mesa
+srv.couldNotSearchTheTables,Could not search the tables,Não foi possível buscar as mesas
+srv.couldNotLoadTheTableSCard,Could not load the table's card,Não foi possível carregar o cartão da mesa
+srv.couldNotSaveTheTableSCard,Could not save the table's card,Não foi possível salvar o cartão da mesa
+srv.couldNotReachThatToken,Could not reach that token,Não foi possível alcançar esse token
+srv.pickYourTokenToPayForIt,Pick your token to pay for it,Escolha seu token para pagar por isso
+srv.yourTokenHasnTEnoughToPay,Your token hasn't enough to pay for it,Seu token não tem o bastante para pagar por isso
+srv.thatAreaIsGone,That area is gone,Essa área não existe mais
+srv.thatTokenIsnTYours,That token isn't yours,Esse token não é seu
+chat.cost,Cost,Custo
+chat.removeCost,Remove the cost,Remover o custo
+chat.costWhen,Paid when,Pago quando
+chat.costOnce,Once,Uma vez
+chat.costEachTurn,Each turn,A cada turno
+chat.enteredArea,Entered the area,Entrou na área
+effects.costs,Costs the caster,Custa a quem usa
+effects.turnEnd,Each turn: at its end,Cada turno: no fim
+effects.turnStart,Each turn: at its start,Cada turno: no início
+effects.self,Also on the caster,Também em quem usa
+effects.selfHint,An effect put on the caster too (a trade-off),Um efeito posto também em quem usa (uma troca)
+effects.selfShort,{name} on the caster,{name} em quem usa
+effects.turn,Turn,Turno
+effects.turnHint,"Changes its bearer's turn (System → Turn economy): ± adds, = sets (Paralyzed: Actions = 0; −1 = unlimited)","Muda o turno de quem o tem (Sistema → Economia de turno): ± soma, = define (Paralisado: Ações = 0; −1 = ilimitado)"
+effects.turnPart.moves,Moves,Movimentos
+effects.turnPart.actions,Actions,Ações
+effects.turnPart.bonus,Bonus,Bônus
+effects.turnPart.reactions,Reactions,Reações
+effects.turnValue,{part}: how many,{part}: quantos
+effects.turnSetShort,{part} = {n},{part} = {n}
+
+# Doors in the walls (engine/doors.ts)
+mapDoor.name,Door,Porta
+mapDoor.open,Open,Abrir
+mapDoor.close,Close,Fechar
+mapDoor.lock,Lock,Trancar
+mapDoor.unlock,Unlock,Destrancar
+mapDoor.locked,It's locked,Está trancada
+mapDoor.broken,It's broken,Está quebrada
+mapDoor.repair,Repair,Consertar
+mapDoor.giveBody,Make breakable,Tornar quebrável
+mapDoor.bodyMade,A Door token is beside it: give it hit points,Um token Porta está ao lado: dê pontos de vida a ele
+mapDoor.brokeNow,A door broke,Uma porta quebrou
+mapDoor.remove,Remove door,Remover porta
+mapDoor.doors,Doors,Portas
+mapDoor.none,No doors yet: draw them with the door above.,Nenhuma porta ainda: desenhe com a porta acima.
+mapDoor.numbered,Door {n},Porta {n}
+mapDoor.lookAt,Go to it,Ir até ela
+mapDoor.lookHint,"Pictures lie along the door. Open with no picture: nothing shows.","As imagens ficam ao longo da porta. Aberta sem imagem: nada aparece."
+mapDoor.closedLook,Closed,Fechada
+mapDoor.openLook,Open,Aberta
+mapDoor.pickPicture,Image or video for the door,Imagem ou vídeo para a porta
+mapDoor.dropPicture,Remove picture,Remover imagem
+# The guided tour (panels/tour/Tour.tsx)
+tour.next,Next,Próximo
+tour.back,Back,Voltar
+tour.skip,Skip,Pular
+tour.finish,Let's play,Vamos jogar
+tour.again,Show me around,Fazer o tour
+tour.welcome.title,Welcome to the table,Bem-vindo à mesa
+tour.welcome.text,A quick look around. Esc skips it; the ? in Settings shows it again.,Uma volta rápida. Esc pula; o ? nas Configurações mostra de novo.
+tour.map.title,The map,O mapa
+tour.map.text,Drag to look around. Wheel or pinch to zoom.,Arraste para olhar em volta. Roda ou pinça para zoom.
+tour.adventure.title,Adventure,Aventura
+tour.adventure.text,"Your characters, the turn order and the tools.","Seus personagens, a ordem de turnos e as ferramentas."
+tour.characters.title,Your character,Seu personagem
+tour.characters.text,"Make your token here: picture, name, and a PDF or JSON sheet.","Crie seu token aqui: imagem, nome e ficha em PDF ou JSON."
+tour.pickSheet.title,Your sheet,Sua ficha
+tour.pickSheet.text,"Open this list and pick a sheet from the Tutorial library.","Abra esta lista e escolha uma ficha da Biblioteca do tutorial."
+tour.pickPicture.title,Your picture,Sua imagem
+tour.pickPicture.text,Now pick a picture from the Tutorial library.,Agora escolha uma imagem da Biblioteca do tutorial.
+tour.place.title,On the table,Na mesa
+tour.place.text,Put your token on the map.,Coloque seu token no mapa.
+tour.token.title,Your token,Seu token
+tour.token.text,Drag it to move. Double-click it now.,Arraste para mover. Clique duas vezes nele agora.
+tour.sheet.title,Its sheet,Sua ficha
+tour.sheet.text,Open your character's sheet.,Abra a ficha do seu personagem.
+tour.attack.title,Attack,Ataque
+tour.attack.text,Click the dice beside an attack.,Clique no dado ao lado de um ataque.
+tour.roll.title,Roll it,Role
+tour.roll.text,"Click a monster to target it, then Roll.","Clique num monstro para mirá-lo e depois em Rolar."
+tour.tools.title,Tools,Ferramentas
+tour.tools.text,"Ruler, pings and areas on the map.","Régua, sinais e áreas no mapa."
+tour.turns.title,Turns,Turnos
+tour.turns.text,"In a fight, the order shows here and along the top.","Num combate, a ordem aparece aqui e no topo."
+tour.chat.title,Chat,Chat
+tour.chat.text,Talk and roll: /r 1d20+3,Converse e role: /r 1d20+3
+tour.dice.title,Dice,Dados
+tour.dice.text,"The dice writes /r; the sword opens the attack you just used.","O dado escreve /r; a espada abre o ataque que você acabou de usar."
+tour.notes.title,Notes,Notas
+tour.notes.text,Your notes and the handouts you're shown.,Suas notas e os documentos que te mostram.
+tour.settings.title,Settings,Configurações
+tour.settings.text,"Who's here, files, and the way out. The ? replays this tour.","Quem está aqui, arquivos e a saída. O ? repete este tour."
+tour.music.title,Music,Música
+tour.music.text,Your own volume for the table's music.,Seu volume para a música da mesa.
+tour.done.title,Ready,Pronto
+tour.done.text,Have fun!,Divirta-se!
+scene.lightAll,Whole scene,Cena toda
+scene.lightAllHint,"Lights the whole scene; only walls stop it.","Ilumina a cena toda; só paredes a barram."
+effects.light,Light,Luz
+effects.lightHint,"Light, twilight or darkness: around whoever bears it, or in the area of the roll that puts it. It overrides the map's light.","Luz, penumbra ou escuridão: em volta de quem o tem, ou na área da rolagem que o põe. Vale mais que a luz do mapa."
+effects.noLight,No light,Sem luz
+effects.lightRange,Light reach,Alcance da luz
+effects.badLight,"Give the light a reach.","Dê um alcance à luz."
+table.uvttLights,"{n} lights came with the map.","{n} luzes vieram com o mapa."
+front.tryNow,Try it now,Experimente agora
+front.guestName,Guest,Visitante
+welcome.title,Welcome!,Bem-vindo!
+welcome.offer,"Want a quick tour? The tutorial shows the table step by step.","Quer um passeio rápido? O tutorial mostra a mesa passo a passo."
+welcome.noThanks,No thanks,"Não, obrigado"
+scene.save,Save,Salvar
+scene.save2,Save {name} as a file,Salvar {name} como arquivo
+scene.saveHint,"To your cloud library, or downloaded","Na sua biblioteca na nuvem, ou baixada"
+scene.savedToLibrary,Scene saved in your library,Cena salva na sua biblioteca
+scene.notSceneFile,That isn't a saved scene,Isso não é uma cena salva

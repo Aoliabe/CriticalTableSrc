@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CriticalTable</title>
+  <meta name="description" data-t-content="front.about" content="A virtual tabletop for any game: drop a map, drop your character sheet, and play.">
+  <link rel="icon" type="image/png" href="/assets/diceMiniature.png">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/pages/front.css">
+</head>
+<body>
+  <header class="top-bar">
+    <a class="brand" href="#start"><img src="/assets/diceMiniature.png" alt=""><span>CriticalTable</span></a>
+    <nav aria-label="Account" data-t-aria-label="front.account">
+      <select class="select-dropdown lang-pick" id="language" aria-label="Language" data-t-aria-label="account.language"></select>
+      <a class="top-link" href="/login.html" data-t="common.logIn">Log in</a>
+      <a class="gold-button" href="/register.html" data-t="front.createAccount">Create an account</a>
+    </nav>
+  </header>
+
+  <!-- src/indexSrc/index.ts fills it: one dot for each section -->
+  <nav class="dots" aria-label="On this page" data-t-aria-label="front.onThisPage"></nav>
+
+  <!-- data-media: its video and picture, assets/front/<name>.mp4 and .jpg (see the README there) -->
+  <main>
+    <section id="start" class="scene hero" data-media="start" data-name="Start" data-t-data-name="front.start">
+      <div class="scene-media"></div>
+      <div class="scene-words">
+        <h1><span data-t="front.anyGame">Any game.</span><br><span data-t="front.yourSheets">Your sheets.</span><br><span data-t="front.oneTable">One table.</span></h1>
+        <p data-t="front.dropAndPlay">Drop a map, drop your character sheet, and play.</p>
+        <div class="scene-actions">
+          <a class="gold-button" href="/register.html" data-t="front.startTable">Start a table</a>
+          <button type="button" class="grey-button" id="tryNow" hidden data-t="front.tryNow">Try it now</button>
+          <a class="grey-button" id="withDiscord" href="/api/discord/start" hidden><img src="/assets/discordIcon.png" alt=""><span data-t="front.continueDiscord">Continue with Discord</span></a>
+        </div>
+      </div>
+      <a class="scene-next" href="#drag" aria-label="What it does" data-t-aria-label="front.whatItDoes"></a>
+    </section>
+
+    <section id="drag" class="scene" data-media="drag" data-name="Drag it" data-t-data-name="front.dragName">
+      <div class="scene-media"><img class="scene-sign" src="/assets/mapsIcon.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.dragTitle">Drag it. It's on the table.</h2>
+        <p data-t="front.dragText">Maps, tokens, handouts and music. Animated ones too.</p>
+      </div>
+    </section>
+
+    <section id="sheet" class="scene" data-media="sheet" data-name="Your sheet" data-t-data-name="front.sheetName">
+      <div class="scene-media"><img class="scene-sign pixels" src="/assets/diceMiniature.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.sheetTitle">Your sheet is ready to roll</h2>
+        <p data-t="front.sheetText">Drop the PDF and click what you want to roll. No need to type it all in again.</p>
+      </div>
+    </section>
+
+    <section id="discord" class="scene" data-media="discord" data-name="Discord">
+      <div class="scene-media"><img class="scene-sign" src="/assets/discordIcon.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.discordTitle">From Discord to the table</h2>
+        <p data-t="front.discordText">Post one link. Your players join in a few clicks, even without an account.</p>
+      </div>
+    </section>
+
+    <section id="sight" class="scene" data-media="sight" data-name="Fog and light" data-t-data-name="front.sightName">
+      <div class="scene-media"><img class="scene-sign" src="/assets/areaOfVisionIcon.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.sightTitle">See what they see</h2>
+        <p data-t="front.sightText">Fog, light and darkvision, for each character.</p>
+      </div>
+    </section>
+
+    <section id="turns" class="scene" data-media="turns" data-name="Turns" data-t-data-name="front.turnsName">
+      <div class="scene-media"><img class="scene-sign" src="/assets/turnOrderIcon.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.turnsTitle">Whose turn is it?</h2>
+        <p data-t="front.turnsText">Everyone knows. Effects count down by themselves.</p>
+      </div>
+    </section>
+
+    <section id="files" class="scene" data-media="files" data-name="Your files" data-t-data-name="front.filesName">
+      <div class="scene-media"><img class="scene-sign" src="/assets/assetsIcon.png" alt=""></div>
+      <div class="scene-words">
+        <h2 data-t="front.filesTitle">Your files stay yours</h2>
+        <p data-t="front.filesText">Kept in your own Google Drive or OneDrive.</p>
+      </div>
+    </section>
+
+    <section id="more" class="scene more" data-name="And more" data-t-data-name="front.more">
+      <div class="more-inside">
+        <h2 data-t="front.more">And more</h2>
+        <ul class="more-cards">
+          <li><img src="/assets/musicIcon.png" alt=""><h3 data-t="front.musicTitle">Music for everyone</h3><p data-t="front.musicText">The whole table hears the same moment, each as loud as they like.</p></li>
+          <li><img src="/assets/handoutIcon.png" alt=""><h3 data-t="front.handoutTitle">A letter for one</h3><p data-t="front.handoutText">Show a handout to everyone, or to just one player.</p></li>
+          <li><img src="/assets/monsterIconV2.png" alt=""><h3 data-t="front.monstersTitle">Monsters keep their secrets</h3><p data-t="front.monstersText">Choose what players see of their HP.</p></li>
+          <li><img src="/assets/rollsIcon.png" alt=""><h3 data-t="front.secretTitle">Roll in secret</h3><p data-t="front.secretText">Only those who run the table see it.</p></li>
+          <li><img src="/assets/rulerIcon.png" alt=""><h3 data-t="front.measureTitle">Measure, point and draw</h3><p data-t="front.measureText">Rulers, pings, areas and a pencil that everyone sees.</p></li>
+          <li><img src="/assets/notesIcon.png" alt=""><h3 data-t="front.notesTitle">Notes that stay</h3><p data-t="front.notesText">Yours, or the whole table's, also between sessions.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="join" class="scene join" data-name="Join" data-t-data-name="front.join">
+      <div class="join-inside">
+        <h2 data-t="front.joinTitle">Gather your party</h2>
+        <p data-t="front.joinText">Free, with everything in it.</p>
+        <div class="scene-actions">
+          <a class="gold-button" href="/register.html" data-t="front.createAccount">Create an account</a>
+          <a class="grey-button" href="/login.html" data-t="common.logIn">Log in</a>
+        </div>
+        <p class="legal-links"><a href="/terms.html">Terms of Service</a> · <a href="/privacy.html">Privacy Policy</a></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/indexSrc/index.ts"></script>
+</body>
+</html>

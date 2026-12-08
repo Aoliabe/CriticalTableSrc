@@ -1,0 +1,271 @@
+// targets.ts — a roll that changes tokens: damage or healing on the targets someone picked, on the resources the master made
+// targetable (System -> Resources). Nothing here knows "HP": a resource is whatever the master named.
+import type { ChatMessage, RollPart } from "./chat";
+import type { ResourceValue } from "./tokens";
+import type { Vars } from "./effectResources";
+import type { TurnCost } from "./turns";
+
+/** Hurt takes away, heal gives back. */
+export type TargetWay = "hurt" | "heal";
+/**
+ * One resource of one target. `delta`: how much it really changed (healing stops at the max), kept to undo it; only those who run
+ * the table get it, so a player doesn't learn a monster's HP. `hidden`: a token the players don't see.
+ */
+export type Hit = {
+  token: string; name: string; res: number; resName: string; delta?: number; hidden?: true;
+  /** with an attack roll: whether it hit this target (a critical multiplies the damage by `times`) */
+  outcome?: Outcome; times?: number;
+  /** what the roller multiplied it by for this target (a save for half, a weak spot) */
+  factor?: number;
+  /** the target made its saving throw: it takes the table's share of a save, and its effects as the table says (System -> Rolls) */
+  saved?: true;
+  /** armor may drop this target's marks one threshold step ("can": its controller may spend it; "used": spent, or asked for) */
+  armor?: "can" | "used";
+};
+/** What a saving throw leaves of the damage. */
+export const SAVES = ["half", "quarter", "none", "full"] as const;
+export type SaveRule = (typeof SAVES)[number];
+/** What a saving throw does to the roll's effects: none put, all put, or put for half their turns (rounded up). */
+export const SAVE_EFFECTS = ["none", "all", "half"] as const;
+export type SaveEffects = (typeof SAVE_EFFECTS)[number];
+/** The turns an effect lasts on a target that saved; null: it isn't put. */
+export const turnsOnSave = (turns: number | null, way: SaveEffects): number | null | undefined =>
+  way === "none" ? undefined : way === "half" && turns ? Math.ceil(turns / 2) : turns;
+export const SAVE_FACTOR: Record<SaveRule, number> = { half: 0.5, quarter: 0.25, none: 0, full: 1 };
+/** What the roller may multiply a target's share by. */
+export const FACTORS = [0, 0.5, 1, 2] as const;
+export type Outcome = "hit" | "miss" | "crit";
+/** An attack hits a defense at ≥ ("ge") or only above it ("gt"). */
+export type Beats = "ge" | "gt";
+/**
+ * An effect someone put on the targets with the roll. `save`: the saving throw its targets are asked for (the master's effect says so);
+ * `onSave`: the effect put instead on a target that made it.
+ */
+/** `vars`: the caster's values its formulas ask for ("5+%CHA"), sent with the roll. */
+export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null }; vars?: Vars };
+/** What a roll did to its targets. `applied`: false while the master hasn't approved it, or after it was undone. */
+export type Targeted = {
+  way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
+  /** its effects work only inside this kept area (drawing id) */
+  within?: string;
+  /** the attack roll, when there was one */
+  attack?: { expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number };
+  /** the damage type, one the master named; and the most the dice could give (for "max roll" rules) */
+  type?: string; element?: string; max?: number;
+  /** the element's own damage, rolled apart: then `type` goes with `amount` and `element` with this */
+  second?: { expression: string; total: number; max?: number };
+  /** more damage parts, rolled apart, each with its damage type or element */
+  more?: { expression: string; total: number; max?: number; kind?: string }[];
+  /** only effects: no damage was rolled */
+  noDamage?: boolean;
+  /** the parts counted as attacks of their own (System -> Damage "Damage rolls"): rules, armor and marks on each */
+  apart?: boolean;
+  /** the map the targets are on */
+  map: string;
+  /** the effects it put, to take them back */
+  placed?: { token: string; id: string }[];
+  /** the tokens whose armor it spent (one each), to give back on undo */
+  armored?: string[];
+  /** a token that came into the kept area the roll was made with, after it */
+  entered?: boolean;
+};
+/** What the pop-up sends: the dice without their sign, the tokens and resources it hits, and effects to put on them. */
+export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
+  /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
+  crit?: { threat: number; times: number };
+  type?: string; element?: string; /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
+  /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
+  more?: { dice: string; kind?: string }[];
+  /** an attack that only puts effects on (a net, grease): no damage dice */
+  noDamage?: boolean;
+  /** what it costs the roller's turn (System -> Turn economy); an action when not said */
+  cost?: TurnCost;
+  /** the roller's values the effects' formulas ask for ("5+%CHA"), by name */
+  vars?: Vars;
+  /** when the table leaves it to each roll: false = type and element are counted apart */ stack?: boolean;
+  /** the tokens that made their saving throw */ saved?: string[]; label?: string; targets: string[]; resources: number[];
+  /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null }[]; secret?: boolean;
+  /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
+  /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
+  costs?: RollCost[];
+  /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
+  /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
+export type RollCost = { res: number; n: number; each?: boolean };
+export const MAX_COSTS = 4;
+
+/** Who may change tokens they can't edit with a roll: at once, or once the master approves. */
+export const PLAYER_TARGETS = ["apply", "approve"] as const;
+export type PlayerTargets = (typeof PLAYER_TARGETS)[number];
+
+export const MAX_TARGETS = 30;
+
+/**
+ * "/r -2d6+4 sword" is damage and "/r +2d8+2" healing: a roll that starts with a sign and has dice. `dice` is the roll without
+ * its sign. "/r +7" is a check, not this.
+ */
+export function signedDice(text: string): { way: TargetWay; dice: string } | null {
+  const m = /^\/(?:r|roll)\s+([+-])\s*(\d*d\d[^]*)$/i.exec(text.trim());
+  return m ? { way: m[1] === "-" ? "hurt" : "heal", dice: m[2]!.trim() } : null;
+}
+
+/** A resource after `amount` of damage or healing: healing stops at the max (if it has one); damage has no floor. */
+export function afterHit(r: ResourceValue | undefined, way: TargetWay, amount: number): ResourceValue | null {
+  const from = r?.v ?? r?.m ?? null;
+  if (from === null) return null;                                   // nothing there to change
+  const n = Math.max(0, Math.round(amount));
+  const to = way === "hurt" ? from - n : r?.m != null ? Math.max(from, Math.min(r.m, from + n)) : from + n;
+  return { v: to, m: r?.m ?? null };
+}
+
+/** Whether an attack of `total` hits a defense of `defense`; `margin` above it (0 = never) is a critical. */
+export function outcomeOf(total: number, defense: number, beats: Beats, margin: number): Outcome {
+  if (beats === "gt" ? total <= defense : total < defense) return "miss";
+  return margin > 0 && total >= defense + margin ? "crit" : "hit";
+}
+
+/** A message as a player gets it: no hidden targets, no deltas. */
+export function forPlayers(m: ChatMessage): ChatMessage {
+  const t = m.result?.targeted;
+  if (!t) return m;
+  const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
+  const { placed, ...rest } = t;
+  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}) } } };
+}
+
+/**
+ * The master's rules for tokens (System -> Rolls). A token follows a rule while it has an effect of the rule's name.
+ * resist / vuln: % less / more damage; immune: none; reduce: that much less; heal: % less healing; max: the dice give their most.
+ * `types`: the damage types and elements it's about, any of them (none = all damage). `name` "": every token follows it, with no effect needed.
+ * `by`: the value is read from that resource on the token (its current value), not `value`; none there: the rule does nothing.
+ */
+export const RULE_KINDS = ["resist", "vuln", "immune", "reduce", "heal", "max"] as const;
+export type RuleKind = (typeof RULE_KINDS)[number];
+export type TargetRule = { name: string; kind: RuleKind; types: string[]; value: number; by?: string };
+/** Flat reductions before or after the percentages. */
+export type RuleOrder = "flat" | "percent";
+export const RULE_LIMITS = { types: 20, rules: 50, name: 30 };
+
+/** The rules a token with these effects follows, for a roll of these damage types and elements (`kinds`);
+ *  `look`: the token's resource values by name, for rules whose value is one. */
+export function rulesFor(rules: TargetRule[], effects: { name: string }[] | undefined, kinds: string[], look?: (name: string) => number | null): TargetRule[] {
+  const on = new Set((effects ?? []).map(e => e.name.toLowerCase())), of = new Set(kinds.filter(Boolean).map(k => k.toLowerCase()));
+  return rules.filter(r => (!r.name || on.has(r.name.toLowerCase())) && (!r.types.length || r.types.some(x => of.has(x.toLowerCase()))))
+    .flatMap(r => {
+      if (!r.by) return [r];
+      const v = look?.(r.by);
+      return v === null || v === undefined || !Number.isFinite(v) || v <= 0 ? [] : [{ ...r, value: Math.round(Math.min(v, r.kind === "reduce" ? 999 : 100)) }];
+    });
+}
+
+/** `amount` after a token's rules (`max`: what the dice could give at most). */
+export function ruled(amount: number, max: number | undefined, way: TargetWay, rules: TargetRule[], order: RuleOrder): number {
+  const sum = (k: RuleKind) => rules.filter(r => r.kind === k).reduce((n, r) => n + r.value, 0);
+  let a = rules.some(r => r.kind === "max") && max !== undefined ? max : amount;
+  if (way === "heal") return Math.floor(a * Math.max(0, 100 - Math.min(100, sum("heal"))) / 100);
+  if (rules.some(r => r.kind === "immune")) return 0;
+  const pct = Math.max(0, 100 - sum("resist") + sum("vuln")) / 100, flat = sum("reduce");
+  a = order === "flat" ? Math.max(0, a - flat) * pct : Math.max(0, a * pct - flat);
+  return Math.floor(a);
+}
+
+/** How an attack's damage type and element (rolled apart) meet mitigation: as one attack (flat reductions and armor once),
+ *  as two attacks (each its own), or as the roller says. */
+export const DAMAGE_STACKING = ["stack", "apart", "ask"] as const;
+export type DamageStacking = (typeof DAMAGE_STACKING)[number];
+/** An attack's parts that stack: each part's percentages, immunity and "max" on it. Each flat reduction is taken once: one about
+ *  some damage types or elements only from the parts it's about, one about all damage from what's left of the whole attack. */
+export function ruledStack(parts: { amount: number; max?: number; rules: TargetRule[] }[], way: TargetWay, order: RuleOrder): number {
+  if (way === "heal") return parts.reduce((n, p) => n + ruled(p.amount, p.max, way, p.rules.filter(r => r.kind !== "reduce"), order), 0);
+  const keyOf = (r: TargetRule) => `${r.name}|${r.types.join(",")}|${r.by ?? ""}|${r.value}`;
+  const left = new Map<string, number>();                                   // what each reduction still has to take
+  for (const p of parts) for (const r of p.rules) if (r.kind === "reduce") left.set(keyOf(r), r.value);
+  const cut = (n: number, keys: string[]) => keys.reduce((a, k) => { const c = Math.min(left.get(k) ?? 0, a); left.set(k, (left.get(k) ?? 0) - c); return a - c; }, n);
+  const typed = (p: { rules: TargetRule[] }) => [...new Set(p.rules.filter(r => r.kind === "reduce" && r.types.length).map(keyOf))];
+  const all = [...new Set(parts.flatMap(p => p.rules.filter(r => r.kind === "reduce" && !r.types.length).map(keyOf)))];
+  const now = parts.map(p => {
+    const rules = p.rules.filter(r => r.kind !== "reduce");
+    if (rules.some(r => r.kind === "immune")) return { a: 0, pct: 0 };
+    const sum = (k: RuleKind) => rules.filter(r => r.kind === k).reduce((n, r) => n + r.value, 0);
+    const pct = Math.max(0, 100 - sum("resist") + sum("vuln")) / 100;
+    const a = rules.some(r => r.kind === "max") && p.max !== undefined ? p.max : p.amount;
+    return { a: order === "flat" ? cut(a, typed(p)) : cut(a * pct, typed(p)), pct };
+  });
+  return now.reduce((n, x) => {
+    if (!x.pct && order === "flat") return n;
+    const a = cut(x.a, all);
+    return n + Math.floor(order === "flat" ? a * x.pct : a);
+  }, 0);
+}
+
+// ------------------------------------------------------------------ step D: damage order and thresholds
+/** A threshold: damage of at least `at` (a number, or the name of one of the target's resources: Major, Toughness) makes `n` marks. */
+export type MarkStep = { at: string; n: number };
+/** Damage turned into marks (Daggerheart, Savage Worlds): `below` marks under the first step, the highest step reached, and
+ *  one more for each `every` over it (0 = none). No steps: the damage itself. */
+export type DamageMarks = { steps: MarkStep[]; below: number; every: number };
+export const MARK_LIMITS = { steps: 6, n: 20, every: 999, soak: 10 };
+
+/** Armor spent by the target's controller ("ask") or at once when it lowers the marks ("auto"): for players' tokens and the rest. */
+export const ARMOR_WAYS = ["auto", "ask"] as const;
+export type ArmorWay = (typeof ARMOR_WAYS)[number];
+/** What armor does: nothing, drop the marks one threshold step, or take an amount (flat or %) off the damage. */
+export const ARMOR_DOES = ["off", "step", "flat", "percent"] as const;
+export type ArmorDoes = (typeof ARMOR_DOES)[number];
+
+/** An amount written as numbers and the target's resources added up: "5", "DR", "DR + Power + 2" (a resource it lacks: 0). */
+export function amountOn(text: string, look: (name: string) => number | null): number {
+  return text.split("+").reduce((n, part) => {
+    const x = part.trim();
+    return n + (!x ? 0 : /^-?\d+$/.test(x) ? Number(x) : look(x) ?? 0);
+  }, 0);
+}
+
+/** The damage once armor that reduces it took its amount off (flat, or a percentage up to 100). */
+export function armorCut(damage: number, does: ArmorDoes, by: string, look: (name: string) => number | null): number {
+  const n = amountOn(by, look);
+  if (does === "flat") return Math.max(0, damage - n);
+  if (does === "percent") return Math.floor(damage * (100 - Math.min(100, Math.max(0, n))) / 100);
+  return damage;
+}
+
+/** How many marks this damage makes, the steps' values read on the target (`look`: a resource's value by name; null: none).
+ *  `drop`: threshold steps armor takes off (below the first step, none at all). */
+export function marksOf(damage: number, m: DamageMarks, look: (name: string) => number | null, drop = 0): number {
+  if (!m.steps.length || damage <= 0) return damage;
+  const at = (s: MarkStep) => (/^-?\d+$/.test(s.at.trim()) ? Number(s.at) : look(s.at));
+  const steps = m.steps.map(s => ({ v: at(s), n: s.n })).filter((s): s is { v: number; n: number } => s.v !== null).sort((a, b) => a.v - b.v);
+  let level = 0;                                            // 0: under the first step; k: steps[k - 1] reached
+  steps.forEach((s, i) => { if (damage >= s.v) level = i + 1; });
+  const to = level - drop;
+  if (to < 0) return 0;
+  if (to === 0) return Math.max(0, m.below);
+  const extra = !drop && m.every > 0 ? Math.floor((damage - steps[to - 1]!.v) / m.every) : 0;
+  return Math.max(0, steps[to - 1]!.n + extra);
+}
+
+/** Damage through resources in the master's order (a shield, temp HP, then HP): each takes what it has left, the last the rest.
+ *  Healing fills only the last. `now`: each resource's value, in that order. Returns what each one takes. */
+export function spread(amount: number, way: TargetWay, now: (number | null)[]): number[] {
+  const out = now.map(() => 0), last = now.length - 1;
+  if (last < 0) return out;
+  if (way === "heal") { out[last] = amount; return out; }
+  let left = amount;
+  for (let i = 0; i < last && left > 0; i++) {
+    const take = Math.min(left, Math.max(0, now[i] ?? 0));
+    out[i] = take; left -= take;
+  }
+  out[last] = left;
+  return out;
+}
+
+/** At most this many damage parts in one roll on targets. */
+export const MAX_DAMAGE_PARTS = 6;
+/** One damage part of a roll on targets: what it rolled, the most it could, and the types or elements its rules go by. */
+export type DamagePart = { amount: number; max?: number; kinds: string[] };
+/** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`). */
+export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more">): DamagePart[] {
+  const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds });
+  return [part(t.amount, t.max, t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
+    ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
+    ...(t.more ?? []).map(m => part(m.total, m.max, [m.kind ?? ""]))];
+}

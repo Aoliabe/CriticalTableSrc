@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service - CriticalTable</title>
+  <link rel="icon" type="image/png" href="/assets/diceMiniature.png">
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; CriticalTable</a></p>
+  <h1>Terms of Service</h1>
+  <p class="date" id="date"></p>
+  <!-- the terms in force, the same text everyone accepts in their profile (GET /api/terms/public) -->
+  <div class="terms-text" id="terms">Loading…</div>
+  <p class="links"><a href="/privacy.html">Privacy Policy</a></p>
+</main>
+<script>
+  fetch("/api/terms/public")
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(t => {
+      // the text is wrapped at ~120 characters: join a wrapped line back to the one before it, keep real breaks
+      // (blank lines, "- " items, numbered or ALL CAPS headings)
+      const lines = t.text.split("\n"), out = [];
+      for (const line of lines) {
+        const prev = out[out.length - 1];
+        const starts = !line.trim() || /^(- |\d+\. |---)/.test(line.trim()) || !prev || !prev.trim() || prev === prev.toUpperCase() || /:$/.test(prev);
+        if (starts) out.push(line); else out[out.length - 1] = prev.trimEnd() + " " + line.trim();
+      }
+      document.getElementById("terms").textContent = out.join("\n");
+      if (t.updatedAt) document.getElementById("date").textContent = "In force since " + new Date(t.updatedAt).toLocaleDateString("en", { dateStyle: "long" });
+    })
+    .catch(() => { document.getElementById("terms").textContent = "The terms could not be loaded. Please try again later."; });
+</script>
+</body>
+</html>

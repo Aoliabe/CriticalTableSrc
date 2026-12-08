@@ -1,0 +1,57 @@
+/* ===== BEFORE YOU'RE IN: logging in, signing up, a new password (ui/Entrance.tsx) ===== */
+.entrance-root { height: 100%; }
+.entrance {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(212,160,23,0.18), transparent 50%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 70px),
+    #050505;
+}
+.entrance-card { display: grid; grid-template-columns: minmax(0, 540px) 400px; overflow: hidden; border: 1px solid #a67c00; border-radius: 16px; background: #0f0f0f; box-shadow: 0 0 50px rgba(166,124,0,0.25); }
+.entrance-art { position: relative; min-height: 540px; overflow: hidden; background: #1a1406; }
+.entrance-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.6s ease; }
+.entrance-art img.now { opacity: 1; }
+/* it ends softly in the card */
+.entrance-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 88%, #0f0f0f), linear-gradient(0deg, rgba(15,15,15,0.75), transparent 22%); }
+.entrance-words { box-sizing: border-box; padding: 30px 34px 28px; display: flex; flex-direction: column; gap: 14px; }
+.entrance-words > * { margin: 0; }
+.entrance-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.entrance .lang-pick { width: auto; min-height: 0; padding: 4px 8px; font-size: 0.85em; }
+.entrance-brand { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: #d4a017; font-weight: bold; text-decoration: none; }
+.entrance-brand img { width: 26px; height: 26px; }
+.entrance h1 { font-size: 1.7em; color: #ffd54f; }
+.entrance .sign-in-buttons { flex-direction: column; margin: 0; }
+.entrance .sign-in-buttons:empty, .entrance .sign-in-buttons:empty + .entrance-or { display: none; }
+.entrance .sign-in-button { justify-content: center; min-height: 44px; }
+.entrance-or { display: flex; align-items: center; gap: 12px; color: #999; font-size: 0.9em; }
+.entrance-or::before, .entrance-or::after { content: ""; flex: 1; height: 1px; background: #333; }
+.entrance form { display: flex; flex-direction: column; gap: 6px; }
+.entrance form > label { margin-top: 6px; color: #ccc; font-size: 0.9em; }
+.entrance input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #444; border-radius: 6px; background: #1b1b1b; color: #fff; font: inherit; font-size: 16px; }
+.entrance input:focus { border-color: #d4a017; outline: none; }
+.entrance input[type="checkbox"] { accent-color: #a67c00; width: 16px; height: 16px; margin: 0; }
+.entrance-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 0.9em; }
+.entrance-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.entrance form > button[type="submit"] { min-height: 44px; margin-top: 12px; border: 1px solid #a67c00; border-radius: 6px; background: #a67c00; color: #000; font: inherit; font-weight: bold; cursor: pointer; }
+.entrance form > button[type="submit"]:hover { background: #d4a017; border-color: #d4a017; }
+.entrance form > button[type="submit"]:disabled { opacity: 0.55; cursor: default; }
+.entrance .link-button { padding: 0; border: none; background: none; color: #d4a017; font: inherit; cursor: pointer; }
+.entrance .link-button:hover { color: #ffd54f; }
+.entrance .form-hint { min-height: 1.2em; margin: 4px 0 0; color: #ff8a80; font-size: 0.85em; }
+.entrance-foot { padding-top: 14px; border-top: 1px solid #2a2a2a; font-size: 0.92em; color: #bbb; }
+.entrance-foot a { color: #d4a017; }
+
+@media (max-width: 900px) {
+  .entrance { padding: 0; place-items: stretch; }
+  .entrance-card { grid-template-columns: 1fr; grid-template-rows: auto 1fr; border: none; border-radius: 0; }
+  .entrance-art { min-height: 0; height: 190px; }
+  .entrance-art img { object-position: 50% 45%; }
+  .entrance-art::after { background: linear-gradient(0deg, #0f0f0f, transparent 45%); }
+  .entrance-words { padding: 18px 22px 30px; width: 100%; max-width: 480px; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .entrance-art img { transition: none; } }

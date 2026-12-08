@@ -1,0 +1,122 @@
+# Character sheets in JSON
+
+Besides PDF sheets, CriticalTable reads a character sheet written as a small JSON file. Use it for any game: you decide
+what's on it. It shows as a clean sheet in the table, its rolls are buttons, its HP/AC/… fill the token, and its
+initiative goes straight into Adventure → Turn order.
+
+## Using one
+
+1. Write the file (start from [examples/character-sheet.json](examples/character-sheet.json)) and save it as `something.json`.
+2. Add it like a PDF sheet: drop it on the table, pick it in a new token's **Sheet**, or add it to a character in your profile.
+   (It is kept in your Google Drive/OneDrive like your other files.)
+3. Open the token's sheet. Click a gold button to roll.
+
+### An empty sheet for new characters
+
+A master can give the table a **model sheet** (Game master panel → System → Sheets → Model sheet): a fillable PDF, or a
+JSON sheet, or a sheet the table's converters read. A JSON sheet is emptied first: numbers go to 0, boxes off, words away,
+and the master says which sections keep their entries (attributes, skills) and which are each character's own lists
+(attacks, powers, gear), which start with none. Then, when adding a token, **+ Empty sheet** makes a new character on it, for
+masters and players alike; each character writes its own values on that same file. A token with no picture gets the chicken.
+
+## The format
+
+```json
+{
+  "format": "criticaltable-sheet",
+  "name": "Aria Windrunner",
+  "system": "D&D 5e",
+  "sections": [
+    { "title": "Basics", "entries": [
+      { "label": "HP", "value": 27, "max": 27 },
+      { "label": "AC", "value": 15 },
+      { "label": "Initiative", "roll": "+3", "kind": "initiative" }
+    ] },
+    { "title": "Attacks", "entries": [
+      { "label": "Longbow", "kind": "attack", "roll": "+5", "damage": "1d8+3" }
+    ] }
+  ],
+  "notes": "Free text at the bottom."
+}
+```
+
+| Key | Required | What it is |
+|---|---|---|
+| `format` | yes | Always `"criticaltable-sheet"`. |
+| `name` | yes | The character's name (also the token's name when it has none). |
+| `system` | no | The game, shown next to the name. |
+| `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4, default 2). |
+| `notes` | no | Free text at the end. |
+
+Each entry:
+
+| Key | What it is |
+|---|---|
+| `label` | Its name (required). |
+| `value` | What's written: a number or text. |
+| `max` | With a number `value`, its maximum (`27 / 27`). |
+| `roll` | Something to roll: `"+5"` (the table's main dice plus 5, as set in the System tab), `"1d20+5"`, `"2d6+1"`. |
+| `kind` | `"initiative"` (rolls into the turn order; a label starting with *Initiative*/*Iniciativa*/*Init* counts too) or `"attack"` (rolls to hit, then `damage`). |
+| `damage` | An attack's damage: `"1d8+3"`. Gets its own button. |
+| `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). |
+| `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
+| `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
+| `cost` | What using it costs whoever rolls, written like an effect's cost: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
+| `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
+| `parts` | What a total is made of, e.g. a skill: `[{ "label": "DEX", "of": "Dexterity" }, { "label": "½ level", "value": 8 }, { "label": "trained", "value": 6, "check": true, "on": true }]`. Each part has a `label` and either `of` (another entry's label: its `value`, or its `roll`) or a number `value`, which may be a formula (`"=floor(%Nível/2)"`, `"+%{Forma Selvagem}"`); `check` makes it a box, counted only when `on`. The entry's `roll` is the sum, worked out again whenever a part changes. Up to 12 parts. |
+
+**Formulas:** an entry can work its numbers out from other entries. A `value` that starts with `=` is a formula
+(`"=10+floor(%Nível/2)+%Destreza+4"`); `roll`, `damage` and `max` are formulas whenever they name an entry
+(`"+%Luta+2"`, `"1d8+%Força"`, `"=%Constituição*4"`), and so are the dice of a `use` (`"/r heal 2d8+%Sabedoria"`).
+- `%Name` is that entry's number: its `value`, or else its `roll`. `%{Two words}` or `%"Two words"` holds a name with spaces. Names match
+  in any case, with or without accents, and a part's short label counts too (`%DES` for a part `{ "label": "DES", "of": "Destreza" }`).
+- Any entry can be named, in any section: an item in *Equipment* whose value is `4` (an armor), an ability whose value
+  is `2`, so a defense can be `"=10+floor(%Nível/2)+%Armadura+%{Proficiência em armadura leve}"`. An entry with nothing
+  written in it counts as 0, and so does one turned off (`check`); one with words in it can't be added.
+- An entry with a box shows ●/○ before its name. Whoever plays the character clicks it to turn it on or off, any time
+  (no ✎ needed); the chat says so. Hovering a formula names what's off in it. With ✎ on, ⏻ makes any entry a box, and
+  /r opens its `use`.
+- You can use numbers, `+ - * /`, brackets, and `floor ceil round abs min max`.
+- Dice can only be added or multiplied by a number: `2*(1d6+1)` gives `2d6+2`. `max` and anything inside a function can't hold dice.
+- A formula that can't be worked out (a missing name, a loop, a typo) shows `?` in red, and its tooltip says why.
+- Typing a number over a formula at the table replaces it for that character. Typing `=…` there writes a new formula.
+- Model sheets keep the formulas.
+
+The chat's roll pop-up (`/r atk`, `/r save`) takes `%Name` too, e.g. `1d20+%Luta`. The names come from the roller's sheet
+and token.
+
+**Token resources:** an entry whose `label` is the name of one of the table's resources (Game master panel → Tokens, e.g.
+`HP`, `PM`, `Defense`) fills it on the token when it's empty: a bar takes `value` and `max`, a single value takes `value`.
+
+**Effects:** the master's effects (System tab → Effects) change these rolls by name, as on PDF sheets. The sheet keeps its
+own values: while an effect is on the token, an entry it changes shows the value with it, in blue, and hovering it tells
+how (`=5+%Agilidade+%Armadura = 12 · Enfraquecido −5 → 7`). Formulas that use the entry change with it, and sharing it to
+chat says `Defesa 7 (Enfraquecido −5)`. What a resource gives while it lasts goes to the entry of the same name (a bar's
+max). Damage, heals and costs are written into the sheet for the resources set to (System → Resources, the sheet button).
+
+**Attacks in the roll pop-up ("/r atk", or the dice by the chat box):** under *Who rolls*, *Sheet attack* lists that
+token's `"kind": "attack"` entries; picking one fills the pop-up as the sheet's own attack button does:
+
+| In the pop-up | From the entry |
+|---|---|
+| Attack test | `roll` (`"+5"` adds to the table's dice; `"1d20+%Luta"` as written). Shown when System → Targets has a defense. No `roll`: *no test*. |
+| Critical | `threat` and `times` |
+| Damage | `damage`; with none, *no damage* is ticked |
+| Costs | `cost` (only resources the table has) |
+| Label in the chat | `Token: label` |
+
+Picked at the table, not in the file: the damage type or element, extra damage parts, the attribute the damage adds (System
+→ "damage adds from"), the resource it hits, targets and areas, and effects.
+
+**Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, add
+entries to a section (an attack in a section that has attacks), remove them, and write in the notes. The changes are kept
+for that character apart from the file (as typed PDF fields are), so the file stays as it came and a new export read
+again keeps them; they are matched by section title and label.
+
+Limits: 50 sections, 300 entries, labels up to 80 characters. Anything else in the file is ignored, so you can keep your
+own data in it too.
+
+## Files of other formats
+
+A table whose master added a converter script reads other character files (a Roll20 export…) as these sheets:
+see [sheet-converter-script.md](sheet-converter-script.md).

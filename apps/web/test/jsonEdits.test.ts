@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { cleanSheet, jsonRollables } from "../src/shared/sheet/json";
+import { entryIds, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
+
+const sheet = cleanSheet({
+  name: "Adella",
+  notes: "old notes",
+  sections: [
+    { title: "Atributos", entries: [{ label: "Destreza", value: "+1", roll: "+1" }, { label: "Carisma", value: "+8", roll: "+8" }] },
+    { title: "Perícias", entries: [{ label: "Diplomacia", roll: "+99", parts: [
+      { label: "CAR", of: "Carisma" }, { label: "½ nível", value: 8 }, { label: "treino", value: 6, check: true, on: true }, { label: "outros", value: 9 }] }] },
+    { title: "Ataques", entries: [{ label: "Adaga", kind: "attack", roll: "+5", damage: "1d4" }, { label: "Adaga", kind: "attack", roll: "+7", damage: "1d4+2" }] },
+  ],
+});
+
+describe("JSON sheets: parts and a character's changes", () => {
+  it("adds a total up from its parts", () => {
+    expect(sheet.sections[1].entries[0].roll).toBe("+31");
+  });
+  it("keys entries by section and label, counting repeats", () => {
+    expect(entryIds(sheet)[2]).toEqual(["Ataques/Adaga", "Ataques/Adaga#2"]);
+  });
+  it("lays changes over the sheet", () => {
+    const s = withEdits(sheet, {
+      "Atributos/Carisma|value": "+2",                 // the skill follows its attribute
+      "Perícias/Diplomacia|p2on": false,               // untrained
+      "Perícias/Diplomacia|p3": "1",
+      "Ataques/Adaga#2|gone": true,
+      "Ataques/Adaga|damage": "1d6",
+      "Ataques/+k1|new": "attack", "Ataques/+k1|label": "Arco", "Ataques/+k1|roll": "+4", "Ataques/+k1|damage": "1d8",
+      "Ataques/+k2|new": "", "Ataques/+k2|label": "  ",  // no name: left out
+      ...notesChange("new notes"),
+    });
+    expect(s.sections[1].entries[0].roll).toBe("+11");
+    expect(s.sections[2].entries.map(e => [e.id, e.label, e.damage])).toEqual([["Ataques/Adaga", "Adaga", "1d6"], ["Ataques/+k1", "Arco", "1d8"]]);
+    expect(jsonRollables(s).find(r => r.label === "Arco" && r.kind === "attack")?.roll).toBe("1d20+4");
+    expect(s.notes).toBe("new notes");
+  });
+  it("leaves a roll that isn't dice out", () => {
+    const s = withEdits(sheet, { "Ataques/Adaga|roll": "lots" });
+    expect(s.sections[2].entries[0].roll).toBeUndefined();
+  });
+  it("moves an entry within its section, added ones too", () => {
+    const ids = ["Ataques/Adaga", "Ataques/Adaga#2", "Ataques/+k1"];
+    const moved = moveChange(ids, "Ataques/+k1", "Ataques/Adaga");
+    expect(moved).toEqual({ "Ataques/+k1|at": "0", "Ataques/Adaga|at": "1", "Ataques/Adaga#2|at": "2" });
+    const s = withEdits(sheet, { "Ataques/+k1|new": "attack", "Ataques/+k1|label": "Arco", ...moved, ...moveChange(["Ataques/+k1", "Ataques/Adaga", "Ataques/Adaga#2"], "Ataques/Adaga", "Ataques/Adaga#2", true) });
+    expect(s.sections[2].entries.map(e => e.id)).toEqual(["Ataques/+k1", "Ataques/Adaga#2", "Ataques/Adaga"]);
+  });
+});

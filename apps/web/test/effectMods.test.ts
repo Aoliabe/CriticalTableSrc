@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { cleanEffectRes, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue } from "@criticaltable/shared";
+import { bonusText, effectBonus, withBonus, withEffectsRoll } from "../src/shared/effectMods";
+
+const made = [
+  { name: "Blessed", mods: [{ rollable: "Fortitude", value: 2 }, { rollable: "Will", value: 1 }] },
+  { name: "Slowed", mods: [{ rollable: "fortitude", value: -3 }, { rollable: "Sword (damage)", value: -1 }] },
+];
+
+describe("effects on a token's rolls", () => {
+  it("adds up the effects on the token that change that roll, each once", () => {
+    const b = effectBonus([{ name: "blessed" }, { name: "Slowed" }, { name: "Blessed" }, { name: "Poisoned" }], made, ["Fortitude"]);
+    expect(b).toEqual({ bonus: -1, dice: [], from: [{ name: "Blessed", value: 2 }, { name: "Slowed", value: -3 }] });
+    expect(bonusText(b)).toBe("Blessed +2, Slowed −3");
+    expect(effectBonus([{ name: "Slowed" }], made, ["Sword (dano)", "Sword (damage)"]).bonus).toBe(-1);
+    expect(effectBonus([{ name: "Blessed" }], made, ["Reflex"])).toEqual({ bonus: 0, dice: [], from: [] });
+  });
+  it("puts the bonus into the roll's own number", () => {
+    expect(withBonus("1d20+7", 2)).toBe("1d20+9");
+    expect(withBonus("1d20+1", -1)).toBe("1d20");
+    expect(withBonus("2d6", -1)).toBe("2d6-1");
+    expect(withBonus("1d8+2d6", 3)).toBe("1d8+2d6+3");
+    expect(withBonus("2d6 + 3", -5)).toBe("2d6-2");
+    expect(withBonus("+3", -5)).toBe("-2");
+    expect(withBonus("45", 5)).toBe("50");
+    expect(withBonus("1d20+7", 0)).toBe("1d20+7");
+  });
+  it("takes dice as well as numbers: added to rolls, rolled for resources", () => {
+    expect([cleanEffectValue("1d4", 999), cleanEffectValue("+2", 999), cleanEffectValue(" -1D6+1 ", 999), cleanEffectValue("0", 999), cleanEffectValue("d", 999), cleanEffectValue(5000, 999)])
+      .toEqual(["1d4", 2, "-1d6+1", null, null, 999]);
+    const b = effectBonus([{ name: "Bless" }, { name: "Blessed" }], [...made, { name: "Bless", mods: [{ rollable: "Fortitude", value: "1d4" }] }], ["Fortitude"]);
+    expect(b.bonus).toBe(2);
+    expect(b.dice).toEqual(["+1d4"]);
+    expect(bonusText(b)).toBe("Bless +1d4, Blessed +2");
+    expect(withEffectsRoll("1d20+7", b)).toBe("1d20+9+1d4");
+    expect(rollValue("2d6+1", () => 0.99)).toBe(13);
+    expect(rollValue("-1d4", () => 0)).toBe(-1);
+    const all = [{ id: 1, name: "Defense", kind: "value" as const }, { id: 2, name: "HP", kind: "bar" as const }];
+    const given = give({ "1": { v: 10, m: null } }, [{ resource: "defense", value: "1d4", when: "while" }], all, () => 0.99);
+    expect(given).toEqual({ res: { "1": { v: 14, m: null } }, gave: { "1": 4 } });
+    expect(eachTurn({ "2": { v: 5, m: 20 } }, [{ resource: "HP", value: "1d6", when: "turn" }], all, () => 0).changed).toEqual({ "2": 1 });
+  });
+});
+
+describe("formulas with the caster's values", () => {
+  it("are kept as written, with only + and −, one dice at most, and a value of the caster's", () => {
+    expect(cleanEffectValue("+5 + %CHA", 9999)).toBe("5+%CHA");
+    expect(cleanEffectValue("1d4+%{ Armor  class }", 9999)).toBe("1d4+%{Armor class}");
+    expect(cleanEffectValue("-%Defense", 9999)).toBe("-%Defense");
+    for (const bad of ["5*%CHA", "1d4+1d6+%CHA", "%", "%{}", "5 %CHA", "%CHA+"]) expect(cleanEffectValue(bad, 9999)).toBeNull();
+  });
+  it("come to a number or dice with the caster's values; one it hasn't counts 0", () => {
+    expect(resolveValue("5+%CHA", { cha: 4 })).toBe(9);
+    expect(resolveValue("1d4+%Strength-1", { strength: 3 })).toBe("1d4+2");
+    expect(resolveValue("-1d6+%X", { x: 2 })).toBe("-1d6-2");
+    expect(resolveValue("-%Defense", {})).toBe(0);
+    expect(resolveValue(3, { cha: 4 })).toBe(3);
+    expect(rollValue("2+%CHA", () => 0, { cha: 1 })).toBe(3);
+    expect(refsOf("1d4+%{Armor class}-%CHA")).toEqual(["Armor class", "CHA"]);
+    expect(fixedPart("1d20+5")).toBe(5);
+    expect(fixedPart("2d6")).toBe(0);
+    expect(fixedPart("-1")).toBe(-1);
+    expect(resolvedText("5+%CHA", { cha: 4 })).toBe("+5+%CHA = +9");
+  });
+  it("count on the bearer's rolls with the values of whoever put it on", () => {
+    const aura = [{ name: "Aura", mods: [{ rollable: "Will", value: "%CHA" }] }];
+    expect(effectBonus([{ name: "Aura", vars: { cha: 3 } }], aura, ["Will"]).bonus).toBe(3);
+    expect(effectBonus([{ name: "Aura" }], aura, ["Will"]).bonus).toBe(0);
+  });
+});
+
+describe("which part of a bar an effect changes", () => {
+  const all = [{ id: 2, name: "PV", kind: "bar" as const }], hurt = { "2": { v: 10, m: 30 } };
+  const made = (part?: "now" | "max" | "both", when: "while" | "turn" = "while") => ({ res: cleanEffectRes([{ resource: "PV", value: "5+%CAR", when, part }], 40) });
+  const on = (part?: "now" | "max" | "both") => putOn({ res: hurt, effects: [] }, { id: "e", name: "Aura", turns: 1, vars: { car: 3 } } as never, made(part), all);
+  it("now heals once and isn't taken back; max and both are", () => {
+    const now = on("now");
+    expect(now.res["2"]).toEqual({ v: 18, m: 30 });
+    expect(takeOff(now, () => true, all).res["2"]).toEqual({ v: 18, m: 30 });
+    expect(on("max").res["2"]).toEqual({ v: 10, m: 38 });
+    expect(takeOff(on("max"), () => true, all).res["2"]).toEqual({ v: 10, m: 30 });
+    expect(on("both").res["2"]).toEqual({ v: 18, m: 38 });
+    expect(on().res["2"]).toEqual({ v: 18, m: 38 });                 // saved before it could be picked: as it was
+  });
+  it("each turn: now by default, or the most", () => {
+    expect(eachTurn(hurt, made(undefined, "turn").res, all, undefined, { car: 3 }).res["2"]).toEqual({ v: 18, m: 30 });
+    expect(eachTurn(hurt, made("max", "turn").res, all, undefined, { car: 3 }).res["2"]).toEqual({ v: 10, m: 38 });
+  });
+  it("now and max as two changes: the most grows first, so an empty bar fills", () => {
+    const res = cleanEffectRes([{ resource: "PV", value: 10, when: "while", part: "now" }, { resource: "PV", value: 10, when: "while", part: "max" }], 40);
+    expect(res).toHaveLength(2);
+    const b = putOn({ res: { "2": { v: 0, m: 0 } }, effects: [] }, { id: "e", name: "Shield", turns: 1 } as never, { res }, all);
+    expect(b.res["2"]).toEqual({ v: 10, m: 10 });
+  });
+});

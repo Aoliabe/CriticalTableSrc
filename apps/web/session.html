@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CriticalTable</title>
+  <link rel="icon" type="image/png" href="/assets/diceMiniature.png">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/jsonSheet.css">
+  <link rel="stylesheet" href="/styles/pages/session.css">
+</head>
+<body>
+  <div id="viewport">
+    <!-- background drop and render area -->
+    <div id="tabletop">
+      <p id="placeholder" data-t="table.dropMapHere">Drop a map here</p>
+      <div id="pictures"></div>
+      <canvas id="wallsCanvas"></canvas>
+      <canvas id="doorsCanvas"></canvas>
+      <canvas id="lightsCanvas"></canvas>
+      <canvas id="gridCanvas"></canvas>       
+    </div>
+  </div>
+
+  <!-- Background fitting: faint over the map, only when a map is loaded -->
+  <div id="fitControls" class="fit-controls" role="group" aria-label="Fit the map" data-t-aria-label="table.fitMap">
+    <button id="fitWidthBtn" class="icon-button" title="Fit map to width" aria-label="Fit map to width" data-t-title="table.fitMapWidth" data-t-aria-label="table.fitMapWidth">
+      <img src="/assets/fitW.png" alt="" />
+    </button>
+    <button id="fitHeightBtn" class="icon-button" title="Fit map to height" aria-label="Fit map to height" data-t-title="table.fitMapHeight" data-t-aria-label="table.fitMapHeight">
+      <img src="/assets/fitH.png" alt="" />
+    </button>
+    <button id="recenterBtn" class="icon-button" title="Recenter the map" aria-label="Recenter the map" data-t-title="table.recenterMap" data-t-aria-label="table.recenterMap">
+      <img src="/assets/recenter.png" alt="" />
+    </button>
+    <!-- masters only: the map as the players see it (fog and sight), also from the Perception tab -->
+    <button id="seeAsPlayersBtn" class="icon-button" hidden aria-pressed="false" title="See it as the players do" aria-label="See it as the players do" data-t-title="gm.seeAsPlayersDo" data-t-aria-label="gm.seeAsPlayersDo">
+      <i class="eye"></i>
+    </button>
+  </div>
+
+  <!-- the panels (src/sessionSrc/panels) -->
+  <div id="root"></div>
+
+  <script type="module" src="/src/sessionSrc/main.tsx"></script>
+  <script type="text/javascript" src="https://apis.google.com/js/api.js"></script>
+  <script type="text/javascript" src="https://apis.google.com/js/platform.js"></script>
+  <script type="text/javascript" src="https://apis.google.com/js/picker.js"></script>
+  <script type="text/javascript" src="https://js.live.net/v7.2/OneDrive.js"></script>
+</body>
+</html>

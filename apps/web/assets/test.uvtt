@@ -1,0 +1,12 @@
+{
+  "image": "https://wallpapers.com/images/hd/1280x720-gaming-0yhvmfxag0yu5r34.jpg", 
+  "size": {
+    "width": 1280,
+    "height": 720
+  },
+  "grid": {
+    "type": "orthogonal",
+    "cellWidth": 80,
+    "cellHeight": 80
+  }
+}

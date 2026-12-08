@@ -1,0 +1,56 @@
+Privacy Policy
+Last updated November 30, 2026
+
+This policy explains what personal data CriticalTable keeps, why, who else sees it, and what you can do about it. It is written to follow Brazil's data protection law (LGPD, Lei 13.709/2018) and similar laws elsewhere.
+
+1. Who we are
+CriticalTable is a free virtual tabletop at criticaltable.com.br. The data controller is the person who runs CriticalTable. Contact for anything in this policy, including requests about your data: criticaltablevtt@gmail.com, or Support in your profile.
+
+2. What we keep
+Your account: email address, display name, profile picture, your password (only as a one-way bcrypt hash, never the password itself), and, if you sign in with them, your Google or Discord account id.
+Your settings: language, whether you want the newsletter, when you accepted the terms of service.
+What you do at tables: the tables you own or joined, and loinks to their maps, tokens, characters, turn order, drawings, notes, handouts and settings, and your friends list.
+Chat: table chat messages and dice rolls, deleted automatically after 90 days.
+Links to your files: the address or id of each file in your library (on Google Drive, OneDrive or the web). We do not keep the files themselves. They stay where you keep them.
+Drive connections: if you link Google Drive or OneDrive, the access keys those services give us, so the site can open the files you choose. You can unlink at any time.
+Moderation: reports you send or that are sent about content you shared, and the decisions we take.
+We do not use advertising, analytics or tracking cookies, and we do not sell or rent your data to anyone.
+
+3. Why we keep it (and the legal basis)
+To run the service you asked for: your account, your tables, chat and files (performance of a contract).
+To keep the site safe: stopping abuse, handling reports and complying with the law (legitimate interest and legal obligation).
+To send the newsletter, only if you turned it on (consent; you can turn it off at any time in your profile).
+To send messages you need, like password resets and invites (performance of a contract).
+4. Cookies and browser storage
+We use only what is needed for the site to work: a cookie that keeps you logged in, a short-lived cookie used while you sign in with Google or Discord, and the browser's local storage for your preferences (such as language or panel layout). There is nothing to opt out of because nothing is used for tracking.
+
+5. Who else sees your data
+People at your tables see your display name, picture, tokens, chat messages and whatever you share. Files you share are sent to them directly from your browser or your drive, which means the other players' browsers connect to yours (peer-to-peer) and can see your IP address.
+Friends or everyone see files you choose to share with them in your library.
+Services we use:
+Google: sign-in with Google, Google Drive if you link it, and Gmail to send our emails.
+Microsoft: OneDrive, if you link it.
+Discord: sign-in with Discord, and posting to a table's Discord channel if its master sets that up.
+YouTube: music from YouTube links is played through YouTube's own player, under Google's privacy policy.
+Ko-fi and Pix: donations. We never see your payment details.
+Each of these services handles data under its own privacy policy. Some of them are outside Brazil, so your data may be transferred abroad, which we do only as needed to provide the service.
+Authorities: when the law or a court requires it. Child sexual abuse material is always reported to the US National Center for Missing & Exploited Children (NCMEC) and to the authorities.
+6. Google user data
+When you link Google Drive, CriticalTable uses Google's data only to open, show and save the files you pick for your tables. We do not use it for advertising, we do not sell it, we do not let people read it except as needed to provide that feature or when the law requires, and we do not use it to train AI models. CriticalTable's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.
+
+7. How long we keep it
+Your account and tables: until you delete them or ask us to delete your account.
+Chat: 90 days.
+Moderation records and bans: as long as needed to keep the site safe and to meet legal obligations.
+
+8. Your rights
+You may ask us to confirm what data we hold about you, get a copy of it, correct it, delete it, move it elsewhere, or withdraw your consent (for example, to the newsletter). You can also complain to Brazil's data protection authority (ANPD, gov.br/anpd). Write to criticaltablevtt@gmail.com or use Support in your profile; we answer within 15 days.
+
+9. Security
+The site is served only over HTTPS, passwords are stored as hashes, and access to the server is limited to its administrator. No system is perfectly safe: if a breach puts your data at risk, we will tell you and the authorities as the law requires.
+
+10. Children
+CriticalTable is for people aged 13 and over. If you are under the age of adulthood where you live, a parent or guardian must agree for you. If we learn that a child under 13 has an account, we delete it.
+
+11. Changes
+We may update this policy. When we do, we change the date at the top and post it in the News panel of your profile.

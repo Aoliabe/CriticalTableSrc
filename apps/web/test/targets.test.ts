@@ -1,0 +1,109 @@
+// Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
+import { describe, expect, it } from "vitest";
+import { armorCut, amountOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+
+describe("rolls on targets", () => {
+  it("open for signed dice, not for checks", () => {
+    expect(signedDice("/r -2d6+4 sword")).toEqual({ way: "hurt", dice: "2d6+4 sword" });
+    expect(signedDice("/r +2d8+2")).toEqual({ way: "heal", dice: "2d8+2" });
+    expect(signedDice("/r +7")).toBeNull();
+    expect(signedDice("/r 1d20+5")).toBeNull();
+  });
+  it("heal up to the max; hurt without a floor; nothing on an empty resource", () => {
+    expect(afterHit({ v: 5, m: 12 }, "heal", 20)).toEqual({ v: 12, m: 12 });
+    expect(afterHit({ v: 3, m: 12 }, "hurt", 5)).toEqual({ v: -2, m: 12 });
+    expect(afterHit({ v: null, m: 10 }, "hurt", 4)).toEqual({ v: 6, m: 10 });
+    expect(afterHit({ v: null, m: null }, "hurt", 4)).toBeNull();
+    expect(afterHit({ v: 15, m: 12 }, "heal", 3)).toEqual({ v: 15, m: 12 });
+  });
+  it("players get no hidden targets nor deltas", () => {
+    const m = { id: 1, result: { targeted: { way: "hurt", amount: 3, applied: true, map: "a", hits: [
+      { token: "a", name: "Orc", res: 1, resName: "HP", delta: -3 }, { token: "b", name: "Ghost", res: 1, resName: "HP", delta: -3, hidden: true }],
+      placed: [{ token: "a", id: "x" }, { token: "b", id: "y" }] } } } as unknown as ChatMessage;
+    expect(forPlayers(m).result!.targeted).toMatchObject({ hits: [{ token: "a", name: "Orc", res: 1, resName: "HP" }], placed: [{ token: "a", id: "x" }] });
+    expect(forPlayers(m).result!.targeted!.hits[0]).not.toHaveProperty("delta");
+  });
+  it("an attack hits at ≥ or >, and crits by a margin", () => {
+    expect(outcomeOf(15, 15, "ge", 0)).toBe("hit");
+    expect(outcomeOf(15, 15, "gt", 0)).toBe("miss");
+    expect(outcomeOf(25, 15, "ge", 10)).toBe("crit");
+    expect(outcomeOf(24, 15, "ge", 10)).toBe("hit");
+    expect(outcomeOf(40, 15, "ge", 0)).toBe("hit");
+  });
+  it("rules: immunity, % and flat in the master's order, less healing, max roll", () => {
+    const r = (kind: string, value = 0) => ({ name: "x", kind, types: [], value }) as TargetRule;
+    expect(ruled(10, 12, "hurt", [r("immune")], "flat")).toBe(0);
+    expect(ruled(10, 12, "hurt", [r("resist", 50), r("reduce", 4)], "flat")).toBe(3);
+    expect(ruled(10, 12, "hurt", [r("resist", 50), r("reduce", 4)], "percent")).toBe(1);
+    expect(ruled(10, 12, "hurt", [r("vuln", 100)], "flat")).toBe(20);
+    expect(ruled(10, 12, "heal", [r("heal", 50)], "flat")).toBe(5);
+    expect(ruled(10, 16, "heal", [r("max")], "flat")).toBe(16);
+    const ward: TargetRule = { name: "Fire ward", kind: "resist", types: ["fire", "acid"], value: 50 };
+    expect(rulesFor([ward], [{ name: "fire ward" }], ["slashing", "cold"])).toEqual([]);
+    expect(rulesFor([ward], [{ name: "fire ward" }], ["slashing", "fire"])).toHaveLength(1);
+    expect(rulesFor([ward], [{ name: "fire ward" }], ["acid"])).toHaveLength(1);                 // any of its types
+    expect(rulesFor([{ ...ward, types: [] }], [{ name: "fire ward" }], ["slashing"])).toHaveLength(1);    // none: all damage
+  });
+  it("rules for every token, and reductions by one of the token's resources", () => {
+    const soak: TargetRule = { name: "", kind: "reduce", types: ["fire"], value: 0, by: "Fire soak" };
+    const look = (n: string) => (n === "Fire soak" ? 6 : null);
+    expect(rulesFor([soak], undefined, ["fire"], look)).toEqual([{ ...soak, value: 6 }]);      // no effect needed
+    expect(rulesFor([soak], undefined, ["cold"], look)).toEqual([]);
+    expect(rulesFor([soak], undefined, ["fire"], () => null)).toEqual([]);                 // a token without it: nothing
+    expect(ruled(10, 12, "hurt", rulesFor([soak], [], ["fire"], look), "flat")).toBe(4);
+    const old = { name: "", kind: "immune", type: "FIRE", value: 0, by: "X" };                       // one "type", as files had it
+    expect(cleanSystem({ targets: { types: ["cut"], elements: ["fire"], rules: [{ ...soak, types: ["fire", "Cut", "ice", "fire"] }, old] } }).targets.rules)
+      .toEqual([{ name: "", kind: "reduce", types: ["fire", "cut"], value: 0, by: "Fire soak" }, { name: "", kind: "immune", types: ["fire"], value: 0 }]);
+  });
+  it("only atk, heal and save open the pop-up", () => {
+    expect(aimedRoll("/r atk 2d6+4 Sword")).toEqual({ way: "hurt", dice: "2d6+4", label: "Sword" });
+    expect(aimedRoll("/r heal 2d8+2")).toEqual({ way: "heal", dice: "2d8+2", label: "" });
+    expect(aimedRoll("/r heal max(2d8+2) Cure")).toEqual({ way: "heal", dice: "max(2d8+2)", label: "Cure" });
+    expect(aimedRoll("/r atk")).toEqual({ way: "hurt", dice: "", label: "" });
+    expect(aimedRoll("/r save Fortitude")).toEqual({ way: "save", dice: "", label: "Fortitude" });
+    expect(aimedRoll("/r save")).toEqual({ way: "save", dice: "", label: "" });
+    expect(aimedRoll("/r 2d6+4")).toBeNull();
+    expect(aimedRoll("/r -2d6")).toBeNull();
+    expect(aimedRoll("/r 1d20+5 Fight")).toBeNull();
+    expect(aimedRoll("/r saved 1d6")).toBeNull();
+  });
+  it("damage through resources in order, and thresholds into marks", () => {
+    expect(spread(7, "hurt", [3, 10])).toEqual([3, 4]);
+    expect(spread(2, "hurt", [3, 10])).toEqual([2, 0]);
+    expect(spread(5, "hurt", [0, null, 10])).toEqual([0, 0, 5]);
+    expect(spread(5, "heal", [0, 10])).toEqual([0, 5]);
+    const dh = { steps: [{ at: "Major", n: 2 }, { at: "Severe", n: 3 }], below: 1, every: 0 };
+    const look = (n: string) => ({ major: 7, severe: 14 } as Record<string, number>)[n.toLowerCase()] ?? null;
+    expect([0, 3, 7, 13, 20].map(d => marksOf(d, dh, look))).toEqual([0, 1, 2, 2, 3]);
+    const sw = { steps: [{ at: "Toughness", n: 0 }], below: 0, every: 4 };
+    expect([5, 6, 9, 10, 14].map(d => marksOf(d, sw, () => 6))).toEqual([0, 0, 0, 1, 2]);
+    expect(marksOf(9, { steps: [], below: 1, every: 0 }, look)).toBe(9);
+    expect([turnsOnSave(3, "none"), turnsOnSave(3, "all"), turnsOnSave(3, "half"), turnsOnSave(null, "half")]).toEqual([undefined, 3, 2, null]);
+    expect([3, 7, 20].map(d => marksOf(d, dh, look, 1))).toEqual([0, 1, 2]);         // armor: one step lower
+    expect([6, 14].map(d => marksOf(d, sw, () => 6, 1))).toEqual([0, 0]);               // and no extras over the step
+    const dr = (n: string) => ({ dr: 3, power: 2 } as Record<string, number>)[n.toLowerCase()] ?? null;
+    expect([amountOn("DR + Power + 1", dr), amountOn("5", dr), amountOn("Shield", dr), amountOn("", dr)]).toEqual([6, 5, 0, 0]);
+    expect([armorCut(10, "flat", "DR", dr), armorCut(2, "flat", "DR", dr), armorCut(11, "percent", "50", dr), armorCut(9, "percent", "150", dr)]).toEqual([7, 0, 5, 0]);
+  });
+});
+
+describe("damage rolls that stack", () => {
+  const dr = { name: "", kind: "reduce" as const, types: [], value: 5 };
+  it("takes a flat reduction once from the whole attack", () => {
+    expect(ruledStack([{ amount: 8, rules: [dr] }, { amount: 6, rules: [dr] }], "hurt", "flat")).toBe(9);
+    expect(ruled(8, undefined, "hurt", [dr], "flat") + ruled(6, undefined, "hurt", [dr], "flat")).toBe(4);
+  });
+  it("keeps each part's percentages and immunity", () => {
+    const fire = { name: "", kind: "resist" as const, types: ["fire"], value: 50 }, imm = { name: "", kind: "immune" as const, types: ["cold"], value: 0 };
+    expect(ruledStack([{ amount: 10, rules: [dr] }, { amount: 10, rules: [dr, fire] }], "hurt", "flat")).toBe(10);
+    expect(ruledStack([{ amount: 10, rules: [] }, { amount: 10, rules: [imm] }], "hurt", "flat")).toBe(10);
+  });
+});
+
+describe("damage rolls that stack, typed reductions", () => {
+  it("takes a cold reduction only from the cold part, an all-damage one once", () => {
+    const dr = { name: "", kind: "reduce" as const, types: [], value: 5 }, cold = { name: "", kind: "reduce" as const, types: ["cold"], value: 20 };
+    expect(ruledStack([{ amount: 7, rules: [dr] }, { amount: 16, rules: [dr, cold] }], "hurt", "flat")).toBe(2);
+    expect(ruledStack([{ amount: 7, rules: [dr] }, { amount: 16, rules: [dr, cold] }], "hurt", "percent")).toBe(2);
+  });
+});

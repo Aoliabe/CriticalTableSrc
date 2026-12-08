@@ -1,0 +1,304 @@
+// EffectsSection.tsx — Game master panel → System → Effects: the master's effects, each a name and what it adds to or takes from
+// some of the rolls their sheets show. Kept in one JSON file in the master's own cloud (effectsFile.ts); other such files can be brought in.
+import { useEffect, useId, useMemo, useState } from "react";
+import { useTable } from "../../store/useTable";
+import { DURATION, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
+import { newId, rollableNames, saveEffect, removeEffect, type Effect } from "../../../shared/effectsBook";
+import { LibraryRow } from "../../../ui/files/LibraryRow";
+import { InlineNotice } from "../../../ui/InlineNotice";
+import { useAction, type Notice } from "../../../ui/useAction";
+import { Section } from "../drawer/Section";
+import { rollablesOnTable } from "../sheets/sheetValues";
+import { effects, importBook, loadBook, noteRollables, saveBook, useEffects } from "./effectsFile";
+import { t } from "../../../i18n/i18n";
+import { lastsText } from "../adventure/Effects";
+
+const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
+/** "+1 Actions", "Moves = 0" */
+const turnText = (c: TurnChange) => c.set ? t("effects.turnSetShort", { part: t(`effects.turnPart.${c.part}`), n: c.value < 0 ? "∞" : c.value }) : `${c.value > 0 ? "+" : "−"}${Math.abs(c.value)} ${t(`effects.turnPart.${c.part}`)}`;
+/** A resource's row in the form: a bar has one for what it has now and one for its most; anything else, one. */
+type Part = "now" | "max" | "";
+const resKey = (name: string, part: Part) => `${part}:${name}`;
+
+/** A value's box: typing % offers the caster's values (resources, then sheet rolls) to finish the formula with. */
+function ValueInput({ names, value, label, onChange }: { names: string[]; value: string; label: string; onChange: (v: string) => void }) {
+  const id = useId(), at = /%(\{[^}]*|[\p{L}\p{N}_]*)$/u.exec(value);
+  return (
+    <>
+      <input className="session-input-text" maxLength={FORMULA.text} aria-label={label} placeholder={t("effects.valueHolder")} title={value}
+             list={at ? id : undefined} value={value} onChange={e => onChange(e.target.value)} />
+      {at && <datalist id={id}>{names.map(n => <option key={n} value={value.slice(0, at.index) + refText(n)} />)}</datalist>}
+    </>
+  );
+}
+
+export function EffectsSection() {
+  return (
+    <Section id="system-effects" title={t("gm.effects")}>
+      <Effects />
+    </Section>
+  );
+}
+
+function Effects() {
+  const book = useEffects(s => s.book), loading = useEffects(s => s.loading), error = useEffects(s => s.error);
+  const [editing, setEditing] = useState<Effect | null>(null);
+  useEffect(() => {
+    void loadBook().catch(() => undefined);
+    rollablesOnTable(r => rollableNames(r, name => t("effects.damageOf", { name }))).then(noteRollables, err => console.warn("The table's sheets:", err));
+  }, []);
+  const { run, busy, notice } = useAction(async (work: () => Promise<string | void>) => {
+    const said = await work();
+    if (said) return { kind: "ok", text: said };
+  }, err => err.message || t("effects.couldNotSave"));
+  const save = (next: Parameters<typeof saveBook>[0]) => run(async () => { await saveBook(next); });
+
+  if (!book) return <p className="drawer-hint">{loading ? t("effects.loading") : error ?? t("effects.loading")}</p>;
+  if (editing) return (
+    <EffectForm effect={editing} rollables={book.rollables} others={book.effects.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
+                onCancel={() => setEditing(null)}
+                onSave={e => run(async () => { await saveBook(saveEffect(effects.getState().book ?? book, e)); setEditing(null); })} />
+  );
+  return (
+    <div className="system-form effects">
+      <LibraryRow kinds={["json"]} onPick={async id => {
+        const n = await importBook(id);
+        await run(async () => t("effects.broughtIn", { n }));
+      }} />
+      {book.effects.map(e => (
+        <div key={e.id} className="effect-row">
+          <span className="effect-name">
+            <strong>{e.name}</strong>
+            <small title={e.mods.map(m => `${m.rollable} ${signed(m.value)}`).join(", ")}>{[   // what it changes: on hover, and in Edit
+              e.duration && lastsText(e.duration), e.save && t("effects.saveShort", { name: e.save }), e.onSave && t("effects.onSaveShort", { name: e.onSave }),
+              e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
+              ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource })),
+              e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText),
+              ...(e.cost ?? []).map(c => `-${c.value} ${c.resource}${c.each ? " ⟳" : ""}`), e.self && t("effects.selfShort", { name: e.self }),
+            ].filter(Boolean).join(", ")}</small>
+          </span>
+          <button type="button" className="grey-button" disabled={busy} onClick={() => setEditing(e)}>{t("characters.editShort")}</button>
+          <button type="button" className="grey-button" disabled={busy} onClick={() => save(removeEffect(book, e.id))}>{t("common.remove")}</button>
+        </div>
+      ))}
+      <button type="button" className="gold-button" disabled={busy} onClick={() => setEditing({ id: newId(), name: "", mods: [] })}>{t("effects.new")}</button>
+      <InlineNotice notice={notice} />
+    </div>
+  );
+}
+
+function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel }: {
+  effect: Effect; rollables: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect) => void; onCancel: () => void;
+}) {
+  const [name, setName] = useState(effect.name), [search, setSearch] = useState("");
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.map(m => [m.rollable, String(m.value)])));
+  const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.map(m => m.rollable)));
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [until, setUntil] = useState(isUntil(effect.duration) ? effect.duration : "");
+  const [duration, setDuration] = useState(isUntil(effect.duration) ? "" : effect.duration ?? ""), [save, setSave] = useState(effect.save ?? ""), [onSave_, setOnSave] = useState(effect.onSave ?? "");
+  const saves = useTable(s => s.system.targets.saveFrom);                // System → Rolls: "Saving throws with"
+  // the system's resources (HP, Defense…): each on or off, with its value and when it acts; a bar is two of them, what it has now and its most
+  type ResRow = { value: string; when: EffectResWhen };
+  const resources = useTable(s => s.resources);
+  const isBar = (name: string) => resources.find(r => r.name.toLowerCase() === name.toLowerCase())?.kind === "bar";
+  const [res, setRes] = useState<Record<string, ResRow>>(() => {
+    const out: Record<string, ResRow> = {};
+    for (const r of effect.res ?? []) {
+      const p = partOf(r), parts: Part[] = !isBar(r.resource) ? [""] : p === "both" ? ["now", "max"] : [p];
+      for (const part of parts) out[resKey(r.resource, part)] ??= { value: String(r.value), when: r.when };
+    }
+    return out;
+  });
+  const [spent, setSpent] = useState(!!effect.spent);
+  // the light it gives its bearer, around them (a torch, a light spell)
+  const [lightLevel, setLightLevel] = useState<"" | "normal" | "twilight" | "dark">(effect.light?.level ?? ""), [lightRange, setLightRange] = useState(String(effect.light?.range ?? ""));
+  const unit = useTable(s => s.grid.unit);
+  // its "each turn" changes: at the end of its bearer's turn, or at the start
+  const [start, setStart] = useState(!!effect.start), eachTurn = Object.values(res).some(r => r.when === "turn");
+  // what it costs its caster (once, or each of their turns while it lasts), and an effect it puts on them too (a trade-off)
+  const [costs, setCosts] = useState<EffectCost[]>(() => effect.cost ?? []), [self, setSelf] = useState(effect.self ?? "");
+  // what it changes in its bearer's turn: each part added to (±n) or set (= n)
+  type TurnRow = { how: "" | "add" | "set"; value: string };
+  const [turn, setTurn] = useState<Record<TurnPart, TurnRow>>(() => Object.fromEntries(TURN_PARTS.map(p => {
+    const c = effect.turn?.find(x => x.part === p);
+    return [p, c ? { how: c.set ? "set" : "add", value: String(c.value) } : { how: "", value: "" }];
+  })) as Record<TurnPart, TurnRow>);
+  const turnRow = (p: TurnPart, patch: Partial<TurnRow>) => setTurn(s => ({ ...s, [p]: { ...s[p], ...patch } }));
+  const cost = (i: number, patch: Partial<EffectCost>) => setCosts(all => all.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  const resNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...(effect.res ?? []).map(r => r.resource)])], [resources, effect]);
+  // a bar's rows: "HP (Now)" and "HP (Max)"
+  const resRows = useMemo(() => resNames.flatMap(n => (isBar(n) ? (["now", "max"] as const).map(p => ({ key: resKey(n, p), name: n, part: p as Part, shown: `${n} (${t(`effects.part.${p}`)})` }))
+    : [{ key: resKey(n, ""), name: n, part: "" as Part, shown: n }])), [resNames, resources]);
+  // every attack, and every damage roll, of any sheet; then the sheets' own rolls
+  const general = [t("effects.attackRolls"), t("effects.damageRolls")];
+  const all = useMemo(() => [...general, ...[...new Set([...rollables, ...effect.mods.map(m => m.rollable)])].filter(n => !general.includes(n)).sort((a, b) => a.localeCompare(b))], [rollables, effect]);
+  const refNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...rollables])], [resources, rollables]);
+  const q = search.trim().toLocaleLowerCase(), match = (n: string) => !q || n.toLocaleLowerCase().includes(q);
+  const shown = useMemo(() => all.filter(match), [all, q]);
+  const toggle = (r: string, yes: boolean) => setOn(s => { const n = new Set(s); if (yes) n.add(r); else n.delete(r); return n; });
+  const setResRow = (name: string, row: ResRow | null) => { setRes(s => { const n = { ...s }; if (row) n[name] = row; else delete n[name]; return n; }); setWrong(null); };
+  const valueOf = (v: string) => cleanEffectValue(v, EFFECT_RES.value);
+  const submit = () => {
+    if (!name.trim()) return setWrong(t("effects.nameIt"));
+    const bad = [...[...on].filter(r => (values[r] ?? "").trim() && valueOf(values[r]!) === null), ...resRows.filter(r => res[r.key]?.value.trim() && valueOf(res[r.key]!.value) === null).map(r => r.shown)];
+    if (bad.length) return setWrong(t("effects.badValue", { name: bad[0]! }));
+    const mods = [...on].flatMap(r => { const value = valueOf(values[r] ?? ""); return value === null ? [] : [{ rollable: r, value }]; });
+    const lasts = until || duration.replace(/\s/g, "");
+    if (!until && lasts && (!DURATION.test(lasts) || lasts === "0")) return setWrong(t("effects.badDuration"));
+    const changes: EffectRes[] = resNames.flatMap((resource): EffectRes[] => {
+      const rows = (isBar(resource) ? (["now", "max"] as const) : [""] as const).flatMap(part => {
+        const r = res[resKey(resource, part)], value = r ? valueOf(r.value) : null;
+        return r && value !== null ? [{ resource, value, when: r.when, ...(part ? { part } : {}) } as EffectRes] : [];
+      });
+      // the same on both, at the same time: one change (dice rolled once, a shield grows both)
+      const [a, b] = rows;
+      return a && b && a.value === b.value && a.when === b.when ? [{ ...a, part: "both" as const }] : rows;
+    });
+    const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
+    const turned = cleanTurnChanges(TURN_PARTS.flatMap(part => { const r = turn[part]; return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
+    const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, ...rest } = effect;
+    const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange) }) : undefined;
+    if (lightLevel && !light) return setWrong(t("effects.badLight"));
+    const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));
+    onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}), ...(save.trim() ? { save: save.trim() } : {}), ...(onSave_.trim() ? { onSave: onSave_.trim() } : {}),
+      ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(paid.length ? { cost: paid } : {}), ...(self.trim() ? { self: self.trim() } : {}),
+      ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}) });
+  };
+
+  return (
+    <div className="system-form effect-form">
+      <input className="session-input-text" maxLength={LIMITS.effectName} placeholder={t("effects.name")} aria-label={t("effects.name")} value={name}
+             autoFocus onChange={e => { setName(e.target.value); setWrong(null); }} />
+      <div className="effect-options">
+        <select className="select-dropdown" aria-label={t("effects.lastsHow")} title={t("effects.lastsHow")} value={until}
+                onChange={e => { setUntil(e.target.value); setWrong(null); }}>
+          <option value="">{t("effects.untilTurns")}</option>
+          <option value="fight">{t("effects.untilFight")}</option>
+          <option value="scene">{t("effects.untilScene")}</option>
+        </select>
+        {!until && <input className="session-input-text" maxLength={12} placeholder={t("effects.duration")} aria-label={t("effects.duration")} title={t("effects.duration")}
+               value={duration} onChange={e => { setDuration(e.target.value); setWrong(null); }} />}
+        <select className="select-dropdown" aria-label={t("effects.save")} title={saves.length ? t("effects.save") : t("effects.noSaves")} value={save}
+                onChange={e => setSave(e.target.value)}>
+          <option value="">{t("effects.noSave")}</option>
+          {save && !saves.includes(save) && <option value={save}>{save}</option>}
+          {saves.map(r => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <input className="session-input-text" list="effect-others" maxLength={LIMITS.effectName} placeholder={t("effects.onSave")} aria-label={t("effects.onSave")}
+               title={t("effects.onSave")} value={onSave_} disabled={!save.trim()} onChange={e => setOnSave(e.target.value)} />
+        <datalist id="effect-others">{others.map(n => <option key={n} value={n} />)}</datalist>
+      </div>
+      <div className="effect-light">
+        <select className="select-dropdown" aria-label={t("effects.light")} title={t("effects.lightHint")} value={lightLevel}
+                onChange={e => { setLightLevel(e.target.value as typeof lightLevel); setWrong(null); }}>
+          <option value="">{t("effects.noLight")}</option>
+          <option value="normal">💡 {t("gm.normalLight")}</option>
+          <option value="twilight">💡 {t("gm.twilight")}</option>
+          <option value="dark">🌑 {t("gm.darkness")}</option>
+        </select>
+        {lightLevel && <>
+          <input className="session-input-text" type="number" min={1} max={1000} step="any" aria-label={t("effects.lightRange")} title={t("effects.lightRange")}
+                 value={lightRange} onChange={e => { setLightRange(e.target.value); setWrong(null); }} />
+          <span>{unit}</span>
+        </>}
+      </div>
+      {resources.length > 0 && (
+        <select className="select-dropdown effect-when" aria-label={t("effects.turnStart")} value={start ? "start" : "end"} disabled={!eachTurn}
+                onChange={e => setStart(e.target.value === "start")}>
+          <option value="end">{t("effects.turnEnd")}</option>
+          <option value="start">{t("effects.turnStart")}</option>
+        </select>
+      )}
+      {resources.length > 0 && (
+        <div className="effect-costs">
+          <span className="effect-list-head">{t("effects.costs")}</span>
+          {costs.map((c, i) => (
+            <span key={i} className="effect-cost">
+              <input className="session-input-text" type="number" min={1} max={EFFECT_COSTS.value} aria-label={t("chat.spendAmount")} value={c.value || ""} placeholder="0"
+                     onChange={e => cost(i, { value: Math.min(EFFECT_COSTS.value, Math.max(0, Math.floor(Number(e.target.value) || 0))) })} />
+              <select className="select-dropdown" aria-label={t("chat.spendResource")} value={c.resource} onChange={e => cost(i, { resource: e.target.value })}>
+                {!resources.some(r => r.name === c.resource) && <option value={c.resource}>{c.resource}</option>}
+                {resources.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
+              </select>
+              <select className="select-dropdown" aria-label={t("chat.costWhen")} value={c.each ? "each" : "once"} onChange={e => cost(i, { each: e.target.value === "each" })}>
+                <option value="once">{t("chat.costOnce")}</option>
+                <option value="each">{t("chat.costEachTurn")}</option>
+              </select>
+              <button type="button" className="grey-button" aria-label={t("chat.removeCost")} onClick={() => setCosts(all => all.filter((_, j) => j !== i))}>×</button>
+            </span>
+          ))}
+          {costs.length < EFFECT_COSTS.count && (
+            <button type="button" className="grey-button" onClick={() => setCosts(all => [...all, { resource: resources[0]!.name, value: 1 }])}>+ {t("chat.cost")}</button>
+          )}
+          <input className="session-input-text" list="effect-others" maxLength={LIMITS.effectName} placeholder={t("effects.self")} aria-label={t("effects.self")}
+                 title={t("effects.selfHint")} value={self} onChange={e => setSelf(e.target.value)} />
+        </div>
+      )}
+      <div className="effect-turn" title={t("effects.turnHint")}>
+        <span className="effect-list-head">{t("effects.turn")}</span>
+        {TURN_PARTS.map(p => {
+          const r = turn[p], label = t(`effects.turnPart.${p}`);
+          return (
+            <span key={p} className="effect-turn-part">
+              <span>{label}</span>
+              <select className="select-dropdown" aria-label={label} value={r.how} onChange={e => turnRow(p, { how: e.target.value as TurnRow["how"], value: e.target.value === "set" ? "0" : e.target.value ? "1" : "" })}>
+                <option value="">—</option>
+                <option value="add">±</option>
+                <option value="set">=</option>
+              </select>
+              {r.how && <input className="session-input-text" type="number" min={r.how === "set" ? -1 : -MAX_TURN_PARTS} max={MAX_TURN_PARTS} aria-label={t("effects.turnValue", { part: label })}
+                               value={r.value} onChange={e => turnRow(p, { value: e.target.value })} />}
+            </span>
+          );
+        })}
+      </div>
+      <input type="search" className="session-input-text" placeholder={t("effects.search")} aria-label={t("effects.search")} value={search}
+             onChange={e => setSearch(e.target.value)} />
+      <div className="effect-list" role="list">
+        {resRows.some(r => match(r.shown)) && <strong className="effect-list-head">{t("common.resources")}</strong>}
+        {resRows.filter(r => match(r.shown)).map(({ key, shown }) => {
+          const row = res[key];
+          return (
+            <div key={`res:${key}`} className="effect-mod effect-mod-res" role="listitem">
+              <span className="effect-mod-name" title={shown}>{shown}</span>
+              <input type="checkbox" aria-label={shown} checked={!!row} onChange={e => setResRow(key, e.target.checked ? { value: "", when: "while" } : null)} />
+              <ValueInput names={refNames} label={t("effects.valueOf", { name: shown })} value={row?.value ?? ""}
+                          onChange={v => setResRow(key, v ? { value: v, when: row?.when ?? "while" } : row ? { ...row, value: "" } : null)} />
+              {row && (
+                <select className="select-dropdown" aria-label={t("effects.resWhen")} value={row.when} onChange={e => setResRow(key, { ...row, when: e.target.value as EffectResWhen })}>
+                  <option value="while">{t("effects.whileOn")}</option>
+                  <option value="turn">{t("effects.eachTurn")}</option>
+                </select>
+              )}
+            </div>
+          );
+        })}
+        {resRows.some(r => r.part === "max" && res[r.key]?.when === "while" && valueOf(res[r.key]!.value) !== null && adds(valueOf(res[r.key]!.value)!)) && (
+          <label className="effect-spent" title={t("effects.spentHint")}>
+            <input type="checkbox" checked={spent} onChange={e => setSpent(e.target.checked)} /> {t("effects.spent")}
+          </label>
+        )}
+        {shown.length > 0 && <strong className="effect-list-head">{t("effects.sheetRolls")}</strong>}
+        {all.length <= general.length && <p className="drawer-hint">{t("effects.noRollables")}</p>}
+        {shown.map(r => (
+          <div key={r} className="effect-mod" role="listitem">
+            <span className="effect-mod-name" title={r}>{r}</span>
+            <input type="checkbox" aria-label={r} checked={on.has(r)} onChange={e => { toggle(r, e.target.checked); setWrong(null); }} />
+            <ValueInput names={refNames} label={t("effects.valueOf", { name: r })} value={values[r] ?? ""} onChange={v => {
+              setValues(s => ({ ...s, [r]: v }));
+              toggle(r, v.trim() !== "" && v.trim() !== "0");
+              setWrong(null);
+            }} />
+          </div>
+        ))}
+      </div>
+      <small className="drawer-hint">{t("effects.resHint")}</small>
+      {wrong && <p className="drawer-hint effect-wrong" role="alert">{wrong}</p>}
+      <InlineNotice notice={notice} />
+      <div className="effect-actions">
+        <button type="button" className="grey-button" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>
+        <button type="button" className="gold-button" disabled={busy} onClick={submit}>{busy ? t("common.saving") : t("gm.save")}</button>
+      </div>
+    </div>
+  );
+}

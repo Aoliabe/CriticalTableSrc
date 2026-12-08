@@ -1,0 +1,328 @@
+// sheetValues.ts — a token's resources, from its character's sheet. Read once: from then on the token's own numbers count, until
+// someone asks for the sheet's again.
+import { convertersFor, mainDice, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
+import { api } from "../../../shared/api";
+import { libFile, libText } from "../../../shared/libCache";
+import { openPdf } from "../../../shared/pdf";
+import { withTyped } from "../../../shared/sheet/form";
+import { readSheet } from "../../../shared/sheet/read";
+import { fieldOf, valuesOf } from "../../../shared/sheet/values";
+import { detect } from "../../../shared/sheet/detect";
+import { detectPrinted } from "../../../shared/sheet/printed";
+import { SHEET_FORMAT, jsonRollables, jsonValues, numberOnSheet, parseSheetJson, plainNumber, resourceEntry, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
+import { ConverterError, runConverter } from "../../../shared/sheet/converter";
+import { withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
+import { t as tr } from "../../../i18n/i18n";
+import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
+import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
+import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
+import { inUseFirst } from "./currentSheet";
+import { mayEdit, noteSheetInit, table } from "../../store/tableStore";
+
+/** A PDF's fields and words; a JSON sheet has none, only `json`. */
+export type Pages = { fields: SheetField[]; words: SheetWord[]; json?: JsonSheet };
+type Values = Record<string, ResourceValue>;
+
+// ------------------------------------------------------------------ a JSON sheet, ours or through the table's converters
+/**
+ * A JSON character file as a sheet: one already written as a "criticaltable-sheet" as it is; any other (a Roll20 export…) through
+ * the converter scripts the master set (System → Sheets), run sealed off (shared/sheet/converter.ts). They're tried in order: one
+ * whose `accepts(data)` says no is passed over, one that fails lets the next try; the first that gives a sheet reads it (`by`).
+ */
+export async function convertJsonSheet(text: string, kind?: TokenKind): Promise<{ sheet: JsonSheet; by?: string }> {
+  let raw: any;
+  try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error(tr("sheets.notJson")); }
+  if (raw?.format === SHEET_FORMAT) return { sheet: parseSheetJson(text) };
+  const converters = table.getState().system.converters;
+  if (!converters.length) throw new Error(tr("sheets.noConverter"));
+  const failed: string[] = [];
+  for (const c of convertersFor(converters, kind)) {            // those meant for this kind of token first
+    let out: string;
+    try { out = await runConverter(c.code, raw); }
+    catch (err) {
+      if (err instanceof ConverterError && err.skipped) continue;
+      const why = err instanceof ConverterError ? (err.message === "timeout" ? tr("sheets.converterSlow") : err.message) : String(err);
+      failed.push(tr("sheets.converterFailed", { name: c.name, why }));
+      continue;
+    }
+    try { return { sheet: parseSheetJson(out), by: c.name }; }
+    catch (err) { failed.push(tr("sheets.converterFailed", { name: c.name, why: (err as Error).message })); }
+  }
+  throw new Error(failed.length ? failed.join(" ") : tr("sheets.noConverterTook"));
+}
+export const readJsonSheet = async (text: string, kind?: TokenKind): Promise<JsonSheet> => (await convertJsonSheet(text, kind)).sheet;
+/** What a character's token on this table is (its sheet is read with the converters for it). */
+export const kindOfCharacter = (character: number): TokenKind =>
+  (Object.values(table.getState().tokens) as Token[]).find(t => t.character === character)?.kind ?? "pc";
+
+/** Which converters (and in which order) read JSON files: a sheet read with others (or none) is read again. */
+export function convertersMark(converters: { name: string; code: string; for?: TokenKind[] }[]): string {
+  let h = 0, n = 0;
+  for (const c of converters) {
+    const s = `${c.name}|${c.code}|${c.for?.join() ?? ""}|`;
+    n += s.length;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  }
+  return `${n}.${h}`;
+}
+
+// ------------------------------------------------------------------ reading, once for each file
+const read = new Map<string, Promise<Pages>>();
+const converterMark = () => convertersMark(table.getState().system.converters);
+function pagesOf(key: string, open: () => Promise<string>, json = false, kind?: TokenKind): Promise<Pages> {
+  if (json) key += `@${converterMark()}:${kind ?? ""}`;
+  let p = read.get(key);
+  if (!p) {
+    p = (async () => {
+      if (json) return { fields: [], words: [], json: await readJsonSheet(await libText(Number(key.slice(4).split("@")[0]), await open()), kind) };
+      const doc = await openPdf(await open());
+      try { return await readSheet(doc); } finally { void doc.loadingTask.destroy(); }
+    })();
+    p.catch(() => read.delete(key));
+    read.set(key, p);
+  }
+  return p;
+}
+/** A PDF (or JSON sheet) of one's own library. */
+export const pagesInLibrary = (id: number, title: string, type = "pdf") =>
+  pagesOf(`lib:${id}`, async () => URL.createObjectURL(await libFile(id, title)), type === "json");
+/** A sheet's rollables: a PDF's are found on it, a JSON sheet says them. */
+/** `token`: as its effects leave a JSON sheet's formulas. */
+export const rollablesOf = (p: Pages, token?: string) => (p.json ? jsonRollables(liveOf(p.json, token).sheet, mainDice(table.getState().system.rolls)) : detect(p.fields, p.words, TORMENTA20, {}, detectPrinted(p.words)));
+
+/**
+ * The PDFs of the character behind a token on this table, with what's typed in them; the one in use first (currentSheet.ts).
+ * One that can't be read (a JSON no converter of the table takes) is left out, not the others with it.
+ */
+async function pagesOfCharacter(character: number): Promise<Pages[]> {
+  const base = `/api/session-character/${encodeURIComponent(table.getState().sessionId)}/${character}`;
+  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  const all = await Promise.all(inUseFirst(character, files).filter(f => f.type === "pdf" || f.type === "json").map(f => pagesOfFile(base, f, kindOfCharacter(character)).catch(err => {
+    console.warn(`Sheet ${f.title || f.id}:`, err);
+    return null;
+  })));
+  return all.filter((p): p is Pages => !!p);
+}
+async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
+  if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
+    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`, true, kind), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    return { ...pages, json: withEdits(pages.json!, values) };
+  }
+  const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+  return { ...pages, fields: withTyped(pages.fields, values) };
+}
+
+// ------------------------------------------------------------------ filling in
+const empty = (v: ResourceValue | undefined) => !v || (v.v === null && v.m === null);
+
+/** What the sheets say about these resources; the first sheet that does counts. */
+export function valuesOn(pages: Pages[], resources: Resource[]): Values {
+  const out: Values = {};
+  for (const p of pages) {
+    if (p.json) { for (const [id, v] of Object.entries(jsonValues(p.json, resources))) out[id] ??= v; continue; }
+    for (const [r, v] of valuesOf(resources.filter(r => !out[r.id]), p.fields, p.words)) out[r.id] = v;
+  }
+  return out;
+}
+
+/** Those that have no value yet; with `all`, every one the sheet knows. Returns what was filled in. */
+async function fill(id: string, pages: Pages[], all: boolean): Promise<Resource[]> {
+  const { tokens, resources } = table.getState(), t = tokens[id];
+  if (!t || t.blur || !mayEdit(t)) return [];
+  const wanted = resources.filter(r => all || empty(t.res?.[r.id])), found = valuesOn(pages, wanted);
+  if (Object.keys(found).length) await changeToken(id, { res: { ...table.getState().tokens[id]?.res, ...found } }, true);
+  return wanted.filter(r => found[r.id]);
+}
+
+/** What each open sheet said last about its token's resources, by "<token>|<file>". */
+const said = new Map<string, Values>();
+/** A resource as the sheet has it; a JSON sheet's bar without a maximum has none (not its number again). */
+function saysNow(pages: Pages, resources: Resource[]): Values {
+  if (!pages.json) return valuesOn([pages], resources);
+  const out: Values = {};
+  for (const r of resources) { const v = resourceOnSheet(pages.json, r); if (v) out[r.id] = v; }
+  return out;
+}
+
+/**
+ * Its sheet is open here (`file`: which). Opened, it fills what the token has nothing in. Then, when someone here changes the
+ * sheet (`mine`), what changed on it goes to the token too: HP 30 → 25 on the sheet is 25 on the token. A change made
+ * elsewhere reaches the token from there.
+ */
+export async function fillFrom(id: string, pages: Pages, file: number, mine = false): Promise<Resource[]> {
+  const key = `${id}|${file}`, { resources } = table.getState(), now = saysNow(pages, resources), was = said.get(key);
+  said.set(key, now);
+  if (!was) return fill(id, [pages], false);
+  const t = table.getState().tokens[id];
+  if (!mine || !t || t.blur || !mayEdit(t)) return [];
+  const res = { ...t.res }, moved: Resource[] = [];
+  for (const r of resources) {
+    const a = now[r.id], b = was[r.id], cur = res[r.id] ?? { v: null, m: null };
+    if (!a) continue;
+    const next = { ...cur };
+    if (a.v !== null && a.v !== b?.v) next.v = a.v;
+    if (r.kind === "bar" && a.m !== null && a.m !== b?.m) next.m = a.m;
+    if (next.v !== cur.v || next.m !== cur.m) { res[r.id] = next; moved.push(r); }
+  }
+  if (moved.length) await changeToken(id, { res }, true);
+  return moved;
+}
+
+export async function fillToken(id: string, all = false): Promise<Resource[]> {
+  const t = table.getState().tokens[id];
+  if (!t?.character || !mayEdit(t) || (!all && !table.getState().resources.some(r => empty(t.res?.[r.id])))) return [];
+  return fill(id, await pagesOfCharacter(t.character), all);
+}
+
+/** Every token here that has a sheet: how many got something. */
+export async function fillTokens(): Promise<number> {
+  let n = 0;
+  for (const t of Object.values(table.getState().tokens) as Token[])
+    if (t.character && (await fillToken(t.id).catch(() => [])).length) n++;
+  return n;
+}
+
+/** The sheets of the characters behind this table's tokens. */
+async function pagesOnTable(): Promise<Pages[]> {
+  const characters = new Set((Object.values(table.getState().tokens) as Token[]).map(t => t.character).filter((c): c is number => !!c));
+  // all at once, and a character whose sheets take too long (or never come) is left out rather than holding the rest
+  const late = () => new Promise<Pages[]>(ok => setTimeout(() => ok([]), 20_000));
+  return (await Promise.all([...characters].map(c => Promise.race([pagesOfCharacter(c).catch(() => []), late()])))).flat();
+}
+
+/** The rollable names on the sheets of the characters behind this table's tokens (for the master's effects). */
+export const rollablesOnTable = async (name: (r: Rollable[]) => string[]): Promise<string[]> =>
+  (await pagesOnTable()).flatMap(p => name(rollablesOf(p)));
+
+/** The names of the numbers on the JSON sheets here that aren't rolls (attributes, defenses): the System may add them to a roll. */
+export const numbersOnTable = async (): Promise<string[]> =>
+  (await pagesOnTable()).flatMap(p => {
+    if (!p.json) return [];
+    const sheet = liveOf(p.json, undefined).sheet;
+    return sheet.sections.flatMap(s => s.entries)
+      .filter(e => !e.roll && e.kind !== "attack" && (e.value !== undefined && e.value !== "" || !!e.parts?.length || !!e.formulas)
+                   && numberOnSheet(sheet, e.label) !== undefined)
+      .map(e => e.label.trim());
+  });
+
+/** The rolls on the sheets of the character behind a token: the sheet in use's, then the others' it hasn't. */
+export const rollablesOfToken = async (id: string): Promise<Rollable[]> => (await sheetOfToken(id)).rollables;
+
+/**
+ * What the sheets of the character behind a token offer the chat's roll pop-up: their rolls (as rollablesOfToken), and a name's
+ * number for formulas ("1d20+%Luta"): an entry of a JSON sheet by its label or short name, the sheet in use's first.
+ */
+export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[]; numberOf: (name: string) => number | undefined }> {
+  const c = table.getState().tokens[id]?.character;
+  if (!c) return { rollables: [], numberOf: () => undefined };
+  const pages = await pagesOfCharacter(c), seen = new Set<string>(), rollables: Rollable[] = [];
+  for (const r of pages.flatMap(p => rollablesOf(p, id))) {
+    const k = `${r.kind}:${r.label.trim().toLowerCase()}`;
+    if (!seen.has(k)) { seen.add(k); rollables.push(r); }
+  }
+  const sheets = pages.flatMap(p => (p.json ? [liveOf(p.json, id).sheet] : []));
+  return { rollables, numberOf: name => { for (const s of sheets) { const n = numberOnSheet(s, name); if (n !== undefined) return n; } return undefined; } };
+}
+
+/** The turn order offers the initiative on the token's character sheet, without opening it (read once per file). */
+const initAsked = new Set<string>();
+export async function sheetInitiative(id: string): Promise<void> {
+  const t = table.getState().tokens[id];
+  if (!t?.character || !mayEdit(t) || initAsked.has(id)) return;
+  initAsked.add(id);
+  try {
+    for (const p of await pagesOfCharacter(t.character)) {
+      const init = rollablesOf(p, id).find(r => r.kind === "initiative" && r.roll);
+      if (init) return noteSheetInit(id, diceOnSheet(withEffects(init, id).rollable, table.getState().system));
+    }
+  } catch (err) { initAsked.delete(id); throw err; }
+}
+
+// ------------------------------------------------------------------ back into the sheet
+/**
+ * A bar changed on the token (damage, healing, a spent point): what it's at now goes into the field its sheet keeps it in, when
+ * one says so plainly. On a JSON sheet, the entry named as the resource takes any of its numbers (a bar's maximum too), unless
+ * that number is a formula's. Whoever may not write in that sheet (or a table that controls sheet changes, for players) is
+ * refused quietly by the server: the token keeps its number either way.
+ */
+export async function intoSheet(id: string, before: Token["res"] | undefined, after: Token["res"] | undefined): Promise<void> {
+  const { tokens, resources, sessionId } = table.getState(), t = tokens[id];
+  if (!t?.character || t.blur) return;
+  const moved = resources.filter(r => { const a = after?.[r.id], b = before?.[r.id]; return !!a && (a.v !== b?.v || (r.kind === "bar" && a.m !== b?.m)); });
+  const changed = moved.filter(r => r.kind === "bar" && after![r.id]!.v !== null && after![r.id]!.v !== before?.[r.id]?.v);
+  if (!moved.length) return;
+  const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
+  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  for (const f of files.filter(f => f.type === "json")) {
+    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, write: SheetValues = {};
+    for (const r of moved) {
+      const e = resourceEntry(sheet, r), a = after![r.id]!;
+      if (!e) continue;
+      if (a.v !== null && !e.formulas?.value && plainNumber(e.value) !== a.v) write[`${e.id}|value`] = String(a.v);
+      if (r.kind === "bar" && a.m !== null && e.max !== undefined && !e.formulas?.max && e.max !== a.m) write[`${e.id}|max`] = String(a.m);
+    }
+    if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
+  }
+  for (const f of changed.length ? files.filter(f => f.type === "pdf") : []) {     // a PDF takes a bar's number only
+    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const fields = withTyped(pages.fields, values), write: SheetValues = {};
+    for (const r of changed) {
+      const field = fieldOf(r, fields, pages.words), v = String(after![r.id]!.v);
+      if (field && field.text.trim() !== v) write[field.name] = v;
+    }
+    if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
+  }
+}
+
+/**
+ * What the table did to a token (damage, heals, costs, each turn's changes), added to its character's sheet: the server sends it to
+ * one connection only. A formula is left as it is; a bar stays between 0 and its max.
+ */
+export async function sheetBy(id: string, change: SheetChange): Promise<void> {
+  const { tokens, resources, sessionId } = table.getState(), t = tokens[id];
+  if (!t?.character) return;
+  const moved = resources.filter(r => change[r.id]);
+  if (!moved.length) return;
+  const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
+  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  for (const f of files.filter(f => f.type === "json")) {
+    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, write: SheetValues = {};
+    for (const r of moved) {
+      const e = resourceEntry(sheet, r), c = change[r.id]!;
+      if (!e) continue;
+      const bar = r.kind === "bar", max = bar && e.max !== undefined && !e.formulas?.max ? e.max + (c.m ?? 0) : bar ? e.max : undefined;
+      if (bar && c.m && max !== undefined && max !== e.max) write[`${e.id}|max`] = String(max);
+      const was = plainNumber(e.value);
+      if (!c.v || was == null || e.formulas?.value) continue;
+      let v = was + c.v;
+      if (bar) v = Math.max(0, max === undefined ? v : Math.min(max, v));
+      if (v !== was) write[`${e.id}|value`] = String(v);
+    }
+    if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
+  }
+  const bars = moved.filter(r => r.kind === "bar" && change[r.id]!.v);
+  for (const f of bars.length ? files.filter(f => f.type === "pdf") : []) {         // a PDF takes a bar's number only
+    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const fields = withTyped(pages.fields, values), write: SheetValues = {};
+    for (const r of bars) {
+      const field = fieldOf(r, fields, pages.words), was = field ? Number(field.text.trim()) : NaN;
+      if (field && field.text.trim() && Number.isFinite(was)) write[field.name] = String(Math.max(0, was + change[r.id]!.v!));
+    }
+    if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
+  }
+}
+
+// ------------------------------------------------------------------ switches (the token card's column)
+export type Switch = { id: string; label: string; on: boolean };
+/** The entries that are turned on and off on the token's JSON sheet in use (Mage armor, a shield), and where to save them. */
+export async function switchesOf(id: string): Promise<{ save: (entry: string, on: boolean) => Promise<void>; switches: Switch[] } | null> {
+  const { tokens, sessionId } = table.getState(), t = tokens[id];
+  if (!t?.character) return null;
+  const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
+  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  const f = inUseFirst(t.character, files).find(x => x.type === "json");
+  if (!f) return null;
+  const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet;
+  const switches = sheet.sections.flatMap(s => s.entries.filter(e => e.check).map(e => ({ id: e.id, label: e.label, on: !!e.on })));
+  return { switches, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: { [`${entry}|on`]: on } }); } };
+}

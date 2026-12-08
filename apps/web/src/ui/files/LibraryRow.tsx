@@ -1,0 +1,71 @@
+// LibraryRow.tsx — a file that's already somewhere: in your library, Google Drive, OneDrive, or behind a link; used at once.
+import { useEffect, useState } from "react";
+import { isScript, kindName, myLibrary, nameOf, takeTutorial, tutorialLibrary, tutorialShelf, type Kind } from "../../shared/library";
+import { InlineNotice } from "../InlineNotice";
+import { useAction } from "../useAction";
+import { useLoad } from "../useLoad";
+import { ImportButtons } from "./ImportButtons";
+import { t } from "../../i18n/i18n";
+
+type Props = {
+  /** which files fit here */
+  kinds: Kind[];
+  /** library items already used (left out of the list) */
+  exclude?: number[];
+  /** Throws what to tell people when it didn't work. */
+  onPick: (assetId: number, title: string, type: Kind) => Promise<void>;
+  /** YouTube links are taken too; throws what to tell people */
+  onYoutube?: (videoId: string) => Promise<void>;
+  /** markdown links are taken too: their words go here */
+  onText?: (title: string, text: string) => Promise<void>;
+  /** sheet converters (.js/.mjs, kept with the text files) instead of the text files */
+  scripts?: boolean;
+};
+
+export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scripts = false }: Props) {
+  const { data: library, reload } = useLoad(myLibrary, []);
+  useEffect(() => {
+    const added = () => void reload();
+    window.addEventListener("media:added", added);
+    return () => window.removeEventListener("media:added", added);
+  }, [reload]);
+  // at a tutorial table, the tutorial library's files too (shared/library.ts)
+  const [shelf, setShelf] = useState(tutorialShelf.on());
+  useEffect(() => {
+    const changed = () => setShelf(tutorialShelf.on());
+    window.addEventListener("tutorial:shelf", changed);
+    return () => window.removeEventListener("tutorial:shelf", changed);
+  }, []);
+  const { data: tutorial } = useLoad(() => (shelf ? tutorialLibrary().catch(() => []) : Promise.resolve([])), [shelf]);
+  const fits = (type: string, name: string) => kinds.includes(type as Kind) && (type !== "json" || isScript(name) === scripts);
+  const given = (tutorial ?? []).filter(a => fits(a.type, a.file));
+  // your copy of a tutorial file shows once: in the tutorial's list
+  const items = (library ?? []).filter(a => fits(a.file_type, nameOf(a)) && !exclude.includes(a.asset_id)
+    && !(a.provider === "site" && given.some(g => g.file === a.link)));
+  const { run, busy, notice } = useAction(async (id: number, type: string, title: string) => {
+    if (!kinds.includes(type as Kind)) return { kind: "info", ms: 8000, text: t("files.fileWasAddedLibrary", { type: kindName(type) }) };
+    await onPick(id < 0 ? await takeTutorial(-id) : id, title, type as Kind);     // a tutorial file (negative): your own copy of it
+  }, err => err.message || t("files.couldNotUseFile"));
+
+  return (
+    <>
+      <div className="fp-row library-row">
+        <select className="select-dropdown" aria-label={t("files.chooseFromLibrary")} disabled={!(items.length + given.length) || busy} value=""
+                onChange={e => {
+                  const v = e.target.value, g = given.find(x => `t${x.id}` === v);
+                  if (g) return void run(-g.id, g.type, g.title);
+                  const a = items.find(x => String(x.asset_id) === v);
+                  if (a) void run(a.asset_id, a.file_type, nameOf(a));
+                }}>
+          <option value="">{busy ? t("files.opening") : items.length + given.length ? t("files.fromLibrary") : t("files.noneLibrary")}</option>
+          {given.length > 0 && <optgroup label={t("files.tutorialLibrary")}>{given.map(a => <option key={a.id} value={`t${a.id}`}>{a.title}</option>)}</optgroup>}
+          {given.length > 0 && items.length > 0
+            ? <optgroup label={t("files.yourLibrary")}>{items.map(a => <option key={a.asset_id} value={a.asset_id}>{nameOf(a)}</option>)}</optgroup>
+            : items.map(a => <option key={a.asset_id} value={a.asset_id}>{nameOf(a)}</option>)}
+        </select>
+        <ImportButtons verb="Pick" kinds={kinds} onImported={(id, f) => void run(id, f.file_type, f.title)} onYoutube={onYoutube} onText={onText} />
+      </div>
+      <InlineNotice notice={notice} />
+    </>
+  );
+}

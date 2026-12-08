@@ -1,0 +1,288 @@
+// effectResources.ts — what an effect does to its bearer's resources (Game master panel -> System -> Effects).
+// "while": given when it's put on and taken back when it ends (a shield as temporary HP, +2 Defense, +10 max HP).
+// "turn": at the end of each of its bearer's turns (a healing aura, mana coming back, poison).
+// Plain values only: the server puts them on tokens, and the tests try them here.
+import type { Effect } from "./fight";
+import type { Resource, ResourceValue } from "./tokens";
+
+export const EFFECT_RES_WHEN = ["while", "turn"] as const;
+export type EffectResWhen = (typeof EFFECT_RES_WHEN)[number];
+/**
+ * Which part of a bar it changes: what it has now, its most, or both. None (as before): "while" grows both (a shield),
+ * "turn" changes what it has. "now" on a "while" effect is given once when it's put on (a heal) and isn't taken back.
+ */
+export const EFFECT_RES_PART = ["now", "max", "both"] as const;
+export type EffectResPart = (typeof EFFECT_RES_PART)[number];
+/** A resource an effect changes, by the resource's name (so a saved system file works at another table). */
+export type EffectRes = { resource: string; value: EffectValue; when: EffectResWhen; part?: EffectResPart };
+/** The part of a bar it changes, also for those saved before it could be picked. */
+export const partOf = (m: Pick<EffectRes, "when" | "part">): EffectResPart => m.part ?? (m.when === "while" ? "both" : "now");
+export const EFFECT_RES = { count: 8, value: 9999 } as const;
+
+/**
+ * What an effect adds or takes: a whole number (+2, -1) or dice ("1d4", "-1d6+1"), rolled when it acts; or a formula with the
+ * caster's values ("5+%CHA", "1d4+%Strength", "-%{Armor class}"), worked out once, when it's put on.
+ */
+export type EffectValue = number | string;
+const EFFECT_DICE = /^([+-]?)(\d{0,2})d(\d{1,3})(?:([+-])(\d{1,3}))?$/i;
+/** A number within ±max that isn't 0, dice as above, or a formula; anything else: null. */
+export function cleanEffectValue(raw: unknown, max: number): EffectValue | null {
+  if (typeof raw === "string" && raw.includes("%")) return cleanFormula(raw);
+  if (typeof raw === "string") {
+    const s = raw.replace(/\s/g, "").toLowerCase();
+    const d = EFFECT_DICE.exec(s);
+    if (d && Number(d[3]) > 0 && (d[2] === "" || Number(d[2]) > 0)) return s.replace(/^\+/, "");
+    if (!/^[+-]?\d+$/.test(s)) return null;
+  }
+  const n = Math.trunc(Number(raw));
+  return Number.isFinite(n) && n !== 0 && raw !== "" && raw !== null && typeof raw !== "boolean" ? Math.max(-max, Math.min(max, n)) : null;
+}
+// ---------------------------------------------------------------- formulas: the caster's values, by name
+/** One term of a formula: a number, dice, or a value of the caster's (a resource, or a sheet roll's fixed part). */
+type Term = { minus: boolean; n?: number; dice?: { n: number; s: number }; ref?: string };
+export const FORMULA = { terms: 8, ref: 40, text: 120 } as const;
+const TERM = /\s*([+-])?\s*(?:(\d{0,2})d(\d{1,3})(?![\p{L}\p{N}_])|(\d{1,4})(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
+
+function termsOf(raw: string): Term[] | null {
+  if (raw.length > FORMULA.text) return null;
+  const out: Term[] = [];
+  TERM.lastIndex = 0;
+  while (TERM.lastIndex < raw.length) {
+    const at = TERM.lastIndex, m = TERM.exec(raw);
+    if (!m || (out.length && !m[1]) || TERM.lastIndex === at || out.length >= FORMULA.terms) return null;
+    const minus = m[1] === "-";
+    if (m[3]) { if (Number(m[3]) < 1 || m[2] === "0" || m[2] === "00") return null; out.push({ minus, dice: { n: Number(m[2]) || 1, s: Number(m[3]) } }); }
+    else if (m[4]) out.push({ minus, n: Number(m[4]) });
+    else out.push({ minus, ref: (m[5] ?? m[6])!.replace(/\s+/g, " ") });
+  }
+  return out.length && out.filter(t => t.dice).length <= 1 ? out : null;
+}
+/** How a value is called in a formula: %CHA, or %{Armor class} with spaces. */
+export const refText = (name: string) => (/^[\p{L}\p{N}_]+$/u.test(name) ? `%${name}` : `%{${name}}`);
+/** A formula as it's kept: "5+%CHA", "-%{Armor class}"; null when it isn't one (no value of the caster's in it, or not plain + and −). */
+export function cleanFormula(raw: string): string | null {
+  const terms = termsOf(raw);
+  if (!terms?.some(t => t.ref)) return null;
+  return terms.map((t, i) => `${t.minus ? "-" : i ? "+" : ""}${t.dice ? `${t.dice.n}d${t.dice.s}` : t.ref ? refText(t.ref) : t.n}`).join("");
+}
+export const isFormula = (v: EffectValue | null | undefined): v is string => typeof v === "string" && v.includes("%");
+/** The caster's values a formula asks for, as written ("CHA", "Armor class"). */
+export const refsOf = (v: EffectValue | null | undefined): string[] => (isFormula(v) ? (termsOf(v) ?? []).flatMap(t => (t.ref ? [t.ref] : [])) : []);
+/** The caster's values, by name in lower case. */
+export type Vars = Record<string, number>;
+export const varKey = (name: string) => name.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
+
+/**
+ * A formula with the caster's values: a number, or dice with what's added ("1d4+9"). A value the caster hasn't counts 0.
+ * Anything else is itself.
+ */
+export function resolveValue(v: EffectValue, vars: Vars | undefined, max = EFFECT_RES.value): EffectValue {
+  if (!isFormula(v)) return v;
+  let k = 0, dice: Term["dice"], minus = false;
+  for (const t of termsOf(v) ?? []) {
+    const n = t.ref ? vars?.[varKey(t.ref)] ?? 0 : t.n ?? 0;
+    if (t.dice) { dice = t.dice; minus = t.minus; } else k += t.minus ? -n : n;
+  }
+  k = Math.max(-max, Math.min(max, Math.trunc(k)));
+  if (!dice) return k;
+  const plus = Math.max(-999, Math.min(999, minus ? -k : k));         // "-1d6+2" is -(1d6+2): the rest goes in with the dice
+  return `${minus ? "-" : ""}${dice.n}d${dice.s}${plus ? (plus > 0 ? `+${plus}` : `${plus}`) : ""}`;
+}
+/** "+5+%CHA = +9", or the value alone when it isn't a formula. */
+export const resolvedText = (v: EffectValue, vars: Vars | undefined) => (isFormula(v) ? `${valueText(v)} = ${valueText(resolveValue(v, vars))}` : valueText(v));
+/** A sheet roll's fixed part: "1d20+5" is 5, "+3" is 3, "2d6" is 0. */
+export function fixedPart(roll: string): number {
+  const s = roll.replace(/\s/g, "").replace(/[+-]?\d*d\d+/gi, "");
+  return (s.match(/[+-]?\d+/g) ?? []).reduce((sum, n) => sum + Number(n), 0);
+}
+/** Every value of a master's effect that may be a formula: what it adds to rolls, and to resources. */
+export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[] } | undefined): EffectValue[] =>
+  [...(made?.mods ?? []), ...(made?.res ?? [])].map(m => m.value);
+/** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
+export const formulasText = (made: { mods?: { rollable: string; value: EffectValue }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
+  ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.rollable}`),
+  ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.when === "turn" ? " each turn" : ""}`),
+].join(", ");
+/** The caster's values the formulas ask for, cleaned: whole numbers within ±max, only those asked. */
+export function cleanVars(raw: unknown, wanted: readonly string[], max = EFFECT_RES.value): Vars | undefined {
+  const keys = new Set(wanted.map(varKey)), out: Vars = {};
+  if (!raw || typeof raw !== "object") return undefined;
+  for (const [name, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = varKey(name), n = Math.trunc(Number(v));
+    if (keys.has(key) && typeof v === "number" && Number.isFinite(n)) out[key] = Math.max(-max, Math.min(max, n));
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Rolls dice values (each time it's asked); a number is itself; a formula, with the caster's values. */
+export function rollValue(v: EffectValue, random: () => number = Math.random, vars?: Vars): number {
+  v = resolveValue(v, vars);
+  if (typeof v === "number") return v;
+  const d = EFFECT_DICE.exec(v);
+  if (!d) return 0;
+  let sum = 0;
+  for (let i = 0; i < (Number(d[2]) || 1); i++) sum += 1 + Math.floor(random() * Number(d[3]));
+  sum += d[4] ? Number(`${d[4]}${d[5]}`) : 0;
+  return d[1] === "-" ? -sum : sum;
+}
+/** Adds rather than takes (a shield gives): +2, 1d4. */
+export const adds = (v: EffectValue) => (typeof v === "number" ? v > 0 : !v.startsWith("-"));
+/** "+2", "-1", "+1d4", "-1d6" */
+export const valueText = (v: EffectValue) => (typeof v === "number" ? (v > 0 ? `+${v}` : `${v}`) : /^-/.test(v) ? v : `+${v}`);
+
+/** Durations that aren't counted in turns: until the fight ends, or until the token leaves the scene. */
+export const EFFECT_UNTIL = ["fight", "scene"] as const;
+export type EffectUntil = (typeof EFFECT_UNTIL)[number];
+export const isUntil = (v: unknown): v is EffectUntil => (EFFECT_UNTIL as readonly unknown[]).includes(v);
+
+type Res = Record<string, ResourceValue>;
+type Kinds = Pick<Resource, "id" | "name" | "kind">[];
+
+/** The resource changes of an effect, within limits: a known way, a whole number that isn't 0, each resource and way once. */
+export function cleanEffectRes(raw: unknown, nameMax: number): EffectRes[] {
+  const out: EffectRes[] = [];
+  for (const r of Array.isArray(raw) ? raw : []) {
+    const resource = typeof r?.resource === "string" ? r.resource.replace(/\s+/g, " ").trim().slice(0, nameMax) : "";
+    const value = cleanEffectValue(r?.value, EFFECT_RES.value), when: EffectResWhen = r?.when === "turn" ? "turn" : "while";
+    const part = (EFFECT_RES_PART as readonly unknown[]).includes(r?.part) ? (r.part as EffectResPart) : undefined;
+    if (!resource || value === null || out.length >= EFFECT_RES.count) continue;
+    if (out.some(x => x.when === when && x.part === part && x.resource.toLowerCase() === resource.toLowerCase())) continue;
+    out.push({ resource, value, when, ...(part ? { part } : {}) });
+  }
+  return out;
+}
+
+/** A bar's most changes before what it has, so what it has may fill what was just added (a shield on an empty bar). */
+const maxFirst = (mods: EffectRes[] | undefined) => [...(mods ?? [])].sort((a, b) => Number(partOf(a) === "now") - Number(partOf(b) === "now"));
+const find = (all: Kinds, name: string) => all.find(r => r.name.toLowerCase() === name.toLowerCase());
+const num = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+
+/**
+ * Gives what an effect gives while it lasts. A bar grows (its most and what it has: a shield of 10 on an empty Temp HP is 10/10);
+ * a value goes up or down. Returns the resources changed and what was given, by resource id, to take back later.
+ */
+export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars, once?: SheetChange): { res: Res; gave: Record<string, number> } {
+  const out = { ...res }, gave: Record<string, number> = {};
+  for (const mod of maxFirst(mods)) {
+    const r = mod.when === "while" ? find(all, mod.resource) : undefined;
+    if (!r) continue;
+    const m = { value: rollValue(mod.value, random, vars) };   // dice: rolled once, when it's put on
+    if (!m.value) continue;
+    const id = String(r.id), was = out[id] ?? { v: null, m: null }, part = partOf(mod);
+    if (r.kind === "bar" && part === "now") {                         // a heal: given once, not taken back
+      out[id] = { ...was, v: Math.max(0, was.m === null ? num(was.v) + m.value : Math.min(num(was.m), num(was.v) + m.value)) };
+      if (once) addTo(once, id, "v", num(out[id]!.v) - num(was.v));
+      continue;
+    }
+    if (r.kind === "bar") {
+      const max = Math.max(0, num(was.m) + m.value);
+      out[id] = { m: max, v: Math.max(0, Math.min(max, num(was.v) + (part === "both" ? m.value : 0))) };
+    } else out[id] = { ...was, v: num(was.v) + m.value };
+    gave[id] = (gave[id] ?? 0) + m.value;
+  }
+  return { res: out, gave };
+}
+
+/** Takes back what an effect gave. A bar loses its most, and what it has only down to that (what was used up stays used). */
+export function takeBack(res: Res, gave: Record<string, number> | undefined, all: Kinds): Res {
+  const out = { ...res };
+  for (const [id, n] of Object.entries(gave ?? {})) {
+    const r = all.find(x => String(x.id) === id), was = out[id];
+    if (!r || !was) continue;
+    if (r.kind === "bar") {
+      const max = Math.max(0, num(was.m) - n);
+      out[id] = { m: max, v: Math.max(0, Math.min(max, num(was.v))) };
+    } else out[id] = { ...was, v: num(was.v) - n };
+  }
+  return out;
+}
+
+/** What an effect does at the end of its bearer's turn: a bar stays between 0 and its most. Returns what really changed. */
+export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars): { res: Res; changed: Record<string, number> } {
+  const out = { ...res }, changed: Record<string, number> = {};
+  for (const mod of maxFirst(mods)) {
+    const r = mod.when === "turn" ? find(all, mod.resource) : undefined;
+    if (!r) continue;
+    const m = { value: rollValue(mod.value, random, vars) };   // dice: rolled each turn
+    const id = String(r.id), was = out[id] ?? { v: null, m: null }, from = num(was.v), part = r.kind === "bar" ? partOf(mod) : "now";
+    const most = part === "now" || was.m === null ? was.m : Math.max(0, num(was.m) + m.value);
+    const grown = part === "max" ? from : from + m.value;
+    const to = r.kind === "bar" ? Math.max(0, most === null ? grown : Math.min(num(most), grown)) : grown;
+    if (to === from && most === was.m) continue;
+    out[id] = { ...was, v: to, ...(most !== was.m ? { m: most } : {}) };
+    if (to !== from) changed[id] = (changed[id] ?? 0) + to - from;
+  }
+  return { res: out, changed };
+}
+
+/** An effect that ends once what it gave is used up (a shield): all its bars are empty. Nothing given: never. */
+export function usedUp(res: Res, gave: Record<string, number> | undefined, all: Kinds): boolean {
+  const bars = Object.entries(gave ?? {}).filter(([id, n]) => n > 0 && all.find(x => String(x.id) === id)?.kind === "bar");
+  return bars.length > 0 && bars.every(([id]) => num(res[id]?.v) <= 0);
+}
+
+/** "+5 HP each turn, +10 Temp HP"; with the caster's values, what the formulas came to. */
+export function effectResText(mods: EffectRes[] | undefined, vars?: Vars): string {
+  return (mods ?? []).map(m => `${valueText(vars ? resolveValue(m.value, vars) : m.value)} ${m.part === "max" ? "max " : ""}${m.resource}${m.when === "turn" ? " each turn" : ""}`).join(", ");
+}
+
+/** A token's resources and effects, as they're being changed. */
+export type Bearer = { res: Res; effects: Effect[] };
+/** What the master's effect of that name changes (none: it changes no resource). */
+export type EffectMade = { res?: EffectRes[]; spent?: boolean } | undefined;
+
+/**
+ * Puts `e` on: the same one again starts over (what it gave goes back first), and it gives what the master's effect gives.
+ * `once`: what it gives once (a heal) is added there, for the sheet.
+ */
+export function putOn(b: Bearer, e: Effect, made: EffectMade, all: Kinds, once?: SheetChange): Bearer {
+  const same = b.effects.filter(x => x.name.toLowerCase() === e.name.toLowerCase());
+  const back = takeOff(b, x => same.includes(x), all), given = give(back.res, made?.res, all, undefined, e.vars, once);
+  const gave = Object.keys(given.gave).length ? given.gave : null;
+  const { gave: _g, spent: _s, ...plain } = e;
+  const put: Effect = { ...plain, ...(gave ? { gave } : {}), ...(gave && made?.spent ? { spent: true } : {}) };
+  return { res: given.res, effects: [...back.effects, put] };
+}
+
+/** Takes off the effects `off` picks, giving back what they gave. */
+export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bearer & { off: Effect[] } {
+  const gone = b.effects.filter(off);
+  let res = b.res;
+  for (const e of gone) if (e.gave) res = takeBack(res, e.gave, all);
+  return { res, effects: b.effects.filter(e => !gone.includes(e)), off: gone };
+}
+
+/** Takes off the effects whose shields are used up. */
+export const takeSpent = (b: Bearer, all: Kinds) => takeOff(b, e => !!e.spent && usedUp(b.res, e.gave, all), all);
+
+// ---------------------------------------------------------------- into the sheet
+/**
+ * What goes into a character's sheet, by resource id: what was added to what it has (v) and to its most (m). Damage, heals, costs,
+ * each turn's changes and an effect's once-only heal do; what an effect gives while it lasts never does (the sheet is the base).
+ */
+export type SheetChange = Record<string, { v?: number; m?: number }>;
+function addTo(c: SheetChange, id: string, part: "v" | "m", n: number) {
+  if (!n) return;
+  const was = c[id] ?? {};
+  c[id] = { ...was, [part]: (was[part] ?? 0) + n };
+}
+/** What changed from `before` to `after`, added to `into`. */
+export function sheetChange(before: Res | undefined, after: Res, all: Kinds, into: SheetChange = {}): SheetChange {
+  for (const r of all) {
+    const id = String(r.id), a = after[id], b = before?.[id];
+    if (!a) continue;
+    if (a.v !== null && a.v !== (b?.v ?? null)) addTo(into, id, "v", num(a.v) - num(b?.v));
+    if (r.kind === "bar" && a.m !== null && a.m !== (b?.m ?? null)) addTo(into, id, "m", num(a.m) - num(b?.m));
+  }
+  return into;
+}
+/** Only the resources whose changes go into the sheet (System -> Resources), and what isn't 0; null: nothing. */
+export function forSheet(c: SheetChange | undefined, all: Pick<Resource, "id" | "sheet">[]): SheetChange | null {
+  const out: SheetChange = {};
+  for (const [id, x] of Object.entries(c ?? {})) {
+    if (!all.some(r => String(r.id) === id && r.sheet)) continue;
+    const kept = { ...(x.v ? { v: x.v } : {}), ...(x.m ? { m: x.m } : {}) };
+    if (kept.v !== undefined || kept.m !== undefined) out[id] = kept;
+  }
+  return Object.keys(out).length ? out : null;
+}

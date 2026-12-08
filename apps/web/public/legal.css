@@ -1,0 +1,11 @@
+/* legal.css: the plain pages anyone can open without logging in (privacy.html, terms.html) */
+:root { color-scheme: light dark; --ink: #1d1d1f; --page: #faf8f3; --soft: #6b6b6b; --link: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ece9e1; --page: #17161a; --soft: #a5a29a; --link: #e2b04a; } }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { margin: .5rem 0 0; }
+h2 { margin-top: 2rem; font-size: 1.2rem; }
+a { color: var(--link); }
+.date { color: var(--soft); margin-top: .25rem; }
+.terms-text { white-space: pre-wrap; font: inherit; }
+.links { margin-top: 3rem; }

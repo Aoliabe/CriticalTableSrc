@@ -1,0 +1,38 @@
+.env
+dist/
+node_modules/
+
+# local secrets / notes with credentials
+activate.txt
+client_secret.json
+
+# test output
+test-results/
+playwright-report/
+
+# prod and dev tools (local only: they describe this machine)
+.deploy-previous
+tools/update-prod/
+tools/recover-db/
+tools/startDev/
+tools/push/
+gitcontrols.txt
+
+# personal notes and drafts (local only)
+backlog.txt
+ideas.txt
+server.txt
+homolog_plan.txt
+estrutura.txt
+structure.txt
+termsOfServiceDraft1.txt
+CriticalTable.html
+CriticalTable.code-workspace
+Thriller Night _ Roll20*
+
+# Claude's working notes (local only)
+memory.md
+# the dev kanban (dev/kanban: node dev/kanban/server.mjs), local only
+dev/
+# Claude's images for him to use in his tables
+claudeImages/

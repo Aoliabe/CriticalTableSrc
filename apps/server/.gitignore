@@ -1,0 +1,12 @@
+# Ignorar variáveis de ambiente
+.env
+
+# Ignorar dependências
+node_modules/
+
+# Ignorar build/output
+dist/
+build/
+
+# throwaway MySQL used by the tests
+.test-mysql/

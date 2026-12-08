@@ -1,0 +1,532 @@
+// AdminPage.tsx — the admin page (admin.html, linked from nowhere): reported assets, takedowns, bans by email, the CyberTipline,
+// the newsletter, the terms of service, who is online, the restart alert and the log. Only accounts with users.is_admin = 1 get past "Not found", and only after typing their password.
+import { RESTART_DEFAULT_MESSAGE, RESTART_HOURS_MAX, RESTART_MESSAGE_MAX, TERMS_MAX, fillRestartMessage, type RestartAlertEvent } from "@criticaltable/shared";
+import { useEffect, useState } from "react";
+import { Refused, api } from "../shared/api";
+import { ActionButton } from "../ui/ActionButton";
+import { Field, Form } from "../ui/Form";
+import { InlineNotice } from "../ui/InlineNotice";
+import { useAction } from "../ui/useAction";
+import { useHash } from "../ui/useHash";
+import { useLoad } from "../ui/useLoad";
+
+type Status = "open" | "dismissed" | "actioned";
+type Report = {
+  id: number; assetId: number | null; reason: string; details: string; status: Status; createdAt: string; handledAt: string | null;
+  ncmecReportId: string | null; reporterName: string | null; reporterEmail: string | null;
+  ownerId: number | null; ownerName: string; ownerEmail: string; ownerBanned: boolean;
+  title: string | null; link: string; provider: string; type: string;
+  takenDown: boolean; takedownReason: string | null; reports: number;
+};
+type Ban = { email: string; reason: string; createdAt: string; bannedBy: string | null };
+type Online = { people: number; guests: number; connections: number; tables: { id: string; name: string; people: number }[]; at: number };
+type Action = { at: string; admin: string | null; action: string; target: string; note: string };
+
+const REASONS: Record<string, string> = {
+  spam: "Spam", nudity: "Nudity or sexual content", child: "Child sexual abuse", hate: "Hate speech or symbols",
+  violence: "Violence or gore", harassment: "Bullying or harassment", copyright: "Intellectual property", scam: "Scam or fraud", other: "Something else",
+};
+const when = (d: string | null) => (d ? new Date(d).toLocaleString() : "");
+
+export function AdminPage() {
+  const { data, error, reload } = useLoad(() => api.get<{ unlocked: boolean }>("/api/admin/me"), []);
+  const status = error instanceof Refused ? error.status : 0;
+  useEffect(() => { if (status === 401) location.replace("login.html"); }, [status]);
+  useEffect(() => {                                        // the half hour is over
+    const locked = () => void reload();
+    window.addEventListener("admin:locked", locked);
+    return () => window.removeEventListener("admin:locked", locked);
+  }, [reload]);
+
+  if (status === 404) return <p className="page-container">Not found.</p>;
+  if (error && status !== 401) return <p className="page-container" role="alert">{error.message} <a href="admin.html">Try again</a></p>;
+  if (!data) return null;
+  return data.unlocked ? <Admin lock={reload} /> : <Unlock done={reload} />;
+}
+
+/** Things that change something; when the half hour is over, the page asks for the password again. */
+async function adminPost<T = unknown>(path: string, body: unknown = {}) {
+  try { return await api.post<T>(`/api/admin/${path}`, body); }
+  catch (err) { if (err instanceof Refused && err.status === 403 && /password again/.test(err.message)) window.dispatchEvent(new Event("admin:locked")); throw err; }
+}
+async function adminGet<T>(path: string) {
+  try { return await api.get<T>(`/api/admin/${path}`); }
+  catch (err) { if (err instanceof Refused && err.status === 403) window.dispatchEvent(new Event("admin:locked")); throw err; }
+}
+
+function Unlock({ done }: { done: () => Promise<void> }) {
+  const { run, ...state } = useAction(async (f: FormData) => {
+    await api.post("/api/admin/unlock", { password: f.get("adminPassword") });
+    await done();
+  }, err => err.message);
+  return (
+    <div className="page-container profile-wrapper account-form">
+      <h2>Admin</h2>
+      <Form id="unlockForm" submit="Open" onSubmit={run} {...state}>
+        <Field label="Your password" id="adminPassword" type="password" autoComplete="current-password" required autoFocus />
+      </Form>
+    </div>
+  );
+}
+
+const TABS = { reports: "Reports", bans: "Bans", newsletter: "Newsletter", news: "News", terms: "Terms", privacy: "Privacy", online: "Online", restart: "Restart", tutorial: "Tutorial", log: "Log" } as const;
+type Tab = keyof typeof TABS;
+
+function Admin({ lock }: { lock: () => Promise<void> }) {
+  const hash = useHash();
+  const tab: Tab = hash in TABS ? (hash as Tab) : "reports";
+  return (
+    <div className="page-container">
+      <nav className="profile-buttons-row" aria-label="Admin">
+        {(Object.keys(TABS) as Tab[]).map(k => (
+          <a key={k} href={`#${k}`} className={k === tab ? "gold-button" : "grey-button"} aria-current={k === tab ? "page" : undefined}>{TABS[k]}</a>
+        ))}
+        <ActionButton className="grey-button" act={async () => { await api.post("/api/admin/lock"); await lock(); }}>Lock</ActionButton>
+        <a className="grey-button" href="profile.html">Profile</a>
+      </nav>
+      {tab === "reports" && <Reports />}
+      {tab === "bans" && <Bans />}
+      {tab === "newsletter" && <Newsletter />}
+      {tab === "news" && <News />}
+      {tab === "terms" && <Terms doc="terms" />}
+      {tab === "privacy" && <Terms doc="privacy" />}
+      {tab === "online" && <OnlineNow />}
+      {tab === "restart" && <Restart />}
+      {tab === "tutorial" && <Tutorial />}
+      {tab === "log" && <Log />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- reports
+function Reports() {
+  const [status, setStatus] = useState<Status>("open");
+  const { data, error, reload } = useLoad(
+    () => adminGet<{ reports: Report[]; cybertip: { configured: boolean; environment: string } }>(`reports?status=${status}`), [status]);
+  return (
+    <div className="profile-wrapper">
+      <h2>Reports</h2>
+      <select className="select-dropdown" aria-label="Which reports" value={status} onChange={e => setStatus(e.target.value as Status)}>
+        <option value="open">Open</option><option value="actioned">Taken down</option><option value="dismissed">Dismissed</option>
+      </select>
+      {error && <p role="alert">{error.message}</p>}
+      {data && !data.reports.length && <p>No reports.</p>}
+      {data?.reports.map(r => <ReportRow key={r.id} r={r} cybertip={data.cybertip} changed={reload} />)}
+    </div>
+  );
+}
+
+function ReportRow({ r, cybertip, changed }: { r: Report; cybertip: { configured: boolean; environment: string }; changed: () => Promise<void> }) {
+  const [note, setNote] = useState("");
+  const child = r.reason === "child";
+  const act = (path: string, body: object = {}) => async () => { await adminPost(`reports/${r.id}/${path}`, body); await changed(); };
+  return (
+    <section className="account-section admin-report" id={`report${r.id}`}>
+      <h3>{child ? "⚠ " : ""}{REASONS[r.reason] ?? r.reason} · report {r.id}{r.reports > 1 ? ` · reported by ${r.reports} people` : ""}</h3>
+      <dl>
+        <dt>Asset</dt><dd>{r.title || "(no title)"} [{r.type}] · {r.provider} · <code>{r.link}</code>{r.assetId ? ` · asset ${r.assetId}` : " · removed by its owner"}</dd>
+        <dt>Owner</dt><dd>{r.ownerName} &lt;{r.ownerEmail}&gt;{r.ownerBanned ? " · BANNED" : ""}</dd>
+        <dt>Reported by</dt><dd>{r.reporterName ?? "(deleted account)"}{r.reporterEmail ? ` <${r.reporterEmail}>` : ""} on {when(r.createdAt)}</dd>
+        {r.details && <><dt>Their words</dt><dd>{r.details}</dd></>}
+        {r.takenDown && <><dt>Taken down</dt><dd>{r.takedownReason}</dd></>}
+        {r.handledAt && <><dt>Handled</dt><dd>{when(r.handledAt)}</dd></>}
+        {r.ncmecReportId && <><dt>CyberTipline</dt><dd>report {r.ncmecReportId}</dd></>}
+      </dl>
+      <Preview r={r} />
+      <div className="profile-buttons-row">
+        <input className="session-input-text" placeholder="Note (optional)" aria-label="Note" maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
+        {r.status === "open" && <ActionButton className="grey-button" act={act("dismiss", { note })}>Dismiss</ActionButton>}
+        {r.assetId && !r.takenDown && <ActionButton className="red-button" act={act("takedown", { note })}>Take down</ActionButton>}
+        {r.assetId && !r.takenDown && !r.ownerBanned && (
+          <ActionButton className="red-button" confirm={{ question: `Take down and ban ${r.ownerEmail}?`, yes: "Ban" }}
+                        act={act("takedown", { note, ban: true })}>Take down and ban the owner</ActionButton>
+        )}
+        {r.takenDown && <ActionButton className="grey-button" act={act("restore")}>Restore</ActionButton>}
+        {r.takenDown && !r.ownerBanned && (
+          <ActionButton className="red-button" confirm={{ question: `Ban ${r.ownerEmail}?`, yes: "Ban" }}
+                        act={async () => { await adminPost("ban", { email: r.ownerEmail, reason: note || r.reason }); await changed(); }}>Ban the owner</ActionButton>
+        )}
+      </div>
+      {child && <CyberTip r={r} cybertip={cybertip} changed={changed} />}
+    </section>
+  );
+}
+
+/** The file as it is now, from where its owner keeps it. Child abuse reports stay hidden until asked. */
+function Preview({ r }: { r: Report }) {
+  const [shown, setShown] = useState(false);
+  const src = `/api/admin/reports/${r.id}/file`;
+  if (!shown)
+    return (
+      <p>
+        <button type="button" className="grey-button" onClick={() => (r.type === "pdf" ? window.open(src, "_blank", "noopener") : setShown(true))}>
+          {r.reason === "child" ? "Show the file (it may be illegal material: only if you must)" : "Show the file"}
+        </button>
+      </p>
+    );
+  return (
+    <div className="admin-preview">
+      {r.type === "video" ? <video src={src} controls muted /> : r.type === "audio" ? <audio src={src} controls /> : <img src={src} alt={r.title ?? "Reported file"} />}
+      <button type="button" className="grey-button" onClick={() => setShown(false)}>Hide</button>
+    </div>
+  );
+}
+
+/** NCMEC's CyberTipline: sent through its API when it's set up, otherwise the words to paste into its form. */
+function CyberTip({ r, cybertip, changed }: { r: Report; cybertip: { configured: boolean; environment: string }; changed: () => Promise<void> }) {
+  const [text, setText] = useState<string | null>(null);
+  const { run, busy, notice } = useAction(async () => {
+    setText((await adminGet<{ text: string }>(`reports/${r.id}/cybertip`)).text);
+  }, err => err.message);
+  return (
+    <div className="admin-cybertip">
+      <h4>CyberTipline (NCMEC)</h4>
+      <p>US law requires reporting child sexual abuse material. The report names the account holder; CriticalTable never held the file.</p>
+      <div className="profile-buttons-row">
+        <button type="button" className="grey-button" disabled={busy} onClick={() => void run()}>Show the report text</button>
+        {!r.ncmecReportId && (cybertip.configured
+          ? <ActionButton className="red-button" confirm={{ question: `Send to the CyberTipline (${cybertip.environment})?`, yes: "Send" }}
+                          act={async () => { const { id } = await adminPost<{ id: string }>(`reports/${r.id}/cybertip`); await changed(); return { kind: "ok", text: `Sent: report ${id}`, ms: 0 }; }}>
+              Send to the CyberTipline ({cybertip.environment})
+            </ActionButton>
+          : <a className="red-button" href="https://report.cybertip.org/" target="_blank" rel="noopener noreferrer">Open the CyberTipline form</a>)}
+        <InlineNotice notice={notice} />
+      </div>
+      {text && (
+        <>
+          <textarea readOnly rows={10} value={text} aria-label="Report text" />
+          <ActionButton className="grey-button" act={async () => { await navigator.clipboard.writeText(text); return { kind: "ok", text: "Copied." }; }}>Copy</ActionButton>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- bans
+function Bans() {
+  const { data, error, reload } = useLoad(() => adminGet<{ bans: Ban[] }>("bans"), []);
+  const [email, setEmail] = useState(""), [reason, setReason] = useState("");
+  const { run, ...state } = useAction(async () => {
+    const { account } = await adminPost<{ account: boolean }>("ban", { email, reason });
+    setEmail(""); setReason("");
+    await reload();
+    return { kind: "ok", text: account ? "Banned, and logged out everywhere." : "Banned: no account has that email yet, and none can register with it." };
+  }, err => err.message);
+  return (
+    <div className="profile-wrapper">
+      <h2>Ban by email</h2>
+      <Form id="banForm" className="account-form" submit="Ban" onSubmit={() => void run()} {...state}>
+        <Field label="Email" id="banEmail" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
+        <Field label="Reason" id="banReason" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+      </Form>
+      <h2>Banned</h2>
+      {error && <p role="alert">{error.message}</p>}
+      {data && !data.bans.length && <p>Nobody.</p>}
+      <ul className="profile-list">
+        {data?.bans.map(b => (
+          <li key={b.email}>
+            <span>{b.email} · {b.reason || "no reason given"} · {when(b.createdAt)}{b.bannedBy ? ` by ${b.bannedBy}` : ""}</span>{" "}
+            <ActionButton className="grey-button" confirm={{ question: `Unban ${b.email}?`, yes: "Unban" }}
+                          act={async () => { await adminPost("unban", { email: b.email }); await reload(); }}>Unban</ActionButton>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the newsletter
+const MAX_FILES = 3, MAX_BYTES = 3 * 1024 * 1024;
+const base64 = (f: File) => new Promise<string>((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(",")[1] ?? "");
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(f);
+});
+
+function Newsletter() {
+  const [subject, setSubject] = useState(""), [text, setText] = useState(""), [testTo, setTestTo] = useState("");
+  const [language, setLanguage] = useState("");                // "": everyone; "en", "pt": those whose site shows it
+  const [files, setFiles] = useState<File[]>([]);
+  const send = async (test: boolean) => {
+    if (files.length > MAX_FILES || files.reduce((n, f) => n + f.size, 0) > MAX_BYTES) throw new Error("At most 3 files, 3 MB in all");
+    const attachments = await Promise.all(files.map(async f => ({ filename: f.name, content: await base64(f) })));
+    const { sent, of } = await adminPost<{ sent: number; of: number }>("newsletter", { subject, text, attachments, language, testTo: test ? testTo : undefined });
+    return { kind: "ok" as const, text: `Sent to ${sent} of ${of}.`, ms: 0 };
+  };
+  return (
+    <div className="profile-wrapper account-form admin-news">
+      <h2>Newsletter</h2>
+      <label htmlFor="newsSubject">Subject</label>
+      <input id="newsSubject" maxLength={200} value={subject} onChange={e => setSubject(e.target.value)} />
+      <label htmlFor="newsText">Message</label>
+      <textarea id="newsText" rows={12} maxLength={20000} value={text} onChange={e => setText(e.target.value)} />
+      <label htmlFor="newsFiles">Attachments (up to 3, 3 MB in all)</label>
+      <input id="newsFiles" type="file" multiple onChange={e => setFiles([...(e.target.files ?? [])])} />
+      <label htmlFor="newsLanguage">To those who use the site in</label>
+      <select id="newsLanguage" className="select-dropdown" value={language} onChange={e => setLanguage(e.target.value)}>
+        <option value="">Any language</option><option value="en">English (and those who never chose)</option><option value="pt">Português</option>
+      </select>
+      <label htmlFor="newsTestTo">Test address</label>
+      <input id="newsTestTo" type="email" value={testTo} onChange={e => setTestTo(e.target.value)} />
+      <div className="profile-buttons-row">
+        <ActionButton className="grey-button" disabled={!testTo} act={() => send(true)}>Send a test</ActionButton>
+        <ActionButton className="red-button" confirm={{ question: `Send to everyone who asked for it${language ? ` and uses the site in ${LANGUAGE_NAMES[language]}` : ""}?`, yes: "Send" }} act={() => send(false)}>Send to the subscribers</ActionButton>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the terms of service
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", pt: "Português" };
+
+/** The terms in force. Publishing new ones asks everyone to agree again and puts a news item in every profile;
+ *  a small fix (a typo) changes them in place and asks nobody. The privacy policy works the same (HTML, nobody agrees to it:
+ *  publishing only puts the news item). */
+function Terms({ doc }: { doc: "terms" | "privacy" }) {
+  const terms = doc === "terms";
+  const { data, error, reload } = useLoad(() => adminGet<{ version: number; text: string; updatedAt: string }>(doc), [doc]);
+  const [text, setText] = useState<string | null>(null);
+  const [minor, setMinor] = useState(false);
+  const draft = text ?? data?.text ?? "";
+  const changed = !!data && draft !== data.text;
+  const save = async () => {
+    const r = await adminPost<{ version: number; minor: boolean }>(doc, { text: draft, minor });
+    setText(null); setMinor(false);
+    await reload();
+    return { kind: "ok" as const, ms: 0, text: r.minor ? "Fixed in place, no news."
+      : `Published as version ${r.version}: ${terms ? "everyone is asked to agree again" : "a news item tells everyone"}.` };
+  };
+  return (
+    <div className="profile-wrapper account-form admin-news">
+      <h2>{terms ? "Terms of service" : "Privacy policy"}</h2>
+      {!terms && <p>Plain text: each line a paragraph, "1. Heading" lines become headings, shown by <a href="/privacy.html" target="_blank" rel="noopener">/privacy.html</a>.</p>}
+      {error && <p role="alert">{error.message}</p>}
+      {data && <p>Version {data.version}, last changed {when(data.updatedAt)}. {draft.length.toLocaleString()} of {TERMS_MAX.toLocaleString()} characters.</p>}
+      <label htmlFor="termsText">{terms ? "The terms" : "The policy"}</label>
+      <textarea id="termsText" className="admin-terms" rows={24} maxLength={TERMS_MAX} value={draft} disabled={!data} onChange={e => setText(e.target.value)} />
+      <label className="admin-check">
+        <input type="checkbox" checked={minor} onChange={e => setMinor(e.target.checked)} /> A small fix (a typo): {terms ? "don't ask everyone to agree again" : "no news item"}
+      </label>
+      <div className="profile-buttons-row">
+        <button type="button" className="grey-button" disabled={!changed} onClick={() => setText(null)}>Undo the changes</button>
+        <ActionButton className={minor ? "gold-button" : "red-button"} disabled={!changed}
+                      confirm={minor ? undefined : { question: terms ? "Publish the new terms? Everyone will have to agree to them again." : "Publish the new privacy policy? A news item tells everyone.", yes: "Publish" }}
+                      act={save}>{minor ? "Save the fix" : terms ? "Publish new terms" : "Publish new policy"}</ActionButton>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- news in everyone's profile
+type NewsItem = { id: number; kind: string; on: string; title: string | null; text: string | null; link: string | null };
+
+/** A news item written here shows in every profile's news panel (newest first, unread ones stand out). */
+function News() {
+  const { data, error, reload } = useLoad(() => adminGet<{ news: NewsItem[] }>("news"), []);
+  const [title, setTitle] = useState(""), [text, setText] = useState(""), [link, setLink] = useState("");
+  const publish = async () => {
+    await adminPost("news", { title, text, link });
+    setTitle(""); setText(""); setLink("");
+    await reload();
+    return { kind: "ok" as const, text: "Published: it's in everyone's news panel.", ms: 0 };
+  };
+  return (
+    <div className="profile-wrapper account-form admin-news">
+      <h2>News</h2>
+      <label htmlFor="postTitle">Title</label>
+      <input id="postTitle" maxLength={200} value={title} onChange={e => setTitle(e.target.value)} />
+      <label htmlFor="postText">Text</label>
+      <textarea id="postText" rows={6} maxLength={5000} value={text} onChange={e => setText(e.target.value)} />
+      <label htmlFor="postLink">Link (optional: clicking the item opens it)</label>
+      <input id="postLink" type="url" maxLength={500} placeholder="https://" value={link} onChange={e => setLink(e.target.value)} />
+      <div className="profile-buttons-row">
+        <ActionButton className="red-button" disabled={!title.trim() || !text.trim()}
+                      confirm={{ question: "Publish this news item to everyone's profile?", yes: "Publish" }} act={publish}>Publish</ActionButton>
+      </div>
+      <h3>Published</h3>
+      {error && <p role="alert">{error.message}</p>}
+      <ul className="profile-list">
+        {data?.news.map(n => (
+          <li key={n.id}>
+            {when(n.on)} · <strong>{n.title ?? `(${n.kind})`}</strong>{n.text ? ` · ${n.text}` : ""}{n.link ? ` · ${n.link}` : ""}
+            {n.kind === "post" && <> <ActionButton className="grey-button" confirm={{ question: "Remove this news item?", yes: "Remove" }}
+              act={async () => { await adminPost(`news/${n.id}/remove`); await reload(); return { kind: "ok" as const, text: "Removed.", ms: 0 }; }}>Remove</ActionButton></>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the restart alert
+/** Warns everyone connected, on every page, that the server restarts in so long; %time counts down there. */
+function Restart() {
+  const { data, error, reload } = useLoad(async () => {           // offset: the server's clock against this one
+    const r = await adminGet<RestartAlertEvent>("restart-alert");
+    return { alert: r.alert, offset: r.now - Date.now() };
+  }, []);
+  const [hours, setHours] = useState("0"), [minutes, setMinutes] = useState("10"), [message, setMessage] = useState(RESTART_DEFAULT_MESSAGE);
+  const [, setNow] = useState(0);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const ms = ((Number(hours) || 0) * 60 + (Number(minutes) || 0)) * 60_000;
+  const alert = data?.alert ?? null;
+  const left = alert && data ? alert.at - (Date.now() + data.offset) : 0;
+  const send = async () => {
+    await adminPost("restart-alert", { hours, minutes, message });
+    await reload();
+    return { kind: "ok" as const, text: "Sent to everyone connected.", ms: 0 };
+  };
+  const cancel = async () => {
+    await adminPost("restart-alert/cancel");
+    await reload();
+    return { kind: "ok" as const, text: "Cancelled: the alert is gone from every page.", ms: 0 };
+  };
+  return (
+    <div className="profile-wrapper account-form admin-news">
+      <h2>Restart alert</h2>
+      {error && <p role="alert">{error.message}</p>}
+      <OnlineLine />
+      {alert && left > 0 && <>
+        <p><strong>In force:</strong> restart at {new Date(Date.now() + left).toLocaleTimeString()}, {fillRestartMessage("%time", left)} from now.</p>
+        <p>{fillRestartMessage(alert.message || RESTART_DEFAULT_MESSAGE, left)}</p>
+        <div className="profile-buttons-row">
+          <ActionButton className="grey-button" confirm={{ question: "Cancel the restart alert for everyone?", yes: "Cancel it" }} act={cancel}>Cancel the alert</ActionButton>
+        </div>
+      </>}
+      <label htmlFor="restartHours">Hours</label>
+      <input id="restartHours" type="number" min={0} max={RESTART_HOURS_MAX} step={1} value={hours} onChange={e => setHours(e.target.value)} />
+      <label htmlFor="restartMinutes">Minutes</label>
+      <input id="restartMinutes" type="number" min={0} max={59} step={1} value={minutes} onChange={e => setMinutes(e.target.value)} />
+      <label htmlFor="restartMessage">Message (%time becomes the time left; left as it is, each page shows it in its own language)</label>
+      <textarea id="restartMessage" rows={4} maxLength={RESTART_MESSAGE_MAX} value={message} onChange={e => setMessage(e.target.value)} />
+      <button type="button" className="grey-button" disabled={message === RESTART_DEFAULT_MESSAGE} onClick={() => setMessage(RESTART_DEFAULT_MESSAGE)}>Default message</button>
+      {ms > 0 && <p>Pages will show: {fillRestartMessage(message.trim() || RESTART_DEFAULT_MESSAGE, ms)}</p>}
+      <div className="profile-buttons-row">
+        <ActionButton className="red-button" disabled={ms <= 0}
+                      confirm={{ question: `Alert everyone connected that the server restarts in ${fillRestartMessage("%time", ms)}?${alert ? " It replaces the alert in force." : ""}`, yes: "Alert" }}
+                      act={send}>Alert</ActionButton>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- who is online
+const peopleText = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+/** Who is connected right now: one person in two tabs counts once; the tables someone is at, the fullest first. */
+function OnlineNow() {
+  const { data, error, reload } = useLoad(() => adminGet<Online>("online"), []);
+  return (
+    <div className="profile-wrapper">
+      <h2>Online now</h2>
+      {error && <p role="alert">{error.message}</p>}
+      {data && <>
+        <p className="admin-online">
+          <strong>{peopleText(data.people)}</strong>{data.guests > 0 && ` (${data.guests} guest${data.guests === 1 ? "" : "s"})`}
+          {" · "}{data.tables.length} table{data.tables.length === 1 ? "" : "s"} in use · {data.connections} connection{data.connections === 1 ? "" : "s"}
+          {" · "}<small>at {new Date(data.at).toLocaleTimeString()}</small>
+        </p>
+        {data.tables.length > 0 && (
+          <ul className="profile-list">
+            {data.tables.map(t => <li key={t.id}>{t.name} · {peopleText(t.people)}</li>)}
+          </ul>
+        )}
+      </>}
+      <div className="profile-buttons-row">
+        <button type="button" className="grey-button" onClick={() => void reload()}>Refresh</button>
+      </div>
+    </div>
+  );
+}
+/** One line of it, on the restart tab: whether now is a good time. */
+function OnlineLine() {
+  const { data } = useLoad(() => adminGet<Online>("online"), []);
+  return data ? <p className="admin-online">Online now: <strong>{peopleText(data.people)}</strong> at {data.tables.length} table{data.tables.length === 1 ? "" : "s"}.</p> : null;
+}
+
+// ---------------------------------------------------------------- the tutorial
+type TutorialItem = { id: number; title: string; type: string; file: string };
+type TutorialState = { sessionId: string | null; name: string | null; copies: number; library: TutorialItem[]; files: string[] };
+/** A table id, or a table's address (session.html?id=…). */
+const tableIdOf = (text: string) => { const t = text.trim(); return /[?&]id=([^&#]+)/.exec(t)?.[1] ?? t; };
+
+function Tutorial() {
+  const { data, error, reload } = useLoad(() => adminGet<TutorialState>("tutorial"), []);
+  const [table, setTable] = useState("");
+  const save = async (id: string) => {
+    await adminPost("tutorial", { sessionId: id });
+    setTable("");
+    await reload();
+    return { kind: "ok" as const, text: id ? "Saved." : "No tutorial now.", ms: 0 };
+  };
+  const tryIt = async () => {
+    const r = await api.post<{ session_id: string }>("/api/tutorial/start", { fresh: true });
+    location.href = `/session.html?id=${encodeURIComponent(r.session_id)}`;
+    return { kind: "ok" as const, text: "Opening…", ms: 0 };
+  };
+  return (
+    <div className="profile-wrapper account-form admin-news">
+      <h2>Tutorial</h2>
+      <p>New players get their own copy of this table, as players.</p>
+      {error && <p role="alert">{error.message}</p>}
+      {data && <p>
+        {data.sessionId ? <>Table: <a href={`/session.html?id=${encodeURIComponent(data.sessionId)}`}><strong>{data.name}</strong></a></> : "No table chosen."}
+        {" · "}{data.copies} cop{data.copies === 1 ? "y" : "ies"} in use
+      </p>}
+      <label htmlFor="tutorialTable">Table id or address (a table you run)</label>
+      <input id="tutorialTable" value={table} onChange={e => setTable(e.target.value)} placeholder="session.html?id=…" />
+      <div className="profile-buttons-row">
+        <ActionButton className="gold-button" disabled={!tableIdOf(table)} act={() => save(tableIdOf(table))}>Use this table</ActionButton>
+        {data?.sessionId && <ActionButton className="grey-button" act={tryIt}>Try it as a player</ActionButton>}
+        {data?.sessionId && <ActionButton className="grey-button" confirm={{ question: "Stop offering the tutorial?", yes: "Stop" }} act={() => save("")}>No tutorial</ActionButton>}
+      </div>
+      {data && <TutorialLibrary state={data} reload={reload} />}
+    </div>
+  );
+}
+
+/** The tutorial library: files of apps/web/assets/Tutorial that players pick in the tour (their sheet, their picture). */
+function TutorialLibrary({ state, reload }: { state: TutorialState; reload: () => Promise<unknown> }) {
+  const [file, setFile] = useState("");
+  const free = state.files.filter(f => !state.library.some(i => i.file === f));
+  const change = async (path: string, body: unknown) => {
+    await adminPost(path, body);
+    setFile("");
+    await reload();
+  };
+  return (
+    <>
+      <h3>Tutorial library</h3>
+      <p>What players pick when the tour shows them the library. Files come from <code>apps/web/assets/Tutorial</code>.</p>
+      <ul className="profile-list">
+        {state.library.map(i => (
+          <li key={i.id}>{i.title} <small>({i.type} · {i.file})</small>{" "}
+            <ActionButton className="grey-button btn-compact" act={() => change("tutorial/library/remove", { id: i.id })}>Remove</ActionButton>
+          </li>
+        ))}
+        {!state.library.length && <li>Empty.</li>}
+      </ul>
+      <div className="profile-buttons-row">
+        <select className="select-dropdown" aria-label="File to add" value={file} onChange={e => setFile(e.target.value)}>
+          <option value="">{free.length ? "A file of the folder…" : "Every file is in"}</option>
+          {free.map(f => <option key={f} value={f}>{f}</option>)}
+        </select>
+        <ActionButton className="gold-button" disabled={!file} act={() => change("tutorial/library", { file })}>Add</ActionButton>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- the log
+function Log() {
+  const { data, error } = useLoad(() => adminGet<{ actions: Action[] }>("actions"), []);
+  return (
+    <div className="profile-wrapper">
+      <h2>Log</h2>
+      {error && <p role="alert">{error.message}</p>}
+      <ul className="profile-list">
+        {data?.actions.map((a, i) => <li key={i}>{when(a.at)} · {a.admin ?? "?"} · {a.action} · {a.target}{a.note ? ` · ${a.note}` : ""}</li>)}
+      </ul>
+    </div>
+  );
+}

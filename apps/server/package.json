@@ -1,0 +1,36 @@
+{
+  "name": "@criticaltable/server",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "ts-node server.ts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@criticaltable/shared": "*",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.4",
+    "googleapis": "^171.4.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.16.3",
+    "nodemailer": "^10.3.1",
+    "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/nodemailer": "^8.0.2",
+    "socket.io-client": "^4.8.4",
+    "ts-node": "^10.9.2",
+    "vitest": "^5.1.1"
+  },
+  "private": true
+}

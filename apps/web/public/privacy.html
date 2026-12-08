@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy - CriticalTable</title>
+  <link rel="icon" type="image/png" href="/assets/diceMiniature.png">
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; CriticalTable</a></p>
+  <h1>Privacy Policy</h1>
+  <p class="date" id="date"></p>
+  <!-- the policy in force, plain text like the terms (GET /api/privacy/public; first from Privacy.txt, edited on the admin page).
+       "1. Heading" lines become headings, every other line a paragraph. -->
+  <div id="policy">Loading…</div>
+  <p class="links"><a href="/terms.html">Terms of Service</a></p>
+</main>
+<script>
+  fetch("/api/privacy/public")
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(p => {
+      const box = document.getElementById("policy");
+      box.textContent = "";
+      const lines = p.text.split("
+").map(l => l.trim());
+      // the file's own title and date are already on the page
+      while (lines.length && (!lines[0] || /^privacy policy$/i.test(lines[0]) || /^last updated/i.test(lines[0]))) lines.shift();
+      for (const line of lines) {
+        if (!line) continue;
+        const el = document.createElement(/^\d+\.\s/.test(line) && line.length < 100 ? "h2" : "p");
+        el.textContent = line;
+        box.appendChild(el);
+      }
+      if (p.updatedAt) document.getElementById("date").textContent = "Last updated " + new Date(p.updatedAt).toLocaleDateString("en", { dateStyle: "long" });
+    })
+    .catch(() => { document.getElementById("policy").textContent = "The privacy policy could not be loaded. Please try again later."; });
+</script>
+</body>
+</html>

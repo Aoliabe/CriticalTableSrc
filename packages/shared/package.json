@@ -1,0 +1,11 @@
+{
+  "name": "@criticaltable/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What the pages and the backend must agree on: types, rules and socket events",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

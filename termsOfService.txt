@@ -1,0 +1,118 @@
+CRITICALTABLE - TERMS OF SERVICE
+Last updated November 30, 2026
+
+Please read these terms. They are short on purpose. By creating an account or using CriticalTable, you agree to them.
+
+
+1. WHAT CRITICALTABLE IS, AND ACCEPTING THESE TERMS
+
+CriticalTable is a free virtual tabletop: a website where people create game tables, invite friends, share maps, tokens,
+character sheets and music, chat and roll dice to play role-playing games online.
+
+- These terms are an agreement between you and CriticalTable ("we", "us").
+- You accept them when you register, sign in with Google or Discord, or join a table, including as a guest.
+- If you don't agree, please don't use CriticalTable.
+- You must be at least 13 years old. If you are under the age of adulthood where you live, a parent or guardian must agree
+  to these terms for you.
+- Some parts of CriticalTable use other services (Google Drive, Microsoft OneDrive, Discord, YouTube). Their own terms apply
+  when you use them.
+
+
+2. ACCOUNTS AND HOW YOU BEHAVE
+
+Your account
+- Give a real email address that you can read. One person per account; don't share your account.
+- You are responsible for everything done with your account.
+- Choose a strong password that you don't use anywhere else, and keep it secret. We will never ask for it.
+- If you think someone else got into your account, change your password at once (this logs out every other device) and tell us.
+- You may delete your files from your library at any time, and ask us to delete your account through Support in your profile.
+
+Acceptable use - at CriticalTable you may NOT:
+- break any law, or help someone else break one;
+- share, link or store child sexual abuse material. We report it to the US National Center for Missing & Exploited
+  Children (NCMEC) and to the authorities;
+- share content you don't have the right to share (pirated books, art or music, for example);
+- harass, threaten, bully or spread hate against anyone, at a table or anywhere else on the site;
+- send spam, ads or chain messages, or invite people in bulk who didn't ask for it;
+- scrape, crawl or copy the site or other people's content with bots or automated tools;
+- break into, test the security of, overload or disrupt CriticalTable, or get around its limits, bans or permissions;
+- pretend to be someone else, or create accounts to get around a ban;
+- use CriticalTable to spread malware or to trick people (phishing, scams).
+
+Tables
+- Whoever owns a table, and the masters they choose, decide who plays there and may remove people.
+- You can report another user's shared or public files with the "Report" button. We review reports, starting with the most
+  serious. Don't report frivolously.
+
+
+3. INTELLECTUAL PROPERTY
+
+- CriticalTable's software is open source under the MIT License (see the LICENSE file in our code repository). You may use,
+  copy, change and share the code under that license.
+- The CriticalTable name and logo identify our service. Please don't use them in a way that makes people think something else
+  is CriticalTable.
+- Your content stays yours. You keep every right to the maps, art, sheets, notes and music you bring.
+- So that the site can work, you let us show your content to the people you share it with (your table, your friends, or
+  everyone, as you choose), and keep it in the browser of the people who use it at your table.
+- Only bring content that you made or have permission to use. If you believe something at CriticalTable infringes your rights,
+  report it with the "Report" button or write to us through Support, and we will remove it when the claim is valid.
+
+
+4. HOW CRITICALTABLE IS FUNDED
+
+- CriticalTable is free. It is paid for by voluntary donations through "Buy Me a Coffee".
+- Every donation goes to keeping the servers and the site running and to building new features.
+- Donations are gifts. They are non-refundable, and they don't buy extra features, priority or any special treatment.
+- Donations are handled by Buy Me a Coffee, under its own terms and privacy policy. We never see your card details.
+
+
+5. SUSPENSION AND TERMINATION
+
+- We may suspend or close an account, take down content and refuse new accounts for an email address when a user breaks
+  these terms, mainly when other users report illegal behaviour and our review confirms it.
+- Child sexual abuse material, threats of violence, and other clearly illegal content lead to an immediate ban, and are
+  reported to the authorities.
+- Other problems usually lead to the content being taken down first; repeated or serious problems lead to a ban.
+- We may also act when the law, a court or the authorities require it.
+- If you think we made a mistake, write to us through Support (or to criticaltablevtt@gmail.com if you can't log in).
+- You may stop using CriticalTable at any time.
+
+
+6. DISCLAIMER AND LIMITATION OF LIABILITY
+
+- We don't keep your files. A file in your library is only a link, or the id of a file in your own Google Drive or OneDrive.
+  The file stays where you keep it, and it is fetched from there when someone at your table needs it. You are responsible for
+  that storage and for what is in it.
+- We do keep what the site needs to work: your account details, the list of your links, and your table metadata of scenes, chat,
+  notes and settings.
+- What users do, say and share at their tables is their own responsibility, not ours. We don't watch tables. We act on
+  reports.
+- CriticalTable is offered "as is" and "as available", without warranties of any kind. It may have bugs, change, lose data or
+  be unavailable at times. Keep your own copies of anything important.
+- To the fullest extent the law allows, CriticalTable and the people behind it are not liable for any indirect, incidental or
+  consequential damages, or for lost data, files or profits, coming from your use of the site or from what other users do.
+  Since the service is free, our total liability to you is limited to US$ 50.
+- Some places don't allow these limits. There, they apply only as far as the law allows.
+
+
+7. DISPUTES AND GOVERNING LAW
+
+- If you have a problem with CriticalTable, write to us first through Support. Most problems can be solved that way, and we
+  ask that you give us 30 days to try before going further.
+- These terms are governed by the laws of Brazil and of the State of Minas Gerais, without regard to its
+  conflict-of-law rules.
+- Any dispute that can't be solved informally will be decided only by the state or federal courts located in Belo Horizonte, Minas Gerais,
+  and you and we agree to their jurisdiction. Either side may still use a small-claims court for a claim that qualifies.
+- If you live in a country whose consumer law gives you more protection, nothing here takes that away.
+
+
+8. CHANGES TO THESE TERMS, NEWS AND PRIVACY
+
+- We may update these terms as CriticalTable grows. When we do, we change the date at the top and post the news in the News
+  panel of your profile.
+- If you want news by email too, tick "Newsletter" in your profile's Account tab. It is off unless you turn it on, and you can
+  turn it off at any time.
+- Using CriticalTable after a change means you accept the new terms. If you don't, you can stop using it and ask us to delete
+  your account.
+- How we handle your personal data is explained in our Privacy Policy: https://criticaltable.com.br/privacy.html
+- Questions: Support in your profile, or criticaltablevtt@gmail.com.

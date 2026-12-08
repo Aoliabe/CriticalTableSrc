@@ -1,0 +1,41 @@
+// TablePanels.tsx — everything around the tabletop.
+import { ToolOn } from "./adventure/Tools";
+import { AdventurePanel } from "./adventure/AdventurePanel";
+import { TurnStrip } from "./adventure/TurnStrip";
+import { ChatPanel } from "./chat/ChatPanel";
+import { SessionDrawer } from "./drawer/SessionDrawer";
+import { MasterPanel } from "./master/MasterPanel";
+import { HandoutWindows } from "./handouts/HandoutWindows";
+import { MyVolume } from "./music/MyVolume";
+import { Elsewhere, ShowMap } from "./master/ShowMap";
+import { ScenePanel } from "./scene/ScenePanel";
+import { NotesPanel } from "./notes/NotesPanel";
+import { Sheets } from "./sheets/Sheets";
+import { DropChoice } from "./tokens/DropChoice";
+import { TokenCard } from "./tokens/TokenCard";
+import { QuickResources } from "./tokens/QuickResources";
+import { Tour } from "./tour/Tour";
+
+export function TablePanels() {
+  return (
+    <>
+      <ChatPanel />
+      <TurnStrip />
+      <SessionDrawer />
+      <AdventurePanel />
+      <NotesPanel />
+      <MasterPanel />
+      <ScenePanel />
+      <MyVolume />
+      <ToolOn />
+      <Elsewhere />
+      <ShowMap />
+      <TokenCard />
+      <QuickResources />
+      <Sheets />
+      <HandoutWindows />
+      <DropChoice />
+      <Tour />
+    </>
+  );
+}

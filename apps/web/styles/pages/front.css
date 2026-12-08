@@ -1,0 +1,104 @@
+/* ===== FRONT PAGE (index.html) ===== */
+html, body { height: auto; overflow: visible; }
+html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+body { color: #eee; }
+main { overflow: clip; }
+
+/* ------------------------------------------------ always there */
+.top-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(16px, 4vw, 48px);
+  background: linear-gradient(rgba(0,0,0,0.85), rgba(0,0,0,0));
+}
+.top-bar nav { display: flex; align-items: center; gap: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; color: #d4a017; font-size: 1.25em; font-weight: bold; text-decoration: none; }
+.brand img { width: 34px; height: 34px; }
+.top-bar .lang-pick { margin: 0; padding: 4px 8px; font-size: 0.85em; }
+.top-link { color: #fff; font-weight: bold; text-decoration: none; text-shadow: 0 1px 4px #000; }
+.top-link:hover { color: #ffd54f; }
+.top-bar .gold-button, .scene-actions a, .scene-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 6px 18px; text-decoration: none; }
+.scene-actions a, .scene-actions button { min-height: 48px; padding: 8px 26px; font-size: 1.05em; }
+.scene-actions [hidden] { display: none; }
+.scene-actions img { width: 22px; height: 22px; object-fit: contain; }
+
+.dots { position: fixed; right: clamp(10px, 2vw, 28px); top: 50%; z-index: 20; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; }
+.dots a { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 24px; height: 26px; text-decoration: none; }
+.dots a::after { content: ""; width: 10px; height: 10px; border: 2px solid #d4a017; border-radius: 50%; background: rgba(0,0,0,0.5); transition: background 0.2s ease, transform 0.2s ease; }
+.dots a[aria-current]::after { background: #d4a017; transform: scale(1.3); }
+.dots span { position: absolute; right: 28px; padding: 4px 10px; border-radius: 6px; background: rgba(17,17,17,0.92); color: #fff; font-size: 0.85em; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.dots a:hover span, .dots a:focus-visible span { opacity: 1; }
+
+/* ------------------------------------------------ one screen each */
+.scene { position: relative; box-sizing: border-box; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; overflow: hidden; scroll-snap-align: start; background: #050505; border-top: 1px solid #1c1c1c; }
+.scene:first-child { border-top: none; }
+.scene-media { position: absolute; inset: 0; }
+.scene-media video, .scene-media img:not(.scene-sign) { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* until it's filmed: a map's grid in the dark, lit from one side */
+.scene:not(.filmed) .scene-media {
+  background:
+    radial-gradient(circle at 72% 50%, rgba(212,160,23,0.22), rgba(212,160,23,0.05) 32%, transparent 58%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 70px);
+}
+.scene:nth-child(even):not(.filmed) .scene-media { background-position: 0 0, 0 35px, 35px 0; }
+.scene-sign { position: absolute; left: 72%; top: 50%; width: min(34vw, 46vh); height: min(34vw, 46vh); object-fit: contain; transform: translate(-50%, -50%); opacity: 0.85; filter: drop-shadow(0 0 40px rgba(212,160,23,0.35)); }
+/* so the words can be read over any video */
+.scene-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.82), rgba(0,0,0,0.45) 38%, rgba(0,0,0,0) 62%), linear-gradient(0deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 25%); }
+.scene-words { position: relative; box-sizing: border-box; width: min(620px, 46vw); margin-left: clamp(20px, 7vw, 120px); padding: 90px 0; opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.scene.seen .scene-words { opacity: 1; transform: none; }
+.scene-words h1, .scene-words h2, .join h2, .more h2 { margin: 0 0 18px; color: #ffd54f; font-size: clamp(2.1rem, 4.2vw, 4rem); line-height: 1.08; text-wrap: balance; text-shadow: 0 2px 14px rgba(0,0,0,0.8); }
+.scene-words h1 { color: #fff; font-size: clamp(2.6rem, 5.4vw, 5.2rem); }
+.scene-sign.pixels { image-rendering: pixelated; }
+.scene-words p, .join p { margin: 0; color: #f2f2f2; font-size: clamp(1.1rem, 1.5vw, 1.45rem); line-height: 1.5; text-wrap: pretty; text-shadow: 0 1px 8px #000; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+.scene-next { position: absolute; left: 50%; bottom: 26px; width: 44px; height: 44px; margin-left: -22px; }
+.scene-next::after { content: ""; position: absolute; left: 13px; top: 8px; width: 16px; height: 16px; border: solid #ffd54f; border-width: 0 3px 3px 0; transform: rotate(45deg); animation: nod 2s ease-in-out infinite; }
+@keyframes nod { 50% { transform: translateY(6px) rotate(45deg); } }
+
+.hero:not(.filmed) .scene-media {
+  background:
+    radial-gradient(circle at 76% 46%, rgba(255,213,79,0.32), rgba(166,124,0,0.12) 24%, transparent 52%),
+    radial-gradient(circle at 60% 85%, rgba(24,132,255,0.14), transparent 38%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 70px);
+}
+
+/* ------------------------------------------------ the rest, small */
+.more-inside, .join-inside { box-sizing: border-box; width: 100%; padding: 100px clamp(20px, 7vw, 120px) 60px; }
+.more { background: radial-gradient(circle at 20% 0, rgba(166,124,0,0.16), transparent 55%), #050505; }
+.more-cards { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px; max-width: 1240px; }
+.more-cards li { padding: 22px; border: 1px solid #332a10; border-radius: 12px; background: rgba(20,17,8,0.85); }
+.more-cards img { width: 44px; height: 44px; object-fit: contain; }
+.more-cards h3 { margin: 12px 0 6px; color: #ffd54f; font-size: 1.15em; }
+.more-cards p { margin: 0; color: #ddd; line-height: 1.45; }
+.join { text-align: center; background: radial-gradient(circle at 50% 60%, rgba(212,160,23,0.25), transparent 55%), #050505; }
+.join .scene-actions { justify-content: center; }
+
+@media (max-width: 760px) {
+  .top-bar nav { gap: 12px; }
+  .brand span, .dots { display: none; }
+  .scene { align-items: flex-end; }
+  .scene-words { width: auto; margin: 0 20px; padding: 90px 0 84px; }
+  .scene-sign { left: 50%; top: 36%; width: 56vw; height: 56vw; }
+  .scene-media::after { background: linear-gradient(0deg, rgba(0,0,0,0.92), rgba(0,0,0,0.6) 38%, rgba(0,0,0,0) 70%); }
+  .scene:not(.filmed) .scene-media { background-image: radial-gradient(circle at 50% 36%, rgba(212,160,23,0.25), transparent 60%), repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 50px), repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 50px); }
+  .more, .join { align-items: center; }
+  .more-inside { padding-top: 84px; }
+  .scene-actions a { flex: 1 1 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; scroll-snap-type: none; }
+  .scene-words { opacity: 1; transform: none; transition: none; }
+  .scene-next::after { animation: none; }
+}
+
+/* the terms and privacy links under "Gather your party" */
+.legal-links { margin-top: 2rem; font-size: .9rem; opacity: .8; }
+.legal-links a { color: inherit; }

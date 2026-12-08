@@ -1,0 +1,169 @@
+{
+    "format": "criticaltable-sheet",
+    "name": "Filaurel",
+    "system": "Mighty Blade Classic",
+    "sections": [
+        {
+            "title": "Personagem",
+            "entries": [
+                {
+                    "label": "Espécie",
+                    "value": "Elfo"
+                },
+                {
+                    "label": "Classe",
+                    "value": "Arqueiro"
+                },
+                {
+                    "label": "Nível",
+                    "value": "1"
+                },
+                {
+                    "label": "XP",
+                    "value": "0"
+                },
+                {
+                    "label": "Motivação",
+                    "value": ""
+                }
+            ]
+        },
+        {
+            "title": "Atributos",
+            "entries": [
+                {
+                    "label": "Força",
+                    "roll": "=+%Força",
+                    "value": "2"
+                },
+                {
+                    "label": "Agilidade",
+                    "roll": "=+%Agilidade",
+                    "value": "5"
+                },
+                {
+                    "label": "Inteligência",
+                    "roll": "=+%Inteligência",
+                    "value": "4"
+                },
+                {
+                    "label": "Vontade",
+                    "roll": "=+%Vontade",
+                    "value": "3"
+                }
+            ]
+        },
+        {
+            "title": "Pontos",
+            "entries": [
+                {
+                    "label": "PV",
+                    "value": "60",
+                    "max": "60"
+                },
+                {
+                    "label": "PM",
+                    "value": "60",
+                    "max": "60"
+                },
+                {
+                    "label": "Defesa",
+                    "value": "=5+%Agilidade+%{Armadura Simples}"
+                }
+            ]
+        },
+        {
+            "title": "Habilidades",
+            "entries": [
+                {
+                    "label": "Sentidos Élficos",
+                    "roll": "3d6",
+                    "text": "Pode rolar 3d6 em testes de percepção que envolvem sua visão ou audição."
+                },
+                {
+                    "label": "Ataque Preciso",
+                    "text": "Ação 10PM Você pode rolar 3d6 em um ataque corporal com uma arma leve (FN 3 ou menos) ou ataques à distância."
+                },
+                {
+                    "label": "Chuva de Flechas",
+                    "text": "Ação 20PM Você pode atirar até 4 flechas em um só ataque em múltiplos oponenets. Faça uma rolagem para cada flecha, que devem ter alvos diferentes. Pode ignorar obstáculos na frente passando por cima."
+                },
+                {
+                    "label": "Falhas da Armadura",
+                    "text": "Passiva: Você sabe como acertar ataques entre as frestas e falhas das armaduras do inimigo. Ignore sempre o bônus de armadura da defesa do oponente."
+                }
+            ]
+        },
+        {
+            "title": "Equipamento",
+            "entries": [
+                {
+                    "label": "Armadura Simples",
+                    "value": "2",
+                    "text": "Corpo isolante",
+                    "fn": "2"
+                },
+                {
+                    "label": "Arco de caça",
+                    "value": "8",
+                    "text": "Perfuração duas mãos"
+                },
+                {
+                    "label": "Aljava",
+                    "text": "Possui 200 flechas"
+                },
+                {
+                    "label": "Mochila de viagem"
+                },
+                {
+                    "label": "Moedas",
+                    "value": "0"
+                }
+            ]
+        },
+        {
+            "title": "Ataques",
+            "entries": [
+                {
+                    "label": "Ataque normal",
+                    "kind": "attack",
+                    "roll": "=2d6+%Agilidade",
+                    "damage": "=%{Arco de caça}",
+                    "threat": 12,
+                    "times": 2
+                },
+                {
+                    "label": "Ataque Preciso",
+                    "kind": "attack",
+                    "roll": "=2d6+%Agilidade",
+                    "damage": "=%{Arco de caça}",
+                    "threat": 12,
+                    "times": 2,
+                    "cost": [{ "resource": "PM", "value": 10 }]
+                },
+                {
+                    "label": "Chuva de Flechas",
+                    "kind": "attack",
+                    "roll": "=2d6+%Agilidade",
+                    "damage": "=%{Arco de caça}",
+                    "threat": 12,
+                    "times": 2,
+                    "cost": [{ "resource": "PM", "value": 20 }] 
+                }
+            ]
+        },
+        {
+            "title": "Perícias",
+            "entries": [
+                {
+                    "label": "Iniciativa",
+                    "roll": "=2d6+%Agilidade"
+                },
+		{
+                    "label": "Deslocamento",
+                    "value": "7"
+                }
+            ]
+        }
+    ]
+}

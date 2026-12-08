@@ -1,0 +1,104 @@
+// Sheets.tsx — the sheets of characters linked to tokens, in windows floating over the table. A sheet's settings (picture,
+// files, who can see it) are at the bottom, folded away.
+import { useCallback, useState } from "react";
+import editIcon from "../../../../assets/editIcon.png";
+import type { CharacterFile, Luck, SheetCharacter } from "@criticaltable/shared";
+import { api } from "../../../shared/api";
+import { toast } from "../../../shared/notice";
+import { FilePage, useZoom } from "../../../ui/files/FilePage";
+import { useLoad } from "../../../ui/useLoad";
+import { closeSheet, raiseSheet, type OpenSheet } from "../../store/tableStore";
+import { useTable } from "../../store/useTable";
+import { myCharacters } from "../tokens/myCharacters";
+import { FloatWindow } from "./FloatWindow";
+import { currentSheet, showSheet } from "./currentSheet";
+import { JsonSheet } from "./JsonSheet";
+import { PdfSheet } from "./PdfSheet";
+import { SheetSettings } from "./SheetSettings";
+import { t } from "../../../i18n/i18n";
+
+const BASE_Z = 153;
+const LUCK = [["dis", "▼", t("sheets.disadvantage")], ["adv", "▲", t("sheets.advantage")]] as const;
+
+export function Sheets() {
+  const sheets = useTable(s => s.sheets);
+  return sheets.map(s => <Sheet key={s.character} sheet={s} zIndex={BASE_Z + sheets.filter(x => x.front < s.front).length} />);
+}
+
+function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
+  const { character: id, token, opened } = sheet;
+  const base = `/api/session-character/${encodeURIComponent(useTable(s => s.sessionId))}/${id}`;
+  const { data, setData, error, reload } = useLoad(async () => (await api.get<{ character: SheetCharacter }>(base)).character, [base, opened]);
+  const c = error ? null : data;
+  const tokenName = useTable(s => s.tokens[token]?.name);
+  const fileUrl = (f: CharacterFile) => `${base}/file/${f.id}`;
+
+  const [shown, setShown] = useState<number | null>(null);
+  const file = c && (c.files.find(f => f.id === shown) ?? currentSheet(id, c.files));
+  const { zoom, setZoom, tools: zoomTools } = useZoom();
+  const advantage = useTable(s => s.system.rolls.advantage && s.system.rolls.way !== "pool"), [asked, setLuck] = useState<Luck>(null), luck = advantage ? asked : null;
+  const [correcting, setCorrecting] = useState(false), [writing, setWriting] = useState(false);
+  const [save, setSave] = useState<(() => Promise<Uint8Array>) | null>(null);
+  const saver = useCallback((f: (() => Promise<Uint8Array>) | null) => setSave(() => f), []);
+  const download = async () => {
+    if (!save || !c || !file) return;
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([(await save()) as BlobPart], { type: "application/pdf" }));
+      a.download = `${c.name} — ${file.title || "sheet"}.pdf`.replace(/[\\/:*?"<>|]+/g, " ");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    } catch (err) {
+      console.warn("The filled PDF:", err);
+      toast(t("sheets.couldNotMakePdf"), "err");
+    }
+  };
+
+  const tools = c && file && (
+    <>
+      {(file.type === "pdf" || file.type === "json") && advantage && (c.mine || c.manager || c.controls) && LUCK.map(([l, sign, name]) => (
+        <button key={l} type="button" className={`fw-btn fw-luck ${l}${luck === l ? " on" : ""}`} title={name} aria-label={name} aria-pressed={luck === l} onClick={() => setLuck(luck === l ? null : l)}>{sign}</button>
+      ))}
+      {(file.type === "pdf" || file.type === "json") && (c.controlled ? c.manager : c.mine || c.manager || c.controls) && (
+        <button type="button" className={writing ? "fw-btn fw-write on" : "fw-btn fw-write"} title={t("sheets.writeSheet")} aria-label={t("sheets.writeSheet")} aria-pressed={writing}
+                onClick={() => { setWriting(!writing); setCorrecting(false); }}>✎</button>
+      )}
+      {file.type === "pdf" && (c.mine || c.manager) && (
+        <button type="button" className={correcting ? "fw-btn fw-edit on" : "fw-btn fw-edit"} title={t("sheets.correctWhatCanBe")} aria-label={t("sheets.correctWhatCanBe")} aria-pressed={correcting}
+                onClick={() => { setCorrecting(!correcting); setWriting(false); }}><img src={editIcon} alt="" /></button>
+      )}
+      {zoomTools}
+      {file.type === "pdf" && save && <button type="button" className="fw-btn" title={t("sheets.downloadFilledPdf")} aria-label={t("sheets.downloadFilledPdf")} onClick={() => void download()}>⤓</button>}
+      <a className="fw-btn" href={fileUrl(file)} target="_blank" rel="noopener" title={t("common.openNewTab")}>↗</a>
+    </>
+  );
+
+  return (
+    <FloatWindow storageKey={`sheet:${id}`} title={c?.name || tokenName || t("characters.sheet")} tools={tools} zIndex={zIndex} opened={opened}
+                 onFront={() => raiseSheet(id)} onClose={() => closeSheet(id)}>
+      {error ? <p className="sheet-locked">{error.message}</p> : !c ? <p className="sw-empty">{t("sheets.openingSheet")}</p> : (
+        <>
+          {c.files.length > 1 && (
+            <div className="sw-files">
+              {c.files.map(f => (
+                <button key={f.id} type="button" className={f === file ? "grey-button btn-compact active" : "grey-button btn-compact"}
+                        onClick={() => { setShown(f.id); showSheet(id, f.id); }}>{f.title || t("sheets.file", { id: f.id })}</button>
+              ))}
+            </div>
+          )}
+          {file?.type === "pdf"
+            ? <PdfSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} character={c} token={token} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} correcting={correcting} writing={writing} saver={saver} luck={luck} rolled={() => setLuck(null)} />
+            : file?.type === "json"
+            ? <JsonSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} writing={writing} character={c} token={token} luck={luck} rolled={() => setLuck(null)} />
+            : file ? <FilePage key={file.id} url={fileUrl(file)} type={file.type} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} />
+            : <p className="sw-empty">{t("common.noSheetYet")}</p>}
+          {(c.mine || c.manager) && (
+            <SheetSettings character={c} token={token} fileUrl={fileUrl}
+                           changed={patch => { setData(old => old && { ...old, ...patch }); void myCharacters(true); }}
+                           reload={async () => { await reload(); void myCharacters(true); }} />
+          )}
+        </>
+      )}
+    </FloatWindow>
+  );
+}

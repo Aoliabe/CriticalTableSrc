@@ -1,0 +1,128 @@
+// JsonSheetViewer.tsx — a character's JSON sheet (docs/character-sheet-json.md), opened from the profile: shown as at the tables,
+// without rolling or effects. ✎ makes it the same form as at the tables; changes are the character's (the same values the tables
+// see). A file that isn't a "criticaltable-sheet" (a Roll20 export, read only by a table's converter) shows as text (DocWindow).
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Character, CharacterFile, SheetValues } from "@criticaltable/shared";
+import { useT } from "../../i18n/i18n";
+import { api } from "../../shared/api";
+import { libText } from "../../shared/libCache";
+import { toast } from "../../shared/notice";
+import { SHEET_FORMAT, isOff, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
+import { withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
+import { Modal } from "../../ui/Modal";
+import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
+import { DocWindow } from "../assets/DocWindow";
+
+type Props = { character: Character; file: CharacterFile; onClose: () => void };
+type Read = { sheet: JsonSheet } | { text: true } | { failed: true };
+
+/** `values` with `change`: null takes a field back to what the file says. */
+const over = (values: SheetValues, change: Change) => {
+  const out = { ...values };
+  for (const [k, v] of Object.entries(change)) { if (v === null) delete out[k]; else out[k] = v; }
+  return out;
+};
+
+export function JsonSheetViewer({ character: c, file, onClose }: Props) {
+  const t = useT();
+  const title = `${c.name} — ${file.title || t("files.file2", { id: file.id })}`;
+  const [read, setRead] = useState<Read | null>(null);
+  useEffect(() => {
+    let live = true;
+    libText(file.id)
+      .then(text => {
+        let raw: any = null;
+        try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { /* not JSON: as text */ }
+        if (live) setRead(raw?.format === SHEET_FORMAT ? { sheet: parseSheetJson(text) } : { text: true });
+      })
+      .catch(err => { console.warn("The sheet:", err); if (live) setRead({ failed: true }); });
+    return () => { live = false; };
+  }, [file.id]);
+
+  const valuesUrl = `/api/characters/${c.id}/values/${file.id}`;
+  const [values, setValues] = useState<SheetValues | null>(null);
+  const asked = useRef(0);
+  useEffect(() => {
+    api.get<{ values: SheetValues }>(valuesUrl).then(r => setValues(r.values), err => { console.warn("The sheet's changes:", err); setValues({}); });
+  }, [valuesUrl]);
+  const save = async (change: Change) => {
+    const at = ++asked.current;
+    setValues(v => over(v ?? {}, change));
+    try {
+      const r = await api.patch<{ values: SheetValues }>(valuesUrl, { values: change });
+      if (at === asked.current) setValues(r.values);
+    } catch (err) {
+      toast((err as Error).message || t("sheets.couldNotSave"), "err");
+      api.get<{ values: SheetValues }>(valuesUrl).then(r => setValues(r.values), () => undefined);
+    }
+  };
+  const sheet = useMemo(() => (read && "sheet" in read && values ? withEdits(read.sheet, values) : null), [read, values]);
+  const [writing, setWriting] = useState(false);
+
+  if (read && "text" in read) return <DocWindow assetId={file.id} title={title} pdf={false} onClose={onClose} />;
+  return (
+    <Modal label={title} onClose={onClose} className="modal-content sheet-viewer json-sheet-viewer" overlay="sheet-viewer-overlay">
+      <div className="sheet-viewer-head">
+        <h3 className="modal-title">{title}</h3>
+        <div className="sheet-viewer-tools">
+          {sheet && (
+            <button type="button" className={writing ? "fw-btn fw-write on" : "fw-btn fw-write"} title={t("sheets.writeSheet")} aria-label={t("sheets.writeSheet")}
+                    aria-pressed={writing} onClick={() => setWriting(!writing)}>✎</button>
+          )}
+          <button type="button" className="fw-btn" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}>×</button>
+        </div>
+      </div>
+      <div className="json-sheet-scroll">
+        {read && "failed" in read ? <p className="drawer-hint">{t("assets.previewFailed")}</p>
+          : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
+          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} />
+          : <SheetView sheet={sheet} save={save} />}
+      </div>
+    </Modal>
+  );
+}
+
+/** The sheet as the tables show it, without rolls: a description opens under its entry, a box (●/○) turns on and off. */
+function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change) => Promise<void> }) {
+  const t = useT();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
+  const turn = (e: EditedEntry) => void save({ [`${e.id}|on`]: isOff(e) });
+  const drag = useEntryDrag(save);
+  return (
+    <div className="json-sheet">
+      <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      {sheet.sections.map((s, i) => (
+        <section key={i} className="json-section">
+          {s.title && <h3>{s.title}</h3>}
+          <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
+            {s.entries.map((e, j) => {
+              const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
+              return [
+                <dt key={`t${j}`} className={[isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}>
+                  {drag.handle(i, k)}
+                  {e.check && <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on}
+                                      title={t(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>}
+                  {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
+                  {e.text ? (
+                    <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
+                      {shown ? "▾" : "▸"} {e.label}
+                    </button>
+                  ) : e.label}
+                </dt>,
+                <dd key={`d${j}`} className={[e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}
+                    title={[e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined}>
+                  {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+                  {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
+                  {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
+                </dd>,
+                shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
+              ];
+            })}
+          </dl>
+        </section>
+      ))}
+      {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
+    </div>
+  );
+}

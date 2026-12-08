@@ -1,0 +1,181 @@
+// characters.repository.ts — characters and their files in the database.
+import type { CharacterFile, Crop, Marks, SheetValue, SheetValues } from "@criticaltable/shared";
+import type { Db } from "../../core/db";
+import type { StoredFile } from "../../core/files";
+
+/** A character by itself, without its files. */
+export type CharacterRow = {
+  id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean;
+};
+export type SheetVersion = { id: number; asset: number; draft: boolean; created: string; updated: string };
+export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet">>;
+
+const SELECT = `SELECT character_id, user_id, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet
+  FROM user_characters`;
+
+const toCharacter = (r: any): CharacterRow => ({
+  id: r.character_id, owner: r.user_id, name: r.name, portrait: r.portrait_asset,
+  portraitCrop: { scale: Number(r.portrait_scale) || 1, x: Number(r.portrait_x) || 0, y: Number(r.portrait_y) || 0 },
+  publicSheet: !!r.public_sheet,
+});
+
+/** The columns each change is written to. */
+const COLUMNS: { [K in keyof CharacterChanges]-?: (v: NonNullable<CharacterChanges[K]> | null) => Record<string, unknown> } = {
+  name: v => ({ name: v }),
+  portrait: v => ({ portrait_asset: v }),
+  portraitCrop: v => ({ portrait_scale: v!.scale, portrait_x: v!.x, portrait_y: v!.y }),
+  publicSheet: v => ({ public_sheet: v ? 1 : 0 }),
+};
+
+export const createCharacterRepository = (db: Db) => ({
+  async ofUser(userId: number): Promise<CharacterRow[]> {
+    return (await db.rows(`${SELECT} WHERE user_id = ? ORDER BY name`, [userId])).map(toCharacter);
+  },
+
+  async find(id: number): Promise<CharacterRow | null> {
+    const r = await db.row(`${SELECT} WHERE character_id = ?`, [id]);
+    return r ? toCharacter(r) : null;
+  },
+
+  async count(userId: number): Promise<number> {
+    return (await db.row("SELECT COUNT(*) AS n FROM user_characters WHERE user_id = ?", [userId])).n;
+  },
+
+  async create(userId: number, c: { name: string; portrait: number | null; publicSheet: boolean }): Promise<number> {
+    const r = await db.run("INSERT INTO user_characters (user_id, name, portrait_asset, public_sheet) VALUES (?, ?, ?, ?)",
+      [userId, c.name, c.portrait, c.publicSheet ? 1 : 0]);
+    return r.insertId;
+  },
+
+  async update(id: number, changes: CharacterChanges) {
+    const set: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(changes)) Object.assign(set, (COLUMNS as any)[k](v));
+    const columns = Object.keys(set);
+    if (columns.length)
+      await db.run(`UPDATE user_characters SET ${columns.map(c => `${c} = ?`).join(", ")} WHERE character_id = ?`,
+        [...Object.values(set), id]);
+  },
+
+  async remove(id: number) { await db.run("DELETE FROM user_characters WHERE character_id = ?", [id]); },
+
+  /** The files of several characters, by character. */
+  async files(ids: number[]): Promise<Map<number, CharacterFile[]>> {
+    const by = new Map<number, CharacterFile[]>(ids.map(id => [id, []]));
+    if (!ids.length) return by;
+    const rows = await db.rows(
+      `SELECT f.character_id, a.asset_id, a.title, a.file_type FROM character_files f
+         JOIN user_assets a ON a.asset_id = f.asset_id
+        WHERE f.character_id IN (?) ORDER BY f.added_at`, [ids]);
+    for (const r of rows) by.get(r.character_id)!.push({ id: r.asset_id, title: r.title, type: r.file_type });
+    return by;
+  },
+
+  /** Where to fetch a file of this character from. */
+  async storedFile(id: number, assetId: number): Promise<StoredFile | null> {
+    return (await db.row<StoredFile>(
+      `SELECT a.user_id AS owner, a.provider, a.link FROM character_files f JOIN user_assets a ON a.asset_id = f.asset_id
+        WHERE f.character_id = ? AND f.asset_id = ? AND a.taken_down_at IS NULL`, [id, assetId])) ?? null;
+
+  },
+
+  async attach(id: number, assetId: number) {
+    await db.run("INSERT IGNORE INTO character_files (character_id, asset_id) VALUES (?, ?)", [id, assetId]);
+  },
+  // ---------------------------------------------------------------- corrections of a sheet's model
+  /** A person's own, or a table's. */
+  async marks(of: { user?: number; session?: string }, model: string): Promise<Marks> {
+    const r = of.user
+      ? await db.row("SELECT marks FROM sheet_marks WHERE user_id = ? AND model = ?", [of.user, model])
+      : await db.row("SELECT marks FROM sheet_marks WHERE session_id = ? AND model = ?", [of.session, model]);
+    return typeof r?.marks === "string" ? JSON.parse(r.marks) : r?.marks ?? {};
+  },
+  async saveMarks(of: { user?: number; session?: string }, model: string, marks: Marks) {
+    await db.run("INSERT INTO sheet_marks (user_id, session_id, model, marks) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE marks = VALUES(marks)",
+      [of.user ?? null, of.user ? null : of.session, model, JSON.stringify(marks)]);
+  },
+
+  // ---------------------------------------------------------------- what's typed in a sheet
+  async sheetValues(id: number, assetId: number): Promise<SheetValues> {
+    const r = await db.row("SELECT field_values FROM character_sheet_values WHERE character_id = ? AND asset_id = ?", [id, assetId]);
+    return typeof r?.field_values === "string" ? JSON.parse(r.field_values) : r?.field_values ?? {};
+  },
+  /** Field by field (null removes one): two people typing in other fields don't undo each other. */
+  async changeSheetValues(id: number, assetId: number, change: Record<string, SheetValue | null>) {
+    const json = JSON.stringify(change);
+    await db.run(`INSERT INTO character_sheet_values (character_id, asset_id, field_values) VALUES (?, ?, JSON_MERGE_PATCH('{}', ?))
+      ON DUPLICATE KEY UPDATE field_values = JSON_MERGE_PATCH(field_values, ?)`, [id, assetId, json, json]);
+  },
+
+  async clearSheetValues(id: number, assetId: number) {
+    await db.run("DELETE FROM character_sheet_values WHERE character_id = ? AND asset_id = ?", [id, assetId]);
+  },
+  /** The characters whose sheet has this file. */
+  async charactersWith(assetId: number): Promise<number[]> {
+    return (await db.rows("SELECT character_id FROM character_files WHERE asset_id = ?", [assetId])).map((r: any) => r.character_id);
+  },
+
+  // ---------------------------------------------------------------- tables that control sheet changes (032)
+  async controlled(sessionId: string): Promise<boolean> {
+    return !!(await db.row("SELECT control_sheets FROM sessions WHERE session_id = ?", [sessionId]))?.control_sheets;
+  },
+  async setControlled(sessionId: string, on: boolean) {
+    await db.run("UPDATE sessions SET control_sheets = ? WHERE session_id = ?", [on ? 1 : 0, sessionId]);
+  },
+  /** Which of these tables control sheet changes. */
+  async controlledOf(sessionIds: string[]): Promise<string[]> {
+    if (!sessionIds.length) return [];
+    return (await db.rows("SELECT session_id FROM sessions WHERE control_sheets = 1 AND session_id IN (?)", [sessionIds])).map((r: any) => r.session_id);
+  },
+  /** The versions of what's typed in a character's files, oldest first. */
+  async versions(id: number, assetId?: number): Promise<SheetVersion[]> {
+    const rows = await db.rows(
+      `SELECT version_id, asset_id, draft, created_at, updated_at FROM character_sheet_versions
+        WHERE character_id = ?${assetId ? " AND asset_id = ?" : ""} ORDER BY version_id`, assetId ? [id, assetId] : [id]);
+    return rows.map((r: any) => ({ id: r.version_id, asset: r.asset_id, draft: !!r.draft, created: r.created_at, updated: r.updated_at }));
+  },
+  async version(versionId: number): Promise<{ id: number; character: number; asset: number; draft: boolean; values: SheetValues } | null> {
+    const r = await db.row("SELECT version_id, character_id, asset_id, draft, field_values FROM character_sheet_versions WHERE version_id = ?", [versionId]);
+    return r ? { id: r.version_id, character: r.character_id, asset: r.asset_id, draft: !!r.draft,
+                 values: typeof r.field_values === "string" ? JSON.parse(r.field_values) : r.field_values ?? {} } : null;
+  },
+  async addVersion(id: number, assetId: number, values: SheetValues, draft: boolean): Promise<number> {
+    return (await db.run("INSERT INTO character_sheet_versions (character_id, asset_id, field_values, draft) VALUES (?, ?, ?, ?)",
+      [id, assetId, JSON.stringify(values), draft ? 1 : 0])).insertId;
+  },
+  async setVersion(versionId: number, values: SheetValues) {
+    await db.run("UPDATE character_sheet_versions SET field_values = ? WHERE version_id = ?", [JSON.stringify(values), versionId]);
+  },
+  async changeVersion(versionId: number, change: Record<string, SheetValue | null>) {
+    await db.run("UPDATE character_sheet_versions SET field_values = JSON_MERGE_PATCH(field_values, ?) WHERE version_id = ?", [JSON.stringify(change), versionId]);
+  },
+  async sealVersion(versionId: number) { await db.run("UPDATE character_sheet_versions SET draft = 0 WHERE version_id = ?", [versionId]); },
+  /** The file and version a table uses for this character, if it picked one. */
+  async choice(sessionId: string, id: number): Promise<{ asset: number; version: number | null } | null> {
+    const r = await db.row("SELECT asset_id, version_id FROM session_sheet_choices WHERE session_id = ? AND character_id = ?", [sessionId, id]);
+    return r ? { asset: r.asset_id, version: r.version_id } : null;
+  },
+  async choose(sessionId: string, id: number, assetId: number, versionId: number | null, by: number) {
+    await db.run(`INSERT INTO session_sheet_choices (session_id, character_id, asset_id, version_id, chosen_by) VALUES (?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE asset_id = VALUES(asset_id), version_id = VALUES(version_id), chosen_by = VALUES(chosen_by)`,
+      [sessionId, id, assetId, versionId, by]);
+  },
+  /** The tables that picked this file of the character. */
+  async choosing(id: number, assetId: number): Promise<string[]> {
+    return (await db.rows("SELECT session_id FROM session_sheet_choices WHERE character_id = ? AND asset_id = ?", [id, assetId])).map((r: any) => r.session_id);
+  },
+  /** Those tables pick none of the character's files again (they show them all). */
+  async unchoose(sessionIds: string[], id: number) {
+    if (sessionIds.length) await db.run("DELETE FROM session_sheet_choices WHERE character_id = ? AND session_id IN (?)", [id, sessionIds]);
+  },
+  /** Where the character's picture is kept. */
+  async portraitFile(id: number): Promise<StoredFile | null> {
+    return (await db.row<StoredFile>(
+      `SELECT a.user_id AS owner, a.provider, a.link FROM user_characters c JOIN user_assets a ON a.asset_id = c.portrait_asset
+        WHERE c.character_id = ? AND a.taken_down_at IS NULL`, [id])) ?? null;
+  },
+
+  async detach(id: number, assetId: number) {
+    await db.run("DELETE FROM character_files WHERE character_id = ? AND asset_id = ?", [id, assetId]);
+  },
+});
+export type CharacterRepository = ReturnType<typeof createCharacterRepository>;
