@@ -1932,6 +1932,7 @@ tour.adventure.title,Adventure,Aventura
 tour.adventure.text,"Your characters, the turn order and the tools.","Seus personagens, a ordem de turnos e as ferramentas."
 tour.characters.title,Your character,Seu personagem
 tour.characters.text,"Make your token here: picture, name, and a PDF or JSON sheet.","Crie seu token aqui: imagem, nome e ficha em PDF ou JSON."
+tour.characters.light,"Make your token here: a picture and a name.","Crie seu token aqui: uma imagem e um nome."
 tour.pickSheet.title,Your sheet,Sua ficha
 tour.pickSheet.text,"Open this list and pick a sheet from the Tutorial library.","Abra esta lista e escolha uma ficha da Biblioteca do tutorial."
 tour.pickPicture.title,Your picture,Sua imagem
@@ -1948,14 +1949,17 @@ tour.roll.title,Roll it,Role
 tour.roll.text,"Click a monster to target it, then Roll.","Clique num monstro para mirá-lo e depois em Rolar."
 tour.tools.title,Tools,Ferramentas
 tour.tools.text,"Ruler, pings and areas on the map.","Régua, sinais e áreas no mapa."
+tour.tools.light,Ruler and pings on the map.,Régua e sinais no mapa.
 tour.turns.title,Turns,Turnos
 tour.turns.text,"In a fight, the order shows here and along the top.","Num combate, a ordem aparece aqui e no topo."
 tour.chat.title,Chat,Chat
 tour.chat.text,Talk and roll: /r 1d20+3,Converse e role: /r 1d20+3
 tour.dice.title,Dice,Dados
 tour.dice.text,"The dice writes /r; the sword opens the attack you just used.","O dado escreve /r; a espada abre o ataque que você acabou de usar."
+tour.dice.light,The dice writes /r.,O dado escreve /r.
 tour.notes.title,Notes,Notas
 tour.notes.text,Your notes and the handouts you're shown.,Suas notas e os documentos que te mostram.
+tour.notes.light,The handouts you're shown.,Os documentos que te mostram.
 tour.settings.title,Settings,Configurações
 tour.settings.text,"Who's here, files, and the way out. The ? replays this tour.","Quem está aqui, arquivos e a saída. O ? repete este tour."
 tour.music.title,Music,Música

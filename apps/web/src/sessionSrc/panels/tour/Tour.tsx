@@ -4,7 +4,7 @@
 // Some steps have the player do it (`until`): the lit part can be clicked, and the tour goes on by itself once it's done. Making a
 // token from the tutorial library, opening its card and sheet, and attacking with it are such steps.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { openChat, openSheet, openSide, table } from "../../store/tableStore";
+import { isLight, openChat, openSheet, openSide, table } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
@@ -18,6 +18,10 @@ type Step = {
   until?: () => boolean;
   /** not now (it was done already) */
   skip?: () => boolean;
+  /** a light table hasn't it (sheets, target rolls) */
+  full?: true;
+  /** its words differ on a light table: tour.<key>.light */
+  light?: true;
 };
 
 const tagged = (name: string) => () => document.querySelector(`[data-tour="${name}"]`);
@@ -42,27 +46,32 @@ export const STEPS: Step[] = [
   { key: "welcome", open: side(null) },
   { key: "map", open: side(null) },
   { key: "adventure", at: tagged("adventure-button"), open: side(null) },
-  { key: "characters", at: tagged("adventure"), open: side("adventure", "characters"), skip: hasToken },
-  { key: "pickSheet", at: found(".token-new .td-sheet .library-row select"), open: side("adventure", "characters"), skip: hasToken,
+  { key: "characters", at: tagged("adventure"), open: side("adventure", "characters"), skip: hasToken, light: true },
+  { key: "pickSheet", at: found(".token-new .td-sheet .library-row select"), open: side("adventure", "characters"), skip: hasToken, full: true,
     until: () => !!document.querySelector(".token-new .td-sheet-file.new") },
   { key: "pickPicture", at: found(".token-new .token-picture .library-row select"), skip: hasToken,
     until: () => !!document.querySelector(".token-new .token-editor-slot") },
   { key: "place", at: found(".token-new .td-place"), skip: hasToken, until: hasToken },
   { key: "token", at: myToken, open: side(null), until: () => { const m = mine(); return !!m && table.getState().card === m.id; } },
-  { key: "sheet", at: found(".token-card .tc-sheet"), open: myCard, until: () => table.getState().sheets.length > 0 },
-  { key: "attack", at: found(".json-sheet .json-attack"), open: mySheet, until: () => table.getState().aiming !== null },
-  { key: "roll", at: found(".target-roll"), until: () => table.getState().aiming === null },
-  { key: "tools", at: tagged("adventure"), open: side("adventure", "tools") },
+  { key: "sheet", at: found(".token-card .tc-sheet"), open: myCard, full: true, until: () => table.getState().sheets.length > 0 },
+  { key: "attack", at: found(".json-sheet .json-attack"), open: mySheet, full: true, until: () => table.getState().aiming !== null },
+  { key: "roll", at: found(".target-roll"), full: true, until: () => table.getState().aiming === null },
+  { key: "tools", at: tagged("adventure"), open: side("adventure", "tools"), light: true },
   { key: "turns", at: tagged("adventure"), open: side("adventure", "turns") },
   { key: "chat", at: tagged("chat"), open: () => { putAway(); openSide(null); openChat(true); } },
-  { key: "dice", at: tagged("dice"), open: () => { putAway(); openSide(null); openChat(true); } },
-  { key: "notes", at: tagged("notes"), open: side("notes") },
+  { key: "dice", at: tagged("dice"), open: () => { putAway(); openSide(null); openChat(true); }, light: true },
+  { key: "notes", at: tagged("notes"), open: side("notes"), light: true },
   { key: "settings", at: tagged("settings"), open: side("settings") },
-  { key: "music", at: tagged("music"), open: side(null) },
+  { key: "music", at: tagged("music"), open: side(null), full: true },
   { key: "done", open: side(null) },
 ];
 
 const doneKey = () => `ct-tour-done:${table.getState().myKey}`;
+/** Passed over now: done already, or not at a light table. */
+const skipped = (s: Step) => (!!s.full && isLight()) || !!s.skip?.();
+/** Its words: a light table's, when they differ. */
+const words = (s: Step, part: "title" | "text") => t(part === "text" && s.light && isLight() ? `tour.${s.key}.light` : `tour.${s.key}.${part}`);
+
 export const tourDone = () => { try { return localStorage.getItem(doneKey()) === "1"; } catch { return false; } };
 
 /** From the first step, whatever happened before. */
@@ -83,7 +92,7 @@ async function go(n: number, by: 1 | -1) {
   const me = ++going;
   for (let i = n; i >= 0 && i < STEPS.length; i += by) {
     const s = STEPS[i]!;
-    if (s.skip?.()) continue;
+    if (skipped(s)) continue;
     s.open?.();
     for (let f = 0; f < 12 && s.at && !s.at(); f++) { await frame(); if (me !== going) return; }
     const part = s.at?.();
@@ -95,7 +104,7 @@ async function go(n: number, by: 1 | -1) {
 
 /** "3 / 12": counting only the steps not skipped (or shown already). */
 const counted = (n: number) => {
-  const shown = STEPS.map((s, i) => i === n || shownSteps.has(i) || !s.skip?.());
+  const shown = STEPS.map((s, i) => i === n || shownSteps.has(i) || !skipped(s));
   return { at: shown.slice(0, n + 1).filter(Boolean).length, of: shown.filter(Boolean).length };
 };
 
@@ -169,8 +178,8 @@ export function Tour() {
     <div className={step.until ? "tour tour-do" : "tour"} role="dialog" aria-modal={!step.until} aria-labelledby="tourTitle">
       {hole ? <div className="tour-hole" style={{ left: hole.x, top: hole.y, width: hole.w, height: hole.h }} /> : <div className="tour-dim" />}
       <div ref={bubble} className="tour-bubble" style={spot ? { left: spot.left, top: spot.top } : { visibility: "hidden" }}>
-        <h3 id="tourTitle">{t(`tour.${step.key}.title`)}</h3>
-        <p>{t(`tour.${step.key}.text`)}</p>
+        <h3 id="tourTitle">{words(step, "title")}</h3>
+        <p>{words(step, "text")}</p>
         <div className="tour-buttons">
           <span className="tour-count">{count.at} / {count.of}</span>
           {!last && <button type="button" className="grey-button btn-compact" onClick={end}>{t("tour.skip")}</button>}
