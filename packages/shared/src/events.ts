@@ -22,6 +22,7 @@ import type { ObjectLayer, Picture, PicturePatch, SceneFile } from "./scenes";
 import type { DoorLook, Wall } from "./walls";
 import type { NewToken, Point, Resource, ResourceDraft, Token, TokenPatch } from "./tokens";
 import type { Eye, Light, MapLight } from "./vision";
+import type { TableMode } from "./tableMode";
 
 /** The answer to an event that calls back. */
 export type Ack = { ok: boolean; error?: string };
@@ -32,6 +33,8 @@ type OfSession = { session_id: string };
 /** A session in someone's list. */
 export type SessionSummary = OfSession & {
   name: string; user_id: number; role: Role | null; scheduled_at: string | null;
+  /** "light" or "full" (light tables may become full, never back) */
+  mode: TableMode;
   /** 0 while the invitation isn't accepted yet */
   is_member: number;
   is_new: number;
@@ -39,6 +42,7 @@ export type SessionSummary = OfSession & {
 export type SessionMember = { user_id: number; display_name: string; role: Role; status: string };
 export type SessionDetails = OfSession & {
   name: string; user_id: number; scheduled_at: string | null; members: SessionMember[];
+  mode: TableMode;
   /** of all the pages */
   membersCount: number;
   /** a copy of the tutorial table: the template it came from */
@@ -57,7 +61,10 @@ export interface ClientToServerEvents {
   "access:decide": (d: { request_id: string; approve: boolean; role?: Role }) => void;
 
   // the list of sessions, and managing one
-  "session:create": (d: { name: string }) => void;
+  /** mode: "light" or "full" (missing = full) */
+  "session:create": (d: { name: string; mode?: TableMode }) => void;
+  /** the owner turns a light table into a full one; never back */
+  "session:makeFull": (d: OfSession) => void;
   "session:list": (d: { page?: number; limit?: number }) => void;
   "session:get_details": (d: OfSession & { page?: number; limit?: number }) => void;
   "session:delete": (d: OfSession) => void;
@@ -229,7 +236,11 @@ export interface ServerToClientEvents {
   "access:decided": (d: { approve: boolean }) => void;
   "access:error": Failed;
 
-  "session:create:success": (d: OfSession & { name: string }) => void;
+  "session:create:success": (d: OfSession & { name: string; mode: TableMode }) => void;
+  "session:makeFull:success": (d: OfSession) => void;
+  "session:makeFull:error": Failed;
+  /** on sitting down, and to everyone at the table when it becomes full */
+  "session:mode": (d: OfSession & { mode: TableMode }) => void;
   "session:create:error": Failed;
   "session:list:success": (d: { sessions: SessionSummary[]; totalPages: number; page: number }) => void;
   "session:list:error": Failed;

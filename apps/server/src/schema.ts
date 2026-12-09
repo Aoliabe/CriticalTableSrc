@@ -533,6 +533,9 @@ export async function ensureSchema() {
   // 042: twilight and darkness the master paints on each map.
   await addColumnIfMissing("session_maps", "shades", "JSON NULL AFTER fog");
 
+  // 043: light tables (one map, tokens, chat, resources); they may become full, never back.
+  await addColumnIfMissing("sessions", "mode", "ENUM('full','light') NOT NULL DEFAULT 'full' AFTER public");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

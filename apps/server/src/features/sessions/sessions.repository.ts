@@ -1,5 +1,5 @@
 // sessions.repository.ts — the sessions (tables) themselves.
-import type { SessionMember, SessionSummary } from "@criticaltable/shared";
+import type { SessionMember, SessionSummary, TableMode } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 import type { Page } from "../../core/clean";
 
@@ -8,8 +8,17 @@ const MINE = `FROM sessions s
   WHERE s.user_id = ? OR si.status IN ('pending','accepted')`;
 
 export const createSessionRepository = (db: Db) => ({
-  async create(id: string, name: string, ownerId: number) {
-    await db.run("INSERT INTO sessions (session_id, name, user_id) VALUES (?, ?, ?)", [id, name, ownerId]);
+  async create(id: string, name: string, ownerId: number, mode: TableMode) {
+    await db.run("INSERT INTO sessions (session_id, name, user_id, mode) VALUES (?, ?, ?, ?)", [id, name, ownerId, mode]);
+  },
+
+  async modeOf(id: string): Promise<TableMode | null> {
+    return (await db.row("SELECT mode FROM sessions WHERE session_id = ?", [id]))?.mode ?? null;
+  },
+
+  /** Light to full only: a full table stays full. */
+  async makeFull(id: string) {
+    await db.run("UPDATE sessions SET mode = 'full' WHERE session_id = ?", [id]);
   },
 
   /** The whole row. */

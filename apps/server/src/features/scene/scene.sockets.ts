@@ -3,13 +3,16 @@ import { personKey } from "@criticaltable/shared";
 import { others, sitDown } from "../../core/live";
 import { answer, attempt, quietly, seatOf, whoIs, type AppSocket } from "../../core/socket";
 import type { Access } from "../sessions/access";
+import type { SessionService } from "../sessions/sessions.service";
 import type { MapService } from "./maps.service";
 import type { SightService } from "./sight.service";
 import type { SceneService } from "./scene.service";
 
-export type SceneEvents = { scene: SceneService; maps: MapService; sight: Pick<SightService, "know">; access: Access };
+export type SceneEvents = {
+  scene: SceneService; maps: MapService; sight: Pick<SightService, "know">; access: Access; sessions: Pick<SessionService, "mode">;
+};
 
-export function sceneSockets({ scene, maps, sight, access }: SceneEvents) {
+export function sceneSockets({ scene, maps, sight, access, sessions }: SceneEvents) {
   return (socket: AppSocket) => {
     socket.on("room:join", async ({ session_id, map: wanted }) => {
       if (!session_id) return;
@@ -18,6 +21,7 @@ export function sceneSockets({ scene, maps, sight, access }: SceneEvents) {
       const map = await maps.place(session_id, role, wanted);
       sight.know(session_id, personKey(whoIs(socket)), role);
       sitDown(socket, session_id, role, map);
+      socket.emit("session:mode", { session_id, mode: (await sessions.mode(session_id)) ?? "full" });
       socket.emit("map:enter", await maps.state(session_id, role, whoIs(socket), map));
       socket.emit("system:state", { system: await scene.system(session_id) });
       const list = await maps.list(session_id, role);

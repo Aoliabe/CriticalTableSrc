@@ -218,3 +218,33 @@ describe("the list of sessions", () => {
     expect(await p.attempt("session:create", {})).toMatchObject({ ok: false });
   });
 });
+
+describe("light tables", () => {
+  useServer();
+
+  it("a table is full unless made light, and says so on sitting down", async () => {
+    const owner = await user();
+    expect(await owner.ask("session:create", { name: "Plain" }, "session:create:success")).toMatchObject({ mode: "full" });
+    expect(await owner.ask("session:create", { name: "Odd", mode: "weird" }, "session:create:success")).toMatchObject({ mode: "full" });
+    const { session_id } = await owner.ask("session:create", { name: "Quick", mode: "light" }, "session:create:success");
+    expect((await query("SELECT mode FROM sessions WHERE session_id = ?", [session_id]))[0].mode).toBe("light");
+    const told = owner.next("session:mode");
+    await owner.enter(session_id);
+    expect(await told).toEqual({ session_id, mode: "light" });
+    expect(await owner.ask("session:get_details", { session_id }, "session:details")).toMatchObject({ mode: "light" });
+  });
+
+  it("only the owner makes a light table full, everyone hears it, and it never goes back", async () => {
+    const owner = await user();
+    const { session_id: t } = await owner.ask("session:create", { name: "Quick", mode: "light" }, "session:create:success");
+    const ann = await member(owner, t, "master");
+    await ann.enter(t);
+    expect(await ann.attempt("session:makeFull", { session_id: t })).toMatchObject({ ok: false });
+    expect((await query("SELECT mode FROM sessions WHERE session_id = ?", [t]))[0].mode).toBe("light");
+    const heard = ann.next("session:mode");
+    expect(await owner.attempt("session:makeFull", { session_id: t })).toMatchObject({ ok: true });
+    expect(await heard).toEqual({ session_id: t, mode: "full" });
+    expect(await owner.attempt("session:makeFull", { session_id: t })).toMatchObject({ ok: true });
+    expect((await query("SELECT mode FROM sessions WHERE session_id = ?", [t]))[0].mode).toBe("full");
+  });
+});

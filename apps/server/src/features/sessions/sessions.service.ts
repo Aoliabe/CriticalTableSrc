@@ -1,8 +1,8 @@
 // sessions.service.ts — creating, listing, scheduling and deleting sessions.
 import crypto from "crypto";
-import type { Identity, SessionDetails, SessionSummary } from "@criticaltable/shared";
+import { modeOf, type Identity, type SessionDetails, type SessionSummary, type TableMode } from "@criticaltable/shared";
 import { nameLine, pageOf, textOf } from "../../core/clean";
-import { invalid, notFound } from "../../core/errors";
+import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
 import type { Access } from "./access";
 import type { SessionRepository } from "./sessions.repository";
@@ -18,12 +18,25 @@ export type SessionNeeds = {
 
 export function createSessionService({ repo, access, live, scheduled, leaving }: SessionNeeds) {
   return {
-    async create(userId: number, rawName: unknown) {
+    async create(userId: number, rawName: unknown, rawMode?: unknown) {
       const name = nameLine(rawName, NAME_MAX);
       if (!name) throw invalid("Give the session a name");
-      const session_id = crypto.randomUUID();
-      await repo.create(session_id, name, userId);
-      return { session_id, name };
+      const session_id = crypto.randomUUID(), mode = modeOf(rawMode);
+      await repo.create(session_id, name, userId, mode);
+      return { session_id, name, mode };
+    },
+
+    /** "light" or "full"; null when there's no such table. */
+    mode: (sessionId: string): Promise<TableMode | null> => repo.modeOf(textOf(sessionId)),
+
+    /** Only its owner turns a light table full; there's no way back. Everyone at the table hears it. */
+    async makeFull(userId: number, sessionId: string) {
+      const id = textOf(sessionId), owner = await repo.ownerOf(id);
+      if (owner === null) throw notFound("Session not found");
+      if (owner !== userId) throw forbidden("Only the owner can change the mode");
+      if (await repo.modeOf(id) === "full") return;
+      await repo.makeFull(id);
+      live.toTable(id).emit("session:mode", { session_id: id, mode: "full" });
     },
 
     async list(userId: number, asked: { page?: unknown; limit?: unknown }): Promise<{ sessions: SessionSummary[]; totalPages: number; page: number }> {

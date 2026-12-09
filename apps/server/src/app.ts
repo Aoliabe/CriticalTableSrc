@@ -274,7 +274,7 @@ export function createServerApp({
     sessionSockets({ sessions }),
     memberSockets({ members }),
     joiningSockets({ joining }),
-    sceneSockets({ scene, maps, sight, access }),
+    sceneSockets({ scene, maps, sight, access, sessions }),
     mapSockets({ maps, nameOf }),
     fogSockets({ fog }),
     tokenSockets({ tokens, views, sight, live, nameOf }),

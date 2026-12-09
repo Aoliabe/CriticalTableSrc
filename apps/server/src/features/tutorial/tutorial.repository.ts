@@ -85,8 +85,8 @@ export const createTutorialRepository = (db: Db) => ({
     // a guest's copy is the tutorial account's own (tutorial_for), so the week's cleanup finds it; the guest plays it by an approved request
     const forId = "userId" in player ? player.userId : ownerId;
     await db.run(
-      `INSERT INTO sessions (session_id, name, user_id, system_id, description, control_sheets, public, tutorial_of, tutorial_for)
-       SELECT ?, name, ?, system_id, description, control_sheets, 0, session_id, ? FROM sessions WHERE session_id = ?`, [to, ownerId, forId, from]);
+      `INSERT INTO sessions (session_id, name, user_id, system_id, description, control_sheets, public, mode, tutorial_of, tutorial_for)
+       SELECT ?, name, ?, system_id, description, control_sheets, 0, mode, session_id, ? FROM sessions WHERE session_id = ?`, [to, ownerId, forId, from]);
     if ("userId" in player)
       await db.run("INSERT INTO session_invites (user_id, session_id, role, status) VALUES (?, ?, 'player', 'accepted')", [player.userId, to]);
     else
