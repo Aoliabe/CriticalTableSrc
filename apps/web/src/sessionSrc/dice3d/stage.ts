@@ -19,8 +19,8 @@ export function themeOf(color: string): DieTheme {
 
 const STEP = 1 / 60;
 const MAX_STEPS = 60 * 8;
-const HOLD_MS = 2500;
-const FADE_MS = 600;
+const HOLD_MS = 1200;
+const FADE_MS = 400;
 
 const CAMERA_HEIGHT = 30;
 const FOV = 35;
@@ -199,7 +199,9 @@ export class DiceStage {
 
   private start() {
     this.started = this.last = performance.now();
-    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+    // always a fresh loop: a stale frame id must never block a new throw
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(this.tick);
   }
 
   stop() { cancelAnimationFrame(this.frame); this.frame = 0; }
@@ -208,7 +210,8 @@ export class DiceStage {
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     if (this.playing) {
-      const elapsed = now - this.started, step = Math.floor(elapsed / 1000 / STEP);
+      // a frame's timestamp can be a little before start(): never count below zero
+      const elapsed = Math.max(0, now - this.started), step = Math.floor(elapsed / 1000 / STEP);
       let longest = 0;
       for (const d of this.dice) {
         const path = d.path;
