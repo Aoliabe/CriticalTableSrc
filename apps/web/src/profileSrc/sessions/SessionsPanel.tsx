@@ -1,6 +1,6 @@
 // SessionsPanel.tsx — your sessions and the ones you were invited to.
 import { useRef, useState } from "react";
-import { runsTable, type SessionSummary } from "@criticaltable/shared";
+import { runsTable, type SessionSummary, type TableMode } from "@criticaltable/shared";
 import { locale, t, useT } from "../../i18n/i18n";
 import { api } from "../../shared/api";
 import { ActionButton } from "../../ui/ActionButton";
@@ -79,13 +79,19 @@ function SessionRow({ session: s, changed, onManage }: RowProps) {
 function NewSession({ created }: { created: () => Promise<void> }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<TableMode>("full");
   return (
     <div id="sessionControls" className="profile-sessions">
       <input ref={input} type="text" id="sessionName" className="session-input" placeholder={t("sessions.newName")} maxLength={255} />
+      <select id="sessionMode" className="session-mode" value={mode} title={t(`sessions.${mode}Hint`)}
+              onChange={e => setMode(e.target.value as TableMode)}>
+        <option value="full">{t("sessions.full")}</option>
+        <option value="light">{t("sessions.light")}</option>
+      </select>
       <ActionButton id="createSessionBtn" className="gold-button" act={async () => {
         const name = input.current!.value.trim();
         if (!name) return { kind: "info", text: t("sessions.giveName") };
-        const made = await createSession(name);
+        const made = await createSession(name, mode);
         input.current!.value = "";
         await created();
         return { kind: "ok", text: t("sessions.created", { name: made.name }) };

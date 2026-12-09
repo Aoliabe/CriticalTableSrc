@@ -796,3 +796,8 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .welcome-tutorial h2 { margin: 0 0 4px; font-size: 1.2em; }
 .welcome-tutorial p { margin: 0 0 10px; }
 .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Light / full table: the choice when creating, and "Full mode" in Manage. */
+.session-mode { background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 6px; }
+.full-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.full-mode .control-sheets:has(input:disabled) { cursor: default; }

@@ -14,9 +14,28 @@ import { useLoad } from "../../ui/useLoad";
 import { ControlSheets, MemberCharacters, tableCharacters } from "./TableSheets";
 import { PublicTable } from "../finder/TableCardEditor";
 import { JoinRequests, TableSlots } from "./JoinRequests";
-import { MEMBERS_PAGE, changeRole, deleteSession, inviteMember, removeMember, scheduleSession, sessionDetails } from "./sessionApi";
+import { MEMBERS_PAGE, changeRole, deleteSession, inviteMember, makeFull, removeMember, scheduleSession, sessionDetails } from "./sessionApi";
 
 const label = (role: Role) => t(`role.${role}.title`);
+
+/** "Full mode": checked and locked on full tables; a light table's owner checks it once, after a warning, and there's no way back. */
+function FullMode({ session, changed }: { session: SessionSummary; changed: () => Promise<void> }) {
+  const t = useT();
+  const [full, setFull] = useState(session.mode !== "light");
+  const [asking, setAsking] = useState(false);
+  const { run, busy, notice } = useAction(async () => { await makeFull(session.session_id); setFull(true); await changed(); }, err => err.message);
+  return (
+    <div className="full-mode">
+      <label className="control-sheets" title={t(full ? "manage.fullHint" : "manage.lightHint")}>
+        <input type="checkbox" checked={full} disabled={full || busy || asking || session.role !== "owner"} onChange={() => setAsking(true)} />
+        {t("manage.fullMode")}
+      </label>
+      {asking && <Confirm question={t("manage.fullAsk")} yes={t("manage.fullYes")} compact
+                          onNo={() => setAsking(false)} onYes={() => { setAsking(false); void run(); }} />}
+      <InlineNotice notice={notice} />
+    </div>
+  );
+}
 
 type Props = { session: SessionSummary; changed: () => Promise<void>; onClose: () => void };
 
@@ -45,6 +64,7 @@ export function SessionManager({ session, changed, onClose }: Props) {
           <Invite sessionId={id} invited={reload} />
         </section>
       </div>}
+      {isManager(session.role) && <FullMode session={session} changed={changed} />}
       {sheets.data && <ControlSheets sessionId={id} on={sheets.data.control} manages={sheets.data.manages} changed={sheets.reload} />}
       {isManager(session.role) && <PublicTable sessionId={id} />}
       {isManager(session.role) && <TableSlots sessionId={id} />}

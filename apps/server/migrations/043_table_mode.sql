@@ -7,7 +7,8 @@
 -- Sockets: session:create takes "mode"; session:mode { session_id, mode } is sent on room:join and to the table on the change.
 --
 -- The server also runs this automatically on startup (apps/server/src/schema.ts).
--- Test data: none.
+-- Test data (dev, 2026-12-09): session "Light try" of PublicTester_b1 (user 4), made light from Profile -> Sessions and then
+-- turned full from Manage -> "Full mode". Remove: DELETE FROM sessions WHERE name = 'Light try' AND user_id = 4;
 -- Cleanup:
 --   ALTER TABLE sessions DROP COLUMN mode;
 

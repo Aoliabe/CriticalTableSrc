@@ -94,6 +94,10 @@ sessions.newName,New session name,Nome da nova sessão
 sessions.giveName,Give the session a name first.,Dê um nome à sessão primeiro.
 sessions.created,"""{name}"" created.","""{name}"" criada."
 sessions.create,Create new session,Criar nova sessão
+sessions.full,Full table,Mesa completa
+sessions.light,Light table,Mesa leve
+sessions.fullHint,"Scenes, sheets, fog, walls, lights and rules","Cenas, fichas, névoa, paredes, luzes e regras"
+sessions.lightHint,"One map, tokens, resources, dice and chat. Can become full later","Um mapa, tokens, recursos, dados e chat. Pode virar completa depois"
 notes.back,Back to the notes,Voltar às notas
 notes.handout,Handout,Material
 notes.onlyAtTable,This file is only at the table.,Este arquivo só está na mesa.
@@ -124,6 +128,11 @@ manage.status.banned,banned,banido
 manage.roleOf,Role of {name},Papel de {name}
 manage.ownerAsk,Make {name} the owner? You stay as admin.,Tornar {name} o dono? Você continua como admin.
 manage.handOver,Hand over,Passar
+manage.fullMode,Full mode,Modo completo
+manage.fullHint,"Scenes, sheets, fog, walls, lights and rules","Cenas, fichas, névoa, paredes, luzes e regras"
+manage.lightHint,"Light table: check to turn it into a full table (the owner only)","Mesa leve: marque para virar mesa completa (só o dono)"
+manage.fullAsk,"Make it a full table? It can't go back to light.","Tornar mesa completa? Não dá para voltar a leve."
+manage.fullYes,Make full,Tornar completa
 manage.deleteAsk,"Delete permanently, with everyone's notes?","Excluir para sempre, com as notas de todos?"
 manage.delete,Delete session,Excluir sessão
 # Profile: Friends and Requests tabs
