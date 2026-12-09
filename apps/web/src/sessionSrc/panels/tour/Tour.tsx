@@ -60,6 +60,7 @@ export const STEPS: Step[] = [
   { key: "turns", at: tagged("adventure"), open: side("adventure", "turns") },
   { key: "chat", at: tagged("chat"), open: () => { putAway(); openSide(null); openChat(true); } },
   { key: "dice", at: tagged("dice"), open: () => { putAway(); openSide(null); openChat(true); }, light: true },
+  { key: "dicePanel", at: tagged("dice-panel"), open: () => { putAway(); openSide(null); openChat(false); } },
   { key: "notes", at: tagged("notes"), open: side("notes"), light: true },
   { key: "settings", at: tagged("settings"), open: side("settings") },
   { key: "music", at: tagged("music"), open: side(null), full: true },

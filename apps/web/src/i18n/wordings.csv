@@ -1968,6 +1968,8 @@ tour.chat.text,Talk and roll: /r 1d20+3,Converse e role: /r 1d20+3
 tour.dice.title,Dice,Dados
 tour.dice.text,"The dice writes /r; the sword opens the attack you just used.","O dado escreve /r; a espada abre o ataque que você acabou de usar."
 tour.dice.light,The dice writes /r.,O dado escreve /r.
+tour.dicePanel.title,Dice panel,Painel de dados
+tour.dicePanel.text,"Roll without typing: pick the dice, keep highest or lowest, add a modifier.","Role sem digitar: escolha os dados, mantenha maiores ou menores, some um modificador."
 tour.notes.title,Notes,Notas
 tour.notes.text,Your notes and the handouts you're shown.,Suas notas e os documentos que te mostram.
 tour.notes.light,The handouts you're shown.,Os documentos que te mostram.

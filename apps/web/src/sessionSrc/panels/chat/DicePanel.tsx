@@ -30,7 +30,7 @@ export function DicePanel() {
   };
   return (
     <>
-      <IconButton className={open ? "dice-open-button active" : "dice-open-button"} icon={rollsIcon} title={t("dice.panel")} aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton className={open ? "dice-open-button active" : "dice-open-button"} icon={rollsIcon} data-tour="dice-panel" title={t("dice.panel")} aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <div className="dice-panel" role="dialog" aria-label={t("dice.panel")} onKeyDown={e => { if (e.key === "Escape") setOpen(false); if (e.key === "Enter") roll(); }}>
           <div className="dice-row">
