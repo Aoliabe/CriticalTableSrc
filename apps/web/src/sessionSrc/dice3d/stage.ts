@@ -24,7 +24,7 @@ const FADE_MS = 600;
 
 const CAMERA_HEIGHT = 30;
 const FOV = 35;
-const LID = 10;
+const LID = 6;
 const MARGIN = 1.2;
 const MAX_SECONDS = 10;
 
@@ -83,7 +83,9 @@ export class DiceStage {
     const halfH = CAMERA_HEIGHT * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     this.half = { w: halfH * this.camera.aspect, h: halfH };
     for (const b of this.walls) this.world.removeBody(b);
-    const W = this.half.w - MARGIN, H = this.half.h - MARGIN;
+    // walls are sized for the lid height: a die up there looks farther out than one on the floor
+    const atLid = (CAMERA_HEIGHT - LID) / CAMERA_HEIGHT;
+    const W = this.half.w * atLid - MARGIN, H = this.half.h * atLid - MARGIN;
     const plane = (x: number, y: number, z: number, ax: number, ay: number) => {
       const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() });
       b.position.set(x, y, z);
@@ -140,9 +142,11 @@ export class DiceStage {
       const body = new CANNON.Body({ mass: 1, shape: def.shape, linearDamping: 0.1, angularDamping: 0.1 });
       body.sleepSpeedLimit = 0.4;
       body.sleepTimeLimit = 0.4;
-      body.position.set(-this.half.w * 0.6 + (i % 4) * 1.6, 3 + Math.floor(i / 4) * 1.8, this.half.h * 0.5 - Math.random());
+      // start in a grid near the lower-left, always inside the box
+      const W = this.half.w * 0.7, H = this.half.h * 0.7;
+      body.position.set(-W + 1 + (i % 5) * 1.5, 1.5 + (Math.floor(i / 5) % 2) * 2, Math.max(-H, H - 1 - Math.floor(i / 10) * 1.5));
       body.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
-      body.velocity.set(14 + Math.random() * 8, 2, -(10 + Math.random() * 8));
+      body.velocity.set(12 + Math.random() * 6, 1, -(8 + Math.random() * 6));
       body.angularVelocity.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30);
       this.world.addBody(body);
       this.dice.push({ kind, mesh, body });

@@ -169,7 +169,11 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
       return [col * CELL + (0.5 + (dot(d, right) / r) * 0.48) * CELL, row * CELL + (0.5 - (dot(d, up) / r) * 0.48) * CELL] as const;
     });
     g.beginPath(); px.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
-    g.strokeStyle = theme.edge; g.lineWidth = CELL * 0.03; g.stroke();
+    // soft rounded-edge look: a light band fading inward, then a thin dark rim
+    g.save(); g.clip();
+    for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(255,255,255,${0.05})`; g.lineWidth = CELL * 0.022 * k; g.stroke(); }
+    g.restore();
+    g.strokeStyle = theme.edge; g.lineWidth = CELL * 0.015; g.stroke();
 
     g.fillStyle = theme.ink; g.strokeStyle = theme.ink;
     const font = (h: number) => `700 ${Math.round(h * CELL)}px system-ui, "Segoe UI", Arial, sans-serif`;
