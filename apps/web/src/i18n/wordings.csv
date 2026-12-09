@@ -254,6 +254,9 @@ account.diceSkin,Dice skin,Skin dos dados
 account.diceSkinPick,Skin for 3D dice,Skin dos dados 3D
 account.diceSkinNone,None,Nenhuma
 account.diceSkinClaim,Claim,Resgatar
+account.diceSkinGot,Acquired on,Adquirida em
+account.diceSkinMore,Get more,Obtenha mais
+account.diceSkinUntil,Until,Até
 account.subject,Subject,Assunto
 account.topic.bug,Bug,Erro
 account.topic.question,Question,Dúvida

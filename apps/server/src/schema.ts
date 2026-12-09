@@ -536,8 +536,26 @@ export async function ensureSchema() {
   // 043: light tables (one map, tokens, chat, resources); they may become full, never back.
   await addColumnIfMissing("sessions", "mode", "ENUM('full','light') NOT NULL DEFAULT 'full' AFTER public");
 
-  // 044: dice skins: the one an account picked, and those it owns besides the free ones.
+  // 044: dice skins: the catalog (admin page), the skins each account has, the one it picked.
   await addColumnIfMissing("users", "dice_skin", "VARCHAR(40) NULL");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS dice_skins (
+      skin_id     VARCHAR(40)  NOT NULL,
+      name        VARCHAR(60)  NOT NULL,
+      file        VARCHAR(120) NOT NULL,
+      ink         CHAR(7)      NOT NULL DEFAULT '#f4f1e6',
+      opacity     TINYINT      NOT NULL DEFAULT 100,
+      name_from   CHAR(7)      NULL,
+      name_to     CHAR(7)      NULL,
+      offered     TINYINT(1)   NOT NULL DEFAULT 0,
+      offer_until DATE         NULL,
+      created_at  TIMESTAMP    NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (skin_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+  if (!((await pool.query("SELECT 1 FROM dice_skins LIMIT 1")) as any)[0].length)
+    await pool.query(`INSERT IGNORE INTO dice_skins (skin_id, name, file, opacity, offered) VALUES
+      ('mare', 'Maré Tempestuosa', 'MareTempestuosa.png', 100, 1),
+      ('mare-soft', 'Maré Tempestuosa (translúcida)', 'MareTempestuosaTransparent.png', 60, 1)`);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS user_dice_skins (
       user_id INT         NOT NULL,

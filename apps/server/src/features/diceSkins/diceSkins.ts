@@ -1,44 +1,106 @@
-// diceSkins.ts — the dice skins an account owns (user_dice_skins), the one it picked (users.dice_skin), claiming event skins.
+// diceSkins.ts — the dice skin catalog (dice_skins, kept from the admin page), the skins an account has (user_dice_skins),
+// the one it picked (users.dice_skin). Pictures are files of apps/web/assets/Dice.
+import { promises as fs } from "fs";
 import { Router } from "express";
-import { DICE_SKINS, canClaim, diceSkin, type MyDiceSkins } from "@criticaltable/shared";
+import { SKIN_COLOR, SKIN_ID, type DiceSkin, type MyDiceSkins, type SkinLook } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
-import { invalid, forbidden } from "../../core/errors";
+import { forbidden, invalid, notFound } from "../../core/errors";
 import { bodyOf, requireAuth, route, userOf } from "../../core/http";
 
-export function createDiceSkins(db: Db) {
-  const ownedIds = async (userId: number) =>
-    (await db.rows("SELECT skin_id FROM user_dice_skins WHERE user_id = ?", [userId])).map((r: any) => r.skin_id as string);
-  /** owned: free ones, and those in the table that are still in the catalog */
-  const owned = async (userId: number) => {
-    const mine = new Set(await ownedIds(userId));
-    return DICE_SKINS.filter((s) => s.free || mine.has(s.id)).map((s) => s.id);
+const columns = (t = "") => `${t}skin_id AS id, ${t}name, ${t}file, ${t}ink, ${t}opacity, ${t}name_from AS nameFrom, ${t}name_to AS nameTo,
+  ${t}offered, DATE_FORMAT(${t}offer_until, '%Y-%m-%d') AS offerUntil`;
+const COLUMNS = columns();
+const toSkin = (r: any): DiceSkin => ({ ...r, offered: !!r.offered });
+const OPEN = "offered = 1 AND (offer_until IS NULL OR offer_until >= CURDATE())";
+type Log = (adminId: number, action: string, target: string, note?: string) => Promise<void>;
+
+export function createDiceSkins({ db, dir, log }: { db: Db; dir: string; log: Log }) {
+  const files = async () => (await fs.readdir(dir).catch(() => [] as string[])).filter((f) => /\.png$/i.test(f)).sort();
+  const one = async (id: unknown): Promise<DiceSkin> => {
+    const r = typeof id === "string" ? await db.row(`SELECT ${COLUMNS} FROM dice_skins WHERE skin_id = ?`, [id]) : null;
+    if (!r) throw notFound("Unknown dice skin");
+    return toSkin(r);
   };
-  const known = (id: unknown) => { const s = typeof id === "string" ? diceSkin(id) : undefined; if (!s) throw invalid("Unknown dice skin"); return s; };
+  const accountOf = async (who: unknown) => {
+    const w = String(who ?? "").trim();
+    const r = w ? await db.row("SELECT user_id AS id, display_name AS name FROM users WHERE email = ? OR display_name = ?", [w.toLowerCase(), w]) : null;
+    if (!r) throw notFound("No account with that email or name");
+    return r as { id: number; name: string };
+  };
 
   return {
     async mine(userId: number): Promise<MyDiceSkins> {
-      const have = await owned(userId);
-      const row = await db.row("SELECT dice_skin FROM users WHERE user_id = ?", [userId]);
-      const chosen = row?.dice_skin && have.includes(row.dice_skin) ? row.dice_skin as string : null;
-      return { owned: have, claimable: DICE_SKINS.filter((s) => canClaim(s) && !have.includes(s.id)).map((s) => s.id), chosen };
+      const owned = (await db.rows(
+        `SELECT ${columns("s.")},
+                DATE_FORMAT(u.got_at, '%Y-%m-%d') AS gotAt
+           FROM user_dice_skins u JOIN dice_skins s ON s.skin_id = u.skin_id WHERE u.user_id = ? ORDER BY u.got_at`, [userId])).map(toSkin) as MyDiceSkins["owned"];
+      const have = new Set(owned.map((s) => s.id));
+      const offered = (await db.rows(`SELECT ${COLUMNS} FROM dice_skins WHERE ${OPEN} ORDER BY created_at`)).map(toSkin).filter((s) => !have.has(s.id));
+      const picked = (await db.row("SELECT dice_skin FROM users WHERE user_id = ?", [userId]))?.dice_skin;
+      return { owned, offered, chosen: have.has(picked) ? picked : null };
     },
     /** null: plain dice */
     async choose(userId: number, id: unknown) {
-      if (id !== null) { const s = known(id); if (!(await owned(userId)).includes(s.id)) throw forbidden("You don't have that dice skin"); }
+      if (id !== null && !(await db.row("SELECT 1 AS yes FROM user_dice_skins WHERE user_id = ? AND skin_id = ?", [userId, id])))
+        throw forbidden("You don't have that dice skin");
       await db.run("UPDATE users SET dice_skin = ? WHERE user_id = ?", [id, userId]);
     },
     async claim(userId: number, id: unknown) {
-      const s = known(id);
-      if (!canClaim(s)) throw forbidden("That dice skin can't be claimed now");
-      await db.run("INSERT IGNORE INTO user_dice_skins (user_id, skin_id) VALUES (?, ?)", [userId, s.id]);
+      if (typeof id !== "string" || !(await db.row(`SELECT 1 AS yes FROM dice_skins WHERE skin_id = ? AND ${OPEN}`, [id])))
+        throw forbidden("That dice skin isn't offered now");
+      await db.run("INSERT IGNORE INTO user_dice_skins (user_id, skin_id) VALUES (?, ?)", [userId, id]);
+      await db.run("UPDATE users SET dice_skin = ? WHERE user_id = ?", [id, userId]);       // a new skin is picked right away
     },
-    /** Gives a skin (admin, prizes); kept even if it isn't claimable. */
-    async give(userId: number, id: string) {
-      await db.run("INSERT IGNORE INTO user_dice_skins (user_id, skin_id) VALUES (?, ?)", [userId, known(id).id]);
+    /** The look their throws carry, if they picked a skin they have. */
+    async thrownBy(userId: number | undefined): Promise<SkinLook | null> {
+      if (!userId) return null;
+      return (await db.row(`SELECT s.file, s.ink, s.opacity FROM users u JOIN user_dice_skins o ON o.user_id = u.user_id AND o.skin_id = u.dice_skin
+                              JOIN dice_skins s ON s.skin_id = o.skin_id WHERE u.user_id = ?`, [userId])) ?? null;
     },
-    /** The skin their throws carry, if they still have it. */
-    async thrownBy(userId: number | undefined) {
-      return userId ? (await this.mine(userId)).chosen : null;
+
+    // ---------------------------------------------------------------- the admin page
+    async catalog() {
+      const skins = (await db.rows(`SELECT ${COLUMNS}, (SELECT COUNT(*) FROM user_dice_skins o WHERE o.skin_id = s.skin_id) AS owners
+                                      FROM dice_skins s ORDER BY created_at`)).map((r: any) => ({ ...toSkin(r), owners: Number(r.owners) }));
+      return { skins, files: await files() };
+    },
+    async save(adminId: number, raw: unknown) {
+      const b = (raw ?? {}) as Record<string, unknown>;
+      const id = String(b.id ?? "").trim().toLowerCase(), name = String(b.name ?? "").trim().slice(0, 60), file = String(b.file ?? "");
+      const color = (c: unknown) => (typeof c === "string" && SKIN_COLOR.test(c) ? c : null);
+      const until = typeof b.offerUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.offerUntil) ? b.offerUntil : null;
+      if (!SKIN_ID.test(id)) throw invalid("Id: lowercase letters, digits and dashes");
+      if (!name) throw invalid("Give it a name");
+      if (!(await files()).includes(file)) throw invalid("Pick a picture of apps/web/assets/Dice");
+      const opacity = Math.min(100, Math.max(10, Math.round(Number(b.opacity) || 100)));
+      await db.run(`INSERT INTO dice_skins (skin_id, name, file, ink, opacity, name_from, name_to, offered, offer_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE name = VALUES(name), file = VALUES(file), ink = VALUES(ink), opacity = VALUES(opacity),
+                      name_from = VALUES(name_from), name_to = VALUES(name_to), offered = VALUES(offered), offer_until = VALUES(offer_until)`,
+        [id, name, file, color(b.ink) ?? "#f4f1e6", opacity, color(b.nameFrom), color(b.nameTo), b.offered === true ? 1 : 0, until]);
+      await log(adminId, "dice skin saved", id, b.offered === true ? `offered${until ? ` until ${until}` : ""}` : "not offered");
+    },
+    /** Out of the catalog, and out of every account that had it. */
+    async remove(adminId: number, id: unknown) {
+      const s = await one(id);
+      await db.transaction(async (tx) => {
+        await tx.run("DELETE FROM user_dice_skins WHERE skin_id = ?", [s.id]);
+        await tx.run("UPDATE users SET dice_skin = NULL WHERE dice_skin = ?", [s.id]);
+        await tx.run("DELETE FROM dice_skins WHERE skin_id = ?", [s.id]);
+      });
+      await log(adminId, "dice skin removed", s.id);
+    },
+    async give(adminId: number, who: unknown, id: unknown) {
+      const [a, s] = [await accountOf(who), await one(id)];
+      await db.run("INSERT IGNORE INTO user_dice_skins (user_id, skin_id) VALUES (?, ?)", [a.id, s.id]);
+      await log(adminId, "dice skin given", a.name, s.id);
+      return a.name;
+    },
+    async take(adminId: number, who: unknown, id: unknown) {
+      const [a, s] = [await accountOf(who), await one(id)];
+      await db.run("DELETE FROM user_dice_skins WHERE user_id = ? AND skin_id = ?", [a.id, s.id]);
+      await db.run("UPDATE users SET dice_skin = NULL WHERE user_id = ? AND dice_skin = ?", [a.id, s.id]);
+      await log(adminId, "dice skin taken", a.name, s.id);
+      return a.name;
     },
   };
 }
@@ -54,6 +116,6 @@ export function diceSkinRoutes({ skins }: { skins: DiceSkins }) {
   r.post("/dice-skins/claim", requireAuth, route(async (req, res) => {
     await skins.claim(userOf(res), bodyOf(req).id);
     res.json(await skins.mine(userOf(res)));
-  }, "Internal error claiming the dice skin"));
+  }, "Internal error getting the dice skin"));
   return r;
 }

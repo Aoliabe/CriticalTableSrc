@@ -8,7 +8,6 @@ import { say } from "../../store/actions";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 import { setDicePrefs, useDicePrefs } from "../../dice3d/prefs";
-import { diceSkin } from "@criticaltable/shared";
 import { useMySkins } from "../../dice3d/skins";
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
@@ -27,7 +26,7 @@ export function DicePanel() {
   const [mod, setMod] = useState("0"), [label, setLabel] = useState(""), [secret, setSecret] = useState(false), [error, setError] = useState("");
   const runs = useTable(s => seesHidden(s.role));
   const prefs = useDicePrefs();
-  const skin = diceSkin(useMySkins()?.chosen), skinned = prefs.useSkin && !!skin;
+  const mine = useMySkins(), skin = mine?.owned.find(s => s.id === mine.chosen), skinned = prefs.useSkin && !!skin;
   const n = whole(count, 1, 100), expr = diceExpression(n, sides, keep, whole(kept, 1, n), whole(mod, -999, 999));
   const roll = () => {
     setError("");

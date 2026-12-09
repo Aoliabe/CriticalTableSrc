@@ -1,5 +1,5 @@
 // AccountPanel.tsx — your name and email, your password, what your account is connected with, the language, the newsletter, support, the dice skin.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { LANGS, getLang, setLang, useT, type Lang } from "../../i18n/i18n";
 import { api } from "../../shared/api";
 import { ActionButton } from "../../ui/ActionButton";
@@ -9,8 +9,8 @@ import { SignInButton, WAYS, type Way } from "../../ui/SignInButtons";
 import { useAction } from "../../ui/useAction";
 import { useLoad } from "../../ui/useLoad";
 import { PublicCard } from "./PublicCard";
-import { diceSkin } from "@criticaltable/shared";
-import { DICE_SKINS, chooseSkin, claimSkin, skinUrl, useMySkins } from "../../sessionSrc/dice3d/skins";
+import type { DiceSkin as Skin } from "@criticaltable/shared";
+import { chooseSkin, claimSkin, nameStyle, skinUrl, useMySkins } from "../../sessionSrc/dice3d/skins";
 
 export type Me = {
   id: number; displayName: string; email: string; hasPassword: boolean; newsletter: boolean;
@@ -22,46 +22,37 @@ export function AccountPanel({ me, changed }: { me: Me; changed: () => Promise<v
   const t = useT();
   return (
     <div id="accountPanel" className="profile-wrapper">
-      <section className="account-section">
-        <h2>{t("card.title")}</h2>
+      <Section id="card.title" title={t("card.title")}>
         <PublicCard me={me} />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.nameEmail")}</h2>
+      </Section>
+      <Section id="account.nameEmail" title={t("account.nameEmail")}>
         <NameAndEmail key={`${me.displayName} ${me.email}`} me={me} changed={changed} />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.password")}</h2>
+      </Section>
+      <Section id="account.password" title={t("account.password")}>
         {me.hasPassword ? <Password /> : <NoPassword email={me.email} />}
-      </section>
-      <section className="account-section">
-        <h2>{t("account.connected")}</h2>
+      </Section>
+      <Section id="account.connected" title={t("account.connected")}>
         <ul className="account-ways">{(Object.keys(WAYS) as Way[]).map(way => <Outside key={way} way={way} />)}</ul>
-      </section>
-      <section className="account-section">
-        <h2>{t("account.language")}</h2>
+      </Section>
+      <Section id="account.language" title={t("account.language")}>
         <Language />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.newsletter")}</h2>
+      </Section>
+      <Section id="account.newsletter" title={t("account.newsletter")}>
         <Newsletter on={me.newsletter} />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.support")}</h2>
+      </Section>
+      <Section id="account.support" title={t("account.support")}>
         <Support email={me.email} />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.diceSkin")}</h2>
+      </Section>
+      <Section id="account.diceSkin" title={t("account.diceSkin")}>
         <DiceSkin />
-      </section>
-      <section className="account-section">
-        <h2>{t("account.legal")}</h2>
+      </Section>
+      <Section id="account.legal" title={t("account.legal")}>
         <p>
           <a href="/terms.html" target="_blank" rel="noopener">{t("account.terms")}</a>
           {" · "}
           <a href="/privacy.html" target="_blank" rel="noopener">{t("account.privacy")}</a>
         </p>
-      </section>
+      </Section>
     </div>
   );
 }
@@ -194,29 +185,59 @@ function Outside({ way }: { way: Way }) {
 }
 
 /** The skin your 3D dice roll with (when the dice panel picks "Skin"), and event skins to claim. */
+/** A section that folds; each stays as you left it (localStorage). */
+const FOLDED = "ct-account-folded";
+const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLDED) ?? "[]"); } catch { return []; } };
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <details className="account-section" open={!folded().includes(id)}
+             onToggle={e => { const rest = folded().filter(k => k !== id); localStorage.setItem(FOLDED, JSON.stringify(e.currentTarget.open ? rest : [...rest, id])); }}>
+      <summary><h2>{title}</h2></summary>
+      {children}
+    </details>
+  );
+}
+
+function SkinCard({ skin, children, note }: { skin: Skin; children?: ReactNode; note?: string }) {
+  return (
+    <div className="dice-skin-card">
+      {children}
+      <img src={skinUrl(skin.file)} alt="" />
+      <span><b style={nameStyle(skin)}>{skin.name}</b>{note && <small>{note}</small>}</span>
+    </div>
+  );
+}
+
 function DiceSkin() {
   const t = useT();
   const mine = useMySkins();
   const [error, setError] = useState("");
   if (!mine) return null;
-  const pick = (id: string | null) => { setError(""); chooseSkin(id).catch((e: Error) => setError(e.message)); };
-  const claim = (id: string) => { setError(""); claimSkin(id).catch((e: Error) => setError(e.message)); };
-  const chosen = diceSkin(mine.chosen);
+  const tried = (p: Promise<unknown>) => { setError(""); p.catch((e: Error) => setError(e.message)); };
+  const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString();
   return (
     <>
-      <label htmlFor="diceSkin">{t("account.diceSkinPick")}</label>
-      <select id="diceSkin" value={mine.chosen ?? ""} onChange={e => pick(e.target.value || null)}>
-        <option value="">{t("account.diceSkinNone")}</option>
-        {DICE_SKINS.filter(s => mine.owned.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-      {chosen && <img className="dice-skin-preview" src={skinUrl(chosen)} alt="" />}
-      {mine.claimable.map(id => diceSkin(id)).map(s => s && (
-        <div key={s.id} className="dice-skin-claim">
-          <img className="dice-skin-preview" src={skinUrl(s)} alt="" />
-          <span>{s.name}{s.claim && ` · ${s.claim.event}`}</span>
-          <button type="button" className="gold-button" onClick={() => claim(s.id)}>{t("account.diceSkinClaim")}</button>
-        </div>
-      ))}
+      <div className="dice-skin-cards" role="radiogroup" aria-label={t("account.diceSkinPick")}>
+        <label className="dice-skin-card">
+          <input type="radio" name="diceSkin" checked={!mine.chosen} onChange={() => tried(chooseSkin(null))} />
+          <span><b>{t("account.diceSkinNone")}</b></span>
+        </label>
+        {mine.owned.map(s => (
+          <label key={s.id}>
+            <SkinCard skin={s} note={`${t("account.diceSkinGot")} ${day(s.gotAt)}`}>
+              <input type="radio" name="diceSkin" checked={mine.chosen === s.id} onChange={() => tried(chooseSkin(s.id))} />
+            </SkinCard>
+          </label>
+        ))}
+      </div>
+      {mine.offered.length > 0 && <h3>{t("account.diceSkinMore")}</h3>}
+      <div className="dice-skin-cards">
+        {mine.offered.map(s => (
+          <SkinCard key={s.id} skin={s} note={s.offerUntil ? `${t("account.diceSkinUntil")} ${day(s.offerUntil)}` : undefined}>
+            <button type="button" className="gold-button btn-compact" onClick={() => tried(claimSkin(s.id))}>{t("account.diceSkinClaim")}</button>
+          </SkinCard>
+        ))}
+      </div>
       <InlineNotice notice={error ? { kind: "err", text: error } : null} />
     </>
   );

@@ -48,7 +48,7 @@ Changes to the MySQL schema, in the order they were made. Run them in order. The
 | `041_map_lights.sql` | Column `session_maps.lights` | Scene → Perception → Lights: lights the master puts on a map (`[{ id, x, y, range, level }]`); within its range and line of sight a cell counts as lit with that light's level for each token's sight |
 | `042_map_shades.sql` | Column `session_maps.shades` | Scene → Perception → Fog of war: twilight and darkness painted with the fog's tools (`{ twilight, dark }`, each a packed fog mask); tokens see there with that light's sight. `fog:op`, `fog:state` and `fog:undo` carry `layer` |
 | `043_table_mode.sql` | Column `sessions.mode` (`full` or `light`; every older table is `full`) | Light tables: chosen when creating a session; Profile → Sessions → Manage → "Full mode" turns a light table full, never back (`session:makeFull`); the table learns its mode from `session:mode` |
-| `044_dice_skins.sql` | Column `users.dice_skin`; table `user_dice_skins` | Dice skins on the account: Profile → Account → Dice skin (pick, claim event skins); the catalog is `packages/shared/src/diceSkins.ts`; a 3D throw with "Skin" carries the account's pick |
+| `044_dice_skins.sql` | Tables `dice_skins`, `user_dice_skins`; column `users.dice_skin` | Dice skins: Admin → Dice skins (catalog from `apps/web/assets/Dice`, offers, give/take); Profile → Account → Dice skin (yours, Get more); a 3D throw with "Skin" carries the picked skin's look |
 
 No tables changed, but what's in them did (2026-11-25): `session_scenes.settings` also holds `system` (the game's rules for criticals:
 Game master panel → System) with `system.measures` (`unit` and `diagonals` of all the table's grids; without it, those of the map the

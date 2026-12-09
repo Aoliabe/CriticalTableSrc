@@ -1,29 +1,29 @@
-// Dice skins: pictures painted on the faces of 3D dice. An account owns skins and picks one; the server sends that skin
-// with its throws. Free skins belong to everyone; event skins can be claimed while their event runs, and are kept after.
-// The picture is apps/web/assets/Dice/<file>.
+// Dice skins: pictures painted on the faces of 3D dice. The admin page keeps the catalog (table dice_skins; pictures are
+// files of apps/web/assets/Dice) and offers skins; an account gets offered ones (or is given them) and picks one; the
+// server sends that skin's look with its throws.
 
-export type DiceSkin = {
-  id: string; name: string;
-  /** the PNG in apps/web/assets/Dice (256x256 works well; keep the detail near the middle, triangle faces cut the corners) */
+/** How a skin paints a die. */
+export type SkinLook = {
+  /** a PNG in apps/web/assets/Dice */
   file: string;
   /** the numbers' color over it */
   ink: string;
-  /** everyone has it */
-  free?: boolean;
-  /** anyone logged in may claim it between these dates (ISO, from inclusive, until exclusive); kept after */
-  claim?: { event: string; from: string; until: string };
+  /** 10–100: below 100 the dice color shows through */
+  opacity: number;
 };
 
-export const DICE_SKINS: DiceSkin[] = [
-  { id: "mare", name: "Maré Tempestuosa", file: "MareTempestuosa.png", ink: "#f4f1e6", free: true },
-  { id: "mare-soft", name: "Maré Tempestuosa (translúcida)", file: "MareTempestuosaTransparent.png", ink: "#f4f1e6", free: true },
-  // Castelo Celeste, e.g.:
-  // { id: "celeste-x", name: "…", file: "CelesteX.png", ink: "#1c1a17", claim: { event: "Castelo Celeste", from: "2026-12-10", until: "2027-01-10" } },
-];
+export type DiceSkin = SkinLook & {
+  id: string; name: string;
+  /** the name painted in a gradient between these colors (none: plain text) */
+  nameFrom: string | null; nameTo: string | null;
+  /** shown under "Get more" */
+  offered: boolean;
+  /** offered up to this day (YYYY-MM-DD, inclusive); none: no end */
+  offerUntil: string | null;
+};
 
-export const diceSkin = (id: string | null | undefined) => DICE_SKINS.find((s) => s.id === id);
-export const canClaim = (s: DiceSkin, now = new Date()) =>
-  !!s.claim && now >= new Date(s.claim.from) && now < new Date(s.claim.until);
+/** GET /api/dice-skins */
+export type MyDiceSkins = { owned: (DiceSkin & { gotAt: string })[]; offered: DiceSkin[]; chosen: string | null };
 
-/** GET /api/dice-skins: what this account can pick (owned or free), what it can claim now, and its pick. */
-export type MyDiceSkins = { owned: string[]; claimable: string[]; chosen: string | null };
+export const SKIN_ID = /^[a-z0-9-]{1,40}$/;
+export const SKIN_COLOR = /^#[0-9a-f]{6}$/i;

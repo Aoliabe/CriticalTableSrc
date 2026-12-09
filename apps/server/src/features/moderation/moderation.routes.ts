@@ -10,9 +10,10 @@ import type { ModerationService } from "./moderation.service";
 import type { RestartAlerts } from "./restart";
 import type { OnlineNow } from "./online";
 import type { TutorialService } from "../tutorial/tutorial.service";
+import type { DiceSkins } from "../diceSkins/diceSkins";
 
-export function moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial }: {
-  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; tutorial: TutorialService;
+export function moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }: {
+  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; tutorial: TutorialService; skins: DiceSkins;
 }) {
   const r = Router();
 
@@ -62,6 +63,13 @@ export function moderationRoutes({ moderation, terms, sendFile, restart, online,
     await tutorial.removeFromLibrary(userOf(res), bodyOf(req).id);
     res.json(await tutorialPage());
   }));
+
+  // dice skins (diceSkins.ts): the catalog, offers, giving and taking
+  admin.get("/dice-skins", route(async (_req, res) => { res.json(await skins.catalog()); }));
+  admin.post("/dice-skins", route(async (req, res) => { await skins.save(userOf(res), bodyOf(req)); res.json(await skins.catalog()); }));
+  admin.post("/dice-skins/remove", route(async (req, res) => { await skins.remove(userOf(res), bodyOf(req).id); res.json(await skins.catalog()); }));
+  admin.post("/dice-skins/give", route(async (req, res) => { res.json({ name: await skins.give(userOf(res), bodyOf(req).who, bodyOf(req).id) }); }));
+  admin.post("/dice-skins/take", route(async (req, res) => { res.json({ name: await skins.take(userOf(res), bodyOf(req).who, bodyOf(req).id) }); }));
 
   admin.get("/reports", route(async (req, res) => { res.json(await moderation.reports(req.query.status)); }));
   admin.get("/reports/:id/file", fileRoute(async (req, res) => {

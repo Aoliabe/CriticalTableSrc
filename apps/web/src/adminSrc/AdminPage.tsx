@@ -1,5 +1,7 @@
 // AdminPage.tsx — the admin page (admin.html, linked from nowhere): reported assets, takedowns, bans by email, the CyberTipline,
 // the newsletter, the terms of service, who is online, the restart alert and the log. Only accounts with users.is_admin = 1 get past "Not found", and only after typing their password.
+import { type DiceSkin } from "@criticaltable/shared";
+import { nameStyle, skinUrl } from "../sessionSrc/dice3d/skins";
 import { RESTART_DEFAULT_MESSAGE, RESTART_HOURS_MAX, RESTART_MESSAGE_MAX, TERMS_MAX, fillRestartMessage, type RestartAlertEvent } from "@criticaltable/shared";
 import { useEffect, useState } from "react";
 import { Refused, api } from "../shared/api";
@@ -69,7 +71,7 @@ function Unlock({ done }: { done: () => Promise<void> }) {
   );
 }
 
-const TABS = { reports: "Reports", bans: "Bans", newsletter: "Newsletter", news: "News", terms: "Terms", privacy: "Privacy", online: "Online", restart: "Restart", tutorial: "Tutorial", log: "Log" } as const;
+const TABS = { reports: "Reports", bans: "Bans", newsletter: "Newsletter", news: "News", terms: "Terms", privacy: "Privacy", online: "Online", restart: "Restart", tutorial: "Tutorial", diceSkins: "Dice skins", log: "Log" } as const;
 type Tab = keyof typeof TABS;
 
 function Admin({ lock }: { lock: () => Promise<void> }) {
@@ -93,6 +95,7 @@ function Admin({ lock }: { lock: () => Promise<void> }) {
       {tab === "online" && <OnlineNow />}
       {tab === "restart" && <Restart />}
       {tab === "tutorial" && <Tutorial />}
+      {tab === "diceSkins" && <DiceSkins />}
       {tab === "log" && <Log />}
     </div>
   );
@@ -514,6 +517,87 @@ function TutorialLibrary({ state, reload }: { state: TutorialState; reload: () =
         <ActionButton className="gold-button" disabled={!file} act={() => change("tutorial/library", { file })}>Add</ActionButton>
       </div>
     </>
+  );
+}
+
+// ---------------------------------------------------------------- dice skins
+type AdminSkin = DiceSkin & { owners: number };
+const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
+
+function DiceSkins() {
+  const { data, error, reload } = useLoad(() => adminGet<{ skins: AdminSkin[]; files: string[] }>("dice-skins"), []);
+  const [edit, setEdit] = useState<DiceSkin>(NEW_SKIN);
+  const [who, setWho] = useState(""), [giveId, setGiveId] = useState("");
+  const set = (k: keyof DiceSkin) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value || null });
+  const { run: save, ...saving } = useAction(async () => {
+    await adminPost("dice-skins", edit);
+    setEdit(NEW_SKIN);
+    await reload();
+    return { kind: "ok", text: "Saved." };
+  }, err => err.message);
+  const hand = useAction(async (take: boolean) => {
+    const { name } = await adminPost<{ name: string }>(take ? "dice-skins/take" : "dice-skins/give", { who, id: giveId });
+    await reload();
+    return { kind: "ok", text: `${take ? "Taken from" : "Given to"} ${name}.` };
+  }, err => err.message);
+  const known = data?.skins.some(s => s.id === edit.id);
+  return (
+    <div className="profile-wrapper">
+      <h2>Dice skins</h2>
+      {error && <p role="alert">{error.message}</p>}
+      <ul className="profile-list">
+        {data?.skins.map(s => (
+          <li key={s.id} className="admin-skin">
+            <img src={skinUrl(s.file)} alt="" width={40} height={40} />{" "}
+            <b style={nameStyle(s)}>{s.name}</b>{" "}
+            <small>({s.id} · {s.file} · {s.opacity}% · {s.owners} own · {s.offered ? `offered${s.offerUntil ? ` until ${s.offerUntil}` : ""}` : "not offered"})</small>{" "}
+            <button type="button" className="grey-button btn-compact" onClick={() => setEdit(s)}>Edit</button>{" "}
+            <ActionButton className="grey-button btn-compact" confirm={{ question: `Remove ${s.name}? The ${s.owners} accounts that have it lose it.`, yes: "Remove" }}
+                          act={async () => { await adminPost("dice-skins/remove", { id: s.id }); await reload(); }}>Remove</ActionButton>
+          </li>
+        ))}
+        {data && !data.skins.length && <li>None.</li>}
+      </ul>
+
+      <h3>{known ? `Edit ${edit.id}` : "New skin"}</h3>
+      <Form id="skinForm" className="account-form" submit="Save" onSubmit={() => void save()} {...saving}>
+        <Field label="Id (letters, digits, dashes)" id="skinId" required value={edit.id} onChange={set("id")} />
+        <Field label="Name" id="skinName" required maxLength={60} value={edit.name} onChange={set("name")} />
+        <label htmlFor="skinFile">Picture (apps/web/assets/Dice)</label>
+        <div className="profile-buttons-row">
+          <select id="skinFile" className="select-dropdown" required value={edit.file} onChange={set("file")}>
+            <option value="">Pick a file…</option>
+            {data?.files.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+          {edit.file && <img src={skinUrl(edit.file)} alt="" width={48} height={48} />}
+        </div>
+        <label htmlFor="skinOpacity">Opacity {edit.opacity}% (lower: the dice color shows through)</label>
+        <input id="skinOpacity" type="range" min={10} max={100} step={5} value={edit.opacity} onChange={e => setEdit({ ...edit, opacity: Number(e.target.value) })} />
+        <div className="profile-buttons-row">
+          <label>Numbers <input type="color" value={edit.ink} onChange={set("ink")} /></label>
+          <label>Name from <input type="color" value={edit.nameFrom ?? "#ffffff"} onChange={set("nameFrom")} /></label>
+          <label>to <input type="color" value={edit.nameTo ?? "#ffffff"} onChange={set("nameTo")} /></label>
+          <b style={nameStyle(edit)}>{edit.name || "Name"}</b>
+        </div>
+        <div className="profile-buttons-row">
+          <label><input type="checkbox" checked={edit.offered} onChange={e => setEdit({ ...edit, offered: e.target.checked })} /> Offered (Get more)</label>
+          <label>until <input type="date" value={edit.offerUntil ?? ""} onChange={set("offerUntil")} /></label>
+        </div>
+      </Form>
+      {edit !== NEW_SKIN && <button type="button" className="grey-button" onClick={() => setEdit(NEW_SKIN)}>New skin instead</button>}
+
+      <h3>Give or take</h3>
+      <div className="profile-buttons-row">
+        <input className="text-input" aria-label="Email or name" placeholder="Email or name" value={who} onChange={e => setWho(e.target.value)} />
+        <select className="select-dropdown" aria-label="Skin" value={giveId} onChange={e => setGiveId(e.target.value)}>
+          <option value="">Skin…</option>
+          {data?.skins.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+        <ActionButton className="gold-button" disabled={!who || !giveId} act={() => hand.run(false)}>Give</ActionButton>
+        <ActionButton className="grey-button" disabled={!who || !giveId} act={() => hand.run(true)}>Take</ActionButton>
+      </div>
+      <InlineNotice notice={hand.notice} />
+    </div>
   );
 }
 

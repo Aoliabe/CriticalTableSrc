@@ -246,7 +246,7 @@ export function createServerApp({
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: sight.refresh });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
-  const skins = createDiceSkins(db);
+  const skins = createDiceSkins({ db, dir: path.resolve(__dirname, "../../web/assets/Dice"), log: moderationRepo.log });
   const chat = createChatService({
     skinOf: id => skins.thrownBy(id),
     repo: chatRepo, access, board, live, command: fight.command, system: async id => (await scenes.table(id)).system,
@@ -271,7 +271,7 @@ export function createServerApp({
   app.use("/api", sceneRoutes({ scene, sendFile }));
   app.use("/api", noteRoutes({ notes }));
   app.use("/api", handoutRoutes({ handouts }));
-  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial }));
+  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }));
   app.use("/api", termsRoutes({ terms }));
   app.use("/api", tutorialRoutes({ tutorial }));
 

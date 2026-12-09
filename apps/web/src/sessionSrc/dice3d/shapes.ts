@@ -6,8 +6,8 @@ import * as CANNON from "cannon-es";
 export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
 export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
 
-/** skin: a picture painted on each face (skinId keeps the cache apart) */
-export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinId?: string }
+/** skin: a picture painted on each face over the body color, skinAlpha its opacity (0–1); skinId keeps the cache apart */
+export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string }
 export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
 
 type V = [number, number, number];
@@ -136,7 +136,7 @@ const CELL = 192;
 const cache = new Map<string, DieDef>();
 
 export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
-  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}`;
+  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}|${theme.skinAlpha ?? 1}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -172,7 +172,7 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
     g.beginPath(); px.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
     // soft rounded-edge look: a light band fading inward, then a thin dark rim
     g.save(); g.clip();
-    if (theme.skin) g.drawImage(theme.skin, col * CELL, row * CELL, CELL, CELL);
+    if (theme.skin) { g.globalAlpha = theme.skinAlpha ?? 1; g.drawImage(theme.skin, col * CELL, row * CELL, CELL, CELL); g.globalAlpha = 1; }
     for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(255,255,255,${0.05})`; g.lineWidth = CELL * 0.022 * k; g.stroke(); }
     g.restore();
     g.strokeStyle = theme.edge; g.lineWidth = CELL * 0.015; g.stroke();

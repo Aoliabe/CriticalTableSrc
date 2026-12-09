@@ -220,6 +220,11 @@
 /* Account tab */
 .account-section { border-top: 1px solid #333; padding-top: 4px; }
 .account-section:first-child { border-top: 0; }
+.account-section > summary { cursor: pointer; list-style: none; }
+.account-section > summary::-webkit-details-marker { display: none; }
+.account-section > summary h2 { display: inline; }
+.account-section > summary::after { content: ' ▾'; color: #888; }
+.account-section:not([open]) > summary::after { content: ' ▸'; }
 .account-form { display: grid; gap: 6px; max-width: 380px; justify-items: start; }
 .account-form label { margin-top: 8px; font-size: 0.9em; color: #ccc; }
 .account-form input {
@@ -801,6 +806,10 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .session-mode { background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 6px; }
 .full-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .full-mode .control-sheets:has(input:disabled) { cursor: default; }
-.dice-skin-preview { display: block; width: 96px; height: 96px; margin-top: 8px; border-radius: 8px; border: 1px solid #555; }
-.dice-skin-claim { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.dice-skin-claim .dice-skin-preview { width: 48px; height: 48px; margin: 0; }
+.dice-skin-cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.dice-skin-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #444; border-radius: 10px; background: #1c1c1c; cursor: pointer; }
+.dice-skin-card:has(input:checked) { border-color: #c9a227; }
+.dice-skin-card img { width: 48px; height: 48px; border-radius: 8px; }
+.dice-skin-card span { display: flex; flex-direction: column; }
+.dice-skin-card small { color: #999; }
+.admin-skin img { vertical-align: middle; border-radius: 6px; }

@@ -1,21 +1,20 @@
-// Dice skins on the web: the shared catalog (packages/shared/src/diceSkins.ts) with each picture's URL, and the account's skins.
+// Dice skins on the web: each picture's URL (apps/web/assets/Dice, bundled at build), and the account's skins.
 import { useEffect, useSyncExternalStore } from "react";
-import { DICE_SKINS, diceSkin, type DiceSkin, type MyDiceSkins } from "@criticaltable/shared";
+import type { MyDiceSkins } from "@criticaltable/shared";
 import { api } from "../../shared/api";
 
 const PICTURES = import.meta.glob<string>("../../../assets/Dice/*.png", { eager: true, import: "default" });
-export const skinUrl = (s: DiceSkin) => PICTURES[`../../../assets/Dice/${s.file}`] ?? "";
-export { DICE_SKINS };
+export const skinUrl = (file: string) => PICTURES[`../../../assets/Dice/${file}`] ?? "";
 
 const loaded = new Map<string, Promise<HTMLImageElement | null>>();
-/** The skin's picture, loaded once; null if it fails or is unknown (the dice then roll plain). */
-export function skinImage(id: string) {
-  const skin = diceSkin(id);
-  if (!skin) return Promise.resolve(null);
-  let p = loaded.get(id);
+/** A skin's picture, loaded once; null if it fails or isn't in the build (the dice then roll plain). */
+export function skinImage(file: string) {
+  const url = skinUrl(file);
+  if (!url) return Promise.resolve(null);
+  let p = loaded.get(file);
   if (!p) {
-    p = new Promise((done) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = skinUrl(skin); });
-    loaded.set(id, p);
+    p = new Promise((done) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = url; });
+    loaded.set(file, p);
   }
   return p;
 }
@@ -35,3 +34,9 @@ export function useMySkins() {
 }
 export const chooseSkin = (id: string | null) => api.post<MyDiceSkins>("/api/dice-skins/choose", { id }).then(tell);
 export const claimSkin = (id: string) => api.post<MyDiceSkins>("/api/dice-skins/claim", { id }).then(tell);
+
+/** A skin's name, in its gradient if it has one. */
+export const nameStyle = (s: { nameFrom: string | null; nameTo: string | null }) =>
+  s.nameFrom && s.nameTo
+    ? { backgroundImage: `linear-gradient(90deg, ${s.nameFrom}, ${s.nameTo})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
+    : s.nameFrom ? { color: s.nameFrom } : undefined;

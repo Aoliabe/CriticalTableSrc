@@ -1,6 +1,6 @@
 // chat.service.ts — the table chat: text messages, "/r" dice rolls (rolled here, so nobody can fake a roll) and "/r" commands.
 // Messages are kept per session and the last 100 are sent to anyone who joins.
-import { LIMITS, canEraseChat, forPlayers, clampNumber, critOf, criticalDamage, isD20, mentionsIn, personKey, readCommand, readRoll, seesHidden, worstOf, type ChatMessage, type Command, type CritEffect, type Identity, type Mention, type Roll, type RollPart, type System } from "@criticaltable/shared";
+import { LIMITS, canEraseChat, forPlayers, clampNumber, critOf, criticalDamage, isD20, mentionsIn, personKey, readCommand, readRoll, seesHidden, worstOf, type ChatMessage, type Command, type CritEffect, type Identity, type Mention, type Roll, type RollPart, type SkinLook, type System } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid } from "../../core/errors";
 import type { Hooks } from "../../core/hooks";
@@ -57,7 +57,7 @@ export type ChatNeeds = {
   /** what "/r initiative:…" and the like do */
   command(seat: Seat, c: Command): Promise<Pick<ChatMessage, "kind" | "body" | "result" | "private">>;
   /** the dice skin an account's 3D throws carry */
-  skinOf(userId: number | undefined): Promise<string | null>;
+  skinOf(userId: number | undefined): Promise<SkinLook | null>;
 };
 
 type DicePart = Extract<RollPart, { kind: "dice" }>;

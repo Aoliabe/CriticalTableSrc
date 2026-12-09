@@ -1,5 +1,6 @@
 // The table chat and its dice rolls.
 import type { Targeted } from "./targets";
+import type { SkinLook } from "./diceSkins";
 
 /** `extra`: rolled because the one before it exploded. `rerolled`: rolled again; the next die is what it became. */
 export type Die = { value: number; kept: boolean; extra?: true; rerolled?: true };
@@ -29,8 +30,8 @@ export type ChatMessage = {
   mentions: Mention[];
   /** only for those who run the table: about something hidden, or a secret roll */
   private?: boolean;
-  /** thrown as 3D dice, in this color ("#rrggbb") and the thrower's account dice skin (DICE_SKINS id); live only, not kept */
-  dice3d?: { color: string; skin?: string };
+  /** thrown as 3D dice, in this color ("#rrggbb") and the thrower's dice skin; live only, not kept */
+  dice3d?: { color: string; skin?: SkinLook };
   /** ISO date */
   at: string;
 };
