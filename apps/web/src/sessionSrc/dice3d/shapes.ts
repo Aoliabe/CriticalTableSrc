@@ -6,7 +6,8 @@ import * as CANNON from "cannon-es";
 export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
 export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
 
-export interface DieTheme { body: string; ink: string; edge: string }
+/** skin: a picture painted on each face (skinId keeps the cache apart) */
+export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinId?: string }
 export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
 
 type V = [number, number, number];
@@ -135,7 +136,7 @@ const CELL = 192;
 const cache = new Map<string, DieDef>();
 
 export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
-  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}`;
+  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -171,11 +172,13 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
     g.beginPath(); px.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
     // soft rounded-edge look: a light band fading inward, then a thin dark rim
     g.save(); g.clip();
+    if (theme.skin) g.drawImage(theme.skin, col * CELL, row * CELL, CELL, CELL);
     for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(255,255,255,${0.05})`; g.lineWidth = CELL * 0.022 * k; g.stroke(); }
     g.restore();
     g.strokeStyle = theme.edge; g.lineWidth = CELL * 0.015; g.stroke();
 
     g.fillStyle = theme.ink; g.strokeStyle = theme.ink;
+    if (theme.skin) { g.shadowColor = "rgba(0,0,0,0.85)"; g.shadowBlur = CELL * 0.04; }
     const font = (h: number) => `700 ${Math.round(h * CELL)}px system-ui, "Segoe UI", Arial, sans-serif`;
     const cx = col * CELL + CELL / 2, cy = row * CELL + CELL / 2;
     if (kind === "d4") {
@@ -195,6 +198,7 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
         g.lineWidth = CELL * 0.025; g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx + w / 2, y); g.stroke();
       }
     }
+    g.shadowColor = "transparent"; g.shadowBlur = 0;
     const uvOf = (k: number) => [px[k][0] / canvas.width, 1 - px[k][1] / canvas.height];
     for (let k = 1; k + 1 < f.length; k++) for (const j of [0, k, k + 1]) { pos.push(...p[j]); uv.push(...uvOf(j)); }
   });

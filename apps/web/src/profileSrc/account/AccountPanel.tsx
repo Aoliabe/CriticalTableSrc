@@ -1,4 +1,4 @@
-// AccountPanel.tsx — your name and email, your password, what your account is connected with, the language, the newsletter, support.
+// AccountPanel.tsx — your name and email, your password, what your account is connected with, the language, the newsletter, support, the dice skin.
 import { useState } from "react";
 import { LANGS, getLang, setLang, useT, type Lang } from "../../i18n/i18n";
 import { api } from "../../shared/api";
@@ -9,6 +9,8 @@ import { SignInButton, WAYS, type Way } from "../../ui/SignInButtons";
 import { useAction } from "../../ui/useAction";
 import { useLoad } from "../../ui/useLoad";
 import { PublicCard } from "./PublicCard";
+import { diceSkin } from "@criticaltable/shared";
+import { DICE_SKINS, chooseSkin, claimSkin, skinUrl, useMySkins } from "../../sessionSrc/dice3d/skins";
 
 export type Me = {
   id: number; displayName: string; email: string; hasPassword: boolean; newsletter: boolean;
@@ -47,6 +49,10 @@ export function AccountPanel({ me, changed }: { me: Me; changed: () => Promise<v
       <section className="account-section">
         <h2>{t("account.support")}</h2>
         <Support email={me.email} />
+      </section>
+      <section className="account-section">
+        <h2>{t("account.diceSkin")}</h2>
+        <DiceSkin />
       </section>
       <section className="account-section">
         <h2>{t("account.legal")}</h2>
@@ -184,5 +190,34 @@ function Outside({ way }: { way: Way }) {
                                                                act={async () => { await api.post(`/api/${way}/disconnect`); await reload(); }}>{t("account.disconnect")}</ActionButton></>
         : <SignInButton way={way} label={t("account.connectWith", { name })} query={() => ({ connect: "1" })} />}
     </li>
+  );
+}
+
+/** The skin your 3D dice roll with (when the dice panel picks "Skin"), and event skins to claim. */
+function DiceSkin() {
+  const t = useT();
+  const mine = useMySkins();
+  const [error, setError] = useState("");
+  if (!mine) return null;
+  const pick = (id: string | null) => { setError(""); chooseSkin(id).catch((e: Error) => setError(e.message)); };
+  const claim = (id: string) => { setError(""); claimSkin(id).catch((e: Error) => setError(e.message)); };
+  const chosen = diceSkin(mine.chosen);
+  return (
+    <>
+      <label htmlFor="diceSkin">{t("account.diceSkinPick")}</label>
+      <select id="diceSkin" value={mine.chosen ?? ""} onChange={e => pick(e.target.value || null)}>
+        <option value="">{t("account.diceSkinNone")}</option>
+        {DICE_SKINS.filter(s => mine.owned.includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+      {chosen && <img className="dice-skin-preview" src={skinUrl(chosen)} alt="" />}
+      {mine.claimable.map(id => diceSkin(id)).map(s => s && (
+        <div key={s.id} className="dice-skin-claim">
+          <img className="dice-skin-preview" src={skinUrl(s)} alt="" />
+          <span>{s.name}{s.claim && ` · ${s.claim.event}`}</span>
+          <button type="button" className="gold-button" onClick={() => claim(s.id)}>{t("account.diceSkinClaim")}</button>
+        </div>
+      ))}
+      <InlineNotice notice={error ? { kind: "err", text: error } : null} />
+    </>
   );
 }

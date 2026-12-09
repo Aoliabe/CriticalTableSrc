@@ -2,6 +2,8 @@
 import type { Roll } from "@criticaltable/shared";
 import type { DieKind } from "./shapes";
 import type { DiceStage } from "./stage";
+import { diceSkin } from "@criticaltable/shared";
+import { skinImage } from "./skins";
 
 const KINDS: Record<number, DieKind> = { 4: "d4", 6: "d6", 8: "d8", 10: "d10", 12: "d12", 20: "d20" };
 const MOST = 30;
@@ -32,10 +34,12 @@ function stageOf() {
   return stage;
 }
 
-/** Throws a roll's dice in 3D, in that color. */
-export async function throw3d(r: Roll, color: string) {
+/** Throws a roll's dice in 3D, in that color, with that skin (a DICE_SKINS id) if we know it. */
+export async function throw3d(r: Roll, color: string, skinId?: string) {
   const dice = diceOf(r);
   if (!dice.length) return;
-  const [s, { themeOf }] = await Promise.all([stageOf(), import("./stage")]);
-  s.play(dice, themeOf(color));
+  const skin = diceSkin(skinId);
+  const [s, { themeOf }, img] = await Promise.all([stageOf(), import("./stage"), skin ? skinImage(skin.id) : null]);
+  const theme = themeOf(color);
+  s.play(dice, skin && img ? { ...theme, ink: skin.ink, skin: img, skinId: skin.id } : theme);
 }

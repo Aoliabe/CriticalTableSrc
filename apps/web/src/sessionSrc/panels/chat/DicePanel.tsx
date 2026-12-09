@@ -8,6 +8,8 @@ import { say } from "../../store/actions";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 import { setDicePrefs, useDicePrefs } from "../../dice3d/prefs";
+import { diceSkin } from "@criticaltable/shared";
+import { useMySkins } from "../../dice3d/skins";
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 type Keep = "" | "kh" | "kl";
@@ -25,10 +27,11 @@ export function DicePanel() {
   const [mod, setMod] = useState("0"), [label, setLabel] = useState(""), [secret, setSecret] = useState(false), [error, setError] = useState("");
   const runs = useTable(s => seesHidden(s.role));
   const prefs = useDicePrefs();
+  const skin = diceSkin(useMySkins()?.chosen), skinned = prefs.useSkin && !!skin;
   const n = whole(count, 1, 100), expr = diceExpression(n, sides, keep, whole(kept, 1, n), whole(mod, -999, 999));
   const roll = () => {
     setError("");
-    say(`/r ${expr} ${label.trim()}`.trim(), runs && secret, prefs.roll ? { color: prefs.color } : undefined).catch((e: Error) => setError(e.message));
+    say(`/r ${expr} ${label.trim()}`.trim(), runs && secret, prefs.roll ? { color: prefs.color, ...(skinned ? { skin: true } : {}) } : undefined).catch((e: Error) => setError(e.message));
   };
   return (
     <>
@@ -55,7 +58,13 @@ export function DicePanel() {
           </div>
           <div className="dice-row">
             <label className="dice-3d" title={t("dice.threeDHint")}><input type="checkbox" checked={prefs.roll} onChange={e => setDicePrefs({ roll: e.target.checked })} /> {t("dice.threeD")}</label>
-            {prefs.roll && <input type="color" value={prefs.color} aria-label={t("dice.color")} title={t("dice.color")} onChange={e => setDicePrefs({ color: e.target.value })} />}
+            {prefs.roll && <>
+              <input type="radio" name="diceLook" checked={!skinned} aria-label={t("dice.color")} onChange={() => setDicePrefs({ useSkin: false })} />
+              <input type="color" value={prefs.color} aria-label={t("dice.color")} title={t("dice.color")} onChange={e => setDicePrefs({ color: e.target.value, useSkin: false })} />
+              <label className="dice-3d" title={skin ? skin.name : t("dice.skinHint")}>
+                <input type="radio" name="diceLook" disabled={!skin} checked={skinned} onChange={() => setDicePrefs({ useSkin: true })} /> {t("dice.skin")}
+              </label>
+            </>}
           </div>
           <div className="dice-row">
             <code className="dice-expr">{expr}</code>

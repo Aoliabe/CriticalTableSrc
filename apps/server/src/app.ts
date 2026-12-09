@@ -14,6 +14,7 @@ import { createLive } from "./core/live";
 import { gate, identifySocket, protect, type AppServer } from "./core/socket";
 import { createAccountRepository } from "./features/accounts/accounts.repository";
 import { accountRoutes } from "./features/accounts/accounts.routes";
+import { createDiceSkins, diceSkinRoutes } from "./features/diceSkins/diceSkins";
 import { createAccountService } from "./features/accounts/accounts.service";
 import { createDiscordSignIn } from "./features/accounts/discord";
 import { createGoogleSignIn } from "./features/accounts/google";
@@ -245,7 +246,9 @@ export function createServerApp({
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: sight.refresh });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
+  const skins = createDiceSkins(db);
   const chat = createChatService({
+    skinOf: id => skins.thrownBy(id),
     repo: chatRepo, access, board, live, command: fight.command, system: async id => (await scenes.table(id)).system,
     people: async id => [
       ...(await scenes.of(id).then(map => [...map.tokens.values()].filter(t => sight.partySees(id, map, t)))).map(t => ({ name: t.name.trim(), key: t.owner })),
@@ -256,6 +259,7 @@ export function createServerApp({
   for (const signIn of signIns) app.use(`/api/${signIn.way}`, signInRoutes({ signIn }));
   app.use("/api/discord-channel", channelRoutes({ channel }));
   app.use("/api", accountRoutes({ accounts }));
+  app.use("/api", diceSkinRoutes({ skins }));
   app.use("/api/friends", friendRoutes({ friends }));
   const cardRepo = createCardRepository(db);
   app.use("/api", cardRoutes({ cards: createCardService({ repo: cardRepo }), sendFile }));

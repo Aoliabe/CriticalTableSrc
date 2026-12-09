@@ -536,6 +536,17 @@ export async function ensureSchema() {
   // 043: light tables (one map, tokens, chat, resources); they may become full, never back.
   await addColumnIfMissing("sessions", "mode", "ENUM('full','light') NOT NULL DEFAULT 'full' AFTER public");
 
+  // 044: dice skins: the one an account picked, and those it owns besides the free ones.
+  await addColumnIfMissing("users", "dice_skin", "VARCHAR(40) NULL");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_dice_skins (
+      user_id INT         NOT NULL,
+      skin_id VARCHAR(40) NOT NULL,
+      got_at  TIMESTAMP   NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, skin_id),
+      CONSTRAINT fk_dice_skins_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

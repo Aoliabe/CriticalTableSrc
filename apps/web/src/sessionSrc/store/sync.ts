@@ -118,7 +118,7 @@ export function syncTable() {
     const { chatOpen, myKey } = get(), forMe = m.author !== myKey && m.mentions.some(x => x.key === myKey);
     const counts = !chatOpen && m.author !== myKey && (m.kind !== "event" || forMe);
     set(s => ({ messages: [...(s.messages ?? []), m], unread: counts ? s.unread + 1 : s.unread }));
-    if (m.dice3d && m.result && (m.author === myKey || dicePrefs().see)) void throw3d(m.result, m.dice3d.color);
+    if (m.dice3d && m.result && (m.author === myKey || dicePrefs().see)) void throw3d(m.result, m.dice3d.color, m.dice3d.skin);
     if (m.author === myKey && m.result && !chatOpen) toast(`${m.result.label || m.result.expression}: ${m.result.total}`, "info", 5000);      // your own roll, when the chat doesn't show it
     if (forMe && !chatOpen) toast(m.name ? `${m.name}: ${m.body}` : m.body, "info", 8000);
     // an effect with a saving throw landed on a token of yours: the save pop-up opens for it

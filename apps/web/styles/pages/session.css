@@ -1202,7 +1202,7 @@ body.chat-open .dice-open-button { left: min(calc(320px + 10px), calc(100vw - 54
 }
 body.chat-open .dice-panel { left: min(calc(320px + 64px), calc(100vw - 310px)); }
 .dice-3d { display: flex; align-items: center; gap: 6px; }
-.dice-3d input[type=color] { width: 32px; height: 24px; padding: 0; border: 1px solid #555; border-radius: 4px; background: none; cursor: pointer; }
+.dice-row > input[type=color], .dice-3d input[type=color] { width: 32px; height: 24px; padding: 0; border: 1px solid #555; border-radius: 4px; background: none; cursor: pointer; }
 .dice3d-layer { position: fixed; inset: 0; z-index: 110; pointer-events: none; }   /* over the table, under the panels (120+) */
 .drawer-option { display: flex; align-items: center; gap: 8px; }
 .dice-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

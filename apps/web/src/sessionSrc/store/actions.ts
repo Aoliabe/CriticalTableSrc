@@ -260,7 +260,7 @@ export function restoreGrid() {
 
 // ------------------------------------------------------------------ chat
 /** `secret`: if it's a roll, only for those who run the table. */
-export const say = (text: string, secret = false, dice3d?: { color: string }) =>
+export const say = (text: string, secret = false, dice3d?: { color: string; skin?: boolean }) =>
   ask("chat:send", { text, ...(secret ? { secret } : {}), ...(dice3d ? { dice3d } : {}) });
 /** A roll on targets: damage or healing on the picked tokens. */
 export const rollOnTargets = (d: TargetRoll) => ask("chat:target", d);

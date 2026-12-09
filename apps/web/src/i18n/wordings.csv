@@ -250,6 +250,10 @@ account.disconnect,Disconnect,Desconectar
 account.disconnectAsk,Disconnect from {name}?,Desconectar do {name}?
 account.language,Language,Idioma
 account.support,Support,Suporte
+account.diceSkin,Dice skin,Skin dos dados
+account.diceSkinPick,Skin for 3D dice,Skin dos dados 3D
+account.diceSkinNone,None,Nenhuma
+account.diceSkinClaim,Claim,Resgatar
 account.subject,Subject,Assunto
 account.topic.bug,Bug,Erro
 account.topic.question,Question,Dúvida
@@ -539,6 +543,8 @@ dice.roll,Roll,Rolar
 dice.threeD,3D,3D
 dice.threeDHint,Throw 3D dice (shown to those who turned on 3D dice),Jogar dados 3D (vistos por quem ligou os dados 3D)
 dice.color,Dice color,Cor dos dados
+dice.skin,Skin,Skin
+dice.skinHint,Pick a skin in your profile,Escolha uma skin no seu perfil
 chat.openChat,Open the chat,Abrir o chat
 chat.chat,Chat,Chat
 chat.noRollsYet,No rolls yet.,Nenhuma rolagem ainda.

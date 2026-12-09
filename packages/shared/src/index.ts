@@ -34,3 +34,4 @@ export * from "./links";
 export * from "./playerCard";
 export * from "./tableCard";
 export * from "./tableMode";
+export * from "./diceSkins";

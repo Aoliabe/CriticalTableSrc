@@ -56,6 +56,8 @@ export type ChatNeeds = {
   system(sessionId: string): Promise<System>;
   /** what "/r initiative:…" and the like do */
   command(seat: Seat, c: Command): Promise<Pick<ChatMessage, "kind" | "body" | "result" | "private">>;
+  /** the dice skin an account's 3D throws carry */
+  skinOf(userId: number | undefined): Promise<string | null>;
 };
 
 type DicePart = Extract<RollPart, { kind: "dice" }>;
@@ -69,7 +71,7 @@ function criticalRoll(hurt: string, { effect, times }: Waiting): Roll {
   try { return roll(c.roll); } catch { return multiplied(times); }      // more dice than can be rolled
 }
 
-export function createChatService({ repo, access, board, live, people, system, command }: ChatNeeds) {
+export function createChatService({ repo, access, board, live, people, system, command, skinOf }: ChatNeeds) {
   /** "/r 2d6+3 sword" is rolled, "/r effect:…" is done ("/gm": secretly); anything else is said as it is. */
   async function read(seat: Seat, text: string, secret: boolean): Promise<Pick<ChatMessage, "kind" | "body" | "result" | "mentions" | "private">> {
     const asked = /^\/(r|roll|gm)(\s+|$)/i.exec(text);
@@ -108,8 +110,10 @@ export function createChatService({ repo, access, board, live, people, system, c
       pace();
       const name = (await nameOf()) || "Someone";
       const said = await read(seat, text, secret === true);
-      const color = (dice3d as { color?: unknown } | null)?.color;
-      const thrown = said.kind === "roll" && typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? { dice3d: { color } } : {};
+      const { color, skin: wantsSkin } = (dice3d ?? {}) as { color?: unknown; skin?: unknown };
+      const skin = wantsSkin === true ? await skinOf(seat.who.userId) : null;
+      const skinned = skin ? { skin } : {};
+      const thrown = said.kind === "roll" && typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? { dice3d: { color, ...skinned } } : {};
       await board.post(seat.sessionId, { author: personKey(seat.who), name, ...said, ...thrown });
     },
 
