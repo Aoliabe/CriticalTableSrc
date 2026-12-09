@@ -138,7 +138,8 @@ export function followPicture(walls: readonly Wall[], pictures: readonly Picture
 }
 
 /** Walls as players get them: without the maps they're drawn on (some may be hidden from them). */
-export const seenWalls = (walls: readonly Wall[], runs: boolean): Wall[] => (runs ? [...walls] : walls.map(({ picture: _, ...w }) => w));
+export const seenWalls = (walls: readonly Wall[], runs: boolean): Wall[] =>
+  (runs ? [...walls] : walls.map(({ picture: _, ...w }) => (w.door?.name ? { ...w, door: (({ name: __, ...d }) => d)(w.door) } : w)));       // a door's name is the master's
 
 /** A point on the table, or null. */
 export function cleanSpot(raw: any): Point | null {

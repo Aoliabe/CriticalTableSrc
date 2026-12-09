@@ -143,7 +143,7 @@ export async function removeWalls(ids: string[]) {
   await ask("wall:remove", { ids });
 }
 /** Opens, closes, locks or breaks a door; `token: null` lets go of its body. */
-export const doorAction = (id: string, d: { open?: boolean; locked?: boolean; broken?: boolean; token?: string | null; closedLook?: DoorLook | null; openLook?: DoorLook | null }) => ask("wall:door", { id, ...d });
+export const doorAction = (id: string, d: { open?: boolean; locked?: boolean; broken?: boolean; token?: string | null; closedLook?: DoorLook | null; openLook?: DoorLook | null; name?: string }) => ask("wall:door", { id, ...d });
 export const setEntrance = (at: Point | null) => ask("scene:entrance", { at });
 
 // ------------------------------------------------------------------ the fog of war

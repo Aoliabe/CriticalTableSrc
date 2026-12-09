@@ -421,7 +421,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         {canAddEffects(role) && known.length > 0 && (
           <div className="target-roll-effects">
             {effects.map((e, i) => (
-              <div key={i} className="target-roll-row">
+              <div key={i} className="target-roll-row target-roll-effect">
                 <select className="select-dropdown" aria-label={tr("chat.effectName")} value={e.name} onChange={v => { fx(i, { name: v.target.value, turns: lasts(v.target.value) }); costsOfEffect(v.target.value); }}>
                   {known.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
                 </select>

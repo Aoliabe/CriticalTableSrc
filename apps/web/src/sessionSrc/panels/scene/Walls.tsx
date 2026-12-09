@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import rulerIcon from "../../../../assets/rulerIcon.png";
 import brushIcon from "../../../../assets/brushIcon.png";
 import eraserIcon from "../../../../assets/eraserIcon.png";
+import removeToolIcon from "../../../../assets/removeToolIcon.png";
+import freePointIcon from "../../../../assets/freePointIcon.png";
 import snapToCornersIcon from "../../../../assets/snapToCornersIcon.png";
 import snapToCenterIcon from "../../../../assets/snapToCenterIcon.png";
 import { ActionButton } from "../../../ui/ActionButton";
@@ -13,8 +15,8 @@ import { COLORS, chooseWallColor, pickWallTool, table, type WallKind, type WallS
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
-const TOOLS: [WallTool, string, string][] = [["line", rulerIcon, t("scene.line")], ["brush", brushIcon, t("scene.brush")], ["eraser", eraserIcon, t("scene.eraser")]];
-const SNAPS: [WallSnap, string, string][] = [["corner", snapToCornersIcon, t("scene.snapCorner")], ["center", snapToCenterIcon, t("scene.snapCenter")]];
+const TOOLS: [WallTool, string, string][] = [["line", rulerIcon, t("scene.line")], ["brush", brushIcon, t("scene.brush")], ["eraser", eraserIcon, t("scene.eraser")], ["remove", removeToolIcon, t("scene.removeWalls")]];
+const SNAPS: [WallSnap, string, string][] = [["corner", snapToCornersIcon, t("scene.snapCorner")], ["center", snapToCenterIcon, t("scene.snapCenter")], [null, freePointIcon, t("scene.snapFree")]];
 const KINDS: [WallKind, string, string][] = [
   ["all", t("scene.wallBlocksAll"), t("scene.wallBlocksAllHint")],
   ["move", t("scene.wallBlocksMove"), t("scene.wallBlocksMoveHint")],
@@ -34,8 +36,8 @@ export function Walls() {
         ))}
         <span className="scene-tools-gap" />
         {SNAPS.map(([id, icon, label]) => (
-          <IconButton key={id} className={snap === id ? "icon-button scene-tool on" : "icon-button scene-tool"} icon={icon} title={label} aria-pressed={snap === id}
-                      onClick={() => table.setState({ wallSnap: snap === id ? null : id })} />
+          <IconButton key={id ?? "free"} className={snap === id ? "icon-button scene-tool on" : "icon-button scene-tool"} icon={icon} title={label} aria-pressed={snap === id}
+                      onClick={() => table.setState({ wallSnap: id })} />
         ))}
       </div>
       <div className="scene-wall-kinds" role="radiogroup" aria-label={t("scene.wallBlocks")}>

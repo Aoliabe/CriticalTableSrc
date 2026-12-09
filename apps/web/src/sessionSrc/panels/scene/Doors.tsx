@@ -1,10 +1,11 @@
 // Doors.tsx — the doors of the scene, in the Objects tab: draw them (the door tool), go to each, open or close it, lock it (only
 // those who run the table open a locked door), and give it pictures (closed and open), laid along its wall.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import doorIcon from "../../../../assets/doorIcon.png";
+import editIcon from "../../../../assets/editIcon.png";
 import lockedIcon from "../../../../assets/lockedIcon.png";
 import unlockedIcon from "../../../../assets/unlockedIcon.png";
-import { DOOR_LOOKS, doorMiddle, type DoorLook, type Wall } from "@criticaltable/shared";
+import { DOOR_LOOKS, DOOR_NAME, doorMiddle, type DoorLook, type Wall } from "@criticaltable/shared";
 import { isPicture } from "../../../shared/filetype";
 import { DropZone } from "../../../ui/files/DropZone";
 import { IconButton } from "../../../ui/IconButton";
@@ -43,11 +44,17 @@ export function Doors() {
 
 function DoorRow({ wall: w, n }: { wall: Wall; n: number }) {
   const { run, notice } = useAction((work: () => Promise<void>) => work(), err => err.message || t("scene.couldNotSave"));
-  const d = w.door!;
+  const d = w.door!, [naming, setNaming] = useState(false);
+  const rename = (text: string) => { setNaming(false); if (text.trim() !== (d.name ?? "")) void run(() => doorAction(w.id, { name: text })); };
   return (
     <li className="door-row">
       <div className="door-top">
-        <button type="button" className="grey-button btn-compact" title={t("mapDoor.lookAt")} onClick={() => lookAt(doorMiddle(w))}>{t("mapDoor.numbered", { n })}</button>
+        {naming
+          ? <input className="door-name" autoFocus maxLength={DOOR_NAME} defaultValue={d.name ?? ""} placeholder={t("mapDoor.numbered", { n })} aria-label={t("mapDoor.rename")}
+                   onBlur={e => rename(e.currentTarget.value)}
+                   onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { e.stopPropagation(); setNaming(false); } }} />
+          : <button type="button" className="grey-button btn-compact door-go" title={t("mapDoor.lookAt")} onClick={() => lookAt(doorMiddle(w))}>{d.name || t("mapDoor.numbered", { n })}</button>}
+        {!naming && <IconButton className="icon-button door-rename" icon={editIcon} title={t("mapDoor.rename")} onClick={() => setNaming(true)} />}
         <button type="button" className={d.open ? "note-eye on" : "note-eye"} aria-pressed={!!d.open} disabled={d.broken}
                 onClick={() => void run(() => doorAction(w.id, { open: !d.open }))}>{t(d.open ? "mapDoor.close" : "mapDoor.open")}</button>
         <IconButton className="icon-button door-lock" icon={d.locked ? lockedIcon : unlockedIcon} title={t(d.locked ? "mapDoor.unlock" : "mapDoor.lock")}

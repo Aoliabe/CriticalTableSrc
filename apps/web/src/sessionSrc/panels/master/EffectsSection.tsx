@@ -9,6 +9,7 @@ import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { rollablesOnTable } from "../sheets/sheetValues";
+import { WARM } from "../scene/Lights";
 import { effects, importBook, loadBook, noteRollables, saveBook, useEffects } from "./effectsFile";
 import { t } from "../../../i18n/i18n";
 import { lastsText } from "../adventure/Effects";
@@ -112,6 +113,7 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   const [spent, setSpent] = useState(!!effect.spent);
   // the light it gives its bearer, around them (a torch, a light spell)
   const [lightLevel, setLightLevel] = useState<"" | "normal" | "twilight" | "dark">(effect.light?.level ?? ""), [lightRange, setLightRange] = useState(String(effect.light?.range ?? ""));
+  const [lightColor, setLightColor] = useState(effect.light?.color ?? "");
   const unit = useTable(s => s.grid.unit);
   // its "each turn" changes: at the end of its bearer's turn, or at the start
   const [start, setStart] = useState(!!effect.start), eachTurn = Object.values(res).some(r => r.when === "turn");
@@ -157,7 +159,7 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
     const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
     const turned = cleanTurnChanges(TURN_PARTS.flatMap(part => { const r = turn[part]; return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
     const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, ...rest } = effect;
-    const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange) }) : undefined;
+    const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));
     onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}), ...(save.trim() ? { save: save.trim() } : {}), ...(onSave_.trim() ? { onSave: onSave_.trim() } : {}),
@@ -200,6 +202,12 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
           <input className="session-input-text" type="number" min={1} max={1000} step="any" aria-label={t("effects.lightRange")} title={t("effects.lightRange")}
                  value={lightRange} onChange={e => { setLightRange(e.target.value); setWrong(null); }} />
           <span>{unit}</span>
+        </>}
+        {(lightLevel === "normal" || lightLevel === "twilight") && <>
+          <label className="scene-light-check" title={t("scene.lightGlowHint")}>
+            <input type="checkbox" checked={!!lightColor} onChange={e => setLightColor(e.target.checked ? WARM : "")} /> {t("scene.lightGlow")}
+          </label>
+          {lightColor && <input type="color" className="scene-light-color" aria-label={t("scene.lightColor")} title={t("scene.lightColor")} value={lightColor} onChange={e => setLightColor(e.target.value)} />}
         </>}
       </div>
       {resources.length > 0 && (

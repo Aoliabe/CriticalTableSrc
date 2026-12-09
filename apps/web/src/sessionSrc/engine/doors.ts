@@ -138,7 +138,7 @@ function toggle(id: string) {
 async function giveBody(w: Wall) {
   const s = table.getState(), { w: cw, h: ch } = cellOf(s.grid), at = doorMiddle(w);
   const blob = await (await fetch(doorIcon)).blob(), file = new File([blob], "mapDoor.png", { type: blob.type || "image/png" });
-  const x = Math.round(at.x - cw / 2), y = Math.round(at.y - ch / 2), name = tr("mapDoor.name");
+  const x = Math.round(at.x - cw / 2), y = Math.round(at.y - ch / 2), name = w.door?.name || tr("mapDoor.name");
   const made = new Promise<string>((resolve, reject) => {
     const timer = window.setTimeout(() => { socket.off("token:added", heard); reject(new Error(tr("scene.couldNotSave"))); }, 10_000);
     function heard(t: { id: string; name: string; x: number; y: number }) {

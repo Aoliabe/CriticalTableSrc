@@ -11,7 +11,8 @@ export type Wall = { id: string; a: Point; b: Point; picture?: string; /** absen
  * A door: closed, it's a wall; open, nothing. `locked`: only those who run the table open it. `token`: its body, a token
  * with its picture and resources (hit points, damage reduction), struck like any other; `broken`: those ran out, it stays open.
  */
-export type Door = { open?: true; locked?: true; broken?: true; token?: string; /** its pictures, closed and open */ closedLook?: DoorLook; openLook?: DoorLook };
+export type Door = { open?: true; locked?: true; broken?: true; token?: string; /** its pictures, closed and open */ closedLook?: DoorLook; openLook?: DoorLook; /** what the master calls it (players don't see it) */ name?: string };
+export const DOOR_NAME = 40;
 /** A picture (or video) laid along a door's wall, as long as it. */
 export type DoorLook = { type: "image" | "video"; asset: AssetMeta };
 export const DOOR_LOOKS = ["closedLook", "openLook"] as const;
@@ -19,7 +20,8 @@ export const DOOR_LOOKS = ["closedLook", "openLook"] as const;
 export function cleanDoor(raw: any): Door | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const token = typeof raw.token === "string" && /^[\w-]{1,64}$/.test(raw.token) ? raw.token : undefined;
-  return { ...(raw.open === true && { open: true }), ...(raw.locked === true && { locked: true }), ...(raw.broken === true && { broken: true, open: true }), ...(token && { token }) };
+  const name = typeof raw.name === "string" ? raw.name.replace(/\s+/g, " ").trim().slice(0, DOOR_NAME) : "";
+  return { ...(raw.open === true && { open: true }), ...(raw.locked === true && { locked: true }), ...(raw.broken === true && { broken: true, open: true }), ...(token && { token }), ...(name && { name }) };
 }
 /** Where a door's mark is, and how near a token must be to open it (in cells, from the token's middle). */
 export const doorMiddle = (w: Pick<Wall, "a" | "b">): Point => ({ x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 });

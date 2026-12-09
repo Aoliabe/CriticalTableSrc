@@ -32,7 +32,9 @@ export type Eye = { id: string; cells: number; lit?: Partial<Record<Light, numbe
 // ---------------------------------------------------------------- lights the master puts on a map
 /** Within `range` (in the grid's unit) of its middle, and not behind a wall, it's at least `level`. `all`: as far as the scene goes (a
  * room's lamp, the sun through a window): only walls stop it. */
-export type MapLight = { id: string; x: number; y: number; range: number; level: Light; all?: true };
+export type MapLight = { id: string; x: number; y: number; range: number; level: Light; all?: true; color?: string };
+/** A light's glow, "#rrggbb": everyone sees it on the map where it shines. None: it only lets one see. */
+export const cleanLightColor = (raw: unknown): string | undefined => (typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : undefined);
 /** How far a light reaches, in cells. */
 export const lightCells = (l: Pick<MapLight, "range" | "all">, perCell: number) => (l.all ? Infinity : l.range / perCell);
 export const LIGHT_LIMITS = { lights: 100, range: 1000, side: 100_000 } as const;
@@ -50,7 +52,8 @@ export function cleanLights(raw: unknown): MapLight[] {
     const range = clampNumber(l.range, 0, LIGHT_LIMITS.range, null);
     if (!id || x === null || y === null || range === null || !isLight(l.level) || l.level === "dark") continue;
     ids.add(id);
-    out.push({ id, x: Math.round(x), y: Math.round(y), range, level: l.level, ...(l.all === true ? { all: true as const } : {}) });
+    const color = cleanLightColor(l.color);
+    out.push({ id, x: Math.round(x), y: Math.round(y), range, level: l.level, ...(l.all === true ? { all: true as const } : {}), ...(color ? { color } : {}) });
   }
   return out;
 }
@@ -58,10 +61,10 @@ export function cleanLights(raw: unknown): MapLight[] {
 // ---------------------------------------------------------------- lights effects give (a torch, a light spell)
 /** The light an effect of the master's gives whoever bears it, around them (it goes where they go); or, put by a roll with a kept area,
  *  in that area. Darkness, and the light of an area, are zones: they overrule the map's light, painted shades and the master's lights. */
-export type EffectLight = { level: Light; range: number };
+export type EffectLight = { level: Light; range: number; color?: string };
 export function cleanEffectLight(raw: any): EffectLight | undefined {
-  const range = clampNumber(raw?.range, 0, LIGHT_LIMITS.range, null);
-  return isLight(raw?.level) && range ? { level: raw.level, range } : undefined;
+  const range = clampNumber(raw?.range, 0, LIGHT_LIMITS.range, null), color = raw?.level !== "dark" ? cleanLightColor(raw?.color) : undefined;
+  return isLight(raw?.level) && range ? { level: raw.level, range, ...(color ? { color } : {}) } : undefined;
 }
 type Bearer = Pick<Token, "id" | "x" | "y" | "size" | "effects" | "hidden" | "fogged">;
 /** The lights the tokens carry through their effects (`book`: the master's effects, by name); none from hidden ones. */
@@ -75,8 +78,9 @@ export function carriedLights(tokens: Iterable<Bearer>, book: readonly { name: s
     const mine = (t.effects ?? []).flatMap(e => { const l = !e.area && !e.within && lit.get(e.name.toLowerCase()); return l ? [l] : []; });
     // the brightest, then the farthest, of each level is enough
     for (const level of ["normal", "twilight"] as const) {         // darkness around a bearer is a zone (effectZones)
-      const range = Math.max(0, ...mine.filter(l => l.level === level).map(l => l.range));
-      if (range) out.push({ id: `fx-${t.id}-${level}`, x: t.x + (t.size * w) / 2, y: t.y + (t.size * h) / 2, range, level });
+      const these = mine.filter(l => l.level === level), range = Math.max(0, ...these.map(l => l.range));
+      const color = [...these].sort((a, b) => b.range - a.range).find(l => l.color)?.color;     // the farthest one's glow
+      if (range) out.push({ id: `fx-${t.id}-${level}`, x: t.x + (t.size * w) / 2, y: t.y + (t.size * h) / 2, range, level, ...(color ? { color } : {}) });
     }
   }
   return out;

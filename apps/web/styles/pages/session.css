@@ -1353,9 +1353,18 @@ body.fog-tool #viewport { cursor: crosshair; }
 #sceneOverlay .lights .light-reach.twilight { fill: rgba(150, 160, 255, 0.08); stroke: rgba(150, 160, 255, 0.7); }
 #sceneOverlay .lights .light-mid { fill: #ffd666; stroke: #000; stroke-width: var(--line, 2px); }
 #sceneOverlay .lights .light-mid.twilight { fill: #9aa4ff; }
-.scene-lights-list { list-style: none; margin: 0 0 0.5em; padding: 0; display: flex; flex-direction: column; gap: 0.35em; }
-.scene-lights-list .scene-light-range { width: 4.5em; flex: 0 0 4.5em; }
-.scene-lights-list .select-dropdown { width: auto; flex: 1 1 6em; min-width: 0; }
+/* Scene -> Lights: a card per light (head: go to, how bright, x; then reach or whole scene; then its glow) */
+.scene-lights-list { list-style: none; margin: 0 0 0.5em; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.scene-light { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; }
+.scene-light-line { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.scene-light-go { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.scene-light-dot { width: 12px; height: 12px; border-radius: 50%; background: #555; box-shadow: 0 0 6px currentColor; flex: none; }
+.scene-light .select-dropdown { width: auto; flex: 1 1 6em; min-width: 0; margin: 0; }
+.scene-light-remove { margin-left: auto; flex: none; }
+.scene-light-reach { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; color: #ccc; font-size: 0.92em; }
+.scene-light-range { width: 4.5em; flex: 0 0 4.5em; }
+.scene-light-check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #ccc; font-size: 0.92em; cursor: pointer; }
+.scene-light-color { width: 36px; height: 24px; padding: 0; border: 1px solid #555; border-radius: 4px; background: none; cursor: pointer; }
 #sceneOverlay .walls line.door.open { stroke-dasharray: calc(var(--line, 2px) * 2) calc(var(--line, 2px) * 2); opacity: 0.6; }
 #doorOverlay { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 82; pointer-events: none; }
 #doorOverlay .door-mark { pointer-events: auto; cursor: pointer; }
@@ -1372,7 +1381,9 @@ body.fog-tool #viewport { cursor: crosshair; }
 .door-row { padding: 8px; border: 1px solid #333; border-radius: 8px; background: #161616; }
 .door-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .door-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.door-lock img { width: 20px; height: 20px; }
+.door-lock img, .door-rename img { width: 20px; height: 20px; }
+.door-go { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.door-name { width: 150px; }
 .door-top .note-eye { padding: 2px 8px; font-size: 0.85em; color: #ddd; }
 .door-looks { display: flex; gap: 10px; margin-top: 8px; }
 .door-look { position: relative; display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
@@ -1409,6 +1420,9 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 
 /* ===== VISION ===== */
 #viewport #sightCanvas { position: absolute; left: 0; top: 0; z-index: 61; pointer-events: none; }
+/* lights' glow: over the maps and doors, under tokens, fog and the black of what isn't seen */
+#viewport #glowCanvas { position: absolute; left: 0; top: 0; z-index: 13; pointer-events: none; mix-blend-mode: screen; }
+#glowCanvas[hidden] { display: none; }
 #sightCanvas[hidden] { display: none; }
 .vision { display: flex; flex-direction: column; gap: 8px; }
 .vision-row { display: grid; grid-template-columns: 1fr repeat(3, 52px); align-items: center; justify-items: center; gap: 6px; }
@@ -1616,8 +1630,8 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 .turns-part { display: flex; flex-direction: column; gap: 6px; }
 .turns-count { display: flex; align-items: center; gap: 10px; }
 .turns-count .session-input-text { width: 58px; padding: 6px 8px; text-align: center; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; }
-.turns-more { display: flex; flex-direction: column; gap: 6px; padding-left: 68px; }
-.turns-speed { display: flex; flex-direction: column; gap: 4px; margin-left: -68px; color: #ccc; font-size: 0.92em; }
+.turns-more { display: flex; flex-direction: column; gap: 6px; }
+.turns-speed { display: flex; flex-direction: column; gap: 4px; color: #ccc; font-size: 0.92em; }
 .turns-speed .select-dropdown { width: 100%; max-width: 100%; box-sizing: border-box; }
 .system-example { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0; padding: 8px; border: 1px solid #3a2f10; border-radius: 8px; background: #1a1608; font-variant-numeric: tabular-nums; }
 .system-example i { width: 22px; height: 2px; background: #a67c00; position: relative; }
@@ -1929,6 +1943,9 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 
 /* YouTube music: its player is seen while it plays (YouTube's terms: 200 by 200 at least) */
 .youtube-box { position: fixed; left: 10px; bottom: 10px; z-index: 158; width: 200px; height: 200px; overflow: hidden; background: #000; border: 1px solid #a67c00; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+.youtube-box { transition: left 0.2s ease; }
+body.chat-open .youtube-box { left: 330px; }                  /* beside the open chat, not over it */
+@media (max-width: 540px) { body.chat-open .youtube-box { left: 10px; } }      /* there's no beside */
 .youtube-box iframe { display: block; width: 100%; height: 100%; border: 0; }
 .youtube-probe { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; }
 
@@ -1983,6 +2000,8 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 .scene-entrance, .scene-walls, .scene-maps, .picture-tools { display: flex; flex-direction: column; gap: 8px; }
 .scene-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .scene-tools-gap { width: 12px; }
+.scene-walls .scene-tools { gap: 4px; }                                  /* seven tools in one row */
+.scene-walls .scene-tool { width: 32px; height: 32px; padding: 4px; }
 .scene-tool { width: 36px; height: 36px; padding: 5px; border: 1px solid #444; border-radius: 6px; background: #1a1a1a; cursor: pointer; }
 .scene-tool img { width: 100%; height: 100%; display: block; }
 .scene-tool:hover:not(:disabled) { border-color: #a67c00; }
@@ -2058,6 +2077,10 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 .target-roll-field { display: flex; align-items: center; gap: 0.5em; color: var(--muted, #a89c7c); font-size: 0.85em; }
 .target-roll-effects { display: flex; flex-direction: column; gap: 8px; }
 .target-roll-effects > .grey-button { width: 100%; }
+/* an effect picked: its name as wide as the row lets it, turns and × as they are */
+.target-roll-effect { justify-content: flex-start; }
+.target-roll-effect > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.target-roll-effect > .target-roll-turns, .target-roll-effect > .grey-button { flex: none; }
 .kind-toggles { flex: none; }
 .kind-toggles button { min-height: 22px; padding: 2px 6px; font-size: 0.72em; }
 .kind-toggles button:disabled { cursor: default; }
@@ -2094,7 +2117,6 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 .tour-bubble p { margin: 0 0 12px; line-height: 1.4; }
 .tour-buttons { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; color: #888; font-size: 0.85em; }
-.effect-light { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.effect-light { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .effect-light .select-dropdown { flex: 1 1 8em; min-width: 0; }
 .effect-light input { width: 5em; flex: 0 0 5em; }
-.scene-light-all { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }

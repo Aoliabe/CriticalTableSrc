@@ -14,7 +14,7 @@ export type TabName = "members" | "assets";
 export type MasterTab = "social" | "tokens" | "handouts" | "system";
 export type SceneTab = "scenes" | "maps" | "objects" | "perception" | "music";
 /** What the mouse does to walls; null, with the Perception tab open: a click on a wall deletes it. */
-export type WallTool = "line" | "brush" | "eraser" | "door";
+export type WallTool = "line" | "brush" | "eraser" | "remove" | "door";
 /** Where walls catch the grid: its corners, the middles of its cells, or nowhere (null). */
 export type WallSnap = "corner" | "center" | null;
 /** What new walls stop: everything, tokens only, or sight only. */

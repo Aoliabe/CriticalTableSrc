@@ -4,7 +4,8 @@ import type { Wall } from "@criticaltable/shared";
 import { addWalls, removeWalls } from "./actions";
 import { table } from "./tableStore";
 
-type Step = { kind: "add" | "remove"; walls: Wall[] };
+/** What one step took away and what it put in its place (the eraser cuts walls: both). */
+type Step = { gone: Wall[]; made: Wall[] };
 type Stacks = { undo: Step[]; redo: Step[] };
 const MOST = 50;
 const byMap = new Map<string, Stacks>();
@@ -21,10 +22,13 @@ const stacks = (): Stacks | null => {
 
 function note(step: Step, group?: object) {
   const s = stacks();
-  if (!s || !step.walls.length) return;
+  if (!s || (!step.gone.length && !step.made.length)) return;
   const top = s.undo[s.undo.length - 1];
-  if (group && group === lastGroup && top?.kind === step.kind) top.walls.push(...step.walls);
-  else s.undo.push(step);
+  if (group && group === lastGroup && top) {                  // the same drag: one step, a piece it made and took again left out
+    const again = new Set(step.gone.map(w => w.id).filter(id => top.made.some(m => m.id === id)));
+    top.made = [...top.made.filter(m => !again.has(m.id)), ...step.made];
+    top.gone.push(...step.gone.filter(w => !again.has(w.id)));
+  } else s.undo.push(step);
   lastGroup = group ?? null;
   if (s.undo.length > MOST) s.undo.shift();
   s.redo = [];
@@ -36,22 +40,31 @@ const take = (walls: Wall[]) => removeWalls(walls.map(w => w.id));
 /** New walls, given ids here so they can be undone. */
 export function drawWalls(walls: Omit<Wall, "id">[]) {
   const made = walls.map(w => ({ ...w, id: crypto.randomUUID() }));
-  note({ kind: "add", walls: made });
+  note({ gone: [], made });
   return put(made);
 }
 /** `group`: the same for every call of one eraser drag. */
 export function eraseWalls(ids: string[], group?: object) {
   const gone = table.getState().walls.filter(w => ids.includes(w.id));
-  note({ kind: "remove", walls: gone }, group);
+  note({ gone, made: [] }, group);
   return removeWalls(ids);
 }
+/** Walls cut: `gone` taken away, `made` (what's left of them) put instead. `group` as eraseWalls'. */
+export async function cutWalls(gone: Wall[], made: Omit<Wall, "id">[], group?: object) {
+  const pieces = made.map(w => ({ ...w, id: crypto.randomUUID() }));
+  note({ gone, made: pieces }, group);
+  table.setState(s => ({ walls: [...s.walls, ...pieces] }));          // here at once, so the same drag can cut them again
+  await removeWalls(gone.map(w => w.id));
+  if (pieces.length) await put(pieces);
+}
+const apply = async (take_: Wall[], put_: Wall[]) => { if (take_.length) await take(take_); if (put_.length) await put(put_); };
 
 export async function undoWalls(): Promise<boolean> {
   const s = stacks(), step = s?.undo.pop();
   if (!s || !step) return false;
   lastGroup = null;
   s.redo.push(step);
-  await (step.kind === "add" ? take(step.walls) : put(step.walls));
+  await apply(step.made, step.gone);
   return true;
 }
 export async function redoWalls(): Promise<boolean> {
@@ -59,6 +72,6 @@ export async function redoWalls(): Promise<boolean> {
   if (!s || !step) return false;
   lastGroup = null;
   s.undo.push(step);
-  await (step.kind === "add" ? put(step.walls) : take(step.walls));
+  await apply(step.gone, step.made);
   return true;
 }

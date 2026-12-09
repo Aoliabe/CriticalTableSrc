@@ -5,6 +5,7 @@ import { setupDoors } from "./doors";
 import { setupDrop } from "./drop";
 import { setupFog } from "./fog/fogCanvas";
 import { setupFogTools } from "./fog/fogTools";
+import { setupGlow } from "./fog/glowCanvas";
 import { setupShades } from "./fog/shadeCanvas";
 import { setupSight } from "./fog/sightCanvas";
 import { setupGrid } from "./grid";
@@ -20,6 +21,7 @@ export function setupTabletop() {
   setupGrid();
   setupFog();                      // before the picture it covers
   setupShades();
+  setupGlow();
   setupSight();
   setupMap();
   setupTokens();

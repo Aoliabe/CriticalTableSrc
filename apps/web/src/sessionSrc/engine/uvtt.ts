@@ -16,7 +16,9 @@ type P = { x: number; y: number };
 export type UvttWall = { a: P; b: P; door?: { open: boolean } };
 
 /** A light of the file: where (the image's pixels), how far (in cells), and how bright (dim ones are twilight). */
-export type UvttLight = { at: P; cells: number; level: "normal" | "twilight" };
+export type UvttLight = { at: P; cells: number; level: "normal" | "twilight"; color?: string };
+/** A file's color ("ffeccd8b": alpha then red, green, blue; or plain "eccd8b") as "#eccd8b". */
+const colorOf = (raw: unknown) => { const m = typeof raw === "string" && /^#?(?:[0-9a-f]{2})?([0-9a-f]{6})$/i.exec(raw.trim()); return m ? `#${m[1]!.toLowerCase()}` : undefined; };
 
 /** Its walls (line_of_sight, objects_line_of_sight) and doors (portals), in the image's pixels; `size`: the image's, in cells. */
 function wallsOf(data: any, pixels: number): { walls: UvttWall[]; lights: UvttLight[]; size: P | null } {
@@ -34,7 +36,8 @@ function wallsOf(data: any, pixels: number): { walls: UvttWall[]; lights: UvttLi
   }
   const lights = list(data.lights).flatMap((l): UvttLight[] => {
     const at = point(l?.position), cells = Number(l?.range), bright = Number(l?.intensity ?? 1);
-    return at && cells > 0 && Number.isFinite(cells) ? [{ at: px(at), cells, level: bright < 0.5 ? "twilight" : "normal" }] : [];
+    const color = colorOf(l?.color);
+    return at && cells > 0 && Number.isFinite(cells) ? [{ at: px(at), cells, level: bright < 0.5 ? "twilight" : "normal", ...(color ? { color } : {}) }] : [];
   });
   return { walls, lights, size };
 }

@@ -193,7 +193,7 @@ async function putUvttWalls(assetId: string, uvtt: { walls: UvttWall[]; lights: 
   if (walls.length) toast(t("table.uvttWalls", { walls: walls.length - doors, doors }), "ok");
   // its lights: a cell of the file is one of the grid it brings, so their reach is in the grid's unit
   const s = table.getState(), per = cleanGrid(s.grid).perCell, lightRoom = Math.max(0, LIGHT_LIMITS.lights - s.lights.length);
-  const lights = uvtt.lights.slice(0, lightRoom).map(l => ({ id: crypto.randomUUID().slice(0, 12), ...at(l.at), range: Math.min(LIGHT_LIMITS.range, Math.round(l.cells * per * 10) / 10), level: l.level }));
+  const lights = uvtt.lights.slice(0, lightRoom).map(l => ({ id: crypto.randomUUID().slice(0, 12), ...at(l.at), range: Math.min(LIGHT_LIMITS.range, Math.round(l.cells * per * 10) / 10), level: l.level, ...(l.color ? { color: l.color } : {}) }));
   if (lights.length) { await setLights([...s.lights, ...lights]); toast(t("table.uvttLights", { n: lights.length }), "ok"); }
 }
 

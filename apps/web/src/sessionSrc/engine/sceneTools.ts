@@ -4,7 +4,7 @@
 import { cleanGrid, distanceToWall, followPicture, isObject, roundCell, runsTable, simplifyStroke, type MapLight, type Picture, type Point, type Wall } from "@criticaltable/shared";
 import { toast } from "../../shared/notice";
 import { changePicture, setEntrance, setLights } from "../store/actions";
-import { drawWalls, eraseWalls, redoWalls, undoWalls } from "../store/wallHistory";
+import { cutWalls, drawWalls, eraseWalls, redoWalls, undoWalls } from "../store/wallHistory";
 import { pickEntrance, pickLight, pickPicture, pickWallTool, table } from "../store/tableStore";
 import { onView, tablePoint, zoom } from "./camera";
 import { cellOf, onGrid } from "./cells";
@@ -25,7 +25,7 @@ let last: Point | null = null;
 /** where the line tool's next wall begins */
 let chain: Point | null = null;
 let stroke: Point[] | null = null;
-/** the eraser's drag, while it lasts: what it erases is one step to undo */
+/** the eraser's (or the remove tool's) drag, while it lasts: what it erases is one step to undo */
 let erasing: object | null = null;
 /** Alt held, at the last press or move: nothing catches the grid */
 let alt = false;
@@ -101,7 +101,7 @@ function paint() {
     showDot(to, 5 / zoom());
   }
   if (tool === "brush" && stroke && stroke.length > 1) preview.setAttribute("d", `M${stroke.map(q => `${q.x} ${q.y}`).join("L")}`);
-  if (tool === "eraser" && last) showDot(last, eraserRadius());
+  if ((tool === "eraser" || tool === "remove") && last) showDot(last, eraserRadius());
   if ((s.entrancePick || s.lightPick) && last) showDot(last, 6 / zoom());
 }
 /** The light whose middle is under that point, in the Perception tab. */
@@ -121,9 +121,28 @@ function showDot(p: Point, r: number) {
 /** The walls under a circle. */
 const wallsNear = (p: Point, r: number) => table.getState().walls.filter(w => distanceToWall(p, w) <= r).map(w => w.id);
 
-function eraseAt(p: Point) {
+/** The remove tool: whole walls, wherever it passes. */
+function removeAt(p: Point) {
   const ids = wallsNear(p, eraserRadius());
   if (ids.length) eraseWalls(ids, erasing ?? undefined).catch(fail);
+}
+/** What's left of a wall outside a circle: none, one or two pieces. */
+function outside(w: Wall, p: Point, r: number): [Point, Point][] {
+  const d = { x: w.b.x - w.a.x, y: w.b.y - w.a.y }, f = { x: w.a.x - p.x, y: w.a.y - p.y };
+  const A = d.x * d.x + d.y * d.y, B = 2 * (f.x * d.x + f.y * d.y), C = f.x * f.x + f.y * f.y - r * r, disc = B * B - 4 * A * C;
+  if (!A || disc <= 0) return [[w.a, w.b]];
+  const t1 = (-B - Math.sqrt(disc)) / (2 * A), t2 = (-B + Math.sqrt(disc)) / (2 * A), at = (t: number) => round({ x: w.a.x + d.x * t, y: w.a.y + d.y * t });
+  const out: [Point, Point][] = [];
+  if (t1 > 0) out.push([w.a, at(Math.min(1, t1))]);
+  if (t2 < 1) out.push([at(Math.max(0, t2)), w.b]);
+  return out.filter(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) >= 2);
+}
+/** The eraser: only the walls' parts under it (a door goes whole). A little inside the circle, so a piece's rounded end isn't cut again. */
+function eraseAt(p: Point) {
+  const r = eraserRadius(), hit = table.getState().walls.filter(w => distanceToWall(p, w) <= r - 1.5);
+  if (!hit.length) return;
+  const made = hit.filter(w => !w.door).flatMap(({ id: _, picture: __, ...w }) => outside({ id: "", ...w }, p, r).map(([a, b]) => ({ ...w, a, b })));
+  cutWalls(hit, made, erasing ?? undefined).catch(fail);
 }
 
 function down(e: MouseEvent) {
@@ -170,10 +189,7 @@ function down(e: MouseEvent) {
   }
   if (s.wallTool === "brush") { take(); stroke = [p]; return paint(); }                    // curves: it doesn't catch the grid
   if (s.wallTool === "eraser") { take(); erasing = {}; eraseAt(p); return paint(); }
-  if (showsWalls()) {
-    const ids = wallsNear(p, NEAR_PX / zoom());
-    if (ids.length) { take(); eraseWalls(ids.slice(0, 1)).catch(fail); return; }
-  }
+  if (s.wallTool === "remove") { take(); erasing = {}; removeAt(p); return paint(); }
   const pic = picked();
   if (pic) {
     const near = NEAR_PX / zoom(), corner = boxCorners(pic).findIndex(c => Math.abs(c.x - p.x) <= near && Math.abs(c.y - p.y) <= near);
@@ -214,7 +230,7 @@ function move(e: MouseEvent) {
   alt = e.altKey;
   if (drag) return showDragged(dragged(last, e.shiftKey));
   if (stroke) stroke.push(last);
-  if (erasing) eraseAt(last);
+  if (erasing) (s.wallTool === "remove" ? removeAt : eraseAt)(last);
   paint();
 }
 

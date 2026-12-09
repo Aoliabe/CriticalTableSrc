@@ -1545,8 +1545,10 @@ scene.wallColor,Color of the walls,Cor das paredes
 scene.snapCorner,"Lines catch the grid's corners (Alt: freely)","Linhas se prendem aos cantos da grade (Alt: livremente)"
 scene.snapCenter,"Lines catch the middles of the cells (Alt: freely)","Linhas se prendem ao centro das células (Alt: livremente)"
 scene.brush,Brush: draw walls freely,Pincel: desenhe paredes à mão livre
-scene.eraser,Eraser: drag over walls to erase them,Borracha: arraste sobre as paredes para apagá-las
-scene.wallsHint,Walls stop players' tokens and everyone's sight. Click a wall to delete it.,Paredes barram as fichas dos jogadores e a visão de todos. Clique numa parede para excluí-la.
+scene.eraser,Eraser: drag over walls to erase where it passes,Borracha: arraste sobre as paredes para apagar por onde passa
+scene.removeWalls,Remove: drag over walls to delete them whole,Remover: arraste sobre as paredes para excluí-las inteiras
+scene.snapFree,Lines go exactly where you click,As linhas vão exatamente onde você clica
+scene.wallsHint,Walls stop players' tokens and everyone's sight.,Paredes barram as fichas dos jogadores e a visão de todos.
 scene.wallCount,{n} walls,{n} paredes
 scene.wallBlocks,What new walls stop,O que as novas paredes barram
 scene.wallBlocksAll,Both,Ambos
@@ -1899,6 +1901,7 @@ mapDoor.doors,Doors,Portas
 mapDoor.none,No doors yet: draw them with the door above.,Nenhuma porta ainda: desenhe com a porta acima.
 mapDoor.numbered,Door {n},Porta {n}
 mapDoor.lookAt,Go to it,Ir até ela
+mapDoor.rename,Rename the door,Renomear a porta
 mapDoor.lookHint,"Pictures lie along the door. Open with no picture: nothing shows.","As imagens ficam ao longo da porta. Aberta sem imagem: nada aparece."
 mapDoor.closedLook,Closed,Fechada
 mapDoor.openLook,Open,Aberta
@@ -1950,6 +1953,9 @@ tour.done.title,Ready,Pronto
 tour.done.text,Have fun!,Divirta-se!
 scene.lightAll,Whole scene,Cena toda
 scene.lightAllHint,"Lights the whole scene; only walls stop it.","Ilumina a cena toda; só paredes a barram."
+scene.lightGlow,Glow,Brilho
+scene.lightGlowHint,"Everyone sees it shine in this color, where it reaches.","Todos a veem brilhar nesta cor, até onde alcança."
+scene.lightColor,Glow color,Cor do brilho
 effects.light,Light,Luz
 effects.lightHint,"Light, twilight or darkness: around whoever bears it, or in the area of the roll that puts it. It overrides the map's light.","Luz, penumbra ou escuridão: em volta de quem o tem, ou na área da rolagem que o põe. Vale mais que a luz do mapa."
 effects.noLight,No light,Sem luz
