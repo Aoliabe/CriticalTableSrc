@@ -14,7 +14,7 @@ import { ColorRow } from "../../../ui/ColorRow";
 import { IconButton } from "../../../ui/IconButton";
 import { clearDrawings, undoDrawing } from "../../store/actions";
 import { COLORS, DRAW_WIDTHS, chooseColor, myColor, pickTool, table, type Tool } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
 
 const TOOLS: Record<Exclude<Tool, "spot">, { icon: string; title: string }> = {   // the master's ping is in Scene → Perception
@@ -53,13 +53,14 @@ export function Tools() {
   // leaving the tab puts the tool down (the master's ping has its own tab)
   useEffect(() => () => { const t = table.getState().tool; if (t && t !== "spot") pickTool(null); }, []);
   const tool = useTable(s => s.tool), width = useTable(s => s.drawWidth), follows = useTable(s => s.areaFollows);
+  const light = useLight(), shown = (Object.keys(TOOLS) as Exclude<Tool, "spot">[]).filter(t => !light || t === "ruler" || t === "ping");  // light: no drawings
   const secret = useTable(s => s.toolSecret), runs = useTable(s => runsTable(s.role)), key = useTable(s => s.myKey);
   const mine = useTable(s => s.drawings.some(d => d.owner === key)), any = useTable(s => s.drawings.length > 0), color = useTable(myColor);
   const title = (t: Exclude<Tool, "spot">) => (t === "ping" && runs ? tr("adventure.shiftEveryoneLooksThere", { title: TOOLS.ping.title }) : TOOLS[t].title);
   return (
     <div className="fog">
       <div className="fog-row tool-row" role="group" aria-label={tr("adventure.tools")}>
-        {(Object.keys(TOOLS) as Exclude<Tool, "spot">[]).map(t => (
+        {shown.map(t => (
           <IconButton key={t} className={`icon-button tool-${t}${tool === t ? " active" : ""}`} icon={TOOLS[t].icon} title={title(t)} aria-pressed={tool === t} onClick={() => pickTool(tool === t ? null : t)} />
         ))}
         {runs && tool && (tool === "ruler" || tool === "area" || tool === "draw") && (

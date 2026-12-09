@@ -16,7 +16,7 @@ import { screenBox } from "../../engine/tokens/nodes";
 import { linkCharacter, removeToken, rollInitiative, say } from "../../store/actions";
 import { socket } from "../../network/sockets";
 import { aim, closeCard, mayEdit, openChat, openDetails, openSheet, table, toggleTarget } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { Effects } from "../adventure/Effects";
 import { HideButton } from "./HideButton";
 import { myCharacters } from "./myCharacters";
@@ -53,6 +53,7 @@ export function usePlace(id: string) {
 
 function Card({ token: t }: { token: Token }) {
   useTable(s => s.role);                                     // may change what you may do
+  const light = useLight();                                  // a light table: no sheets
   const editable = mayEdit(t);
   const card = usePlace(t.id);
   const { change, notice } = useTokenChange(t.id);
@@ -83,7 +84,7 @@ function Card({ token: t }: { token: Token }) {
       <InlineNotice notice={notice} />
       <div className="tc-actions">
         <HideButton token={t} />
-        <SheetButton token={t} editable={editable} />
+        {!light && <SheetButton token={t} editable={editable} />}
         <button type="button" className="grey-button btn-compact tc-more" title={tr("token.imageFramingAllDetails")}
                 onClick={() => openDetails(t.id)}>{tr("token.more")}</button>
         <ActionButton className="red-button btn-compact tc-remove" disabled={!editable} confirm={{ question: tr("token.removeFromTable"), yes: tr("common.remove") }}
@@ -96,7 +97,7 @@ function Card({ token: t }: { token: Token }) {
 // ------------------------------------------------------------------ "/r atk", "/r heal", "/r effect", "/r save" from the card
 /** Opens the chat's roll pop-up: your own character's token rolls it; anyone else's token is its target. */
 function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) {
-  const canEffect = useTable(s => canAddEffects(s.role) && (s.system.effects ?? []).length > 0);
+  const canEffect = useTable(s => canAddEffects(s.role) && (s.system.effects ?? []).length > 0), light = useLight();
   /** Initiative: what its sheet says (read now if not yet), else the token's own roll; the server adds the game's main dice. */
   const init = useAction(async () => {
     if (t.character) await sheetInitiative(t.id).catch(err => console.warn("The sheet's initiative:", err));
@@ -111,10 +112,12 @@ function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) 
   };
   return (
     <span className="tc-rolls">
-      <IconButton icon={attackIcon} title={tr("chat.hurt")} onClick={() => rolls("hurt")} />
-      <IconButton icon={healIcon} title={tr("chat.heal")} onClick={() => rolls("heal")} />
-      {canEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} onClick={() => rolls("effect")} />}
-      <IconButton icon={saveIcon} title={tr("chat.save")} onClick={() => rolls("save")} />
+      {!light && <>                                             {/* a light table: no rolls on targets */}
+        <IconButton icon={attackIcon} title={tr("chat.hurt")} onClick={() => rolls("hurt")} />
+        <IconButton icon={healIcon} title={tr("chat.heal")} onClick={() => rolls("heal")} />
+        {canEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} onClick={() => rolls("effect")} />}
+        <IconButton icon={saveIcon} title={tr("chat.save")} onClick={() => rolls("save")} />
+      </>}
       {editable && <IconButton icon={initiativeIcon} title={tr("adventure.rollInitiativeFor", { name: t.name || tr("common.token") })}
                                disabled={init.busy} onClick={() => void init.run()} />}
       <InlineNotice notice={init.notice} />

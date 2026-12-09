@@ -8,7 +8,7 @@ import targetIcon from "../../../../assets/targetIcon.png";
 import { ActionButton } from "../../../ui/ActionButton";
 import { IconButton } from "../../../ui/IconButton";
 import { changeToken, saveResources } from "../../store/actions";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { table } from "../../store/tableStore";
 import { fillTokens } from "../sheets/sheetValues";
 import { t, tn } from "../../../i18n/i18n";
@@ -33,7 +33,7 @@ async function dropMax() {
 }
 
 export function ResourceEditor() {
-  const resources = useTable(s => s.resources);
+  const resources = useTable(s => s.resources), light = useLight();      // light: no rolls on targets, no sheets
   const [draft, setDraft] = useState<Draft[]>([]);
   const [dirty, setDirty] = useState(false);
   const list = useRef<HTMLUListElement>(null);
@@ -71,12 +71,12 @@ export function ResourceEditor() {
             <IconButton className={d.pinned ? "icon-button res-pin on" : "icon-button res-pin"} icon={pinIcon}
                         title={t(d.pinned ? "drawer.pinned" : "drawer.notPinned", { name: d.name || t("drawer.thisResource") })}
                         aria-pressed={!!d.pinned} onClick={() => change(d, { pinned: !d.pinned })} />
-            <IconButton className={d.target ? "icon-button res-target on" : "icon-button res-target"} icon={d.target ? targetIcon : noTargetIcon}
+            {!light && <IconButton className={d.target ? "icon-button res-target on" : "icon-button res-target"} icon={d.target ? targetIcon : noTargetIcon}
                         title={t(d.target ? "drawer.rollsChange" : "drawer.rollsDontChange", { name: d.name || t("drawer.thisResource") })}
-                        aria-pressed={!!d.target} onClick={() => change(d, { target: !d.target })} />
-            <IconButton className={d.sheet ? "icon-button res-sheet on" : "icon-button res-sheet"} icon={sheetIcon}
+                        aria-pressed={!!d.target} onClick={() => change(d, { target: !d.target })} />}
+            {!light && <IconButton className={d.sheet ? "icon-button res-sheet on" : "icon-button res-sheet"} icon={sheetIcon}
                         title={t(d.sheet ? "drawer.toSheet" : "drawer.notToSheet", { name: d.name || t("drawer.thisResource") })}
-                        aria-pressed={!!d.sheet} onClick={() => change(d, { sheet: !d.sheet })} />
+                        aria-pressed={!!d.sheet} onClick={() => change(d, { sheet: !d.sheet })} />}
             </div>
           </li>
         ))}
@@ -84,7 +84,7 @@ export function ResourceEditor() {
       <div className="drawer-form">
         <button type="button" className="grey-button" disabled={draft.length >= LIMITS.resources} onClick={() => {
           added.current = true;
-          edit([...draft, { key: ++keys, name: "", color: PALETTE[draft.length % PALETTE.length]!, kind: "bar", sheet: true, pinned: draft.filter(d => d.pinned).length < PINNED_START }]);
+          edit([...draft, { key: ++keys, name: "", color: PALETTE[draft.length % PALETTE.length]!, kind: "bar", sheet: !light, pinned: draft.filter(d => d.pinned).length < PINNED_START }]);
         }}>{t("drawer.addResource")}</button>
         <ActionButton className="gold-button" act={async () => {
           if (draft.some(d => !d.name.trim())) return { kind: "info", text: t("drawer.giveEveryResourceName") };

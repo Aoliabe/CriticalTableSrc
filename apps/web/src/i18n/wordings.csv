@@ -1983,3 +1983,9 @@ scene.save2,Save {name} as a file,Salvar {name} como arquivo
 scene.saveHint,"To your cloud library, or downloaded","Na sua biblioteca na nuvem, ou baixada"
 scene.savedToLibrary,Scene saved in your library,Cena salva na sua biblioteca
 scene.notSceneFile,That isn't a saved scene,Isso não é uma cena salva
+gm.changeMap,Change the map,Trocar o mapa
+table.lightNoUvtt,"A light table has no walls or lights: drop the map's image instead.","Uma mesa leve não tem paredes nem luzes: solte a imagem do mapa."
+table.lightNoSheet,A light table has no character sheets.,Uma mesa leve não tem fichas de personagem.
+table.lightNoMusic,A light table has no music.,Uma mesa leve não tem música.
+table.lightNoTargets,"A light table has no rolls on targets: roll the dice with /r.","Uma mesa leve não tem rolagens em alvos: role os dados com /r."
+gm.clickChooseImageOnly,"or click to choose · image or video","ou clique para escolher · imagem ou vídeo"

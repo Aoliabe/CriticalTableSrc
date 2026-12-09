@@ -6,12 +6,13 @@ import { getFileExtension, isPicture } from "../../shared/filetype";
 import { addToLibrary, kindOfFile } from "../../shared/library";
 import { toast } from "../../shared/notice";
 import { isMusic, newMusic } from "../files/newMusic";
-import { openSceneTab, startToken, table } from "../store/tableStore";
+import { isLight, openSceneTab, startToken, table } from "../store/tableStore";
 import { importUvtt } from "./map";
 import { isUvtt } from "./uvtt";
 import { t } from "../../i18n/i18n";
 
 async function addMusic(files: File[]) {
+  if (isLight()) return toast(t("table.lightNoMusic"), "info");
   openSceneTab("music");
   for (const f of files) await newMusic(f).catch((err: Error) => toast(`${f.name}: ${err.message}`, "err"));
 }
@@ -63,6 +64,7 @@ export function setupDrop() {
     void (async () => {
       const file = files[0] ?? (link ? await fileOfLink(link) : null);
       if (!file) return;
+      if (isUvtt(file) && isLight()) return toast(t("table.lightNoUvtt"), "info");
       if (isUvtt(file)) return canChangeMap(table.getState().role) ? void importUvtt(file) : toast(t("table.onlyManagersChangeMap"), "info");
       const music = files.filter(isMusic);
       if (music.length) return canManageMusic(table.getState().role) ? void addMusic(music) : toast(t("table.onlyManagersPlayMusic"), "info");
@@ -71,6 +73,7 @@ export function setupDrop() {
       const lib = pdf ? undefined : await libraryOf(file, link);
       const more = pdf ? [] : files.slice(1).filter(isPicture);
       if (canChangeMap(role)) return table.setState({ dropped: { file, at, lib, ...(more.length ? { more } : {}) } });
+      if (pdf && isLight()) return toast(t("table.lightNoSheet"), "info");
       if (pdf && !loggedIn) return toast(t("table.logInBringSheet"), "info");
       startToken(pdf ? { sheet: file, at } : { file, at, lib });
     })();

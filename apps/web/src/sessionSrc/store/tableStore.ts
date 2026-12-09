@@ -3,15 +3,15 @@
 import { createStore } from "zustand/vanilla";
 import {
   DEFAULT_SYSTEM,
-  DEFAULT_GRID, canAddTokens, canEditGrid, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
-  type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost,
+  DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
+  type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
 } from "@criticaltable/shared";
 
 /** The panel open on the right. */
 export type { Area };
 export type Side = "settings" | "adventure" | "notes" | "master" | "scene";
 export type TabName = "members" | "assets";
-export type MasterTab = "social" | "tokens" | "handouts" | "system";
+export type MasterTab = "social" | "tokens" | "map" | "handouts" | "system";
 export type SceneTab = "scenes" | "maps" | "objects" | "perception" | "music";
 /** What the mouse does to walls; null, with the Perception tab open: a click on a wall deletes it. */
 export type WallTool = "line" | "brush" | "eraser" | "remove" | "door";
@@ -107,6 +107,8 @@ export type TableState = {
   /** the map's size in pixels; 0×0 without one */
   /** What the scene's maps cover: from x, y (never past 0, 0), w by h. */
   map: Area;
+  /** light: no sheets, rolls on targets, notes, scenes, fog, walls or lights (shared/tableMode.ts) */
+  mode: TableMode;
   // ---------------------------------------------------------------- what's open
   chatOpen: boolean;
   unread: number;
@@ -189,7 +191,7 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 },
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicProblem: null, musicError: "",
@@ -198,6 +200,8 @@ export const table = createStore<TableState>(() => ({
 const { getState: get, setState: set } = table;
 
 // ------------------------------------------------------------------ tokens
+/** A light table: the page shows less (the server refuses the rest). */
+export const isLight = () => isLightTable(get().mode);
 export const mayEdit = (t: Token) => canEditToken(get().role, get().myKey, t);
 const ownerRole = (t: Token) => get().members.find(m => m.k === t.owner)?.role;
 export const kindHere = (t: Token): TokenKind => kindOf(t, ownerRole(t));
@@ -255,7 +259,11 @@ export const pickEntrance = (entrancePick: boolean) => set(entrancePick ? { entr
 export const pickLight = (lightPick: boolean) => set(lightPick ? { lightPick, tool: null, fogTool: null, wallTool: null, entrancePick: false } : { lightPick });
 export const pickPicture = (picked: string | null) => set(s => (s.picked === picked ? {} : { picked, moving: picked ? s.moving : false }));
 /** The scene panel, at that tab. */
-export const openSceneTab = (sceneTab: SceneTab) => { if (seesHidden(get().role)) set({ side: "scene", sceneTab, details: null }); };
+export const openSceneTab = (sceneTab: SceneTab) => {
+  if (!seesHidden(get().role)) return;
+  if (!isLight()) set({ side: "scene", sceneTab, details: null });
+  else if (sceneTab === "scenes" || sceneTab === "maps") set({ side: "master", masterTab: "map", details: null });   // a light table's map is in the Master panel
+};
 export const setFogSize = (v: number) => set({ fogSize: clampNumber(v, FOG_SIZES[0], FOG_SIZES[1], 2) });
 export const askToShow = (showing: string | null) => set({ showing });
 /** A roll on targets: `dice` without its sign. */
@@ -281,7 +289,7 @@ export function openTab(tab: TabName): boolean {
 }
 /** To line it up, for those who may. */
 export function openGrid() {
-  if (canEditGrid(get().role)) set({ side: "scene", sceneTab: "scenes", details: null, gridAsked: true });
+  if (canEditGrid(get().role)) set(isLight() ? { side: "master", masterTab: "map", details: null, gridAsked: true } : { side: "scene", sceneTab: "scenes", details: null, gridAsked: true });
 }
 export const openCard = (id: string) => set(s => (s.tokens[id] ? { card: id, quick: null } : {}));
 export const closeCard = () => set({ card: null });

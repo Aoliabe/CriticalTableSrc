@@ -1,6 +1,6 @@
 // camera.ts — moving and zooming the table: drag it, turn the wheel, or use the buttons below the map.
 import { seesHidden, type Point } from "@criticaltable/shared";
-import { table } from "../store/tableStore";
+import { isLight, table } from "../store/tableStore";
 import { START, centered, fit, pinch, recenter, toTable, wheel, type View } from "./view";
 
 let view: View = START;
@@ -75,10 +75,10 @@ export function setupCamera() {
   asPlayers.addEventListener("click", () => table.setState(s => ({ fogPreview: !s.fogPreview })));
   const showAsPlayers = () => {
     const { role, fogPreview } = table.getState();
-    asPlayers.hidden = !seesHidden(role);
+    asPlayers.hidden = !seesHidden(role) || isLight();     // a light table has no fog or sight
     asPlayers.setAttribute("aria-pressed", String(fogPreview));
     asPlayers.classList.toggle("active", fogPreview);
   };
-  table.subscribe((s, before) => { if (s.role !== before.role || s.fogPreview !== before.fogPreview) showAsPlayers(); });
+  table.subscribe((s, before) => { if (s.role !== before.role || s.fogPreview !== before.fogPreview || s.mode !== before.mode) showAsPlayers(); });
   showAsPlayers();
 }

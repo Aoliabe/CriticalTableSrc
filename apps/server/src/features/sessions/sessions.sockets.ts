@@ -11,8 +11,8 @@ export function sessionSockets({ sessions }: { sessions: SessionService }) {
   return (socket: AppSocket) => {
     const me = () => socket.data.userId as number;     // the gate lets only accounts send these (and guests get_details)
 
-    socket.on("session:create", ({ name, mode }) => attempt(socket, "session:create:error", "Could not create the session", async () => {
-      socket.emit("session:create:success", await sessions.create(me(), name, mode));
+    socket.on("session:create", ({ name, mode, lang }) => attempt(socket, "session:create:error", "Could not create the session", async () => {
+      socket.emit("session:create:success", await sessions.create(me(), name, mode, lang));
     }));
 
     socket.on("session:makeFull", ({ session_id }) => attempt(socket, "session:makeFull:error", "Could not change the mode", async () => {

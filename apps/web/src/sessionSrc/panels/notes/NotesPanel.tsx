@@ -7,7 +7,7 @@ import { NotesOf } from "../../../ui/notes/Notes";
 import type { LiveNotes } from "../../../ui/notes/useNotes";
 import { socket } from "../../network/sockets";
 import { openHandout, openSide } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
 const live: LiveNotes = (shown, gone) => {
@@ -21,6 +21,8 @@ export function NotesPanel() {
   const all = useTable(s => s.handouts), handouts = useMemo(() => all.filter(h => !h.to || isShown(h.to)), [all]);
   const [used, setUsed] = useState(false);                   // loaded the first time; then the open note stays open
   useEffect(() => { if (open) setUsed(true); }, [open]);
+  const light = useLight();
+  if (light && !handouts.length) return null;                // a light table has no notes: only handouts, once there are some
   return (
     <>
       <IconButton className={open ? "notes-open-button active" : "notes-open-button"} icon={notesIcon}
@@ -30,7 +32,7 @@ export function NotesPanel() {
           <h3>{t("sessions.notes")}</h3>
           <button type="button" className="drawer-close" title={t("common.close")} aria-label={t("sessions.closeNotes")} onClick={() => openSide(null)}>×</button>
         </div>
-        {used && <NotesOf sessionId={sessionId} live={live} role={role} handouts={handouts} onHandout={h => openHandout(h.id)} />}
+        {used && <NotesOf sessionId={sessionId} live={live} role={role} handouts={handouts} onHandout={h => openHandout(h.id)} handoutsOnly={light} />}
       </aside>
     </>
   );

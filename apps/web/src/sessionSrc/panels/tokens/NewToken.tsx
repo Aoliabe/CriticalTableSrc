@@ -23,7 +23,7 @@ import { step } from "../../engine/cells";
 import { kindOf } from "../../files/mediaUrls";
 import { addToken } from "../../store/actions";
 import { table, type ScreenPoint } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { ResourceRows, SizeOptions } from "./fields";
 import { KindField } from "./KindField";
 import { myCharacters } from "./myCharacters";
@@ -62,7 +62,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const [picture, setPicture] = useState<Picture | null>(null);
   const [who, setWho] = useState<Character | null>(null);    // the character it stands for
   const [sheet, setSheet] = useState<NewSheet | null>(null), [sheetFile, setSheetFile] = useState<File | null>(null);
-  const loggedIn = useTable(s => s.loggedIn), models = useTable(s => s.system.models);
+  const loggedIn = useTable(s => s.loggedIn), light = useLight(), models = useTable(s => s.system.models);
   const [said, setSaid] = useState<Notice | null>(null);
   const shelf = useTutorialShelf(), [guestSheet, setGuestSheet] = useState<string | null>(null);   // a guest's pick of the tutorial's sheets
   const [hidden, setHidden] = useState(false);               // stays for the next one
@@ -186,7 +186,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
                 title={t("token.emptySheetHint", { name: model.title })}>+ {t("token.emptySheet")}</button>
       )}
       <CharacterSelect picked={form.character} onPick={c => void start(c)} />
-      {loggedIn && <SheetField sheet={sheet} file={sheetFile} character={who} onPick={(s, name) => {
+      {loggedIn && !light && <SheetField sheet={sheet} file={sheetFile} character={who} onPick={(s, name) => {
         setSheet(s);
         setSheetFile(null);
         if (s && name === undefined) void fromSheets([s]);

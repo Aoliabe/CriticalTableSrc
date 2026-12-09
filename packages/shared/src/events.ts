@@ -62,7 +62,7 @@ export interface ClientToServerEvents {
 
   // the list of sessions, and managing one
   /** mode: "light" or "full" (missing = full) */
-  "session:create": (d: { name: string; mode?: TableMode }) => void;
+  "session:create": (d: { name: string; mode?: TableMode; lang?: string }) => void;
   /** the owner turns a light table into a full one; never back */
   "session:makeFull": (d: OfSession) => void;
   "session:list": (d: { page?: number; limit?: number }) => void;

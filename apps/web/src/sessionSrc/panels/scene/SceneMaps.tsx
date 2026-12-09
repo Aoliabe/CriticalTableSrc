@@ -21,12 +21,12 @@ import { SavedInput } from "../../../ui/SavedField";
 import { useAction } from "../../../ui/useAction";
 import { useReorder } from "../../../ui/useReorder";
 import { lookAt } from "../../engine/camera";
-import { boxOf, importUvtt, shareMap, shareMaps } from "../../engine/map";
+import { boxOf, importUvtt, replaceMap, shareMap, shareMaps } from "../../engine/map";
 import { duplicate, listenPictureClipboard } from "../../engine/pictureClipboard";
 import { isUvtt } from "../../engine/uvtt";
 import { changePicture, movePicture, removePicture, turnPicture } from "../../store/actions";
 import { pickPicture, table } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { Thumb } from "../master/Maps";
 import { t } from "../../../i18n/i18n";
 
@@ -63,13 +63,15 @@ export function SceneMaps({ objects = false }: { objects?: boolean }) {
 }
 
 function AddPicture({ layer }: { layer?: ObjectLayer }) {
+  const light = useLight();                                  // one map: a new one takes its place
   const { run, notice } = useAction(async (file: File, lib?: number) => {
+    if (isUvtt(file) && light) throw new Error(t("table.lightNoUvtt"));
     if (isUvtt(file) && !layer) return importUvtt(file);
     if (!isPicture(file)) throw new Error(t("table.pickMapFile"));
-    await shareMap(file, lib, layer);
+    await (light ? replaceMap(file, lib) : shareMap(file, lib, layer));
   }, err => err.message || t("common.couldNotShareMap"));
   const many = useAction(async (files: File[]) => {
-    if (files.length === 1) return run(files[0]!);
+    if (files.length === 1 || light) return run(files[0]!);
     const uvtt = layer ? [] : files.filter(isUvtt);
     for (const f of uvtt) await importUvtt(f);
     const left = await shareMaps(files.filter(f => !uvtt.includes(f)), layer);
@@ -77,8 +79,8 @@ function AddPicture({ layer }: { layer?: ObjectLayer }) {
   }, err => err.message || t("common.couldNotShareMap"));
   return (
     <>
-      <DropZone className="map-drop map-add" aria-label={t(layer ? "scene.addObject" : "scene.addMap")} accept={layer ? "image/*,video/*" : "image/*,video/*,.uvtt,.dd2vtt,.df2vtt"} onFiles={f => void many.run(f)}>
-        <strong>{t(layer ? "scene.addObject" : "scene.addMap")}</strong><span>{t(layer ? "scene.objectFiles" : "gm.imageVideoUvttDd2vtt")}</span>
+      <DropZone className="map-drop map-add" aria-label={t(layer ? "scene.addObject" : light ? "gm.changeMap" : "scene.addMap")} accept={layer || light ? "image/*,video/*" : "image/*,video/*,.uvtt,.dd2vtt,.df2vtt"} onFiles={f => void many.run(f)}>
+        <strong>{t(layer ? "scene.addObject" : light ? "gm.changeMap" : "scene.addMap")}</strong><span>{t(layer || light ? "scene.objectFiles" : "gm.imageVideoUvttDd2vtt")}</span>
       </DropZone>
       <LibraryRow kinds={["image", "video"]} onPick={async (id, title) => { await run(await libFile(id, title.replace(/\.[^.]+$/, "")), id); }} />
       <InlineNotice notice={notice} />
@@ -91,6 +93,7 @@ type RowProps = { picture: Picture; picked: boolean; grip: React.ReactNode; here
 
 function PictureRow({ picture: p, picked, grip, here, drag }: RowProps) {
   const { run, notice } = useAction((work: () => Promise<void>) => work(), err => err.message || t("scene.couldNotSave"));
+  const light = useLight();                                  // no objects on a light table
   return (
     <li className={["map-row", "picture-row", "grabs", picked && "here", here && "drop-here"].filter(Boolean).join(" ")} {...drag}
         onClick={e => { if (!(e.target as Element).closest("input, button")) pickPicture(picked ? null : p.id); }}>
@@ -108,8 +111,8 @@ function PictureRow({ picture: p, picked, grip, here, drag }: RowProps) {
               <IconButton className={p.hidden ? "icon-button picture-eye off" : "icon-button picture-eye"} icon={p.hidden ? closedEyeIcon : openedEyeIcon}
                           title={p.hidden ? t("scene.hidden") : t("scene.shown")} aria-pressed={!p.hidden}
                           onClick={() => void run(() => changePicture(p.id, { hidden: !p.hidden }))} />
-              <button type="button" className="grey-button btn-compact" title={t(isObject(p) ? "scene.toMapHint" : "scene.toObjectHint")}
-                      onClick={() => void run(() => changePicture(p.id, { layer: isObject(p) ? null : "above" }))}>{t(isObject(p) ? "scene.toMap" : "scene.toObject")}</button>
+              {!light && <button type="button" className="grey-button btn-compact" title={t(isObject(p) ? "scene.toMapHint" : "scene.toObjectHint")}
+                      onClick={() => void run(() => changePicture(p.id, { layer: isObject(p) ? null : "above" }))}>{t(isObject(p) ? "scene.toMap" : "scene.toObject")}</button>}
               <ActionButton className="red-button btn-compact" aria-label={t("gm.delete", { name: p.name })}
                             confirm={{ question: t("scene.deleteMap"), yes: t("common.delete") }} act={() => removePicture(p.id)}>{t("common.delete")}</ActionButton>
             </div>

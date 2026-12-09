@@ -232,6 +232,15 @@ describe("light tables", () => {
     expect(await owner.ask("session:get_details", { session_id }, "session:details")).toMatchObject({ mode: "light" });
   });
 
+  it("a new light table starts with one pinned resource, named in the creator's language", async () => {
+    const owner = await user();
+    const { session_id: pt } = await owner.ask("session:create", { name: "Rápida", mode: "light", lang: "pt" }, "session:create:success");
+    const { session_id: en } = await owner.ask("session:create", { name: "Quick", mode: "light" }, "session:create:success");
+    const rows = (id: string) => query("SELECT name, targetable, pinned, to_sheet FROM session_resource_types WHERE session_id = ?", [id]);
+    expect(await rows(pt)).toEqual([{ name: "PV", targetable: 0, pinned: 1, to_sheet: 0 }]);
+    expect(await rows(en)).toEqual([{ name: "HP", targetable: 0, pinned: 1, to_sheet: 0 }]);
+  });
+
   it("only the owner makes a light table full, everyone hears it, and it never goes back", async () => {
     const owner = await user();
     const { session_id: t } = await owner.ask("session:create", { name: "Quick", mode: "light" }, "session:create:success");

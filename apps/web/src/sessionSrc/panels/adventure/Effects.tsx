@@ -7,7 +7,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction } from "../../../ui/useAction";
 import { addEffect, removeEffect } from "../../store/actions";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { t as tr, tn } from "../../../i18n/i18n";
 
 /** The names people here already use, and those that have a picture. */
@@ -15,7 +15,7 @@ export const knownEffects = (tokens: Token[]) =>
   [...new Set([...tokens.flatMap(t => t.effects ?? []).map(e => e.name.toLowerCase()), ...picturedEffects()])].sort();
 
 export function Effects({ token: t }: { token: Token }) {
-  const role = useTable(s => s.role), myKey = useTable(s => s.myKey);
+  const role = useTable(s => s.role), myKey = useTable(s => s.myKey), light = useLight();   // a light table has no effects
   const [adding, setAdding] = useState(false);
   const { run, notice } = useAction((e: Effect) => removeEffect(t.id, e.id), err => err.message);
 
@@ -24,7 +24,7 @@ export function Effects({ token: t }: { token: Token }) {
       {(t.effects ?? []).map(e => (
         <Chip key={e.id} effect={e} onRemove={canRemoveEffect(role, myKey, t, e) ? () => void run(e) : undefined} />
       ))}
-      {canAddEffects(role) && (
+      {canAddEffects(role) && !light && (
         <button type="button" className={adding ? "effect-add active" : "effect-add"} title={tr("adventure.addEffect")}
                 aria-label={tr("adventure.addEffectTo", { name: t.name || tr("adventure.thisToken") })} aria-expanded={adding} onClick={() => setAdding(!adding)}>+</button>
       )}

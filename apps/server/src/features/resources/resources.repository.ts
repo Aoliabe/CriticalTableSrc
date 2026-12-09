@@ -17,6 +17,11 @@ export const createResourceRepository = (db: Db) => ({
     await db.run("INSERT INTO session_resource_types (session_id, name, color, sort_order, targetable, pinned, to_sheet) VALUES (?, 'HP', '#e53935', 0, 1, 1, 1)", [sessionId]);
   },
 
+  /** A light table's first resource: pinned, no rolls on targets, no sheet ("HP", or "PV" in Portuguese). */
+  async addLight(sessionId: string, name: string) {
+    await db.run("INSERT INTO session_resource_types (session_id, name, color, sort_order, targetable, pinned, to_sheet) VALUES (?, ?, '#e53935', 0, 0, 1, 0)", [sessionId, name]);
+  },
+
   /** The session's resources become exactly `list`, in that order. */
   async replace(sessionId: string, list: ResourceEntry[]) {
     await db.transaction(async tx => {

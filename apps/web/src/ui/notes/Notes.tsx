@@ -13,9 +13,10 @@ type Show = (typeof SHOWS)[number];
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" });
 const firstLine = (n: Note) => n.title || n.text.trim().split("\n")[0]!.slice(0, 80) || t("common.untitled");
 
-type Props = { sessionId: string; live?: LiveNotes; role?: string; handouts: Handout[]; onHandout: (h: Handout) => void };
+/** handoutsOnly: a light table, which has no notes */
+type Props = { sessionId: string; live?: LiveNotes; role?: string; handouts: Handout[]; onHandout: (h: Handout) => void; handoutsOnly?: boolean };
 
-export function NotesOf({ sessionId, live, role, handouts, onHandout }: Props) {
+export function NotesOf({ sessionId, live, role, handouts, onHandout, handoutsOnly }: Props) {
   const notes = useNotes(sessionId, live, role);
   const [open, setOpen] = useState<number | null>(null);
   const [show, setShow] = useState<Show>("All");
@@ -30,15 +31,16 @@ export function NotesOf({ sessionId, live, role, handouts, onHandout }: Props) {
     : <NoteView note={note} notes={notes} role={list.role} me={list.me} onBack={back} />;
 
   const q = search.trim().toLowerCase();
-  const shows = SHOWS.filter(s => (s === "Handouts" ? handouts.length > 0 : canWriteNotes(list.role) || (s === "All" && handouts.length > 0)));
+  const writes = canWriteNotes(list.role) && !handoutsOnly;
+  const shows = handoutsOnly ? [] : SHOWS.filter(s => (s === "Handouts" ? handouts.length > 0 : writes || (s === "All" && handouts.length > 0)));
   const given = show === "All" || show === "Handouts" ? handouts.filter(h => !q || `${h.title}\n${h.text}`.toLowerCase().includes(q)) : [];
-  const found = show === "Handouts" ? [] : list.notes.filter(n => (show === "All" || (show === "Mine" ? n.author === list.me : n.shared))
+  const found = show === "Handouts" || handoutsOnly ? [] : list.notes.filter(n => (show === "All" || (show === "Mine" ? n.author === list.me : n.shared))
     && (!q || `${n.title}\n${n.text}\n${n.name}`.toLowerCase().includes(q)));
   return (
     <div className="notes">
       <div className="notes-bar">
         <input type="search" className="session-input-text" placeholder={t("notes.search")} aria-label={t("notes.searchNotes")} value={search} onChange={e => setSearch(e.target.value)} />
-        {canWriteNotes(list.role) && <ActionButton className="gold-button btn-compact" act={async () => setOpen((await notes.add()).id)}>{t("notes.newNote")}</ActionButton>}
+        {writes && <ActionButton className="gold-button btn-compact" act={async () => setOpen((await notes.add()).id)}>{t("notes.newNote")}</ActionButton>}
       </div>
       {shows.length > 1 && (
         <div className="notes-shows" role="group" aria-label={t("notes.whichNotes")}>

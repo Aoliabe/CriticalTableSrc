@@ -15,7 +15,7 @@ import musicIcon from "../../../../assets/musicIcon.png";
 import { seesHidden } from "@criticaltable/shared";
 import { IconButton } from "../../../ui/IconButton";
 import { openSide, openSceneTab, table, type SceneTab } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { Section } from "../drawer/Section";
 import { FogOfWar } from "../master/FogOfWar";
 import { GridTab } from "../master/GridTab";
@@ -39,7 +39,8 @@ const TABS: [SceneTab, string, string][] = [
 export function ScenePanel() {
   const open = useTable(s => s.side === "scene"), runs = useTable(s => seesHidden(s.role));
   const tab = useTable(s => s.sceneTab), gridAsked = useTable(s => s.gridAsked);
-  if (!runs) return null;
+  const light = useLight();
+  if (!runs || light) return null;                         // a light table's one map and grid are in the Master panel
   return (
     <>
       <IconButton className={open ? "scene-open-button active" : "scene-open-button"} icon={sceneIcon}

@@ -24,6 +24,10 @@
 
   <!-- Background fitting: faint over the map, only when a map is loaded -->
   <div id="fitControls" class="fit-controls" role="group" aria-label="Fit the map" data-t-aria-label="table.fitMap">
+    <!-- a light table's master: another map, from the library, Google Drive, OneDrive or a link (panels/scene/MapAssets.tsx) -->
+    <button id="mapAssetsBtn" class="icon-button" hidden aria-expanded="false" title="Change the map" aria-label="Change the map" data-t-title="gm.changeMap" data-t-aria-label="gm.changeMap">
+      <img src="/assets/assetsIcon.png" alt="" />
+    </button>
     <button id="fitWidthBtn" class="icon-button" title="Fit map to width" aria-label="Fit map to width" data-t-title="table.fitMapWidth" data-t-aria-label="table.fitMapWidth">
       <img src="/assets/fitW.png" alt="" />
     </button>

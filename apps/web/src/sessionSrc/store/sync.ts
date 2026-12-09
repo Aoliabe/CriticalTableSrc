@@ -100,6 +100,12 @@ export function syncTable() {
     tutorialShelf.set(tutorial);              // its files pickers offer the tutorial library
     maybeTour();
   });
+  socket.on("session:mode", ({ session_id, mode }) => {
+    if (!here(session_id)) return;
+    const was = get().mode;
+    set({ mode });
+    if (was === "light" && mode === "full") location.reload();      // made full: everything it has comes in anew
+  });
   socket.on("session:scheduled", ({ session_id, scheduled_at }) => { if (here(session_id)) set({ scheduledAt: scheduled_at }); });
 
   // ---------------------------------------------------------------- chat

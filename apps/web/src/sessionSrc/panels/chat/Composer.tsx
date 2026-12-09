@@ -9,7 +9,7 @@ import { useAction } from "../../../ui/useAction";
 import { say } from "../../store/actions";
 import { aim, mayEdit, pointAt, table } from "../../store/tableStore";
 import { TargetRoll } from "./TargetRoll";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { knownEffects } from "../adventure/Effects";
 import { suggest, take, type Names, type Suggestion } from "./suggest";
 import { t as tr } from "../../../i18n/i18n";
@@ -34,7 +34,7 @@ export function Composer({ open }: { open: boolean }) {
   const secret = runs && eyeShut;
   const box = useRef<HTMLTextAreaElement>(null);
   const moveTo = useRef<number | null>(null);
-  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming);
+  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), light = useLight();
   useEffect(() => { if (open) box.current!.focus(); }, [open]);
   useLayoutEffect(() => {
     if (moveTo.current === null) return;
@@ -63,6 +63,7 @@ export function Composer({ open }: { open: boolean }) {
   const { run, busy, notice } = useAction(async (what: string) => {
     if (!what.trim()) return { kind: "info", text: tr("chat.writeSomethingFirst") };
     const typed = text, signed = aimedRoll(what);
+    if (signed && light) return { kind: "info", text: tr("table.lightNoTargets") };
     if (signed) {                                                            // "/r atk", "/r heal", "/r save": the pop-up
       aim({ ...signed, secret });
       setText(now => (now === typed ? "" : now));
@@ -97,7 +98,7 @@ export function Composer({ open }: { open: boolean }) {
 
   return (
     <div className="chat-composer">
-      {aiming && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}`} at={aiming} />}
+      {aiming && !light && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}`} at={aiming} />}
       {items.length > 0 && (
         <ul className="chat-suggest" id={listId} role="listbox" aria-label={tr("chat.suggestions")}>
           {items.map((s, i) => (
@@ -116,7 +117,7 @@ export function Composer({ open }: { open: boolean }) {
       <p className="chat-status" role="status" data-kind={notice?.kind}>{notice?.text}</p>
       <div className="chat-actions" data-tour="dice">
         <IconButton icon={diceIcon} className="icon-button chat-roll" title={tr("chat.diceCommands")} aria-label={tr("chat.rollDice")} disabled={busy} onClick={roll} />
-        <IconButton icon={attackIcon} className="icon-button chat-roll" title={tr("chat.hurt")} disabled={busy} onClick={() => aim({ way: "hurt", dice: "", label: "", secret })} />
+        {!light && <IconButton icon={attackIcon} className="icon-button chat-roll" title={tr("chat.hurt")} disabled={busy} onClick={() => aim({ way: "hurt", dice: "", label: "", secret })} />}
         {runs && (
           <button type="button" className="chat-eye" aria-pressed={secret} title={secret ? tr("chat.onlyThoseWhoRun") : tr("chat.everyoneSeesRolls")}
                   aria-label={tr("chat.rollSecret")} onClick={() => setEyeShut(!eyeShut)}><i className={secret ? "eye shut" : "eye"} /></button>

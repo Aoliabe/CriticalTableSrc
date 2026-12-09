@@ -15,7 +15,7 @@ import { useLoad } from "../../../ui/useLoad";
 import { kindOf, mediaUrl } from "../../files/mediaUrls";
 import { changeToken, changeTokenImage, removeToken } from "../../store/actions";
 import { closeDetails, kindHere, mayEdit } from "../../store/tableStore";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { NameField, HpViewField, MapField, NotesField, SizeField, TokenResources, isBlurred, useTokenChange } from "./fields";
 import { fillToken } from "../sheets/sheetValues";
 import { HideButton } from "./HideButton";
@@ -26,7 +26,7 @@ import { t as tr } from "../../../i18n/i18n";
 
 export function TokenDetails({ id }: { id: string }) {
   const t = useTable(s => s.tokens[id]);
-  const runs = useTable(s => runsTable(s.role));
+  const runs = useTable(s => runsTable(s.role)), light = useLight();
   useTable(s => s.members);
   const view = useRef<HTMLElement>(null);
   const { change, notice } = useTokenChange(id);
@@ -47,7 +47,7 @@ export function TokenDetails({ id }: { id: string }) {
       </div>
       <div className="drawer-view-body">
         <div className="token-view">
-          {!t.blur && <TokenSheet token={t} editable={editable} />}
+          {!t.blur && !light && <TokenSheet token={t} editable={editable} />}
           <TokenPicture token={t} editable={editable} />
           {runs && <KindField kind={kindHere(t)} onKind={kind => change({ kind })} owner={t.owner} onOwner={owner => change({ owner })} />}
           <NameField {...fields} />

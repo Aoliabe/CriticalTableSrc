@@ -560,6 +560,22 @@ body.drawer-open .table-toolbar { right: calc(var(--drawer-w) + 8px); }
 .fit-controls:hover,
 .fit-controls:focus-within { opacity: 1; }
 .has-background #placeholder { display: none; }
+/* a light table's master changes the map from here, with or without one */
+.fit-controls:has(#mapAssetsBtn:not([hidden])) { display: flex; }
+body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { display: none; }
+.map-assets {
+  position: fixed;
+  left: 50%;
+  bottom: 68px;
+  transform: translateX(-50%);
+  z-index: 130;
+  width: min(420px, calc(100vw - 24px));
+  padding: 10px 12px;
+  background: #111;
+  border: 1px solid #a67c00;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+}
 
 .asset-import-buttons {
   display: flex;
@@ -1031,6 +1047,9 @@ body.drawer-open .table-toolbar { right: calc(var(--drawer-w) + 8px); }
 .notes-open-button { top: 114px; }
 .master-open-button { top: 166px; }
 .scene-open-button { top: 218px; }
+/* a light table without handouts has no notes button: the ones below move up */
+body:not(:has(.notes-open-button)) .master-open-button { top: 114px; }
+body:not(:has(.notes-open-button)) .scene-open-button { top: 166px; }
 .menu-open-button:hover, .adventure-open-button:hover, .notes-open-button:hover, .master-open-button:hover , .scene-open-button:hover { background: rgba(40,40,40,0.9); }
 .menu-open-button:focus-visible, .adventure-open-button:focus-visible, .notes-open-button:focus-visible, .master-open-button:focus-visible , .scene-open-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .menu-open-button.active, .adventure-open-button.active, .notes-open-button.active, .master-open-button.active , .scene-open-button.active { background: #3a2c00; }

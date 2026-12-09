@@ -5,7 +5,7 @@ import {
 } from "@criticaltable/shared";
 import { SavedInput } from "../../../ui/SavedField";
 import { chooseSystem } from "../../store/actions";
-import { useTable } from "../../store/useTable";
+import { useLight, useTable } from "../../store/useTable";
 import { ResourceEditor } from "../drawer/ResourceEditor";
 import { Section } from "../drawer/Section";
 import { EffectsSection } from "./EffectsSection";
@@ -38,6 +38,26 @@ export function SystemTab() {
   const tg = system.targets, aiming = (patch: Partial<TargetRules>) => chooseSystem(cleanSystem({ ...system, targets: { ...tg, ...patch } }));
   const resources = useTable(s => s.resources);
   const { times } = critOf(c, { threat: 20, times: 2 }), example = criticalDamage(EXAMPLE, c.effect, times), multiplies = c.effect !== "none";
+  const measures = (
+    <Section id="system-measuring" title={t("gm.measuring")}>
+      <div className="system-form">
+        <label className="system-row">{t("gm.unit")} <select className="select-dropdown" aria-label={t("gm.unit")} value={m.unit} onChange={e => measuring({ unit: e.target.value as Measures["unit"] })}>
+          <option value="ft">{t("gm.feet")}</option><option value="m">{t("gm.meters")}</option>
+        </select></label>
+        <label className="system-row">{t("gm.diagonalCountsAs")} <select className="select-dropdown" aria-label={t("gm.diagonalCountsAs")} value={m.diagonals} onChange={e => measuring({ diagonals: e.target.value as Diagonals })}>
+          {Object.entries(DIAGONAL).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+        </select></label>
+        <CellDistance row />
+      </div>
+    </Section>
+  );
+  const light = useLight();
+  if (light) return (                                         // a light table: no sheets, rolls on targets or turn economy
+    <div className="system">
+      <ResourceEditor />
+      {measures}
+    </div>
+  );
   return (
     <div className="system">
       <SystemFiles />
@@ -113,17 +133,7 @@ export function SystemTab() {
           {check("missOn1", t("gm.naturalMisses", { n: worstOf(r) }))}
         </div>
       </Section>}
-      <Section id="system-measuring" title={t("gm.measuring")}>
-        <div className="system-form">
-          <label className="system-row">{t("gm.unit")} <select className="select-dropdown" aria-label={t("gm.unit")} value={m.unit} onChange={e => measuring({ unit: e.target.value as Measures["unit"] })}>
-            <option value="ft">{t("gm.feet")}</option><option value="m">{t("gm.meters")}</option>
-          </select></label>
-          <label className="system-row">{t("gm.diagonalCountsAs")} <select className="select-dropdown" aria-label={t("gm.diagonalCountsAs")} value={m.diagonals} onChange={e => measuring({ diagonals: e.target.value as Diagonals })}>
-            {Object.entries(DIAGONAL).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
-          </select></label>
-          <CellDistance row />
-        </div>
-      </Section>
+      {measures}
       <TurnsSection />
       <Section id="resources" title={t("common.resources")}><ResourceEditor /></Section>
       <EffectsSection />

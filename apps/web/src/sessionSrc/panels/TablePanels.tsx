@@ -9,6 +9,7 @@ import { HandoutWindows } from "./handouts/HandoutWindows";
 import { MyVolume } from "./music/MyVolume";
 import { Elsewhere, ShowMap } from "./master/ShowMap";
 import { ScenePanel } from "./scene/ScenePanel";
+import { MapAssets } from "./scene/MapAssets";
 import { NotesPanel } from "./notes/NotesPanel";
 import { Sheets } from "./sheets/Sheets";
 import { DropChoice } from "./tokens/DropChoice";
@@ -35,6 +36,7 @@ export function TablePanels() {
       <Sheets />
       <HandoutWindows />
       <DropChoice />
+      <MapAssets />
       <Tour />
     </>
   );

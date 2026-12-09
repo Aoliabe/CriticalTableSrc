@@ -188,7 +188,8 @@ export function createServerApp({
     library: libraryRepo, read: files.read, app: process.env.APP_URL ?? PAGES,
   });
   const tutorial = createTutorialService({ repo: createTutorialRepository(db), maps: sceneRepo, store: scenes, access, log: moderationRepo.log, library: libraryRepo, dir: tutorialFiles });
-  const sessions = createSessionService({ repo: sessionRepo, access, live, scheduled: channel.scheduled, leaving: channel.leaving });
+  const sessions = createSessionService({ repo: sessionRepo, access, live, scheduled: channel.scheduled, leaving: channel.leaving,
+    lightStart: (id, lang) => resourceRepo.addLight(id, lang === "pt" ? "PV" : "HP") });
   const members = createMemberService({ repo: memberRepo, sessions: sessionRepo, people: accountRepo, access, live });
   const joining = createJoiningService({
     repo: joiningRepo, sessions: sessionRepo, people: accountRepo, access, live, mail: mailer, appUrl: process.env.APP_URL ?? PAGES,

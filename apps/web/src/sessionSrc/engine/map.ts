@@ -6,7 +6,7 @@ import { toast } from "../../shared/notice";
 import { keepAvailable, repairSource } from "../files/availability";
 import { mediaUrl } from "../files/mediaUrls";
 import { ensureAsset, registerLocalAsset } from "../files/transfer";
-import { addPicture, addWalls, changeGrid, changePicture, createMap, sendGrid, setLights } from "../store/actions";
+import { addPicture, addWalls, changeGrid, changePicture, createMap, removePicture, sendGrid, setLights } from "../store/actions";
 import { mayEdit, openGrid, openSceneTab, table } from "../store/tableStore";
 import { isPicture } from "../../shared/filetype";
 import { resetView } from "./camera";
@@ -198,6 +198,14 @@ async function putUvttWalls(assetId: string, uvtt: { walls: UvttWall[]; lights: 
 }
 
 /** Several pictures at once, as maps or objects, while the scene has room (LIMITS.pictures); how many didn't fit. */
+/** A light table has one map: the new picture takes the old one's place (objects stay). */
+export async function replaceMap(file: File, lib?: number) {
+  const old = table.getState().pictures.filter(p => !isObject(p)).map(p => p.id);
+  const asset = await shareMap(file, lib);
+  for (const id of old) await removePicture(id).catch(() => undefined);
+  return asset;
+}
+
 export async function shareMaps(files: File[], layer?: ObjectLayer): Promise<number> {
   const pictures = files.filter(isPicture), room = Math.max(0, LIMITS.pictures - table.getState().pictures.length);
   for (const f of pictures.slice(0, room)) await shareMap(f, undefined, layer);

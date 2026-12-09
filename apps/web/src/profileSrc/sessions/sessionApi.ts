@@ -1,5 +1,6 @@
 // sessionApi.ts — everything the profile asks about sessions, over the socket.
 import type { Role, SessionDetails, SessionSummary, TableMode } from "@criticaltable/shared";
+import { getLang } from "../../i18n/i18n";
 import { request } from "../../shared/socketRequest";
 import type { ListPage } from "../../ui/useLoad";
 import { socket } from "../socket";
@@ -14,7 +15,7 @@ export async function listSessions(page: number): Promise<ListPage<SessionSummar
 }
 
 export const createSession = (name: string, mode: TableMode) =>
-  request(socket, "session:create", { name, mode }, "session:create:success", "session:create:error");
+  request(socket, "session:create", { name, mode, lang: getLang() }, "session:create:success", "session:create:error");
 
 /** Light to full, never back; only the owner. */
 export const makeFull = (session_id: string) =>

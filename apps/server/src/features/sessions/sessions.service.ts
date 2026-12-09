@@ -14,16 +14,19 @@ export type SessionNeeds = {
   scheduled?(sessionId: string, at: Date | null): void;
   /** it's about to be deleted */
   leaving?(sessionId: string): Promise<void>;
+  /** a new light table: its one resource, named in the creator's language */
+  lightStart?(sessionId: string, lang: string): Promise<void>;
 };
 
-export function createSessionService({ repo, access, live, scheduled, leaving }: SessionNeeds) {
+export function createSessionService({ repo, access, live, scheduled, leaving, lightStart }: SessionNeeds) {
   const modes = new Map<string, TableMode>();
   return {
-    async create(userId: number, rawName: unknown, rawMode?: unknown) {
+    async create(userId: number, rawName: unknown, rawMode?: unknown, rawLang?: unknown) {
       const name = nameLine(rawName, NAME_MAX);
       if (!name) throw invalid("Give the session a name");
       const session_id = crypto.randomUUID(), mode = modeOf(rawMode);
       await repo.create(session_id, name, userId, mode);
+      if (mode === "light") await lightStart?.(session_id, rawLang === "pt" ? "pt" : "en");
       return { session_id, name, mode };
     },
 
