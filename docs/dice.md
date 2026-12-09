@@ -30,6 +30,12 @@ These modifiers go right after a group (`4d6r1kh3`), in any order, each once. Th
 3. **Keep or drop**: `kh3` keeps the highest 3, `kl1` keeps the lowest 1. `dh1` drops the highest 1, `dl1` drops the lowest 1.
 4. **Failures** (pools only): `f1` means each die showing 1 or less takes one success away.
 
+## Math
+
+`*`, `/`, `^` (power) and brackets work around numbers and dice: `/r 4*(1500-(2500/50))+(50)^2` = 8300,
+`/r (2d6+3)*2 >= 10`. Powers go first, then `*` `/`, then `+` `-`; the total rounds down. Fixed forms
+(`max(…)`) and pools don't mix with math.
+
 ## Against a number
 
 | Written | Means |

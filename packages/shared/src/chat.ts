@@ -10,7 +10,7 @@ export type Die = { value: number; kept: boolean; extra?: true; rerolled?: true 
 export type RollPart =
   | { kind: "dice"; sign: 1 | -1; count: number; sides: number; keep: string | null; rolls: Die[]; subtotal: number; fate?: true; fails?: number }
   | { kind: "number"; sign: 1 | -1; value: number };
-export type Roll = { expression: string; label: string; parts: RollPart[]; total: number; /** what the total was multiplied by */ times?: number; goal?: Goal; /** what it did to its targets */ targeted?: Targeted; /** not rolled: each die at its highest, lowest or middle */ fixed?: "max" | "min" | "avg" };
+export type Roll = { expression: string; label: string; parts: RollPart[]; total: number; /** what the total was multiplied by */ times?: number; goal?: Goal; /** what it did to its targets */ targeted?: Targeted; /** not rolled: each die at its highest, lowest or middle */ fixed?: "max" | "min" | "avg"; /** math (* / ^ brackets): parts are only the dice, the expression says how they combine */ math?: true };
 /** What it was rolled against. `each`: the dice that reach it are counted, and that's the total. */
 export type Goal = { op: "<=" | ">="; value: number; each?: true; passed: boolean };
 

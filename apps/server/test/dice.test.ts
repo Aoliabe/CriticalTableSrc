@@ -84,3 +84,29 @@ describe("dice", () => {
     expect(() => roll("max(2d8 fire)")).toThrow(/inside max/);
   });
 });
+
+describe("math", () => {
+  it("+ - * / ^ and brackets, without dice", () => {
+    const r = roll("4*(1500-(2500/50))+(50)^2 budget");
+    expect(r.total).toBe(8300);
+    expect(r.expression).toBe("4*(1500-(2500/50))+(50)^2");
+    expect(r.label).toBe("budget");
+    expect(roll("2^3^2").total).toBe(512);
+    expect(roll("-2^2").total).toBe(-4);
+    expect(roll("7/2").total).toBe(3);
+    expect(() => roll("1/(2-2)")).toThrow(/zero/);
+    expect(() => roll("(1+2")).toThrow(/bracket/);
+  });
+  it("dice inside the math, and a goal", () => {
+    for (const r of many(() => roll("(2d6+3)*2 >= 10 hit"))) {
+      expect(r.math).toBe(true);
+      expect(r.total).toBe(((r.parts[0] as Dice).subtotal + 3) * 2);
+      expect(r.goal?.passed).toBe(r.total >= 10);
+      expect(r.label).toBe("hit");
+    }
+  });
+  it("plain rolls and bracketed labels stay as before", () => {
+    expect(roll("1d20+5 attack (stealth)").math).toBeUndefined();
+    expect(roll("1d20 (stealth)").label).toBe("(stealth)");
+  });
+});

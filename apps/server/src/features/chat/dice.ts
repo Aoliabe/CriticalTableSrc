@@ -3,6 +3,7 @@
 //   3d6! (a 6 rolls one more)   5d10!9 (9 or more does)   2d6r1 (a 1 is rolled again, once)   1d20r<3
 //   6d10>=8 (dice alone: how many show 8 or more)   6d10f1>=8 (each 1 takes one away)   1d20+5>=15   1d100<=45 (the total)
 //   max(2d8+2) = 18   min(2d8+2) = 4   avg(2d8+2) = 11 (each die at its highest, lowest or middle; the average rounds down)
+//   4*(1500-(2500/50))+(50)^2 = 8300   (2d6+3)*2   (math: + - * / ^ and brackets; the total rounds down)
 // Anything after the expression is a label:  "1d20+5 attack"  →  label "attack".
 import { randomInt } from "crypto";
 import type { Die, Goal, Roll, RollPart } from "@criticaltable/shared";
@@ -50,7 +51,7 @@ function rollDice(sign: 1 | -1, count: number, sides: number, fate: boolean, mod
 
 const twice = () => new DiceError("Write each of r, !, kh, f… once after the dice.");
 /** What's written after the dice, in any order, each once. Null: something else is (a label, then). */
-function readMods(text: string, at: number, sides: number, fate: boolean): { mods: Mods; written: string; end: number } | null {
+function readMods(text: string, at: number, sides: number, fate: boolean, follow = /^(?:[\s+<>-]|$)/): { mods: Mods; written: string; end: number } | null {
   const mod = /(?:r(<=?)?(\d+)|!(\d*)|(kh|kl|dh|dl)(\d+)|f(\d+))/y, mods: Mods = {};
   let pos = at;
   for (;;) {
@@ -75,7 +76,7 @@ function readMods(text: string, at: number, sides: number, fate: boolean): { mod
     pos = mod.lastIndex;
   }
   if (mods.reroll !== undefined && mods.reroll >= (fate ? 1 : sides)) throw new DiceError("Every face would be rolled again.");
-  return /^(?:[\s+<>-]|$)/.test(text.slice(pos)) ? { mods, written: text.slice(at, pos), end: pos } : null;
+  return follow.test(text.slice(pos)) ? { mods, written: text.slice(at, pos), end: pos } : null;
 }
 
 /** Rolls `input` (without the "/r "). Throws DiceError with a friendly message on bad input. `flat`: plain numbers will do (a heal of 8). */
@@ -85,6 +86,7 @@ export function roll(input: string, flat = false): Roll {
   const fixed = wrap ? (wrap[1]!.toLowerCase() as Fixed) : undefined, inside = wrap ? wrap[2]!.trim() : "";
   const src = wrap ? `${inside} ${whole.slice(wrap[0].length).trim()}`.trim() : whole;
   const lower = src.toLowerCase();
+  if (!wrap) { const m = mathRoll(src, lower); if (m) return m; }
   // one term: optional sign, then NdM (or Nd% or NdF) and what's written after it, or a plain number; a term must
   // end at a space, a sign or the end, so a label like "dodge" or "heal" is never read as dice
   const term = /\s*([+-]?)\s*(?:(\d*)d(\d+|%|f)|(\d+)(?=[\s+<>-]|$))/y;
@@ -133,4 +135,77 @@ export function roll(input: string, flat = false): Roll {
   const { value, each, op } = goal, live = only?.rolls.filter(d => d.kept) ?? [];
   const total = each ? live.filter(d => d.value >= value).length - (only!.fails === undefined ? 0 : live.filter(d => d.value <= only!.fails!).length) : sum;
   return { expression, label, parts, total, ...mark, goal: { ...goal, passed: each ? total > 0 : op === "<=" ? total <= value : total >= value } };
+}
+
+const MATH_FOLLOW = /^(?:[\s+*/^()<>-]|$)/, MATH_MAX = 1e15;
+class NotMath extends Error {}
+/** Math around numbers and dice: + - * / ^ and brackets. Null when there's none of * / ^ ( ) — the plain reader does that. */
+function mathRoll(src: string, lower: string): Roll | null {
+  let pos = 0, ops = 0, numbers = 0, wrong: DiceError | null = null;   // a die's error counts only once it's math
+  const dice: Dice[] = [];
+  const peek = () => { while (/\s/.test(lower[pos] ?? "")) pos++; return lower[pos]; };
+  const sum = (): number => {
+    let v = product();
+    for (let c = peek(); c === "+" || c === "-"; c = peek()) { pos++; const r = product(); v = c === "+" ? v + r : v - r; }
+    return v;
+  };
+  const product = (): number => {
+    let v = unary();
+    for (let c = peek(); c === "*" || c === "/"; c = peek()) {
+      pos++; ops++;
+      const r = unary();
+      if (c === "/" && r === 0) throw new DiceError("Can't divide by zero.");
+      v = c === "*" ? v * r : v / r;
+    }
+    return v;
+  };
+  const unary = (): number => { const c = peek(); if (c === "-" || c === "+") { pos++; return (c === "-" ? -1 : 1) * unary(); } return power(); };
+  const power = (): number => { const b = primary(); if (peek() === "^") { pos++; ops++; return b ** unary(); } return b; };
+  const primary = (): number => {
+    if (peek() === "(") {
+      pos++; ops++;
+      const v = sum();
+      if (peek() !== ")") throw new DiceError("A bracket was opened and not closed.");
+      pos++;
+      return v;
+    }
+    const d = /(\d*)d(\d+|%|f)/y; d.lastIndex = pos;
+    const t = d.exec(lower);
+    if (t) {
+      const count = t[1] === "" ? 1 : Number(t[1]), fate = t[2] === "f", sides = fate ? 3 : t[2] === "%" ? 100 : Number(t[2]);
+      const read = readMods(lower, d.lastIndex, sides, fate, MATH_FOLLOW);
+      if (!read) throw new NotMath();
+      pos = read.end;
+      wrong ??= read.mods.fails !== undefined ? new DiceError("Failures (f) only count in a pool — for example 6d10f1>=8")
+        : count < 1 || count > MAX_DICE ? new DiceError(`Roll between 1 and ${MAX_DICE} dice at a time.`)
+        : sides < 2 || sides > MAX_SIDES ? new DiceError(`Dice need between 2 and ${MAX_SIDES} sides.`) : null;
+      if (wrong) return 0;
+      const g = rollDice(1, count, sides, fate, read.mods, read.written);
+      dice.push(g);
+      if (dice.length + numbers > MAX_PARTS * 2) throw new DiceError(`That's a lot of parts — keep it to ${MAX_PARTS * 2}.`);
+      return g.subtotal;
+    }
+    const n = /(\d+(?:\.\d+)?)/y; n.lastIndex = pos;
+    const m = n.exec(lower);
+    if (!m || !MATH_FOLLOW.test(lower.slice(n.lastIndex))) throw new NotMath();
+    pos = n.lastIndex; numbers++;
+    return Number(m[1]);
+  };
+  let v: number;
+  try { v = sum(); } catch (e) { if (e instanceof NotMath) return null; throw e; }
+  if (!ops) return null;
+  if (wrong) throw wrong;
+  if (!Number.isFinite(v) || Math.abs(v) > MATH_MAX) throw new DiceError("That number is too big.");
+  const total = Math.floor(v + 1e-9);
+  const against = /\s*(<=?|>=?)\s*(\d{1,5})(?=\s|$)/y;
+  against.lastIndex = pos;
+  const g = against.exec(src);
+  let goal: Goal | undefined;
+  if (g) {
+    const op = g[1]!.startsWith("<") ? "<=" as const : ">=" as const, value = Number(g[2]) + (g[1]!.length > 1 ? 0 : op === "<=" ? -1 : 1);
+    goal = { op, value, passed: op === "<=" ? total <= value : total >= value };
+    pos = against.lastIndex;
+  }
+  const expression = src.slice(0, pos).replace(/\s+/g, ""), label = src.slice(pos).trim().slice(0, 100);
+  return { expression, label, parts: dice, total, math: true, ...(goal ? { goal } : {}) };
 }

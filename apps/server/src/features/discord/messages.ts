@@ -30,6 +30,7 @@ function dice(r: Roll): string {
   const face = (v: number, fate?: true) => (fate ? (v > 0 ? "+" : v < 0 ? "−" : "0") : String(v));
   const part = (p: Roll["parts"][number]) =>
     p.kind === "dice" ? `${p.count}d${p.fate ? "F" : p.sides}${p.keep ?? ""} (${p.rolls.map(d => (d.kept ? face(d.value, p.fate) : `~~${face(d.value, p.fate)}~~`) + (d.extra ? "!" : "")).join(", ")})` : String(p.value);
+  if (r.math) return r.parts.map(part).join(" · ");
   return r.parts.map((p, i) => (p.sign < 0 ? (i ? " − " : "−") : i ? " + " : "") + part(p)).join("");
 }
 function total(r: Roll): string {

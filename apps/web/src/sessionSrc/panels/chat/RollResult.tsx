@@ -73,10 +73,10 @@ function Hits({ t, id }: { t: Targeted; id: number }) {
 }
 
 /** Each die of a roll, and the numbers added. */
-function Parts({ parts, goal }: { parts: Roll["parts"]; goal?: Roll["goal"] }) {
+function Parts({ parts, goal, math }: { parts: Roll["parts"]; goal?: Roll["goal"]; math?: boolean }) {
   return <>{parts.map((p, i) => (
     <Fragment key={i}>
-      {(i > 0 || p.sign < 0) && <span className="chat-op">{p.sign < 0 ? "−" : "+"}</span>}
+      {!math && (i > 0 || p.sign < 0) && <span className="chat-op">{p.sign < 0 ? "−" : "+"}</span>}
       {p.kind === "number" ? <span className="chat-num">{p.value}</span> : (
         <span className="chat-dice" title={`${p.count}d${p.fate ? "F" : p.sides}${p.keep ?? ""}`}>
           {p.rolls.map((d, j) => <span key={j} className={dieClass(d, p, goal)}>{face(d, p)}</span>)}
@@ -101,7 +101,7 @@ export function RollResult({ roll: r, id }: { roll: Roll; id: number }) {
       </div>
       {!r.targeted?.noDamage && <>
       <div className="chat-roll-parts">
-        <Parts parts={r.parts} goal={goal} />
+        <Parts parts={r.parts} goal={goal} math={r.math} />
         {!!r.times && <span className="chat-op">×{r.times}</span>}
       </div>
       <div className={`chat-total${n ? (n.best ? " crit" : " fumble") : ""}`} data-natural={n ? `natural ${n.shown}` : undefined}>{r.total}
