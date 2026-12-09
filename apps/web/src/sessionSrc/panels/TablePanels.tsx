@@ -3,6 +3,7 @@ import { ToolOn } from "./adventure/Tools";
 import { AdventurePanel } from "./adventure/AdventurePanel";
 import { TurnStrip } from "./adventure/TurnStrip";
 import { ChatPanel } from "./chat/ChatPanel";
+import { DicePanel } from "./chat/DicePanel";
 import { SessionDrawer } from "./drawer/SessionDrawer";
 import { MasterPanel } from "./master/MasterPanel";
 import { HandoutWindows } from "./handouts/HandoutWindows";
@@ -21,6 +22,7 @@ export function TablePanels() {
   return (
     <>
       <ChatPanel />
+      <DicePanel />
       <TurnStrip />
       <SessionDrawer />
       <AdventurePanel />

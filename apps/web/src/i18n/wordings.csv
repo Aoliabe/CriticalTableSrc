@@ -525,6 +525,17 @@ adventure.rollInitiativeFor,Roll initiative for {name},Rolar iniciativa para {na
 chat.everything,Everything,Tudo
 chat.messages,Messages,Mensagens
 chat.closeChat,Close the chat,Fechar o chat
+dice.panel,Dice,Dados
+dice.count,How many dice,Quantos dados
+dice.keep,Keep,Manter
+dice.keepAll,Keep all,Manter todos
+dice.keepHighest,Keep highest,Manter maiores
+dice.keepLowest,Keep lowest,Manter menores
+dice.kept,How many to keep,Quantos manter
+dice.modifier,Modifier,Modificador
+dice.label,Label (optional),Rótulo (opcional)
+dice.secret,Secret,Secreto
+dice.roll,Roll,Rolar
 chat.openChat,Open the chat,Abrir o chat
 chat.chat,Chat,Chat
 chat.noRollsYet,No rolls yet.,Nenhuma rolagem ainda.
