@@ -7,6 +7,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { say } from "../../store/actions";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
+import { setDicePrefs, useDicePrefs } from "../../dice3d/prefs";
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 type Keep = "" | "kh" | "kl";
@@ -23,10 +24,11 @@ export function DicePanel() {
   const [count, setCount] = useState("1"), [sides, setSides] = useState(20), [keep, setKeep] = useState<Keep>(""), [kept, setKept] = useState("1");
   const [mod, setMod] = useState("0"), [label, setLabel] = useState(""), [secret, setSecret] = useState(false), [error, setError] = useState("");
   const runs = useTable(s => seesHidden(s.role));
+  const prefs = useDicePrefs();
   const n = whole(count, 1, 100), expr = diceExpression(n, sides, keep, whole(kept, 1, n), whole(mod, -999, 999));
   const roll = () => {
     setError("");
-    say(`/r ${expr} ${label.trim()}`.trim(), runs && secret).catch((e: Error) => setError(e.message));
+    say(`/r ${expr} ${label.trim()}`.trim(), runs && secret, prefs.roll ? { color: prefs.color } : undefined).catch((e: Error) => setError(e.message));
   };
   return (
     <>
@@ -50,6 +52,10 @@ export function DicePanel() {
           <div className="dice-row">
             <label>{t("dice.modifier")} <input type="number" value={mod} onChange={e => setMod(e.target.value)} /></label>
             <input type="text" maxLength={100} placeholder={t("dice.label")} value={label} onChange={e => setLabel(e.target.value)} />
+          </div>
+          <div className="dice-row">
+            <label className="dice-3d" title={t("dice.threeDHint")}><input type="checkbox" checked={prefs.roll} onChange={e => setDicePrefs({ roll: e.target.checked })} /> {t("dice.threeD")}</label>
+            {prefs.roll && <input type="color" value={prefs.color} aria-label={t("dice.color")} title={t("dice.color")} onChange={e => setDicePrefs({ color: e.target.value })} />}
           </div>
           <div className="dice-row">
             <code className="dice-expr">{expr}</code>

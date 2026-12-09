@@ -1,0 +1,249 @@
+// The 3D dice overlay: a transparent canvas over the table with a physics floor and invisible walls at the screen
+// edges (a tray can replace those walls later). The render loop runs only while dice move, so an idle table costs nothing.
+import * as THREE from "three";
+import * as CANNON from "cannon-es";
+import { dieDef, type DieKind, type DieTheme, DEFAULT_THEME } from "./shapes";
+
+interface Die { kind: DieKind; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; body: CANNON.Body | null; spin?: THREE.Vector3;
+  /** a played roll: where it is each physics step, and the turn that makes it land on its value */
+  path?: { p: THREE.Vector3; q: THREE.Quaternion }[]; turn?: THREE.Quaternion }
+
+/** Dice colors from one body color: ink dark or light so it reads, edges a shade darker. */
+export function themeOf(color: string): DieTheme {
+  const c = new THREE.Color(color), hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  const light = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.45;
+  const edge = new THREE.Color().setHSL(hsl.h, hsl.s, Math.max(0, hsl.l * 0.6));
+  return { body: "#" + c.getHexString(), ink: light ? "#1c1a17" : "#f4e7c6", edge: "#" + edge.getHexString() };
+}
+
+const STEP = 1 / 60;
+const MAX_STEPS = 60 * 8;
+const HOLD_MS = 2500;
+const FADE_MS = 600;
+
+const CAMERA_HEIGHT = 30;
+const FOV = 35;
+const LID = 10;
+const MARGIN = 1.2;
+const MAX_SECONDS = 10;
+
+export class DiceStage {
+  readonly canvas: HTMLCanvasElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(FOV, 1, 1, 100);
+  private world = new CANNON.World({ gravity: new CANNON.Vec3(0, -50, 0), allowSleep: true });
+  private walls: CANNON.Body[] = [];
+  private dice: Die[] = [];
+  private frame = 0;
+  private started = 0;
+  private last = 0;
+  private showcase = false;
+  half = { w: 10, h: 10 };
+  onFrame?: () => void;
+  /** a played roll has faded away */
+  onDone?: () => void;
+
+  constructor(private host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.canvas = this.renderer.domElement;
+    host.appendChild(this.canvas);
+
+    this.camera.position.set(0, CAMERA_HEIGHT, 0);
+    this.camera.up.set(0, 0, -1);
+    this.camera.lookAt(0, 0, 0);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(-8, 25, -6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 60 });
+    this.scene.add(sun);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+
+    this.world.defaultContactMaterial.friction = 0.3;
+    this.world.defaultContactMaterial.restitution = 0.35;
+    this.resize();
+  }
+
+  /** match the canvas to the host and move the walls to the visible edges of the floor */
+  resize() {
+    const { clientWidth: w, clientHeight: h } = this.host;
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / Math.max(h, 1);
+    this.camera.updateProjectionMatrix();
+    const halfH = CAMERA_HEIGHT * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    this.half = { w: halfH * this.camera.aspect, h: halfH };
+    for (const b of this.walls) this.world.removeBody(b);
+    const W = this.half.w - MARGIN, H = this.half.h - MARGIN;
+    const plane = (x: number, y: number, z: number, ax: number, ay: number) => {
+      const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() });
+      b.position.set(x, y, z);
+      b.quaternion.setFromEuler(ax, ay, 0);
+      this.world.addBody(b);
+      return b;
+    };
+    this.walls = [
+      plane(0, 0, 0, -Math.PI / 2, 0), // floor
+      plane(0, LID, 0, Math.PI / 2, 0), // lid
+      plane(-W, 0, 0, 0, Math.PI / 2),
+      plane(W, 0, 0, 0, -Math.PI / 2),
+      plane(0, 0, -H, 0, 0),
+      plane(0, 0, H, 0, Math.PI),
+    ];
+    this.render();
+  }
+
+  clear() {
+    this.playing = false;
+    for (const d of this.dice) { this.scene.remove(d.mesh); d.mesh.material.dispose(); if (d.body) this.world.removeBody(d.body); }
+    this.dice = [];
+  }
+
+  private mesh(kind: DieKind, theme: DieTheme) {
+    const def = dieDef(kind, theme);
+    const mesh = new THREE.Mesh(def.geometry, def.material.clone());
+    mesh.castShadow = true;
+    this.scene.add(mesh);
+    return { def, mesh };
+  }
+
+  /** dice in a row, turning slowly, no physics: for looking at the shapes */
+  showShapes(kinds: DieKind[], theme: DieTheme = DEFAULT_THEME) {
+    this.clear();
+    this.showcase = true;
+    const step = Math.min(3, (this.half.w * 2 - 2) / kinds.length);
+    kinds.forEach((kind, i) => {
+      const { mesh } = this.mesh(kind, theme);
+      mesh.position.set((i - (kinds.length - 1) / 2) * step, 2, 0);
+      mesh.scale.setScalar(Math.min(1.3, step / 2.3));
+      mesh.rotation.set(0.5, i, 0.3);
+      this.dice.push({ kind, mesh, body: null, spin: new THREE.Vector3(0.35, 0.5, 0.15) });
+    });
+    this.start();
+  }
+
+  /** throw dice in from the lower left */
+  throw(kinds: DieKind[], theme: DieTheme = DEFAULT_THEME) {
+    this.clear();
+    this.showcase = false;
+    kinds.forEach((kind, i) => {
+      const { def, mesh } = this.mesh(kind, theme);
+      const body = new CANNON.Body({ mass: 1, shape: def.shape, linearDamping: 0.1, angularDamping: 0.1 });
+      body.sleepSpeedLimit = 0.4;
+      body.sleepTimeLimit = 0.4;
+      body.position.set(-this.half.w * 0.6 + (i % 4) * 1.6, 3 + Math.floor(i / 4) * 1.8, this.half.h * 0.5 - Math.random());
+      body.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
+      body.velocity.set(14 + Math.random() * 8, 2, -(10 + Math.random() * 8));
+      body.angularVelocity.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30);
+      this.world.addBody(body);
+      this.dice.push({ kind, mesh, body });
+    });
+    this.start();
+  }
+
+  /**
+   * Throw dice that land on the given values (rolled elsewhere: the server). The throw is worked out first, out of
+   * sight; then each die is shown turned onto itself so the wanted face is the one that ends on top. When they've
+   * stopped they stay a moment and fade out.
+   */
+  play(rolls: { kind: DieKind; value: number }[], theme: DieTheme = DEFAULT_THEME) {
+    this.throw(rolls.map((r) => r.kind), theme);
+    this.stop();
+    const live = this.dice.filter((d) => d.body);
+    for (const d of live) d.path = [];
+    for (let i = 0; i < MAX_STEPS; i++) {
+      this.world.step(STEP);
+      for (const d of live) d.path!.push({ p: new THREE.Vector3().copy(d.body!.position as unknown as THREE.Vector3), q: new THREE.Quaternion().copy(d.body!.quaternion as unknown as THREE.Quaternion) });
+      if (live.every((d) => d.body!.sleepState === CANNON.Body.SLEEPING)) break;
+    }
+    live.forEach((d, i) => {
+      const def = dieDef(d.kind, theme), end = d.path!.at(-1)!.q, want = def.indexOf(rolls[i].value);
+      d.turn = want < 0 ? new THREE.Quaternion() : def.turn(def.topIndex(end), want);
+      this.world.removeBody(d.body!);
+      d.body = null;
+    });
+    this.playing = true;
+    this.start();
+  }
+
+  private playing = false;
+
+  /** what each die shows on top now */
+  results() {
+    return this.dice.map((d) => ({ kind: d.kind, value: dieDef(d.kind).readTop(d.mesh.quaternion) }));
+  }
+
+  get moving() { return this.frame !== 0; }
+
+  /** screen position (pixels in the host) of each die, for labels */
+  screenSpots() {
+    const v = new THREE.Vector3();
+    return this.dice.map((d) => {
+      v.copy(d.mesh.position).project(this.camera);
+      return { x: (v.x + 1) / 2 * this.host.clientWidth, y: (1 - v.y) / 2 * this.host.clientHeight };
+    });
+  }
+
+  private start() {
+    this.started = this.last = performance.now();
+    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+  }
+
+  stop() { cancelAnimationFrame(this.frame); this.frame = 0; }
+
+  private tick = (now: number) => {
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
+    if (this.playing) {
+      const elapsed = now - this.started, step = Math.floor(elapsed / 1000 / STEP);
+      let longest = 0;
+      for (const d of this.dice) {
+        const path = d.path;
+        if (!path?.length || !d.turn) continue;
+        const at = path[Math.min(step, path.length - 1)];
+        longest = Math.max(longest, path.length);
+        d.mesh.position.copy(at.p);
+        d.mesh.quaternion.copy(at.q).multiply(d.turn!);
+      }
+      const after = elapsed - longest * STEP * 1000 - HOLD_MS;
+      if (after > 0) for (const d of this.dice) { d.mesh.material.transparent = true; d.mesh.material.opacity = Math.max(0, 1 - after / FADE_MS); d.mesh.castShadow = after < FADE_MS / 2; }
+      this.render();
+      this.onFrame?.();
+      if (after > FADE_MS) { this.playing = false; this.clear(); this.render(); this.frame = 0; this.onDone?.(); return; }
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
+    if (this.showcase) {
+      for (const d of this.dice) if (d.spin) { d.mesh.rotation.x += d.spin.x * dt; d.mesh.rotation.y += d.spin.y * dt; d.mesh.rotation.z += d.spin.z * dt; }
+    } else {
+      this.world.fixedStep(1 / 60, dt);
+      for (const d of this.dice) if (d.body) {
+        d.mesh.position.copy(d.body.position as unknown as THREE.Vector3);
+        d.mesh.quaternion.copy(d.body.quaternion as unknown as THREE.Quaternion);
+      }
+    }
+    this.render();
+    this.onFrame?.();
+    const asleep = !this.showcase && this.dice.every((d) => d.body?.sleepState === CANNON.Body.SLEEPING);
+    if (asleep || (!this.showcase && now - this.started > MAX_SECONDS * 1000)) { this.frame = 0; this.onFrame?.(); return; }
+    this.frame = requestAnimationFrame(this.tick);
+  };
+
+  render() { this.renderer.render(this.scene, this.camera); }
+
+  dispose() {
+    this.stop();
+    this.clear();
+    this.renderer.dispose();
+    this.canvas.remove();
+  }
+}

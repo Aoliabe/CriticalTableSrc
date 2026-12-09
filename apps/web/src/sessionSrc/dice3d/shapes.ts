@@ -1,0 +1,243 @@
+// 3D dice shapes, built in code: no model or texture files (nothing to license). Each die gets a three.js geometry with
+// one texture atlas (numbers drawn on a canvas), a cannon-es convex shape for physics, and a way to read the top value.
+import * as THREE from "three";
+import * as CANNON from "cannon-es";
+
+export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
+export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
+
+export interface DieTheme { body: string; ink: string; edge: string }
+export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
+
+type V = [number, number, number];
+interface Solid { verts: V[]; faces: number[][] }
+
+export interface DieDef {
+  kind: DieKind;
+  geometry: THREE.BufferGeometry;
+  material: THREE.MeshStandardMaterial;
+  shape: CANNON.ConvexPolyhedron;
+  /** the value showing on top (y up) for a die turned by `q` */
+  readTop(q: THREE.Quaternion): number;
+  /** which face (d4: corner) is on top */
+  topIndex(q: THREE.Quaternion): number;
+  /** the face (d4: corner) that reads `value` (d10: 1–10, d100: 0–90), or -1 */
+  indexOf(value: number): number;
+  /** a turn of the die onto itself (same shape) taking face `want` to where face `landed` is */
+  turn(landed: number, want: number): THREE.Quaternion;
+}
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a: V) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a: V): V => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const scale = (a: V, s: number): V => [a[0] * s, a[1] * s, a[2] * s];
+const centroid = (ps: V[]): V => scale(ps.reduce<V>((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]), 1 / ps.length);
+
+/** triangles whose three sides all have the solid's edge length (tetra, octa, icosa) */
+function triangles(verts: V[]): number[][] {
+  let edge = Infinity;
+  for (let i = 0; i < verts.length; i++) for (let j = i + 1; j < verts.length; j++) edge = Math.min(edge, len(sub(verts[i], verts[j])));
+  const near = (i: number, j: number) => Math.abs(len(sub(verts[i], verts[j])) - edge) < 1e-6;
+  const out: number[][] = [];
+  for (let i = 0; i < verts.length; i++) for (let j = i + 1; j < verts.length; j++) for (let k = j + 1; k < verts.length; k++)
+    if (near(i, j) && near(j, k) && near(i, k)) out.push([i, j, k]);
+  return out;
+}
+
+/** faces counter-clockwise seen from outside (what cannon-es needs) */
+function orient(s: Solid): Solid {
+  const faces = s.faces.map((f) => {
+    const p = f.map((i) => s.verts[i]);
+    const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    return dot(n, centroid(p)) < 0 ? [...f].reverse() : f;
+  });
+  return { verts: s.verts, faces };
+}
+
+function tetra(): Solid {
+  const verts: V[] = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]];
+  return { verts, faces: triangles(verts) };
+}
+function cube(): Solid {
+  const verts: V[] = [];
+  for (let i = 0; i < 8; i++) verts.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+  return { verts, faces: [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]] };
+}
+function octa(): Solid {
+  const verts: V[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  return { verts, faces: triangles(verts) };
+}
+function icosa(): Solid {
+  const verts: V[] = [];
+  for (const a of [-1, 1]) for (const b of [-PHI, PHI]) verts.push([0, a, b], [a, b, 0], [b, 0, a]);
+  return { verts, faces: triangles(verts) };
+}
+/** the dodecahedron is the icosahedron's dual: a vertex per icosa face, a face per icosa vertex */
+function dodeca(): Solid {
+  const ico = orient(icosa());
+  const verts = ico.faces.map((f) => centroid(f.map((i) => ico.verts[i])));
+  const faces = ico.verts.map((v, vi) => {
+    const around = ico.faces.map((f, fi) => (f.includes(vi) ? fi : -1)).filter((fi) => fi >= 0);
+    const n = unit(v);
+    const ref = unit(sub(verts[around[0]], v));
+    const side = cross(n, ref);
+    return around.sort((a, b) => {
+      const da = sub(verts[a], v), db = sub(verts[b], v);
+      return Math.atan2(dot(da, side), dot(da, ref)) - Math.atan2(dot(db, side), dot(db, ref));
+    });
+  });
+  return { verts, faces };
+}
+/** pentagonal trapezohedron: two apexes, a zig-zag ring of 10; e and h chosen so the kites are flat */
+function trapezo(): Solid {
+  const e = 0.105, c36 = Math.cos(Math.PI / 5);
+  const h = (e * (1 + c36)) / (1 - c36);
+  const verts: V[] = [[0, h, 0], [0, -h, 0]];
+  for (let k = 0; k < 10; k++) verts.push([Math.cos((k * Math.PI) / 5), k % 2 ? -e : e, Math.sin((k * Math.PI) / 5)]);
+  const r = (k: number) => 2 + (k % 10);
+  const faces: number[][] = [];
+  for (let k = 0; k < 5; k++) {
+    faces.push([0, r(2 * k), r(2 * k + 1), r(2 * k + 2)]);
+    faces.push([1, r(2 * k + 1), r(2 * k + 2), r(2 * k + 3)]);
+  }
+  return { verts, faces };
+}
+
+const SOLID: Record<DieKind, () => Solid> = { d4: tetra, d6: cube, d8: octa, d10: trapezo, d100: trapezo, d12: dodeca, d20: icosa };
+/** circumradius in world units: shapes with few faces look small, so they get a bit more */
+const SIZE: Record<DieKind, number> = { d4: 1.15, d6: 0.95, d8: 1.0, d10: 1.0, d100: 1.0, d12: 1.0, d20: 1.05 };
+/** number height as a share of an atlas cell */
+const TEXT: Record<DieKind, number> = { d4: 0.17, d6: 0.42, d8: 0.3, d10: 0.26, d100: 0.22, d12: 0.36, d20: 0.27 };
+
+/** lowest values on one face, the highest on its opposite (opposite faces sum to n+1, d10 to 9) */
+function faceValues(normals: V[]): number[] {
+  const values = new Array<number>(normals.length).fill(-1);
+  let low = 0, high = normals.length - 1;
+  normals.forEach((n, i) => {
+    if (values[i] >= 0) return;
+    const opp = normals.findIndex((m, j) => j !== i && values[j] < 0 && dot(n, m) < -0.999);
+    values[i] = low++;
+    if (opp >= 0) values[opp] = high--;
+  });
+  return values;
+}
+
+function label(kind: DieKind, v: number): string {
+  if (kind === "d100") return v === 0 ? "00" : String(v * 10);
+  if (kind === "d10") return String(v);
+  return String(v + 1);
+}
+
+const CELL = 192;
+const cache = new Map<string, DieDef>();
+
+export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
+  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const raw = orient(SOLID[kind]());
+  const maxR = Math.max(...raw.verts.map(len));
+  const verts = raw.verts.map((v) => scale(v, SIZE[kind] / maxR));
+  const faces = raw.faces;
+  const normals = faces.map((f) => { const p = f.map((i) => verts[i]); return unit(cross(sub(p[1], p[0]), sub(p[2], p[0]))); });
+  const values = faceValues(normals);
+  const ambiguous = (s: string) => (s === "6" || s === "9") && kind !== "d6" && kind !== "d8" && kind !== "d4";
+
+  const cols = Math.ceil(Math.sqrt(faces.length)), rows = Math.ceil(faces.length / cols);
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * CELL; canvas.height = rows * CELL;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = theme.body; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.textAlign = "center"; g.textBaseline = "middle";
+
+  const pos: number[] = [], uv: number[] = [];
+  faces.forEach((f, fi) => {
+    const p = f.map((i) => verts[i]);
+    const c = centroid(p), n = normals[fi];
+    const toFirst = sub(p[0], c);
+    const up = unit(sub(toFirst, scale(n, dot(toFirst, n))));
+    const right = cross(up, n);
+    const r = Math.max(...p.map((q) => len(sub(q, c))));
+    const col = fi % cols, row = Math.floor(fi / cols);
+    // corner positions in canvas pixels
+    const px = p.map((q) => {
+      const d = sub(q, c);
+      return [col * CELL + (0.5 + (dot(d, right) / r) * 0.48) * CELL, row * CELL + (0.5 - (dot(d, up) / r) * 0.48) * CELL] as const;
+    });
+    g.beginPath(); px.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+    g.strokeStyle = theme.edge; g.lineWidth = CELL * 0.03; g.stroke();
+
+    g.fillStyle = theme.ink; g.strokeStyle = theme.ink;
+    const font = (h: number) => `700 ${Math.round(h * CELL)}px system-ui, "Segoe UI", Arial, sans-serif`;
+    const cx = col * CELL + CELL / 2, cy = row * CELL + CELL / 2;
+    if (kind === "d4") {
+      // a d4 is read at the top corner: each face shows its three corners' numbers, pointing at them
+      g.font = font(TEXT.d4);
+      f.forEach((vi, k) => {
+        const [x, y] = px[k];
+        const tx = cx + (x - cx) * 0.52, ty = cy + (y - cy) * 0.52;
+        g.save(); g.translate(tx, ty); g.rotate(Math.atan2(x - cx, -(y - cy))); g.fillText(String(vi + 1), 0, 0); g.restore();
+      });
+    } else {
+      const s = label(kind, values[fi]);
+      g.font = font(TEXT[kind]);
+      g.fillText(s, cx, cy);
+      if (ambiguous(s)) {
+        const w = g.measureText(s).width, y = cy + TEXT[kind] * CELL * 0.55;
+        g.lineWidth = CELL * 0.025; g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx + w / 2, y); g.stroke();
+      }
+    }
+    const uvOf = (k: number) => [px[k][0] / canvas.width, 1 - px[k][1] / canvas.height];
+    for (let k = 1; k + 1 < f.length; k++) for (const j of [0, k, k + 1]) { pos.push(...p[j]); uv.push(...uvOf(j)); }
+  });
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.computeVertexNormals();
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.05 });
+
+  const shape = new CANNON.ConvexPolyhedron({ vertices: verts.map((v) => new CANNON.Vec3(...v)), faces: faces.map((f) => [...f]) });
+
+  // what can end up on top: a face (its normal) or, for a d4, a corner; and the value each one reads
+  const points = (kind === "d4" ? verts.map(unit) : normals).map((v) => new THREE.Vector3(...v));
+  const valueAt = (i: number) => kind === "d4" ? i + 1 : kind === "d10" ? (values[i] === 0 ? 10 : values[i]) : kind === "d100" ? values[i] * 10 : values[i] + 1;
+  const corners = verts.map((v) => new THREE.Vector3(...v));
+  const tmp = new THREE.Vector3();
+  const topIndex = (q: THREE.Quaternion) => {
+    let best = -Infinity, at = 0;
+    points.forEach((p, i) => { const y = tmp.copy(p).applyQuaternion(q).y; if (y > best) { best = y; at = i; } });
+    return at;
+  };
+  /** a frame with `n` as one axis and the direction to corner `c` (flattened across n) as another */
+  const frame = (n: THREE.Vector3, c: THREE.Vector3) => {
+    const x = c.clone().sub(n.clone().multiplyScalar(c.dot(n))).normalize();
+    const z = new THREE.Vector3().crossVectors(x, n);
+    return new THREE.Matrix4().makeBasis(x, n, z);
+  };
+  const cornersOf = (i: number) => kind === "d4" ? corners.filter((_, j) => j !== i) : faces[i].map((j) => corners[j]);
+  /** a turn of the die onto itself that brings point `want` to where point `landed` is */
+  const turn = (landed: number, want: number) => {
+    const from = frame(points[want], cornersOf(want)[0]);
+    const inv = from.clone().invert();
+    for (const c of cornersOf(landed)) {
+      const m = frame(points[landed], c).multiply(inv);
+      const fits = corners.every((v) => { const w = v.clone().applyMatrix4(m); return corners.some((u) => u.distanceToSquared(w) < 1e-6); });
+      if (fits) return new THREE.Quaternion().setFromRotationMatrix(m);
+    }
+    return new THREE.Quaternion();
+  };
+  const indexOf = (value: number) => points.findIndex((_, i) => valueAt(i) === value);
+
+  const readTop = (q: THREE.Quaternion) => valueAt(topIndex(q));
+  const def: DieDef = { kind, geometry, material, shape, readTop, topIndex, indexOf, turn };
+  cache.set(key, def);
+  return def;
+}

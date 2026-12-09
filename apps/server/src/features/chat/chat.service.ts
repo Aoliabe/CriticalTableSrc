@@ -100,14 +100,17 @@ export function createChatService({ repo, access, board, live, people, system, c
       return seesHidden(role) ? all : all.map(forPlayers);
     },
 
-    async say(seat: Seat | null, { text: raw, secret }: { text?: unknown; secret?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
+    async say(seat: Seat | null, { text: raw, secret, dice3d }: { text?: unknown; secret?: unknown; dice3d?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
       if (!seat) throw forbidden("You're not at this table");
       const text = String(raw ?? "").replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim();
       if (!text) throw invalid("Write something first");
       if (text.length > LIMITS.chatText) throw invalid(`Keep messages under ${LIMITS.chatText} characters`);
       pace();
       const name = (await nameOf()) || "Someone";
-      await board.post(seat.sessionId, { author: personKey(seat.who), name, ...(await read(seat, text, secret === true)) });
+      const said = await read(seat, text, secret === true);
+      const color = (dice3d as { color?: unknown } | null)?.color;
+      const thrown = said.kind === "roll" && typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? { dice3d: { color } } : {};
+      await board.post(seat.sessionId, { author: personKey(seat.who), name, ...said, ...thrown });
     },
 
     /** Takes a message (a roll too) off the table's chat, for everyone. Only those who run the table. */

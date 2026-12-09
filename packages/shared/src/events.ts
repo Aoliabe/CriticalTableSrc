@@ -197,7 +197,7 @@ export interface ClientToServerEvents {
   // chat
   "chat:history": (d: OfSession) => void;
   /** secret: a roll only those who run the table see (they alone may ask for it; like "/gm" instead of "/r") */
-  "chat:send": (d: { text: string; secret?: boolean }, answer?: Answer) => void;
+  "chat:send": (d: { text: string; secret?: boolean; dice3d?: { color: string } }, answer?: Answer) => void;
   /** takes a message off the chat (owner, admin, master) */
   "chat:remove": (d: { id: number }, answer?: Answer) => void;
   /** to hit */

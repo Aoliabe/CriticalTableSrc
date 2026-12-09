@@ -536,6 +536,9 @@ dice.modifier,Modifier,Modificador
 dice.label,Label (optional),Rótulo (opcional)
 dice.secret,Secret,Secreto
 dice.roll,Roll,Rolar
+dice.threeD,3D,3D
+dice.threeDHint,Throw 3D dice (shown to those who turned on 3D dice),Jogar dados 3D (vistos por quem ligou os dados 3D)
+dice.color,Dice color,Cor dos dados
 chat.openChat,Open the chat,Abrir o chat
 chat.chat,Chat,Chat
 chat.noRollsYet,No rolls yet.,Nenhuma rolagem ainda.
@@ -614,6 +617,9 @@ drawer.giveEveryResourceName,Give every resource a name.,Dê um nome a cada recu
 drawer.saveEveryone,Save for everyone,Salvar para todos
 drawer.closeSettings,Close the settings,Fechar as configurações
 drawer.settings,Settings,Configurações
+drawer.options,Options,Opções
+drawer.see3d,See 3D dice,Ver dados 3D
+drawer.see3dHint,Others' 3D rolls are thrown on your screen,As rolagens 3D dos outros aparecem na sua tela
 drawer.session,Session,Sessão
 drawer.notScheduled,Not scheduled,Sem data marcada
 drawer.exitProfile,Exit to your profile,Sair para o seu perfil

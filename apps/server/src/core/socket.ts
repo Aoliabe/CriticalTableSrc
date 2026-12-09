@@ -9,7 +9,7 @@ export type AppServer = Server<ClientToServerEvents, ServerToClientEvents, Defau
 export type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, DefaultEventsMap, SocketData>;
 
 /** The only fields that hold objects or lists; everything else is plain text, a number or a yes/no. */
-const STRUCTURED = new Set(["asset", "patch", "points", "resources", "res", "crop", "data", "tokens", "at", "grid", "op", "drawing", "system", "effects", "walls", "ids", "targets", "factors", "saved", "crit", "more", "vars", "costs", "later", "closedLook", "openLook", "lights", "scene"]);
+const STRUCTURED = new Set(["asset", "patch", "points", "resources", "res", "crop", "data", "tokens", "at", "grid", "op", "drawing", "system", "effects", "walls", "ids", "targets", "factors", "saved", "crit", "more", "vars", "costs", "later", "closedLook", "openLook", "lights", "scene", "dice3d"]);
 
 /**
  * An event's data is always an object, with nothing but plain values in its plain fields: an object where an id

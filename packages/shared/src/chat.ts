@@ -29,6 +29,8 @@ export type ChatMessage = {
   mentions: Mention[];
   /** only for those who run the table: about something hidden, or a secret roll */
   private?: boolean;
+  /** thrown as 3D dice, in this color ("#rrggbb"); live only, not kept */
+  dice3d?: { color: string };
   /** ISO date */
   at: string;
 };
