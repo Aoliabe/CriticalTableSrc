@@ -1,11 +1,12 @@
 // notes.service.ts — notes of a session. Only their author writes them; until shared, nobody else reads them.
 import {
-  LIMITS, canEditNote, canReadNote, canRemoveNote, canWriteNotes, personKey, type Identity, type Note, type NoteChanges, type NoteList,
+  LIMITS, canEditNote, canReadNote, canRemoveNote, canWriteNotes, personKey, type Identity, type Note, type NoteChanges, type NoteList, type TableMode,
 } from "@criticaltable/shared";
 import { idOf, oneLine } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
 import type { Access } from "../sessions/access";
+import { LIGHT_REFUSAL } from "../sessions/lightGuard";
 import type { NoteRepository } from "./notes.repository";
 
 export type NoteNeeds = {
@@ -13,6 +14,8 @@ export type NoteNeeds = {
   access: Access;
   live: Live;
   people: { nameOf(userId: number): Promise<string | null> };
+  /** light tables have no notes */
+  mode: (sessionId: string) => Promise<TableMode | null>;
 };
 
 /** Text as it was typed, without control characters. */
@@ -26,7 +29,8 @@ function changesIn(raw: any): NoteChanges {
   return c;
 }
 
-export function createNoteService({ repo, access, live, people }: NoteNeeds) {
+export function createNoteService({ repo, access, live, people, mode }: NoteNeeds) {
+  const noNotesOnLight = async (sessionId: string) => { if (await mode(sessionId) === "light") throw forbidden(LIGHT_REFUSAL); };
   /** A note they may read; any other doesn't exist for them. */
   async function find(sessionId: string, who: Identity, noteId: unknown) {
     const role = await access.belongs(sessionId, who), me = personKey(who), id = idOf(noteId);
@@ -48,6 +52,7 @@ export function createNoteService({ repo, access, live, people }: NoteNeeds) {
     async add(sessionId: string, who: Identity): Promise<Note> {
       const role = await access.belongs(sessionId, who), me = personKey(who);
       if (!canWriteNotes(role)) throw forbidden("Spectators only read");
+      await noNotesOnLight(sessionId);
       if (await repo.count(sessionId, me) >= LIMITS.notes) throw invalid("That's a lot of notes: delete some first");
       const name = who.userId ? await people.nameOf(who.userId) : who.guest?.name;
       return (await repo.find(sessionId, await repo.add(sessionId, me, name || "Someone")))!;
@@ -56,6 +61,7 @@ export function createNoteService({ repo, access, live, people }: NoteNeeds) {
     async change(sessionId: string, who: Identity, noteId: unknown, raw: unknown): Promise<Note> {
       const { note, role, me } = await find(sessionId, who, noteId);
       if (!canEditNote(role, me, note)) throw forbidden("Only its author can change a note");
+      await noNotesOnLight(sessionId);
       const changes = changesIn(raw), now = { ...note, ...changes };
       await repo.change(note.id, changes);
       if (now.shared) show(sessionId, now);

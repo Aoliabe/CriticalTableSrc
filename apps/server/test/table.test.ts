@@ -220,8 +220,6 @@ describe("the list of sessions", () => {
 });
 
 describe("light tables", () => {
-  useServer();
-
   it("a table is full unless made light, and says so on sitting down", async () => {
     const owner = await user();
     expect(await owner.ask("session:create", { name: "Plain" }, "session:create:success")).toMatchObject({ mode: "full" });
@@ -246,5 +244,27 @@ describe("light tables", () => {
     expect(await heard).toEqual({ session_id: t, mode: "full" });
     expect(await owner.attempt("session:makeFull", { session_id: t })).toMatchObject({ ok: true });
     expect((await query("SELECT mode FROM sessions WHERE session_id = ?", [t]))[0].mode).toBe("full");
+  });
+
+  it("refuses what a light table doesn't have, until it's made full", async () => {
+    const owner = await user();
+    const { session_id: t } = await owner.ask("session:create", { name: "Quick", mode: "light" }, "session:create:success");
+    await owner.enter(t);
+    const image = { assetId: "a".repeat(64), name: "orc.png", mime: "image/png", size: 1234 };
+    const no = { ok: false, error: "A light table doesn't have that" };
+    expect(await owner.ack("token:add", { asset: image, name: "Orc" })).toEqual({ ok: true });
+    const { tokens } = await owner.ask("token:list", { session_id: t }, "token:all");
+    const orc = (tokens as any[]).find(x => x.name === "Orc");
+    for (const [e, d] of [["map:add", { name: "Cave" }], ["wall:add", { walls: [] }], ["fog:draw", { op: {} }], ["map:lights", { lights: [] }],
+      ["draw:add", { drawing: {} }], ["chat:attack", {}], ["effect:add", { id: orc.id, name: "Prone", turns: null }],
+      ["token:add", { asset: image, name: "Aria", character: 1 }], ["token:update", { id: orc.id, patch: { character: 1 } }]] as const)
+      expect([e, await owner.ack(e as any, d)]).toEqual([e, no]);
+    expect(await owner.ack("token:update", { id: orc.id, patch: { name: "Big orc", character: null } })).toEqual({ ok: true });
+    const note = await owner.http("POST", `/api/session-notes/${t}`);
+    expect([note.status, note.body]).toEqual([403, { error: "A light table doesn't have that" }]);
+
+    expect(await owner.attempt("session:makeFull", { session_id: t })).toMatchObject({ ok: true });
+    expect(await owner.ack("map:add", { name: "Cave" })).toEqual({ ok: true });
+    expect((await owner.http("POST", `/api/session-notes/${t}`)).status).toBe(200);
   });
 });

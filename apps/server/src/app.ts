@@ -105,6 +105,7 @@ import { createMemberService } from "./features/sessions/members.service";
 import { createSessionRepository } from "./features/sessions/sessions.repository";
 import { createSessionService } from "./features/sessions/sessions.service";
 import { joiningSockets, memberSockets, sessionSockets } from "./features/sessions/sessions.sockets";
+import { lightGuard } from "./features/sessions/lightGuard";
 import { createTokenService } from "./features/tokens/tokens.service";
 import { createTokenViews } from "./features/tokens/tokens.view";
 import { tokenSockets } from "./features/tokens/tokens.sockets";
@@ -242,7 +243,7 @@ export function createServerApp({
   const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: sight.refresh });
-  const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo });
+  const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
   const chat = createChatService({
     repo: chatRepo, access, board, live, command: fight.command, system: async id => (await scenes.table(id)).system,
     people: async id => [
@@ -271,6 +272,7 @@ export function createServerApp({
 
   // ---------------------------------------------------------------- tables talk (sockets)
   const features = [
+    lightGuard({ mode: sessions.mode }),          // first: before the features below hear what a light table refuses
     sessionSockets({ sessions }),
     memberSockets({ members }),
     joiningSockets({ joining }),

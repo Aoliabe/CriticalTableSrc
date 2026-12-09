@@ -17,6 +17,7 @@ export type SessionNeeds = {
 };
 
 export function createSessionService({ repo, access, live, scheduled, leaving }: SessionNeeds) {
+  const modes = new Map<string, TableMode>();
   return {
     async create(userId: number, rawName: unknown, rawMode?: unknown) {
       const name = nameLine(rawName, NAME_MAX);
@@ -26,8 +27,14 @@ export function createSessionService({ repo, access, live, scheduled, leaving }:
       return { session_id, name, mode };
     },
 
-    /** "light" or "full"; null when there's no such table. */
-    mode: (sessionId: string): Promise<TableMode | null> => repo.modeOf(textOf(sessionId)),
+    /** "light" or "full"; null when there's no such table. Remembered: it only ever goes light → full, here. */
+    async mode(sessionId: string): Promise<TableMode | null> {
+      const id = textOf(sessionId), known = modes.get(id);
+      if (known) return known;
+      const mode = await repo.modeOf(id);
+      if (mode) modes.set(id, mode);
+      return mode;
+    },
 
     /** Only its owner turns a light table full; there's no way back. Everyone at the table hears it. */
     async makeFull(userId: number, sessionId: string) {
@@ -36,6 +43,7 @@ export function createSessionService({ repo, access, live, scheduled, leaving }:
       if (owner !== userId) throw forbidden("Only the owner can change the mode");
       if (await repo.modeOf(id) === "full") return;
       await repo.makeFull(id);
+      modes.set(id, "full");
       live.toTable(id).emit("session:mode", { session_id: id, mode: "full" });
     },
 
