@@ -6,7 +6,7 @@ import * as CANNON from "cannon-es";
 export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
 export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
 
-/** skin: a picture painted on each face over the body color, skinAlpha its opacity (0–1); skinId keeps the cache apart */
+/** skin: a picture that is each face (no body color under it), skinAlpha its opacity (0–1); skinId keeps the cache apart */
 export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string }
 export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
 
@@ -152,7 +152,8 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   const canvas = document.createElement("canvas");
   canvas.width = cols * CELL; canvas.height = rows * CELL;
   const g = canvas.getContext("2d")!;
-  g.fillStyle = theme.body; g.fillRect(0, 0, canvas.width, canvas.height);
+  // a skin is the face itself: no color under it, so its own transparency (and opacity) shows through the die
+  if (!theme.skin) { g.fillStyle = theme.body; g.fillRect(0, 0, canvas.width, canvas.height); }
   g.textAlign = "center"; g.textBaseline = "middle";
 
   const pos: number[] = [], uv: number[] = [];
@@ -210,7 +211,7 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.05 });
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.05, transparent: !!theme.skin, side: theme.skin ? THREE.DoubleSide : THREE.FrontSide });
 
   const shape = new CANNON.ConvexPolyhedron({ vertices: verts.map((v) => new CANNON.Vec3(...v)), faces: faces.map((f) => [...f]) });
 
