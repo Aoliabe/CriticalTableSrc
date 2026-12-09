@@ -394,14 +394,14 @@ export function criticalDamage(damage: string, effect: CritEffect, times: number
   return { roll: most ? `${roll}+${most * (times - 1)}` : roll, times: 1 };
 }
 
-/** What the pop-up of a roll opens as: an attack, a healing (both on targets) or a saving throw (a test, no targets). */
-export type AimWay = TargetWay | "save";
-/** A roll that opens the pop-up: only "/r atk 2d6+4 Sword", "/r heal 2d8" and "/r save Fortitude" (dice and label optional). */
+/** What the pop-up of a roll opens as: an attack, a healing (both on targets), a saving throw (a test, no targets) or effects alone (on targets, no dice). */
+export type AimWay = TargetWay | "save" | "effect";
+/** A roll that opens the pop-up: only "/r atk 2d6+4 Sword", "/r heal 2d8", "/r save Fortitude" and "/r effect Net" (dice and label optional). */
 export function aimedRoll(text: string): { way: AimWay; dice: string; label: string } | null {
-  const m = /^\/(?:r|roll)\s+(atk|attack|heal|save)(?:\s+([^]*))?$/i.exec(text.trim());
+  const m = /^\/(?:r|roll)\s+(atk|attack|heal|save|effect)(?:\s+([^]*))?$/i.exec(text.trim());
   if (!m) return null;
-  const word = m[1]!.toLowerCase(), way: AimWay = word === "heal" ? "heal" : word === "save" ? "save" : "hurt", rest = (m[2] ?? "").trim();
-  if (way === "save") return { way, dice: "", label: rest };
+  const word = m[1]!.toLowerCase(), way: AimWay = word === "heal" ? "heal" : word === "save" ? "save" : word === "effect" ? "effect" : "hurt", rest = (m[2] ?? "").trim();
+  if (way === "save" || way === "effect") return { way, dice: "", label: rest };
   const d = /^((?:max|min|avg)\s*\([\dd+\-\s]*\)|[\dd+\-*/()!]*\d)(?:\s+([^]*))?$/i.exec(rest);
   return d && /\d/.test(d[1]!) ? { way, dice: d[1]!, label: (d[2] ?? "").trim() } : { way, dice: "", label: rest };
 }

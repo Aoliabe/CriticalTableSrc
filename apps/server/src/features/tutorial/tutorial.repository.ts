@@ -63,6 +63,13 @@ export const createTutorialRepository = (db: Db) => ({
     return insertId;
   },
 
+  /** A new character of `ownerId`'s with one sheet file (a guest's pick from the tutorial library). */
+  async makeCharacter(ownerId: number, name: string, assetId: number): Promise<number> {
+    const { insertId } = await db.run("INSERT INTO user_characters (user_id, name) VALUES (?, ?)", [ownerId, name]);
+    await db.run("INSERT INTO character_files (character_id, asset_id) VALUES (?, ?)", [insertId, assetId]);
+    return insertId;
+  },
+
   /** Those of the tutorial account's characters (a guest's ready-made ones, gone with their copy). */
   async removeCharacters(ids: number[], ownerId: number) {
     if (ids.length) await db.run(`DELETE FROM user_characters WHERE user_id = ? AND character_id IN (${ids.map(() => "?").join(",")})`, [ownerId, ...ids]);

@@ -1,12 +1,12 @@
 // glowCanvas.ts — the glow of lights that have a color (the master's, and those tokens carry through effects): brightest in the middle,
 // fading to nothing at its reach, and not past a wall that stops sight. Everyone sees it; the fog and the black of what isn't seen lie
-// over it, so a player sees only the glow in what their characters see. Screen-blended over the maps (#glowCanvas in session.css).
+// over it, so a player sees only the glow in what their characters see. Color-blended over the maps (#glowCanvas in session.css): the map takes the glow's hue and keeps its own light and detail, so a dark red shows as well as a yellow.
 import { carriedLights, cleanGrid, lightCells, roundCell, sightStoppedBy, visibilityPolygon, type MapLight } from "@criticaltable/shared";
 import { table } from "../../store/tableStore";
 
 const MOST = 1400;                 // pixels on its longer side; it's stretched over the map
-const STRONG = 0.42;               // the glow's strength in its middle
-const WHOLE = 0.16;                // a light of the whole scene: an even tint
+const STRONG = 0.65;               // the glow's strength in its middle
+const WHOLE = 0.3;                 // a light of the whole scene: an even tint
 
 let canvas: HTMLCanvasElement;
 

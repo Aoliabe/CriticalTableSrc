@@ -1,5 +1,5 @@
-// TargetRoll.tsx — the pop-up of "/r atk", "/r heal" and "/r save". An attack or a healing goes on targets (click tokens, or pick an
-// area drawn on the map: those in it, and no others while it stands), on the resource picked (with those soaked before it), with effects to put on them; a saving throw is only its test.
+// TargetRoll.tsx — the pop-up of "/r atk", "/r heal", "/r effect" and "/r save". An attack or a healing goes on targets (click tokens, or pick an
+// area drawn on the map: those in it, and no others while it stands), on the resource picked (with those soaked before it), with effects to put on them; effects alone (no dice, no test) go on targets the same way; a saving throw is only its test.
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { FACTORS, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critO
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
+import effectIcon from "../../../../assets/effectIcon.png";
 import saveIcon from "../../../../assets/onlyJesusSavesIcon.png";
 import areasIcon from "../../../../assets/areasIcon.png";
 import targetIcon from "../../../../assets/targetIcon.png";
@@ -175,6 +176,11 @@ export function TargetRoll({ at }: { at: Aim }) {
   // each effect's turns: a number, dice ("1d4", rolled when it lands), or none; the master's effect gives its duration
   type Picked = { name: string; turns: string };
   const [effects, setEffects] = useState<Picked[]>([]);
+  const firstEffect = () => {
+    const name = known.find(k => same(k.name, at.label))?.name ?? known[0]?.name;     // "/r effect Net" picks it
+    if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); costsOfEffect(name); }
+  };
+  useEffect(() => { if (way === "effect") firstEffect(); }, [way]);
   const lasts = (name: string) => known.find(k => k.name === name)?.duration ?? "";
   /** An effect picked brings what the master says it costs its caster (rows not there yet). */
   const costsOfEffect = (name: string) => setCosts(all => {
@@ -273,14 +279,15 @@ export function TargetRoll({ at }: { at: Aim }) {
       return close();
     }
     // an attack's damage: its parts, each rolled apart (what the sheet adds goes on the first); or none, only effects (a heal too: an aura)
-    const said = told(label), hurts = way === "hurt", none = noDamage;
+    const alone = way === "effect", names = effects.filter(e => e.name.trim()).map(e => e.name).join(", ");
+    const said = told(alone ? label && label !== at.label ? label : names : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...rest] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && defends && !noTest && withLuck(solve(attack));
     if (!withTargets) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
-      await rollOnTargets({ way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times } }) } : {}), ...(none ? { noDamage: true } : {}),
+      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: saved.filter(id => table.getState().targets.includes(id)), targets: table.getState().targets.slice(0, MAX_TARGETS), resources: picked,
@@ -306,6 +313,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   );
   const kinds = pickKind(kind, setKind);
   const filled = !noDamage && (!!base.trim() || (way === "hurt" && more.some(p => p.dice.trim())));
+  const alone = way === "effect", mayEffect = canAddEffects(role) && known.length > 0;
 
   return (
     <div className={way === "save" ? "target-roll" : "target-roll target-roll-wide"} role="dialog" aria-label={tr("chat.rollOnTargets")}>
@@ -314,6 +322,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         <div className="target-roll-way">
           <IconButton icon={attackIcon} title={tr("chat.hurt")} aria-pressed={way === "hurt"} className={way === "hurt" ? "icon-button on" : "icon-button"} onClick={() => setWay("hurt")} />
           <IconButton icon={healIcon} title={tr("chat.heal")} aria-pressed={way === "heal"} className={way === "heal" ? "icon-button on" : "icon-button"} onClick={() => setWay("heal")} />
+          {mayEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} aria-pressed={alone} className={alone ? "icon-button on" : "icon-button"} onClick={() => setWay("effect")} />}
           <IconButton icon={saveIcon} title={tr("chat.save")} aria-pressed={way === "save"} className={way === "save" ? "icon-button on" : "icon-button"} onClick={() => setWay("save")} />
         </div>
         {mine.length > 0 && (
@@ -323,7 +332,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             </select>
           </label>
         )}
-        {way !== "save" && sheetAttacks.length > 0 && (
+        {way !== "save" && !alone && sheetAttacks.length > 0 && (
           <label className="target-roll-field">{tr("chat.sheetAttack")}
             <select className="select-dropdown" aria-label={tr("chat.sheetAttack")} value={fromSheet} onChange={e => pickSheetAttack(e.target.value)}>
               <option value="">{tr("chat.sheetAttackNone")}</option>
@@ -391,6 +400,7 @@ export function TargetRoll({ at }: { at: Aim }) {
           </div>
         )}
         {way !== "save" && (<>
+        {!alone && <>
         <div className="target-roll-row target-roll-head">
           <span className="target-roll-caption">{tr(way === "hurt" ? "chat.damage" : "chat.healing")}</span>
           <label className="gp-check target-roll-check"><input type="checkbox" checked={noDamage} onChange={e => setNoDamage(e.target.checked)} /> {tr(way === "hurt" ? "chat.noDamage" : "chat.noHealing")}</label>
@@ -418,7 +428,8 @@ export function TargetRoll({ at }: { at: Aim }) {
           <label className="gp-check target-roll-check"><input type="checkbox" checked={stack} onChange={e => setStack(e.target.checked)} /> {tr("chat.damageStacks")}</label>
         )}
         </>}
-        {canAddEffects(role) && known.length > 0 && (
+        </>}
+        {mayEffect && (
           <div className="target-roll-effects">
             {effects.map((e, i) => (
               <div key={i} className="target-roll-row target-roll-effect">
@@ -492,7 +503,7 @@ export function TargetRoll({ at }: { at: Aim }) {
               ))}
             </ul>
           )}
-          {usable.length > 0 && !noDamage && (
+          {usable.length > 0 && !noDamage && !alone && (
             <label className="target-roll-field">{tr(way === "hurt" ? "chat.damages" : "chat.heals")}
               <select className="select-dropdown" aria-label={tr(way === "hurt" ? "chat.damages" : "chat.heals")} value={hit ?? ""} onChange={e => setHit(Number(e.target.value))}>
                 {usable.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -508,8 +519,9 @@ export function TargetRoll({ at }: { at: Aim }) {
         {way === "save" ? (
           <button type="button" className="gold-button" disabled={busy || !test.trim()} onClick={() => void run(false)}>{tr("chat.roll")}</button>
         ) : (<>
-          <button type="button" className="grey-button" disabled={busy || !filled} onClick={() => void run(false)}>{tr("chat.rollWithoutTargets")}</button>
-          <button type="button" className="gold-button" disabled={busy || (!filled && !noDamage) || !shown.length || !picked.length} onClick={() => void run(true)}>{tr("chat.roll")}</button>
+          {!alone && <button type="button" className="grey-button" disabled={busy || !filled} onClick={() => void run(false)}>{tr("chat.rollWithoutTargets")}</button>}
+          <button type="button" className="gold-button" disabled={busy || (alone ? !effects.length : !filled && !noDamage) || !shown.length || !picked.length}
+                  onClick={() => void run(true)}>{tr(alone ? "chat.putEffects" : "chat.roll")}</button>
         </>)}
       </div>
     </div>

@@ -1,11 +1,12 @@
 // TokenCard.tsx — the small card next to a token (double-click): name, resources, size, notes, its sheet's switches, remove.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { AimWay, Character, Token } from "@criticaltable/shared";
+import { canAddEffects, type AimWay, type Character, type Token } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { ActionButton } from "../../../ui/ActionButton";
 import { IconButton } from "../../../ui/IconButton";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
+import effectIcon from "../../../../assets/effectIcon.png";
 import saveIcon from "../../../../assets/onlyJesusSavesIcon.png";
 import initiativeIcon from "../../../../assets/initiativeIcon.png";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -92,9 +93,10 @@ function Card({ token: t }: { token: Token }) {
   );
 }
 
-// ------------------------------------------------------------------ "/r atk", "/r heal", "/r save" from the card
+// ------------------------------------------------------------------ "/r atk", "/r heal", "/r effect", "/r save" from the card
 /** Opens the chat's roll pop-up: your own character's token rolls it; anyone else's token is its target. */
 function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) {
+  const canEffect = useTable(s => canAddEffects(s.role) && (s.system.effects ?? []).length > 0);
   /** Initiative: what its sheet says (read now if not yet), else the token's own roll; the server adds the game's main dice. */
   const init = useAction(async () => {
     if (t.character) await sheetInitiative(t.id).catch(err => console.warn("The sheet's initiative:", err));
@@ -103,7 +105,7 @@ function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) 
   const rolls = (way: AimWay) => {
     const own = editable && !!t.character;
     aim({ way, dice: "", label: "", secret: false, roller: own ? t.id : undefined });
-    if (!own && way !== "save") toggleTarget(t.id);
+    if ((!own || way === "effect") && way !== "save") toggleTarget(t.id);
     openChat(true);
     closeCard();
   };
@@ -111,6 +113,7 @@ function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) 
     <span className="tc-rolls">
       <IconButton icon={attackIcon} title={tr("chat.hurt")} onClick={() => rolls("hurt")} />
       <IconButton icon={healIcon} title={tr("chat.heal")} onClick={() => rolls("heal")} />
+      {canEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} onClick={() => rolls("effect")} />}
       <IconButton icon={saveIcon} title={tr("chat.save")} onClick={() => rolls("save")} />
       {editable && <IconButton icon={initiativeIcon} title={tr("adventure.rollInitiativeFor", { name: t.name || tr("common.token") })}
                                disabled={init.busy} onClick={() => void init.run()} />}

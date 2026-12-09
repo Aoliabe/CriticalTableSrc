@@ -231,7 +231,11 @@ export function createServerApp({
   const drawings = createDrawingService({ scenes, live, knowers: sight.knowers, sees: sight.sees, gone: (...a) => fight.areaGone(...a),
     zoned: (id, scene) => sight.check(id, scene).finish() });
   const tokens = createTokenService({
-    scenes, access, cleanAsset: scene.cleanAsset, characters, sight, fog,
+    scenes, access, cleanAsset: scene.cleanAsset, sight, fog,
+    characters: {
+      takePicture: characters.takePicture,
+      isOwn: async (who, id) => (who.guest ? tutorial.granted(`g:${who.guest.id}`, id) : characters.isOwn(who.userId, id)),
+    },
     gone: async (...a) => { await drawings.forget(...a); await fight.forget(...a); },
     turn: (...a) => fight.take(...a),
   });

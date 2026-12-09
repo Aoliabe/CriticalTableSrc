@@ -1421,7 +1421,7 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 /* ===== VISION ===== */
 #viewport #sightCanvas { position: absolute; left: 0; top: 0; z-index: 61; pointer-events: none; }
 /* lights' glow: over the maps and doors, under tokens, fog and the black of what isn't seen */
-#viewport #glowCanvas { position: absolute; left: 0; top: 0; z-index: 13; pointer-events: none; mix-blend-mode: screen; }
+#viewport #glowCanvas { position: absolute; left: 0; top: 0; z-index: 13; pointer-events: none; mix-blend-mode: color; }    /* tints the map in its hue, any color, keeping its detail */
 #glowCanvas[hidden] { display: none; }
 #sightCanvas[hidden] { display: none; }
 .vision { display: flex; flex-direction: column; gap: 8px; }

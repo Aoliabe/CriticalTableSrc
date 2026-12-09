@@ -2,6 +2,7 @@
 // player, at a table owned by the built-in "Mestre Tutorial" account. Copies unused for a week are deleted.
 import crypto from "crypto";
 import { promises as fs } from "fs";
+import path from "path";
 import { DEFAULT_HP_VIEW, LIMITS, cleanCrop, type Drawing, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { invalid, notFound } from "../../core/errors";
@@ -13,6 +14,7 @@ import type { TutorialPlayer, TutorialRepository } from "./tutorial.repository";
 
 const KEEP_DAYS = 7;
 const EVERY_MS = 6 * 60 * 60 * 1000;
+const GUEST_PICKS = 6;                // sheets a guest may pick at their copy
 
 export type TutorialNeeds = {
   repo: TutorialRepository;
@@ -101,6 +103,15 @@ export function createTutorialService({ repo, maps, store, access, log, library,
     return to;
   }
 
+  /** A file of the tutorial library, by its id. */
+  const itemOf = async (raw: unknown) => {
+    const id = idOf(raw), item = id ? await library.find(id) : null;
+    if (!item || item.owner !== (await masterId()) || item.provider !== "site" || item.takenDown) throw notFound("Not in the tutorial library");
+    return item;
+  };
+  /** guest key → tutorial item → the character made for them (in memory: a restart only makes a second pick make another) */
+  const guestPicks = new Map<string, Map<number, number>>();
+
   /** The files in the folder the site can give out. */
   const folder = async () => (await fs.readdir(dir).catch(() => [] as string[])).filter(f => !f.startsWith(".") && siteType(f)).sort();
 
@@ -143,6 +154,32 @@ export function createTutorialService({ repo, maps, store, access, log, library,
       const had = await library.findFile(userId, "site", item.link);
       if (had) return had.id;
       return library.add({ ...item, owner: userId, shareRule: "private", asPicture: false, crop: cleanCrop({}) });
+    },
+
+    /** A tutorial library file, for anyone (guests too): where it lies on disk and its type. */
+    async file(raw: unknown): Promise<{ at: string; mime: string }> {
+      const item = await itemOf(raw);
+      return { at: path.join(dir, item.link), mime: siteType(item.link)!.mime };
+    },
+
+    /** A guest's pick of a tutorial sheet, at their copy: a character of the tutorial account's with it (gone with the copy once
+     *  its token is placed), which only that guest may put on a token (`granted`). The same pick gives the same character. */
+    async guestSheet(guest: { id: string } | undefined, sessionId: unknown, raw: unknown): Promise<{ character: number; name: string }> {
+      if (!guest || typeof sessionId !== "string" || (await repo.copyOfGuest(guest.id)) !== sessionId) throw notFound("Not your tutorial table");
+      const item = await itemOf(raw);
+      if (item.type !== "json") throw invalid("Not a sheet");
+      const key = `g:${guest.id}`, mine = guestPicks.get(key) ?? new Map<number, number>(), name = (item.title || "Hero").slice(0, LIMITS.characterName);
+      const had = mine.get(item.id);
+      if (had) return { character: had, name };
+      if (mine.size >= GUEST_PICKS) throw invalid("Too many sheets picked");
+      const character = await repo.makeCharacter(await masterId(), name, item.id);
+      guestPicks.set(key, mine.set(item.id, character));
+      return { character, name };
+    },
+
+    /** Whether this guest picked that character (guestSheet). */
+    granted(guestKey: string, characterId: unknown): boolean {
+      return [...(guestPicks.get(guestKey)?.values() ?? [])].includes(characterId as number);
     },
 
     /** The template, for the admin page. */

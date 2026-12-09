@@ -39,6 +39,8 @@ function Hits({ t, id }: { t: Targeted; id: number }) {
     const f = formulasText(book.find(b => b.name.toLowerCase() === e.name.toLowerCase()), e.vars);
     return `${e.turns ? `${e.name} (${e.turns})` : e.name}${f ? `: ${f}` : ""}`;
   };
+  // effects alone: no resource moved, so no "HP 0" under each name
+  const bare = t.noDamage && !t.attack && !!t.effects?.length;
   return (
     <div className={t.applied ? "chat-hits" : "chat-hits waiting"}>
       {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{t.second.total}</strong></p>}
@@ -47,7 +49,7 @@ function Hits({ t, id }: { t: Targeted; id: number }) {
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       <ul>
         {t.hits.map((h, i) => (
-          <li key={i} data-outcome={h.outcome}>{h.name} <small>{h.resName}</small> {h.outcome && <em>{tr(`chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} <strong>{h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
+          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(`chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
         ))}
       </ul>
       {t.applied && [...new Set(t.hits.filter(h => h.armor === "can").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
@@ -94,7 +96,7 @@ export function RollResult({ roll: r, id }: { roll: Roll; id: number }) {
         {r.targeted.attack.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} /></div>}
       </>}
       <div className="chat-roll-top">
-        <span className="chat-roll-expr">{r.targeted?.noDamage ? tr(r.targeted.way === "hurt" ? "chat.noDamage" : "chat.noHealing") : <>{r.targeted && `${(r.targeted.second || r.targeted.more?.length) && (r.targeted.type || r.targeted.element) ? r.targeted.type || r.targeted.element : tr(r.targeted.way === "hurt" ? "chat.damage" : "chat.healing")}: `}{r.expression}</>}</span>
+        <span className="chat-roll-expr">{r.targeted?.noDamage ? tr(!r.targeted.attack && r.targeted.effects?.length ? "chat.effects" : r.targeted.way === "hurt" ? "chat.noDamage" : "chat.noHealing") : <>{r.targeted && `${(r.targeted.second || r.targeted.more?.length) && (r.targeted.type || r.targeted.element) ? r.targeted.type || r.targeted.element : tr(r.targeted.way === "hurt" ? "chat.damage" : "chat.healing")}: `}{r.expression}</>}</span>
         {r.label && <span className="chat-roll-label">{serverText(r.label)}</span>}
       </div>
       {!r.targeted?.noDamage && <>

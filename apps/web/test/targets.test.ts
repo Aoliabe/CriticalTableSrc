@@ -61,6 +61,7 @@ describe("rolls on targets", () => {
     expect(aimedRoll("/r heal max(2d8+2) Cure")).toEqual({ way: "heal", dice: "max(2d8+2)", label: "Cure" });
     expect(aimedRoll("/r atk")).toEqual({ way: "hurt", dice: "", label: "" });
     expect(aimedRoll("/r save Fortitude")).toEqual({ way: "save", dice: "", label: "Fortitude" });
+    expect(aimedRoll("/r effect Blessed")).toEqual({ way: "effect", dice: "", label: "Blessed" });
     expect(aimedRoll("/r save")).toEqual({ way: "save", dice: "", label: "" });
     expect(aimedRoll("/r 2d6+4")).toBeNull();
     expect(aimedRoll("/r -2d6")).toBeNull();

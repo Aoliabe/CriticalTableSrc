@@ -13,7 +13,8 @@ import { ActionButton } from "../../../ui/ActionButton";
 import { DropZone, FileInput } from "../../../ui/files/DropZone";
 import { Framing } from "../../../ui/files/Framing";
 import { InlineNotice } from "../../../ui/InlineNotice";
-import { LibraryRow } from "../../../ui/files/LibraryRow";
+import { LibraryRow, useTutorialShelf } from "../../../ui/files/LibraryRow";
+import type { TutorialItem } from "../../../shared/library";
 import { pagesInLibrary, valuesOn } from "../sheets/sheetValues";
 import { SheetField, type NewSheet } from "./SheetField";
 import type { Notice } from "../../../ui/useAction";
@@ -63,6 +64,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const [sheet, setSheet] = useState<NewSheet | null>(null), [sheetFile, setSheetFile] = useState<File | null>(null);
   const loggedIn = useTable(s => s.loggedIn), models = useTable(s => s.system.models);
   const [said, setSaid] = useState<Notice | null>(null);
+  const shelf = useTutorialShelf(), [guestSheet, setGuestSheet] = useState<string | null>(null);   // a guest's pick of the tutorial's sheets
   const [hidden, setHidden] = useState(false);               // stays for the next one
   const [copies, setCopies] = useState(1);
   const [kind, setKind] = useState<TokenKind | null>(null), [owner, setOwner] = useState("");
@@ -85,7 +87,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     if (tooBigToMove(file)) return setSaid({ kind: "err", text: t("token.movingTooBig", { mb: 20 }) });
     setSaid(null);
     setPicture({ file, lib, crop, url: URL.createObjectURL(file) });
-    setForm(f => (sheet && f.name ? f : { ...f, name: nameFrom(file) }));      // its sheet knows better
+    setForm(f => ((sheet || guestSheet) && f.name ? f : { ...f, name: nameFrom(file) }));      // its sheet knows better
   };
 
   // a picture chosen elsewhere: in the Assets tab, or dropped on the table
@@ -98,7 +100,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     requestAnimationFrame(() => (seed.file ? name.current : drop.current?.querySelector<HTMLElement>(".token-drop"))?.focus());
   }, [seed]);
 
-  const clear = () => { setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(null); setOwner(""); editor.current = null; };
+  const clear = () => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(null); setOwner(""); editor.current = null; };
 
   /** What its sheets say fills in, where there's nothing yet. */
   async function fromSheets(files: { id: number; title: string; type?: string }[]) {
@@ -119,6 +121,20 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       use(await libFile(c.portrait, c.name), c.portrait, c.portraitCrop);      // framed like the character
       set({ name: c.name });
     } catch { setSaid({ kind: "info", text: t("token.couldnTLoadCharacter") }); }
+  }
+
+  /** A guest at the tutorial (no library, no characters): a sheet of the tutorial's becomes a character only they may place. */
+  async function guestPick(item: TutorialItem) {
+    const r = await api.post<{ character: number; name: string }>(`/api/tutorial/library/${item.id}/sheet`, { session: table.getState().sessionId });
+    setGuestSheet(item.title);
+    setForm(f => ({ ...f, character: r.character, name: r.name.slice(0, LIMITS.tokenName) }));
+  }
+  /** …and a picture of the tutorial's comes from the site, kept in their browser like one they dropped. */
+  async function guestPicture(item: TutorialItem) {
+    const r = await fetch(`/api/tutorial/library/${item.id}/file`);
+    if (!r.ok) throw new Error(t("files.couldNotUseFile"));
+    const blob = await r.blob();
+    use(new File([blob], item.file, { type: blob.type }));
   }
 
   /** A new character, on an empty sheet shaped like the table's model. */
@@ -176,6 +192,18 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
         if (s && name === undefined) void fromSheets([s]);
         if (s && name) setForm(f => (f.name && f.character ? f : { ...f, name: name.slice(0, LIMITS.tokenName) }));
       }} />}
+      {!loggedIn && shelf && (
+        <div className="td-sheet">
+          <span className="td-label">{t("characters.sheet")}</span>
+          {guestSheet
+            ? <div className="td-sheet-file new">
+                <span className="asset-type">JSON</span><span>{guestSheet}</span>
+                <button type="button" className="drawer-close" title={t("token.withoutSheet")} aria-label={t("token.withoutSheet")}
+                        onClick={() => { setGuestSheet(null); set({ character: null }); }}>×</button>
+              </div>
+            : <LibraryRow kinds={["json"]} onPick={async () => {}} onTutorial={guestPick} />}
+        </div>
+      )}
       <div className="token-picture">
         {picture
           ? <Framing key={picture.url} className="token-editor-slot" url={picture.url} type={kindOf(picture.file.type)} crop={picture.crop} editor={editor} onFile={f => use(f)} />
@@ -189,7 +217,10 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
           </>
         )}
         {loggedIn ? <LibraryRow kinds={["image", "video"]} onPick={async (id, title) => use(await libFile(id, title.replace(/\.[^.]+$/, "")), id)} />
-          : <p className="drawer-hint">{t("token.guestFiles")}</p>}
+          : <>
+              {shelf && <LibraryRow kinds={["image", "video"]} onPick={async () => {}} onTutorial={guestPicture} />}
+              <p className="drawer-hint">{t("token.guestFiles")}</p>
+            </>}
       </div>
       <InlineNotice notice={said} />
       <label>{t("common.name")} <input ref={name} className="session-input-text td-name" maxLength={LIMITS.tokenName} placeholder={t("token.eGGoblinArcher")}

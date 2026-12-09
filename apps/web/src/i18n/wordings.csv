@@ -1024,7 +1024,7 @@ sheets.fieldDamage,Damage (1d8+2),Dano (1d8+2)
 sheets.fieldThreat,Critical from (20),Crítico a partir de (20)
 sheets.fieldTimes,Critical multiplier (2),Multiplicador de crítico (2)
 sheets.fieldText,Description,Descrição
-sheets.fieldUse,"Chat command its button opens (/r heal, /r atk, /r save)","Comando do chat que o botão abre (/r heal, /r atk, /r save)"
+sheets.fieldUse,"Chat command its button opens (/r heal, /r atk, /r effect, /r save)","Comando do chat que o botão abre (/r heal, /r atk, /r effect, /r save)"
 sheets.capHit,hit,ataque
 sheets.capDamage,damage,dano
 sheets.capCritical,critical,crítico
@@ -1715,6 +1715,8 @@ chat.effectName,Effect,Efeito
 chat.turns,Turns,Turnos
 chat.removeEffect,Remove the effect,Remover o efeito
 chat.effect,Effect,Efeito
+chat.effects,Effects,Efeitos
+chat.putEffects,Put on,Aplicar
 chat.formulaLacks,Counts 0: {names},Conta 0: {names}
 chat.rollWithoutTargets,No targets,Sem alvos
 chat.roll,Roll,Rolar

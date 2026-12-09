@@ -17,7 +17,8 @@ export type TokenNeeds = {
   /** checks a file someone puts on the table */
   cleanAsset(who: Identity, raw: unknown): Promise<AssetMeta>;
   characters: {
-    isOwn(userId: number | undefined, characterId: unknown): Promise<boolean>;
+    /** one of theirs: their own, or a guest's tutorial pick */
+    isOwn(who: Identity, characterId: unknown): Promise<boolean>;
     /** the token's picture, for a character that has none */
     takePicture(characterId: unknown, lib: unknown, crop: unknown): Promise<void>;
   };
@@ -69,7 +70,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
         name: "", size: 1, x: 0, y: 0, res: {}, crop: cleanCrop({}), notes: "",
         ...cleanPatch(raw),
         owner: personKey(seat.who),
-        character: (await characters.isOwn(seat.who.userId, raw.character)) ? raw.character : null,
+        character: (await characters.isOwn(seat.who, raw.character)) ? raw.character : null,
       };
       let role = seat.role;
       if (runsTable(seat.role)) {
@@ -136,7 +137,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       if ("asset" in asked) changes.asset = await picture(seat.who, asked.asset);
       // link / unlink a character sheet: you can only link one of your own characters
       if ("character" in asked) {
-        if (asked.character !== null && !(await characters.isOwn(seat.who.userId, asked.character)))
+        if (asked.character !== null && !(await characters.isOwn(seat.who, asked.character)))
           throw forbidden("You can only link your own characters");
         changes.character = asked.character;
       }
