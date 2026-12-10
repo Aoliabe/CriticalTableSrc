@@ -9,6 +9,7 @@ import { setupTransfers } from "./files/transfer";
 import { ClosedDoor, Door } from "./panels/door/Door";
 import { dropInviteToken, standing, type Standing } from "./panels/door/access";
 import { TablePanels } from "./panels/TablePanels";
+import { setupSheetSwipe } from "./panels/sheetSwipe";
 import { syncTable } from "./store/sync";
 import { table } from "./store/tableStore";
 import { t } from "../i18n/i18n";
@@ -22,6 +23,7 @@ function sitDown(sessionId: string, me: Standing) {
   nameTab(me.sessionName);
   table.subscribe((s, before) => { if (s.name !== before.name) nameTab(s.name); });
   setupTransfers();
+  setupSheetSwipe();
   setupTabletop();
   syncTable();                     // last: what it brings finds everything ready
   mount(<TablePanels />);

@@ -50,7 +50,30 @@ export function ChatPanel() {
         <Messages key={tab} tab={tab} open={open} />
         <Composer open={open} />
       </aside>
+      {!open && <Ticker />}
     </>
+  );
+}
+
+// ------------------------------------------------------------------ phones: the newest line over the map
+/** One line with the newest message while the chat is closed (shown on phones only, by CSS); a tap opens the chat. */
+function Ticker() {
+  const last = useTable(s => s.messages?.[s.messages.length - 1]);
+  const [shown, setShown] = useState<number | null>(null);
+  const seen = useRef(last?.id);                               // what was there when the chat closed was read already
+  useEffect(() => {
+    if (!last || last.id === seen.current) return;
+    setShown(last.id);
+    const hide = setTimeout(() => setShown(null), 8000);
+    return () => clearTimeout(hide);
+  }, [last?.id]);
+  if (!last || shown !== last.id) return null;
+  const said = last.kind === "roll" && last.result ? `${last.result.label || last.result.expression} = ${last.result.total}`
+    : last.kind === "event" ? serverText(last.body) : last.body;
+  return (
+    <button type="button" className="chat-ticker" onClick={() => openChat(true)}>
+      {last.kind !== "event" && <strong>{last.name}: </strong>}{said}
+    </button>
   );
 }
 

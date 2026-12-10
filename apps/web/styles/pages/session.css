@@ -1962,17 +1962,39 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 .fw-alone .fw-head { cursor: default; flex-wrap: wrap; }
 
 /* ===== FINGERS AND PHONES ===== */
+.chat-ticker { display: none; }
+@keyframes sheet-up { from { transform: translateY(30%); opacity: 0; } }
 #viewport { touch-action: none; -webkit-user-select: none; user-select: none; }
 .token { -webkit-touch-callout: none; }
 @media (pointer: coarse) {
   .drawer-close { min-width: 44px; min-height: 44px; }
   .fw-btn { min-width: 36px; min-height: 36px; }
+  /* bigger touch targets */
+  .drawer-tab { min-height: 44px; }
+  .grey-button, .gold-button, .icon-button, .chat-erase, .dice-faces button, .token-card button, .table-toolbar button { min-width: 40px; min-height: 40px; }
+  .chat-erase { opacity: 0.7; }
   .session-input-text, .select-dropdown, .chat-input, .token-card input, .token-card textarea, .drawer-section input, .drawer-section textarea { font-size: 16px; }      /* smaller ones are zoomed into */
 }
 @media (max-width: 640px), (max-height: 480px) {
   body:not(.fw-alone) .fw-out { display: none; }
   :root { --drawer-w: 100vw; }
-  .session-drawer, .adventure-panel, .notes-panel, .master-panel, .scene-panel, .chat-panel { width: 100vw; height: 100dvh; bottom: auto; border: none; }
+  /* panels are bottom sheets: the map stays in sight above; drag the head down to close (panels/sheetSwipe.ts) */
+  .session-drawer, .adventure-panel, .notes-panel, .master-panel, .scene-panel, .chat-panel {
+    width: 100vw; height: 78dvh; top: auto !important; bottom: 0; left: 0; right: auto; border: none; border-top: 1px solid #a67c00;
+    border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,0.6); animation: sheet-up 0.2s ease-out;
+  }
+  :is(.session-drawer, .adventure-panel, .notes-panel, .master-panel, .scene-panel, .chat-panel) .drawer-head { position: relative; padding-top: 10px; touch-action: none; }
+  :is(.session-drawer, .adventure-panel, .notes-panel, .master-panel, .scene-panel, .chat-panel) .drawer-head::before {
+    content: ""; position: absolute; top: 0; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #555;
+  }
+  .chat-panel.aiming { height: 100dvh; border-radius: 0; }      /* a roll being set up needs the whole screen */
+  /* the newest chat line over the map while the chat is closed (ChatPanel.tsx Ticker) */
+  .chat-ticker {
+    display: block; position: fixed; top: 12px; left: 62px; right: 62px; z-index: 155; padding: 8px 12px; border: 1px solid #333;
+    border-radius: 20px; background: rgba(17,17,17,0.85); color: #ddd; font: inherit; font-size: 0.9em; text-align: left;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: sheet-up 0.2s ease-out;
+  }
+  .chat-ticker strong { color: #a67c00; }
   /* a panel or a window is all there is to see */
   body:is(.drawer-open, .chat-open) :is(.menu-open-button, .adventure-open-button, .notes-open-button, .master-open-button, .scene-open-button, .chat-open-button, .music-mine, .turn-strip, .token-card, .tool-on, .elsewhere, .fw-dock),
   body:not(.fw-alone):has(.fw:not([hidden])) :is(.menu-open-button, .adventure-open-button, .notes-open-button, .master-open-button, .scene-open-button, .chat-open-button, .music-mine, .turn-strip, .token-card, .tool-on, .elsewhere, .fw-dock) { display: none; }
