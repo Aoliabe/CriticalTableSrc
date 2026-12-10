@@ -817,3 +817,5 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .dice-skin-name { height: 24px; width: auto; max-width: 100%; object-fit: contain; align-self: flex-start; }
 @media (max-width: 600px) { .dice-skin-cards { grid-template-columns: 1fr; } }
 .admin-skin > img { vertical-align: middle; border-radius: 6px; }
+.admin-glass { border: 1px solid #a67c00; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
+.admin-glass-slider { display: grid; grid-template-columns: 150px 40px 1fr; align-items: center; gap: 8px; }

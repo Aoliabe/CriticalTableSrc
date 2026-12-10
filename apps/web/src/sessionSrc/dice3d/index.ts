@@ -40,5 +40,11 @@ export async function throw3d(r: Roll, color: string, skin?: SkinLook) {
   if (!dice.length) return;
   const [s, { themeOf }, img] = await Promise.all([stageOf(), import("./stage"), skin ? skinImage(skin.file) : null]);
   const theme = themeOf(color);
-  s.play(dice, skin && img ? { ...theme, ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: skin.file } : theme);
+  s.play(dice, skin && img ? { ...theme, ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: skin.file, glass: skin.glass ?? null } : theme);
+}
+
+/** Every kind of die, thrown with a skin (the admin page's "Try"). */
+export async function tryDice(skin: SkinLook, color = "#7a1426") {
+  const [s, { themeOf }, { DIE_KINDS }, img] = await Promise.all([stageOf(), import("./stage"), import("./shapes"), skinImage(skin.file)]);
+  if (img) s.play(DIE_KINDS.map((kind) => ({ kind, value: 1 })), { ...themeOf(color), ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: `try-${skin.file}`, glass: skin.glass ?? null });
 }

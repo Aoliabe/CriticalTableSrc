@@ -2,12 +2,13 @@
 // one texture atlas (numbers drawn on a canvas), a cannon-es convex shape for physics, and a way to read the top value.
 import * as THREE from "three";
 import * as CANNON from "cannon-es";
+import type { SkinGlass } from "@criticaltable/shared";
 
 export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
 export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
 
 /** skin: a picture that is each face (no body color under it), skinAlpha its opacity (0–1); skinId keeps the cache apart */
-export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string }
+export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string; glass?: SkinGlass | null }
 export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
 
 type V = [number, number, number];
@@ -136,7 +137,7 @@ const CELL = 192;
 const cache = new Map<string, DieDef>();
 
 export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
-  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}|${theme.skinAlpha ?? 1}`;
+  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}|${theme.skinAlpha ?? 1}|${theme.glass ? JSON.stringify(theme.glass) : ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -211,7 +212,8 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.05, transparent: !!theme.skin, side: theme.skin ? THREE.DoubleSide : THREE.FrontSide });
+  const material = theme.skin && theme.glass ? glassOf(canvas, map, theme.glass, SIZE[kind])
+    : new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.05, transparent: !!theme.skin, side: theme.skin ? THREE.DoubleSide : THREE.FrontSide });
 
   const shape = new CANNON.ConvexPolyhedron({ vertices: verts.map((v) => new CANNON.Vec3(...v)), faces: faces.map((f) => [...f]) });
 
@@ -249,4 +251,24 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   const def: DieDef = { kind, geometry, material, shape, readTop, topIndex, indexOf, turn };
   cache.set(key, def);
   return def;
+}
+
+/** A glass die: where the faces are see-through (alpha below 1) light passes, bent and tinted; the rest shows the picture.
+ *  three.js's physical material does it: transmission (refraction of what's behind, the stage's snapshot of the table),
+ *  attenuation (tint growing with thickness), roughness (frost: a cheap blur of what's behind), dispersion (color fringes). */
+function glassOf(canvas: HTMLCanvasElement, map: THREE.CanvasTexture, gl: SkinGlass, size: number) {
+  const g = canvas.getContext("2d")!, img = g.getImageData(0, 0, canvas.width, canvas.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const clear = 255 - d[i + 3]; d[i] = d[i + 1] = d[i + 2] = clear; d[i + 3] = 255; }
+  const mask = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
+  mask.getContext("2d")!.putImageData(img, 0, 0);
+  // the see-through parts take the tint as their color; the picture stays over it
+  g.globalCompositeOperation = "destination-over"; g.fillStyle = gl.tint; g.fillRect(0, 0, canvas.width, canvas.height); g.globalCompositeOperation = "source-over";
+  map.needsUpdate = true;
+  const thick = gl.thick / 100;
+  return new THREE.MeshPhysicalMaterial({
+    map, transmissionMap: new THREE.CanvasTexture(mask), transmission: gl.refract / 100, ior: gl.ior / 100, thickness: size * 1.2,
+    attenuationColor: new THREE.Color(gl.tint), attenuationDistance: thick > 0 ? size * (0.3 + 6 * (1 - thick) ** 2) : Infinity,
+    roughness: 0.04 + 0.6 * (gl.frost / 100), metalness: 0, dispersion: gl.fringe / 10, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.1,
+    emissive: new THREE.Color(gl.glowColor), emissiveIntensity: 1.5 * (gl.glow / 100), emissiveMap: gl.glow ? new THREE.CanvasTexture(mask) : null,
+  });
 }

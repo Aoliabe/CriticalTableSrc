@@ -40,6 +40,7 @@ export class DiceStage {
   private started = 0;
   private last = 0;
   private showcase = false;
+  private backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ depthWrite: false, toneMapped: false }));
   half = { w: 10, h: 10 };
   onFrame?: () => void;
   /** a played roll has faded away */
@@ -68,6 +69,14 @@ export class DiceStage {
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
+
+    // glass dice bend what's behind them: a picture of the table, seen only by the glass (three.js draws what's behind
+    // transmissive things into a target first: the backdrop draws there, never on the screen, where the live table shows)
+    this.backdrop.rotation.x = -Math.PI / 2;
+    this.backdrop.position.y = -0.02;
+    this.backdrop.visible = false;
+    this.backdrop.onBeforeRender = (r) => { this.backdrop.material.colorWrite = r.getRenderTarget() !== null; };
+    this.scene.add(this.backdrop);
 
     this.world.defaultContactMaterial.friction = 0.3;
     this.world.defaultContactMaterial.restitution = 0.35;
@@ -104,6 +113,17 @@ export class DiceStage {
     this.render();
   }
 
+  /** for glass: a picture of what's under the overlay now (the table's pictures and canvases), once per throw */
+  private behind(on: boolean) {
+    const m = this.backdrop.material;
+    m.map?.dispose(); m.map = null; this.backdrop.visible = on;
+    if (!on) return;
+    m.map = new THREE.CanvasTexture(snapshot());
+    m.map.colorSpace = THREE.SRGBColorSpace;
+    m.needsUpdate = true;
+    this.backdrop.scale.set(this.half.w * 2, this.half.h * 2, 1);
+  }
+
   clear() {
     this.playing = false;
     for (const d of this.dice) { this.scene.remove(d.mesh); d.mesh.material.dispose(); if (d.body) this.world.removeBody(d.body); }
@@ -121,6 +141,7 @@ export class DiceStage {
   /** dice in a row, turning slowly, no physics: for looking at the shapes */
   showShapes(kinds: DieKind[], theme: DieTheme = DEFAULT_THEME) {
     this.clear();
+    this.behind(!!(theme.skin && theme.glass));
     this.showcase = true;
     const step = Math.min(3, (this.half.w * 2 - 2) / kinds.length);
     kinds.forEach((kind, i) => {
@@ -136,6 +157,7 @@ export class DiceStage {
   /** throw dice in from the lower left */
   throw(kinds: DieKind[], theme: DieTheme = DEFAULT_THEME) {
     this.clear();
+    this.behind(!!(theme.skin && theme.glass));
     this.showcase = false;
     kinds.forEach((kind, i) => {
       const { def, mesh } = this.mesh(kind, theme);
@@ -253,4 +275,21 @@ export class DiceStage {
     this.renderer.dispose();
     this.canvas.remove();
   }
+}
+
+/** The screen under the dice, at half size: the table's background, then its pictures and canvases where they are.
+ *  A picture from another site can't be read: then a plain grey, so the glass still looks like glass. */
+function snapshot() {
+  const k = 0.5, c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(innerWidth * k)), height: Math.max(1, Math.round(innerHeight * k)) });
+  const g = c.getContext("2d")!, plain = () => { g.globalCompositeOperation = "copy"; g.fillStyle = "#3a3a3a"; g.fillRect(0, 0, c.width, c.height); return c; };
+  const view = document.getElementById("viewport");
+  g.fillStyle = (view && getComputedStyle(view).backgroundColor) || "#202020";
+  if (g.fillStyle === "rgba(0, 0, 0, 0)") g.fillStyle = "#202020";
+  g.fillRect(0, 0, c.width, c.height);
+  for (const el of document.querySelectorAll<HTMLImageElement | HTMLCanvasElement>("#tabletop img, #tabletop canvas, #objects img")) {
+    const b = el.getBoundingClientRect();
+    if (!b.width || !b.height || (el instanceof HTMLImageElement && !el.complete) || getComputedStyle(el).visibility === "hidden") continue;
+    try { g.drawImage(el, b.left * k, b.top * k, b.width * k, b.height * k); } catch { /* not drawable */ }
+  }
+  try { g.getImageData(0, 0, 1, 1); return c; } catch { return plain(); }
 }

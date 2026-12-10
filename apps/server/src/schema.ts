@@ -554,6 +554,8 @@ export async function ensureSchema() {
       PRIMARY KEY (skin_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
   await addColumnIfMissing("dice_skins", "name_file", "VARCHAR(120) NULL");
+  // 045: a skin's glass (JSON: refraction, tint by thickness, glow, frost, color fringes); NULL: plain
+  await addColumnIfMissing("dice_skins", "glass", "VARCHAR(400) NULL AFTER opacity");
   if (!((await pool.query("SELECT 1 FROM dice_skins LIMIT 1")) as any)[0].length)
     await pool.query(`INSERT IGNORE INTO dice_skins (skin_id, name, file, opacity, offered) VALUES
       ('mare', 'Maré Tempestuosa', 'MareTempestuosa.png', 100, 1),

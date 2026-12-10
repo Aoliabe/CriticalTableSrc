@@ -1,7 +1,8 @@
 // AdminPage.tsx — the admin page (admin.html, linked from nowhere): reported assets, takedowns, bans by email, the CyberTipline,
 // the newsletter, the terms of service, who is online, the restart alert and the log. Only accounts with users.is_admin = 1 get past "Not found", and only after typing their password.
-import { type DiceSkin } from "@criticaltable/shared";
+import { GLASS_DEFAULT, type DiceSkin, type SkinGlass } from "@criticaltable/shared";
 import { nameStyle, nameUrl, skinUrl } from "../sessionSrc/dice3d/skins";
+import { tryDice } from "../sessionSrc/dice3d";
 import { SkinName } from "../profileSrc/account/AccountPanel";
 import { RESTART_DEFAULT_MESSAGE, RESTART_HOURS_MAX, RESTART_MESSAGE_MAX, TERMS_MAX, fillRestartMessage, type RestartAlertEvent } from "@criticaltable/shared";
 import { useEffect, useState } from "react";
@@ -522,6 +523,34 @@ function TutorialLibrary({ state, reload }: { state: TutorialState; reload: () =
 }
 
 // ---------------------------------------------------------------- dice skins
+/** A skin's glass: off, or each setting; "Try" throws every die with the skin as it is in the form (not saved yet). */
+function GlassFields({ edit, setEdit }: { edit: DiceSkin; setEdit: (s: DiceSkin) => void }) {
+  const gl = edit.glass ?? null, put = (patch: Partial<SkinGlass>) => setEdit({ ...edit, glass: { ...(gl ?? GLASS_DEFAULT), ...patch } });
+  const slider = (k: "refract" | "ior" | "thick" | "glow" | "frost" | "fringe", label: string, min = 0, max = 100) => gl && (
+    <label className="admin-glass-slider">{label} <b>{k === "ior" ? (gl[k] / 100).toFixed(2) : `${gl[k]}`}</b>
+      <input type="range" min={min} max={max} value={gl[k]} onChange={e => put({ [k]: Number(e.target.value) })} /></label>
+  );
+  return (
+    <fieldset className="admin-glass">
+      <legend><label><input type="checkbox" checked={!!gl} onChange={e => setEdit({ ...edit, glass: e.target.checked ? { ...GLASS_DEFAULT } : null })} /> Glass</label>
+        {" "}<small>(shows where the picture is see-through: lower its opacity, or use a PNG with clear parts)</small></legend>
+      {gl && <>
+        {slider("refract", "Light through")}
+        {slider("ior", "Bend (index)", 100, 233)}
+        {slider("thick", "Tint by thickness")}
+        {slider("frost", "Frost")}
+        {slider("fringe", "Color fringes")}
+        {slider("glow", "Glow")}
+        <div className="profile-buttons-row">
+          <label>Tint <input type="color" value={gl.tint} onChange={e => put({ tint: e.target.value })} /></label>
+          <label>Glow color <input type="color" value={gl.glowColor} onChange={e => put({ glowColor: e.target.value })} /></label>
+        </div>
+      </>}
+      <button type="button" className="grey-button" disabled={!edit.file} onClick={() => void tryDice(edit)}>Try these dice</button>
+    </fieldset>
+  );
+}
+
 type AdminSkin = DiceSkin & { owners: number };
 const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, nameFile: null, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
 
@@ -582,6 +611,7 @@ function DiceSkins() {
         </div>
         <label htmlFor="skinOpacity">Opacity {edit.opacity}% (lower: the dice color shows through)</label>
         <input id="skinOpacity" type="range" min={10} max={100} step={5} value={edit.opacity} onChange={e => setEdit({ ...edit, opacity: Number(e.target.value) })} />
+        <GlassFields edit={edit} setEdit={setEdit} />
         <div className="profile-buttons-row">
           <label>Numbers <input type="color" value={edit.ink} onChange={set("ink")} /></label>
           <label>Name from <input type="color" value={edit.nameFrom ?? "#ffffff"} onChange={set("nameFrom")} /></label>
