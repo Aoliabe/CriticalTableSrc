@@ -526,7 +526,7 @@ function TutorialLibrary({ state, reload }: { state: TutorialState; reload: () =
 /** A skin's glass: off, or each setting; "Try" throws every die with the skin as it is in the form (not saved yet). */
 function GlassFields({ edit, setEdit }: { edit: DiceSkin; setEdit: (s: DiceSkin) => void }) {
   const gl = edit.glass ?? null, put = (patch: Partial<SkinGlass>) => setEdit({ ...edit, glass: { ...(gl ?? GLASS_DEFAULT), ...patch } });
-  const slider = (k: "refract" | "ior" | "thick" | "glow" | "frost" | "fringe", label: string, min = 0, max = 100) => gl && (
+  const slider = (k: "refract" | "ior" | "thick" | "glow" | "frost" | "fringe" | "see", label: string, min = 0, max = 100) => gl && (
     <label className="admin-glass-slider">{label} <b>{k === "ior" ? (gl[k] / 100).toFixed(2) : `${gl[k]}`}</b>
       <input type="range" min={min} max={max} value={gl[k]} onChange={e => put({ [k]: Number(e.target.value) })} /></label>
   );
@@ -540,6 +540,7 @@ function GlassFields({ edit, setEdit }: { edit: DiceSkin; setEdit: (s: DiceSkin)
         {slider("thick", "Tint by thickness")}
         {slider("frost", "Frost")}
         {slider("fringe", "Color fringes")}
+        {slider("see", "See-through")}
         {slider("glow", "Glow")}
         <div className="profile-buttons-row">
           <label>Tint <input type="color" value={gl.tint} onChange={e => put({ tint: e.target.value })} /></label>

@@ -264,11 +264,20 @@ function glassOf(canvas: HTMLCanvasElement, map: THREE.CanvasTexture, gl: SkinGl
   // the see-through parts take the tint as their color; the picture stays over it
   g.globalCompositeOperation = "destination-over"; g.fillStyle = gl.tint; g.fillRect(0, 0, canvas.width, canvas.height); g.globalCompositeOperation = "source-over";
   map.needsUpdate = true;
+  // see-through: the clear parts fade, so the live screen (token text, bars) shows behind the bent map
+  let alphaMap: THREE.CanvasTexture | null = null;
+  if (gl.see > 0) {
+    const a = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }), ai = new ImageData(canvas.width, canvas.height), k = gl.see / 100;
+    for (let i = 0; i < d.length; i += 4) { const v = 255 - k * d[i]!; ai.data[i] = ai.data[i + 1] = ai.data[i + 2] = v; ai.data[i + 3] = 255; }
+    a.getContext("2d")!.putImageData(ai, 0, 0);
+    alphaMap = new THREE.CanvasTexture(a);
+  }
   const thick = gl.thick / 100;
   return new THREE.MeshPhysicalMaterial({
     map, transmissionMap: new THREE.CanvasTexture(mask), transmission: gl.refract / 100, ior: gl.ior / 100, thickness: size * 1.2,
     attenuationColor: new THREE.Color(gl.tint), attenuationDistance: thick > 0 ? size * (0.3 + 6 * (1 - thick) ** 2) : Infinity,
     roughness: 0.04 + 0.6 * (gl.frost / 100), metalness: 0, dispersion: gl.fringe / 10, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.1,
+    transparent: !!alphaMap, alphaMap, depthWrite: !alphaMap,
     emissive: new THREE.Color(gl.glowColor), emissiveIntensity: 1.5 * (gl.glow / 100), emissiveMap: gl.glow ? new THREE.CanvasTexture(mask) : null,
   });
 }

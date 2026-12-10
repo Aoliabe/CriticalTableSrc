@@ -15,9 +15,9 @@ export type SkinLook = {
 };
 
 /** Glass, each 0–100 unless said: how much light passes (refract), how much it bends (ior, 100–233 → 1.00–2.33),
- *  the tint and how much more of it thick parts show (thick), a glow and its color, frost (a blur) and color fringes. */
-export type SkinGlass = { refract: number; ior: number; tint: string; thick: number; glow: number; glowColor: string; frost: number; fringe: number };
-export const GLASS_DEFAULT: SkinGlass = { refract: 90, ior: 150, tint: "#ffffff", thick: 0, glow: 0, glowColor: "#ffffff", frost: 0, fringe: 0 };
+ *  the tint and how much more of it thick parts show (thick), a glow and its color, frost (a blur) and color fringes; see = how much of the live screen shows through the clear parts. */
+export type SkinGlass = { refract: number; ior: number; tint: string; thick: number; glow: number; glowColor: string; frost: number; fringe: number; see: number };
+export const GLASS_DEFAULT: SkinGlass = { refract: 90, ior: 150, tint: "#ffffff", thick: 0, glow: 0, glowColor: "#ffffff", frost: 0, fringe: 0, see: 0 };
 
 /** A glass setting as sent (or stored), each number kept in range; null if it isn't one. */
 export function cleanGlass(raw: unknown): SkinGlass | null {
@@ -26,7 +26,7 @@ export function cleanGlass(raw: unknown): SkinGlass | null {
   const b = raw as Record<string, unknown>;
   const n = (k: keyof SkinGlass, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number(b[k] ?? GLASS_DEFAULT[k]) || 0)));
   const c = (k: "tint" | "glowColor") => (typeof b[k] === "string" && SKIN_COLOR.test(b[k] as string) ? (b[k] as string) : GLASS_DEFAULT[k]);
-  return { refract: n("refract", 0, 100), ior: n("ior", 100, 233), tint: c("tint"), thick: n("thick", 0, 100), glow: n("glow", 0, 100), glowColor: c("glowColor"), frost: n("frost", 0, 100), fringe: n("fringe", 0, 100) };
+  return { refract: n("refract", 0, 100), ior: n("ior", 100, 233), tint: c("tint"), thick: n("thick", 0, 100), glow: n("glow", 0, 100), glowColor: c("glowColor"), frost: n("frost", 0, 100), fringe: n("fringe", 0, 100), see: n("see", 0, 100) };
 }
 
 export type DiceSkin = SkinLook & {
