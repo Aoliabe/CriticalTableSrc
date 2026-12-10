@@ -1208,9 +1208,7 @@ body.chat-open .dice-panel { left: min(calc(320px + 64px), calc(100vw - 310px));
 .dice-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .dice-row input[type=number] { width: 4em; }
 .dice-row input[type=text] { flex: 1; min-width: 0; }
-.dice-faces { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
-.dice-faces button { padding: 2px 6px; min-width: 0; }
-.dice-faces button[aria-pressed=true] { outline: 2px solid #a67c00; }
+.dice-add { width: 100%; }
 .dice-expr { flex: 1; color: #f0d27a; }
 .dice-secret { display: flex; align-items: center; gap: 3px; }
 .dice-error { margin: 0; color: #f88; font-size: 0.9em; }
@@ -1971,7 +1969,7 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
   .fw-btn { min-width: 36px; min-height: 36px; }
   /* bigger touch targets */
   .drawer-tab { min-height: 44px; }
-  .grey-button, .gold-button, .icon-button, .chat-erase, .dice-faces button, .token-card button, .table-toolbar button { min-width: 40px; min-height: 40px; }
+  .grey-button, .gold-button, .icon-button, .chat-erase, .token-card button, .table-toolbar button { min-width: 40px; min-height: 40px; }
   .chat-erase { opacity: 0.7; }
   .session-input-text, .select-dropdown, .chat-input, .token-card input, .token-card textarea, .drawer-section input, .drawer-section textarea { font-size: 16px; }      /* smaller ones are zoomed into */
 }
