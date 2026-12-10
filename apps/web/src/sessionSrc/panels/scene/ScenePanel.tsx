@@ -4,6 +4,7 @@
 import sceneIcon from "../../../../assets/sceneIcon.png";
 import mapsIcon from "../../../../assets/mapsIcon.png";
 import perceptionIcon from "../../../../assets/perceptionIcon.png";
+import wallsIcon from "../../../../assets/wallsIcon.png";
 import objectsIcon from "../../../../assets/objectIcon.png";
 import doorIcon from "../../../../assets/doorIcon.png";
 import gridIcon from "../../../../assets/gridIcon.png";
@@ -78,7 +79,7 @@ export function ScenePanel() {
               <Section id="gm-fog" title={t("gm.fogWar")} icon={fogIcon}><FogOfWar /></Section>
               <Section id="scene-lights" title={t("scene.lights")} icon={lightsIcon}><Lights /></Section>
               <Section id="gm-vision" title={t("gm.vision")} icon={visionIcon}><Vision /></Section>
-              <Section id="scene-walls" title={t("scene.walls")} icon={perceptionIcon}><Walls /></Section>
+              <Section id="scene-walls" title={t("scene.walls")} icon={wallsIcon}><Walls /></Section>
             </>
           )}
         </div>

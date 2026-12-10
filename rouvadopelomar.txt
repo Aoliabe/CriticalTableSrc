@@ -1,0 +1,260 @@
+BOB WORLD BUILDER APRESENTA
+ROUBADO PELO MAR
+Aventura de Nível Baixo
+
+========================================================================
+
+Quando navios desaparecem sem deixar rastro no misterioso Hexágono Evanescente, um príncipe finalmente ordena uma investigação depois de ser afetado pessoalmente. Liderada por uma capitã com um laço místico com o mar, a expedição promete fortuna, perigo e talvez até amor. Esta aventura marítima de 5e foi feita para uma sessão de jogo em nível baixo, em qualquer cenário de fantasia.
+
+------------------------------------------------------------------------
+HISTÓRICO
+------------------------------------------------------------------------
+
+Há mais de trinta anos, a jovem tiferina Agony Dwyn foi dada como morta quando caiu do barco de pesca da família. Desanimada após mergulhos inúteis em busca do corpo, a família voltou para casa e descobriu que ela havia chegado à praia antes da chalupa. Agony estava deitada na areia, com o cabelo cheio de algas, tossindo água salgada. Além de estar encharcada até os ossos, estava ilesa e inalterada, exceto por um colar estranho: o amuleto do beijo da nixie.
+
+Hoje corsária-chefe da coroa, a Capitã Dwyn é conhecida como "Dwyn, a Três Vezes Afogada", pois aparentemente nada sobre ou sob o mar consegue matá-la. Graças à sua reputação temível, a Capitã Dwyn e seu navio, o Vingança da Sereia, receberam de um príncipe a missão de recuperar uma estátua de ouro maciço dele mesmo no infame Hexágono Evanescente: uma região misteriosa do oceano onde navios entram, mas nunca voltam. A estátua estava a bordo do Glória Submersa, um navio diplomático de nome infeliz, quando ambos desapareceram.
+
+------------------------------------------------------------------------
+ROTEIRO DA MISSÃO
+------------------------------------------------------------------------
+
+1. Teste suas habilidades na Iniciação do Vingança da Sereia e zarpe rumo ao Hexágono Evanescente!
+2. Descubra O Naufrágio do Glória Submersa e sobreviva a uma Emboscada Aquática!
+3. Dê um fim ao Canto da Sereia, de um jeito ou de outro!
+
+Esta é a primeira missão da Capitã Dwyn sem sua antiga imediata e verdadeiro amor, Jenny. A Capitã Dwyn e a recém-nomeada Capitã Jenny tiveram uma briga feia antes de Jenny zarpar no Glória Submersa. Embora jamais fale sobre isso, a Capitã Dwyn espera recuperar mais do que o peso de um príncipe em ouro. Ela planeja salvar a vida de sua amada com recompensas de fortuna e fama, e contratou o seu grupo para ajudar!
+
+AVISO DE CONTEÚDO
+Afogamento, Talassofobia.
+Se você ou algum de seus jogadores achar esses temas perturbadores, considere jogar outra aventura do Bob World Builder.
+
+========================================================================
+INICIAÇÃO NO VINGANÇA DA SEREIA
+========================================================================
+
+A aventura começa com os personagens se acomodando a bordo do Vingança da Sereia. Leia ou parafraseie o texto a seguir.
+
+  > Cheiros de água salgada e peixe chegam com a brisa fria. O som de uma
+  > canção de marinheiro começa no fundo da garganta de um tripulante e
+  > logo é acompanhado pelo resto da tripulação. Com golfinhos brincando
+  > na proa e gaivotas grasnando no cesto da gávea, o Vingança da Sereia
+  > zarpa.
+
+O grupo é logo recebido pelos membros veteranos da tripulação da Capitã Dwyn e convidado a participar de um "teste de iniciação de marinheiro novato", escolhido da lista abaixo. A critério do mestre, escolha um teste para cada personagem de acordo com suas habilidades. Como são um grupo muito unido, todos os tripulantes, exceto a Capitã Dwyn, usam as estatísticas de capanga (thug), e os personagens iniciados ganham a habilidade Táticas de Matilha deles ao lutar ao lado da tripulação do Vingança da Sereia. Personagens que falham no teste de iniciação ainda são bem-vindos a bordo, mas costumam ser zoados.
+
+* Cantoria. Silverclaw, o contramestre draconato, quer ouvir uma canção nova! O iniciado precisa passar em um teste de Carisma (Atuação) ou Inteligência (História) CD 14 para ensinar à tripulação uma nova canção ou história.
+
+* Vigia. Dizem que Anders, o vigia elfo, enxerga melhor que uma águia. Ele desafia os personagens a dizer quantas palmeiras há em uma ilha distante. O iniciado precisa passar em um teste de Sabedoria (Percepção) CD 14 para distinguir todas as 22 árvores. Uma falha por 5 ou mais resulta em desvantagem em testes de Percepção baseados na visão por 1 hora, por ter encarado o sol por tempo demais.
+
+* Estômago. Grizban, o cozinheiro orc, deixou um ensopado de carne misteriosa com cerveja fervendo por dias. Quem conseguir aguentar merece seu respeito. O iniciado precisa passar em um teste de resistência de Constituição CD 16 ou fica envenenado por 1 hora.
+
+* Agilidade. Bippins, um halfling pendurado no cordame, acredita que consegue subir e correr pelo mastro do navio mais rápido que qualquer um. O iniciado precisa vencer um teste resistido de Destreza (Acrobacia) contra Bippins (+4 no total). Uma falha por 5 ou mais resulta em uma queda e 2d6 de dano de concussão.
+
+* Força. Sprinklebeans, um gnomo miudinho muito mais forte do que parece, exige ser desafiado numa queda de braço. O iniciado precisa vencer um teste resistido de Força (Atletismo) contra Sprinklebeans (+4 no total).
+
+------------------------------------------------------------------------
+BOATOS DO VINGANÇA
+------------------------------------------------------------------------
+
+A tripulação do Vingança da Sereia pode contar qualquer um dos boatos a seguir, a critério do mestre, ou role 1d6.
+
+1. "Dizem que a Capitã Dwyn é 'inafogável'. Vai ver ela é meio sereiana!"
+2. "Ouvi dizer que a Capitã pode ser uma criança trocada pelas fadas. Olha só aquele colar! Coisa de fada, com certeza."
+3. "A pobre Capitã Dwyn não é mais a mesma desde que a imediata Jenny saiu do Vingança."
+4. "As histórias dizem que o Hexágono Evanescente é cheio de fantasmas e demônios da água porque é um portal para outro plano."
+5. "Se ouvir um canto bonito no vento, tape os ouvidos ou vire presa das nixies."
+6. "Nunca, mas NUNCA MESMO, deixe dois corujões, três tiferinos ou quatro kobolds num navio. Dá azar!"
+
+------------------------------------------------------------------------
+
+Depois que os personagens forem iniciados na tripulação, ou tiverem falhado de forma tão épica que viraram a vergonha do Vingança da Sereia, a Capitã Dwyn assume seu lugar no leme.
+
+  > Os chifres da imponente tiferina atravessam seu chapéu de três
+  > pontas, cujas penas lustrosas tremulam ao vento. Ela abre um sorriso
+  > convencido, mas por trás de seus olhos cor de água-marinha há uma
+  > frieza, ou talvez uma dor profunda. Ajeitando o casaco longo, ela
+  > observa o horizonte, com a mão direita inquieta nunca deixando de
+  > todo o punho de seu florete. "Preparem-se!", ela grita, apertando o
+  > amuleto com a mão esquerda, um anel dourado brilhando em seu dedo.
+  > "Estamos nos aproximando do Hexágono Evanescente."
+
+  "Cuidado com a foz do rio, pois lá reina uma nixie. Tão rápida em conceder
+  uma bênção quanto em tirar sangue; melhor deixá-la em paz. Aliás, fique
+  longe de cavalos brancos e de cantores talentosos, só por garantia. Mas se
+  ouvir o canto delas? Melhor tapar os ouvidos e rezar."
+                                              - Velho Provérbio do Moleiro
+
+========================================================================
+O NAUFRÁGIO DO GLÓRIA SUBMERSA
+========================================================================
+
+A água no Hexágono Evanescente é agitada, e a neblina deixa a área levemente obscurecida. Destroços flutuantes, às vezes com mãos esqueléticas agarradas a eles, são a única coisa visível por quilômetros. Depois de uma hora de viagem (os personagens podem reduzir esse tempo para 30 minutos passando em um teste de Inteligência ou Sabedoria CD 10 usando ferramentas de navegador), eles chegam ao naufrágio do Glória Submersa.
+
+  > O vento assobia como um lamento fúnebre, quase musical. Os destroços
+  > do Glória Submersa balançam nas ondas, castigados e despedaçados.
+  > "Jenny...", murmura a Capitã Dwyn baixinho, antes de gritar para a
+  > tripulação: "Isto é uma missão de resgate! Vamos abordá-lo!"
+
+Os personagens precisam passar em um teste de Destreza (Acrobacia) CD 12 para abordar o naufrágio com elegância. Em caso de falha, derrubam destroços na água ou caem eles mesmos, chamando a atenção das nixies sob a superfície. Se mais da metade do grupo falhar, vá para Emboscada Aquática. Para personagens emboscados dentro da água, consulte as regras de combate subaquático.
+
+Embora o Glória Submersa pareça abandonado, ele esconde vários tesouros. Personagens que procurarem tesouros por 10 minutos e passarem em um teste de Inteligência (Investigação) CD 14 encontram um item à escolha do mestre da tabela Tesouros Submersos abaixo, ou peça que rolem 1d8.
+
+TESOUROS SUBMERSOS (1d8)
+1. Adaga +1 escondida sob lodo e detritos
+2. 1 par de tampões de ouvido de cera, que podem ser usados para causar a condição surdo
+3. Anel de resistência (fogo), intacto apesar do naufrágio
+4. Frasco de óleo de escorregadio, encontrado no bolso de um cadáver sorridente
+5. Pérola de poder, em meio a um punhado de pérolas comuns rachadas
+6. Pergaminho de santuário, preso firmemente em uma mão decepada e sem pele
+7. 50 peças de ouro e gemas variadas que valem 100 peças de ouro
+8. Manto da arraia, manchado de sangue
+
+O naufrágio é composto pelas seguintes áreas:
+
+1. Convés principal. Este convés superior rachado está manchado de sangue e contém uma plataforma vazia grande o bastante para uma estátua dourada de um príncipe. Passar em um teste de Sabedoria (Sobrevivência) CD 12 revela que o rastro de sangue vai até a amurada, como se alguém tivesse sido arrastado para fora do navio.
+
+2. Mastro quebrado. Os destroços estão espalhados sobre um monte de rocha iridescente e vidro marinho, todos com farrapos de uma bandeira branca. A verdadeira bandeira do Glória Submersa sumiu.
+
+3. Alojamentos. Os beliches estão cheios de cadáveres com sorrisos nos lábios. Um teste de Sabedoria (Medicina) CD 12 revela que eles se afogaram sem lutar.
+
+4. Escadaria. Os degraus estão escorregadios de algas, o que os torna terreno difícil. Três caranguejos levam pedaços de carne para um caranguejo gigante no topo da escada. Desta área, o personagem com a maior Percepção passiva ouve um canto vindo da popa (8).
+
+5. Depósito. Este depósito fede a podridão. Qualquer personagem que comeu o ensopado durante a iniciação põe o almoço para fora.
+
+6. Arsenal. O chão do arsenal está coberto de pólvora. Qualquer chama aberta criada ou trazida para cá incendeia a pólvora, causando 8d6 de dano de fogo a todas as criaturas na sala. Os personagens podem fazer um teste de resistência de Destreza CD 14 para saltar para fora da sala, sofrendo metade do dano em caso de sucesso.
+
+7. Proa. A frente do navio está coberta de rocha iridescente e vidro marinho. Personagens que passarem em um teste de Inteligência (Arcanismo) CD 15 percebem que é o mesmo material do colar da Capitã Dwyn. Qualquer personagem proficiente com ferramentas de joalheiro ou de funileiro pode fabricar um colar idêntico durante um descanso longo.
+
+8. Popa. A parte de trás do navio ressoa com um canto. Vidro marinho, pérolas e 1 metro de água do mar tornam a área terreno difícil. No canto, em um ninho de carne e madrepérola, há um ovo enorme. Os personagens podem identificá-lo como um ovo de tartaruga-dragão com um teste de Sabedoria (Lidar com Animais) ou Inteligência (Natureza) CD 14. Ao redor do ovo, duas nixies erguem a voz numa canção de ninar para seu novo filhote adotado.
+
+------------------------------------------------------------------------
+EMBOSCADA AQUÁTICA
+------------------------------------------------------------------------
+
+Depois que o grupo entrar na popa (8), ou se metade do grupo falhar no teste de Acrobacia para abordar o navio, uma canção vertiginosa irrompe sob as ondas. Três nixies emergem da água, acompanhadas pelas duas da popa (8).
+
+  > Várias pessoas belíssimas emergem da água, com olhos da cor do mar e
+  > cabelos trançados com pérolas. Erguendo os braços prateados e
+  > torneados num gesto de boas-vindas, começam a cantar...
+  > "Cadê a Jenny?", ruge a capitã, com a voz rompendo o coro. "A
+  > capitã! Devolvam ela e eu dou o que vocês quiserem!" As estranhas
+  > criaturas dão de ombros, algumas escondendo sorrisos: "Quem consegue
+  > diferenciar os mortais?"
+
+O grupo pode tentar a diplomacia, mas convencer a Capitã Dwyn a recuar exige passar em um teste de Carisma (Intimidação ou Persuasão) CD 14.
+
+As nixies se divertem com a situação e conversam de bom grado, se é isso que os personagens querem. Elas sempre podem afogar mais tarde quem as irritar.
+
+Se os personagens perguntarem sobre a estátua dourada do príncipe, as nixies gargalham: "A audácia dos mortais! O símbolo do ego agora decora as profundezas do oceano. Agradeçam por não darmos as mesmas boas-vindas aos seus ossos." Os personagens podem convencer as nixies a devolver a estátua oferecendo algo igualmente valioso (embora não necessariamente em dinheiro). Exemplos: um favor às nixies a ser cobrado no futuro; conseguir que o Hexágono Evanescente seja declarado zona proibida para navegação ou reserva aquática; uma herança de família de grande valor sentimental; etc. Se chegarem a um acordo sem precisar lutar, vá para O Canto da Sereia.
+
+ONDE ESTÁ A ESTÁTUA?
+A estátua de ouro do príncipe está no fundo do mar, em um ninho abandonado de tartaruga-dragão, trocada pelas nixies pelo ovo resgatado que agora está no Glória Submersa. A mãe pode ter ido embora, mas outros perigos das profundezas devem ameaçar os personagens decididos a recuperá-la.
+
+Se o grupo lutar contra as nixies, cada jogador pode lutar ao lado de um tripulante, controlando o capanga companheiro de bordo na sua própria iniciativa. A tripulação luta enquanto a Capitã Dwyn lutar, e ela luta até que ela ou a última nixie seja reduzida a 5 pontos de vida. Então vá para O Canto da Sereia.
+
+========================================================================
+O CANTO DA SEREIA
+========================================================================
+
+Uma última nixie emerge da água. Ela só tem olhos para a Capitã Dwyn. Leia ou parafraseie o seguinte:
+
+  > Uma nixie com pérolas trançadas por todo o cabelo longo emerge da
+  > água. Na mão, traz um dedo ensanguentado com um anel igual ao da
+  > Capitã Dwyn. A Capitã Dwyn engole um soluço. "Por quê?"
+  > A nixie faz uma pausa e inclina a cabeça, sem entender. "A partida
+  > dela te machucou. Senti suas lágrimas caindo sobre o mar. Ela nunca
+  > mais vai te machucar." A criatura sorri. "Ninguém machuca a minha
+  > menina mortal."
+
+Se o grupo fez um acordo com as nixies, a Capitã Dwyn amaldiçoa a líder delas, gritando que preferia ter sido deixada para se afogar quando criança. De volta ao Vingança da Sereia, a Capitã Dwyn arranca o amuleto do beijo da nixie e o joga para os personagens, dizendo que espera que ele lhes traga mais sorte do que trouxe a ela.
+
+Da mesma forma, se o grupo lutou contra as nixies e a Capitã Dwyn ainda tem mais de 5 pontos de vida, ela grita e desfere um golpe rápido e fatal na líder antes de voltar ao navio e tirar o colar.
+
+Se o grupo lutou contra as nixies e a Capitã Dwyn tem 5 pontos de vida ou menos, ela desfere um golpe rápido e fatal na líder, mas o ataque consome o resto de suas forças. A Capitã Dwyn morre junto com a nixie, com suas últimas palavras sussurradas para Jenny. Um dos personagens pode pegar o amuleto do beijo da nixie do corpo dela. Depois, a tripulação sepulta a Capitã Dwyn no mar.
+
+O Vingança da Sereia volta ao porto e entra na lista negra da marinha real por não recuperar a estátua. Os personagens fariam bem em voltar também, ou correm o risco de ficar presos no meio do Hexágono Evanescente. Todos os personagens são bem-vindos para continuar como tripulantes, mas a tripulação passa a fazer trabalhos não autorizados e pirataria. Se o grupo um dia devolver a estátua do príncipe, cada um recebe 200 peças de ouro e o nome do Vingança da Sereia é limpo.
+
+Por fim, se o grupo levar o ovo de tartaruga-dragão do naufrágio, terá um filhotinho saudável de tartaruga-dragão em seis meses. Caso contrário, ele é criado pelas nixies, e o Hexágono Evanescente cresce em tamanho e perigo, tornando-se o Octógono Virulento.
+
+========================================================================
+CAPITÃ AGONY DWYN
+========================================================================
+
+Salva do mar ainda criança, a Capitã Dwyn despacha seus inimigos rapidamente, gritando: "Para a salmoura com você!"
+
+CAPITÃ AGONY DWYN - "Para a salmoura com você!"
+* Ela/Dela  * Meia-idade  * 1,88 m, 90 kg  * Caótica e Boa
+* Tiferina  * Capitã de navio  * PV 40, CA 14  * Bônus de Proficiência +4
+
+Os chifres da imponente tiferina atravessam seu chapéu de três pontas, cujas penas lustrosas tremulam ao vento. Ela abre um sorriso convencido, mas por trás de seus olhos cor de água-marinha há uma frieza, ou talvez uma dor profunda. Ajeitando o casaco longo, ela observa o horizonte, com a mão direita inquieta nunca deixando de todo o punho de seu florete.
+
+NOTAS DE INTERPRETAÇÃO
+Amor: "Minha Jenny é a única pessoa que já me entendeu. Meu coração morreu no dia em que ela foi embora."
+Sonho: "Só quero encontrar a minha garota. Depois disso, a gente vê. Talvez eu me aposente em algum lugar bem longe da água."
+Medo: "E se eu não conseguir salvar a Jenny? Pior: e se ela estiver morta e eu morrer antes de vingá-la?"
+Arrependimento: "Eu devia ter dado meu amuleto para a Jenny. É culpa minha ela nunca ter voltado."
+
+AMULETO DO BEIJO DA NIXIE
+Item maravilhoso, muito raro (requer sintonização)
+Este colar de prata tem um pingente mágico de vidro marinho opalescente que emite uma luz suave. Embora a corrente seja comum, o pingente é um presente concedido apenas aos escolhidos de uma nixie. Enquanto estiver sintonizada com este item, a criatura pode respirar debaixo d'água, ganha deslocamento de natação igual ao seu deslocamento de caminhada e tem vantagem em testes de resistência contra ser enfeitiçada.
+
+========================================================================
+NIXIE
+========================================================================
+
+Nenhum predador é tão temido quanto aquele que recebe o viajante cansado de braços abertos e com um sorriso nos lábios. A nixie defende suas águas com um canto encantador e um abraço mortal.
+
+NIXIE
+Fada Média, Caótica e Neutra, Nível 3+
+CA: 15   PV: 50
+Imunidade: frio. Resistência: necrótico.
+Deslocamento: 9 m caminhando, 13,5 m nadando
+Bônus de Proficiência: +5 em testes de resistência de CAR, Enganação, Intuição, Atuação, Persuasão
+Condições: imune a enfeitiçado
+Sentidos: visão no escuro 18 m, Percepção passiva 10
+Idiomas: Aquan, Comum, Silvestre
+
+Anfíbia: respira ar e água.
+Frenesi Sanguinário: vantagem na Mordida contra alvos feridos.
+Magias: +5, CAR, CD 15. À vontade: disfarçar-se (qualquer humanoide). Recarga (5-6): sugestão.
+
+Canto Drenante (aura): raio de 30 m. Todos os humanoides que puderem ouvir o canto fazem um teste de resistência de SAB CD 13 ou ficam enfeitiçados e compelidos a se aproximar, ficando imunes aos Cantos de outras nixies por 24 horas. Ganham 1 nível de exaustão por turno se não puderem se aproximar. Repetem o teste no fim de cada turno (não ao sofrerem dano); um sucesso concede imunidade por 24 horas.
+Abraço (Ação): 1,5 m, +5, 1d4 de concussão, e o alvo fica impedido (escapar com FOR ou DES CD 15).
+Mordida (Ação): 1,5 m, +5, 2d4+5 de perfurante.
+
+  > Várias pessoas belíssimas emergem da água, com olhos da cor do mar e
+  > cabelos trançados com pérolas. Caminhando pela água, erguem os braços
+  > prateados e torneados num gesto de boas-vindas e cantam em harmonia
+  > por entre dentes diabolicamente afiados. Sob as ondas, suas formas
+  > são indistintas. Não importa: o canto delas é hipnotizante, e seus
+  > braços, tão convidativos.
+
+A nixie vive em qualquer lugar onde haja água funda o bastante para nadar. Igualmente indiferentes aos naufrágios que sua presença inevitavelmente causa e entretidas por eles, gostam de enfeitar seus lares com bugigangas tiradas dos destroços. Às vezes confundidas com mortos-vivos por causa de sua verdadeira forma esquelética, todas as nixies vêm do plano das Fadas. Normalmente pouco se importam com o sofrimento dos mortais, mas existem raros relatos de nixies que resgataram uma vítima de afogamento e lhe concederam uma gema ou marca mágica que a identifica como "escolhida da nixie". Ai de quem machucar um escolhido. A vingança de uma nixie é tão impiedosa quanto definitiva.
+
+NOTAS DE COMBATE
+As nixies se veem, antes de tudo, como protetoras da natureza, o que as torna extremamente territoriais em relação a suas águas abertas e aos pântanos vizinhos. Raramente viajando sozinhas, um grupo de nixies primeiro usa o poder da sugestão para dissuadir os mortais de poluir a água (para uma nixie, a mera presença de um humanoide mortal já é poluição). Se isso falhar, elas cantam para enfraquecer os mortais desafortunados ou atraí-los para um abraço final sob as ondas. Uma nixie pode interromper esse abraço para entrar em frenesi por sangue, ou para fugir de uma luta que pareça impossível de vencer. Melhor nadar para longe e se vingar outro dia.
+
+========================================================================
+CRÉDITOS
+========================================================================
+
+Líder do Projeto: Robert Mason
+Texto: Jessica Marcrum
+Edição: Grace Davies
+Diagramação: Robert Mason
+Cartografia: Venatus Maps (Glória Submersa, modificado, CC-BY 4.0); Robert Mason (mapa simplificado feito no Dungeon Scrawl)
+Ilustração: Victor Hugo Julião Passos (Capitã Agony Dwyn, Nixie); Robert Mason (Amuleto do Beijo da Nixie); Pixabay
+Arte da Capa: James Gale Tyler (Ship In The Night)
+
+Obrigado, Apoiadores!
+Este projeto foi totalmente financiado pela incrível comunidade do Patreon do Bob World Builder!
+
+Quer mais aventura?
+Confira outras aventuras e suplementos de 5e do Bob World Builder em: Patreon, DriveThruRPG, DMsGuild.
+
+------------------------------------------------------------------------
+QUESTÕES LEGAIS (resumo)
+------------------------------------------------------------------------
+Esta publicação de "Stolen By The Sea" (Roubado pelo Mar) foi feita sob a Open Game License versão 1.0a e o System Reference Document versão 5.1, com permissão da Wizards of the Coast, Inc. Apenas o conteúdo exigido pela OGL 1.0a é designado como Conteúdo de Jogo Aberto. A Identidade do Produto inclui, entre outros, todos os logotipos, nomes próprios, títulos, textos, artes, símbolos e mapas, exceto o que já aparece no SRD ou foi designado como Conteúdo de Jogo Aberto.
+O texto completo da Open Game License 1.0a (em inglês) está no PDF original.
+Stolen By The Sea, Copyright 2022 Robert Mason.
