@@ -1736,6 +1736,11 @@ chat.criticalUpTo,"A critical when the dice show this, or less","Crítico quando
 chat.criticalTimes,What a critical multiplies the damage by,Por quanto um crítico multiplica o dano
 chat.naturalCritical,"natural {n}: critical","natural {n}: crítico"
 chat.keepArea,Keep area,Manter área
+chat.minimize,Minimize (keeps what you typed),Minimizar (mantém o que digitou)
+chat.expand,Show everything,Mostrar tudo
+chat.compact,Show less,Mostrar menos
+chat.backToRoll,Back to the roll,Voltar à rolagem
+chat.hiddenMore,Hidden: tap to see,Escondido: toque para ver
 chat.followMe,Follow me,Seguir-me
 chat.followMeHint,The area follows the rolling token,A área segue o token que rola
 chat.onlyInside,Only inside area,Só dentro da área

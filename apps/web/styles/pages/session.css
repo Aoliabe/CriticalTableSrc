@@ -2088,6 +2088,17 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 
 /* the pop-up of a roll on targets, above the chat's box */
 .target-roll { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 8px; background: #1b1b1b; border: 1px solid #a67c00; border-radius: 8px; }
+.target-roll[hidden] { display: none; }
+/* the pop-up's top: the roll kinds on the left; minimize, expand/compact and × on the right */
+.target-roll-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.target-roll-corner { display: flex; align-items: center; gap: 4px; }
+.target-roll-corner .icon-button { width: 30px; height: 30px; padding: 4px; }
+.target-roll-corner .icon-button img { width: 100%; height: 100%; }
+.target-roll-small .target-roll-cols { flex-direction: column; align-items: stretch; }
+.target-roll-small { width: min(360px, calc(100vw - 28px)); box-sizing: border-box; max-height: calc(100dvh - 120px); overflow-y: auto; }
+/* compact: what it hides, "+n" each; a tap shows everything */
+.target-roll-more { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: none; border: none; cursor: pointer; font: inherit; }
+.target-roll-more span { padding: 2px 8px; border: 1px solid #a67c00; border-radius: 10px; color: #f0d27a; font-size: 0.8em; }
 .target-roll-way, .target-roll-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .target-roll-way input { flex: 1; min-width: 0; }
 .target-roll .icon-button img, .target-roll-icon, .target-roll-area img { width: 22px; height: 22px; }

@@ -11,6 +11,9 @@ import effectIcon from "../../../../assets/effectIcon.png";
 import saveIcon from "../../../../assets/onlyJesusSavesIcon.png";
 import areasIcon from "../../../../assets/areasIcon.png";
 import targetIcon from "../../../../assets/targetIcon.png";
+import minimizeIcon from "../../../../assets/minimizeIcon.png";
+import expandIcon from "../../../../assets/expandIcon.png";
+import implodeIcon from "../../../../assets/implodeIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
@@ -19,12 +22,15 @@ import { sheetOfToken } from "../sheets/sheetValues";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
 import type { Rollable } from "../../../shared/sheet/types";
-import { aim, limitTargets, mayEdit, pickTool, setTargets, table, toggleTarget, type Aim } from "../../store/tableStore";
+import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
 
 export function TargetRoll({ at }: { at: Aim }) {
   const [way, setWay] = useState(at.way);
+  // compact (the first look): the basics; expanded adds extra damage, effects, costs, critical, the target list
+  const [big, setBig] = useState(false), hidden = useTable(s => s.aimHidden);
+  const minimize = () => { hideAim(true); if (matchMedia("(max-width: 640px)").matches) openChat(false); };
   const [base, setDice] = useState(at.dice);
   const rolls = useTable(s => s.system.rolls), from = useTable(s => s.system.targets);
   const [attack, setAttack] = useState(() => at.hit || mainDice(rolls));
@@ -262,7 +268,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   );
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !table.getState().aimHidden) close(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
@@ -316,15 +322,22 @@ export function TargetRoll({ at }: { at: Aim }) {
   const alone = way === "effect", mayEffect = canAddEffects(role) && known.length > 0;
 
   return (
-    <div className={way === "save" ? "target-roll" : "target-roll target-roll-wide"} role="dialog" aria-label={tr("chat.rollOnTargets")}>
-      <div className="target-roll-cols">
-      <div className="target-roll-col">
+    <div className={way === "save" ? "target-roll" : big ? "target-roll target-roll-wide" : "target-roll target-roll-small"} role="dialog" aria-label={tr("chat.rollOnTargets")} hidden={hidden}>
+      <div className="target-roll-bar">
         <div className="target-roll-way">
           <IconButton icon={attackIcon} title={tr("chat.hurt")} aria-pressed={way === "hurt"} className={way === "hurt" ? "icon-button on" : "icon-button"} onClick={() => setWay("hurt")} />
           <IconButton icon={healIcon} title={tr("chat.heal")} aria-pressed={way === "heal"} className={way === "heal" ? "icon-button on" : "icon-button"} onClick={() => setWay("heal")} />
           {mayEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} aria-pressed={alone} className={alone ? "icon-button on" : "icon-button"} onClick={() => setWay("effect")} />}
           <IconButton icon={saveIcon} title={tr("chat.save")} aria-pressed={way === "save"} className={way === "save" ? "icon-button on" : "icon-button"} onClick={() => setWay("save")} />
         </div>
+        <span className="target-roll-corner">
+          <IconButton icon={minimizeIcon} title={tr("chat.minimize")} onClick={minimize} />
+          {way !== "save" && <IconButton icon={big ? implodeIcon : expandIcon} title={tr(big ? "chat.compact" : "chat.expand")} aria-pressed={big} onClick={() => setBig(!big)} />}
+          <button type="button" className="drawer-close" title={tr("common.close")} aria-label={tr("common.close")} onClick={close}>×</button>
+        </span>
+      </div>
+      <div className="target-roll-cols">
+      <div className="target-roll-col">
         {mine.length > 0 && (
           <label className="target-roll-field">{tr("chat.roller")}
             <select className="select-dropdown" aria-label={tr("chat.roller")} value={roller ?? ""} onChange={e => who(e.target.value)}>
@@ -373,8 +386,8 @@ export function TargetRoll({ at }: { at: Aim }) {
             <label className="gp-check target-roll-check"><input type="checkbox" checked={noTest} onChange={e => setNoTest(e.target.checked)} /> {tr("chat.noTest")}</label>
           </div>
         )}
-        {way === "hurt" && defends && !noTest && luckRow(attack)}
-        {way === "hurt" && defends && !noTest && !pool && (
+        {way === "hurt" && defends && !noTest && big && luckRow(attack)}
+        {way === "hurt" && defends && !noTest && !pool && big && (
           <div className="target-roll-row target-roll-line"><span className="target-roll-caption">{tr("chat.critical")}</span>
             <input className="session-input-text target-roll-turns" type="number" min={lowest} max={highest} title={tr(rolls.way === "under" ? "chat.criticalUpTo" : "chat.criticalFrom")}
                    aria-label={tr(rolls.way === "under" ? "chat.criticalUpTo" : "chat.criticalFrom")} value={threat}
@@ -384,7 +397,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                    onChange={e => setTimes(Math.min(10, Math.max(1, Math.round(Number(e.target.value) || 2))))} />
           </div>
         )}
-        {way === "hurt" && (
+        {way === "hurt" && big && (
           // the attribute whose modifier the damage adds (System → "damage adds from"); one the roller's sheet hasn't can't be picked,
           // and with none named the row says where to name them
           <div className="target-roll-row target-roll-line"><span className="target-roll-caption">{tr("chat.damageAttribute")}</span>
@@ -412,7 +425,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                  value={base} maxLength={LIMITS.chatText} onChange={e => setDice(e.target.value)} />
           {came(base)}
         </div>
-        {way === "hurt" && more.map((p, i) => (
+        {way === "hurt" && big && more.map((p, i) => (
           <div key={i} className="target-roll-row target-roll-line">
             {pickKind(p.kind, k => part(i, { kind: k }))}
             <input className="session-input-text" aria-label={tr("chat.damage")} placeholder={tr("chat.damage")}
@@ -421,17 +434,17 @@ export function TargetRoll({ at }: { at: Aim }) {
             <button type="button" className="grey-button" aria-label={tr("chat.removeDamage")} onClick={() => setMore(all => all.filter((_, j) => j !== i))}>×</button>
           </div>
         ))}
-        {way === "hurt" && more.length < MAX_DAMAGE_PARTS - 1 && (
+        {way === "hurt" && big && more.length < MAX_DAMAGE_PARTS - 1 && (
           <button type="button" className="grey-button" onClick={() => setMore(all => [...all, { kind: "", dice: "" }])}>+ {tr("chat.damage")}</button>
         )}
-        {way === "hurt" && asksStack && more.length > 0 && (
+        {way === "hurt" && big && asksStack && more.length > 0 && (
           <label className="gp-check target-roll-check"><input type="checkbox" checked={stack} onChange={e => setStack(e.target.checked)} /> {tr("chat.damageStacks")}</label>
         )}
         </>}
         </>}
         {mayEffect && (
           <div className="target-roll-effects">
-            {effects.map((e, i) => (
+            {(big ? effects : alone ? effects.slice(0, 1) : []).map((e, i) => (
               <div key={i} className="target-roll-row target-roll-effect">
                 <select className="select-dropdown" aria-label={tr("chat.effectName")} value={e.name} onChange={v => { fx(i, { name: v.target.value, turns: lasts(v.target.value) }); costsOfEffect(v.target.value); }}>
                   {known.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
@@ -446,11 +459,21 @@ export function TargetRoll({ at }: { at: Aim }) {
                 })()}
               </div>
             ))}
-            {effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); costsOfEffect(known[0]!.name); }}>+ {tr("chat.effect")}</button>}
+            {big && effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); costsOfEffect(known[0]!.name); }}>+ {tr("chat.effect")}</button>}
           </div>
         )}
         </>)}
-        {roller && resources.length > 0 && (
+        {!big && way !== "save" && (() => {
+          // what compact hides: "+n" each, a tap shows everything
+          const fxHidden = alone ? Math.max(0, effects.length - 1) : effects.length;
+          const chips = ([[noDamage || alone ? 0 : more.length, "chat.damage"], [mayEffect ? fxHidden : 0, "chat.effect"], [roller ? costs.length : 0, "chat.cost"]] as const).filter(([n]) => n > 0);
+          return chips.length > 0 && (
+            <button type="button" className="target-roll-more" title={tr("chat.hiddenMore")} onClick={() => setBig(true)}>
+              {chips.map(([n, key]) => <span key={key}>+{n} {tr(key)}</span>)}
+            </button>
+          );
+        })()}
+        {big && roller && resources.length > 0 && (
           <div className="target-roll-effects">
             {costs.length > 0 && <span className="target-roll-caption">{tr("chat.spends")}</span>}
             {costs.map((c, i) => (
@@ -482,14 +505,14 @@ export function TargetRoll({ at }: { at: Aim }) {
             <span>{tr("chat.targetsPicked", { n: shown.length })}</span>
             <IconButton icon={areasIcon} title={area ? tr("chat.anyTarget") : tr("chat.targetsInArea")} aria-pressed={!!area || (choosing && drawing)}
                         className={area || (choosing && drawing) ? "icon-button on" : "icon-button"} onClick={drawArea} />
-            <span className="target-roll-checks">
+            {(big || choosing || !!area || keepArea) && <span className="target-roll-checks">
               <label className="gp-check target-roll-check"><input type="checkbox" checked={keepArea} disabled={followMe} onChange={e => keep(e.target.checked)} /> {tr("chat.keepArea")}</label>
               <label className="gp-check target-roll-check" title={tr("chat.followMeHint")}><input type="checkbox" checked={followMe} onChange={e => follow(e.target.checked)} /> {tr("chat.followMe")}</label>
               {keepArea && <label className="gp-check target-roll-check" title={tr("chat.onlyInsideHint")}><input type="checkbox" checked={onlyInside} onChange={e => setOnlyInside(e.target.checked)} /> {tr("chat.onlyInside")}</label>}
-            </span>
+            </span>}
           </div>
           {choosing && drawing && !area && <AreaShapes />}
-          {shown.length > 0 && (
+          {big && shown.length > 0 && (
             <ul className="target-roll-list">
               {shown.map(id => (
                 <li key={id} className="target-chip-row">
@@ -503,7 +526,7 @@ export function TargetRoll({ at }: { at: Aim }) {
               ))}
             </ul>
           )}
-          {usable.length > 0 && !noDamage && !alone && (
+          {big && usable.length > 0 && !noDamage && !alone && (
             <label className="target-roll-field">{tr(way === "hurt" ? "chat.damages" : "chat.heals")}
               <select className="select-dropdown" aria-label={tr(way === "hurt" ? "chat.damages" : "chat.heals")} value={hit ?? ""} onChange={e => setHit(Number(e.target.value))}>
                 {usable.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}

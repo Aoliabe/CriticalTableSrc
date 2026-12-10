@@ -72,6 +72,8 @@ export type TableState = {
   pointed: string | null;
   /** a roll on targets being set up (the pop-up), and the tokens picked for it */
   aiming: Aim | null;
+  /** the roll pop-up minimized: kept as it is, out of sight */
+  aimHidden: boolean;
   /** the tokens in the area the pop-up picked: no other can be targeted while it stands (null: any) */
   aimArea: string[] | null;
   targets: string[];
@@ -191,7 +193,7 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, aimHidden: false, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicProblem: null, musicError: "",
@@ -274,7 +276,8 @@ export type Aim = {
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */
   costs?: EffectCost[];
 };
-export const aim = (a: Aim | null) => set(a ? { aiming: a } : { aiming: null, aimArea: null, targets: [] });
+export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
+export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });
 export const toggleTarget = (id: string) => set(s => (s.targets.includes(id) ? { targets: s.targets.filter(x => x !== id) }
   : s.aimArea && !s.aimArea.includes(id) ? {} : { targets: [...s.targets, id] }));
 /** Targets the tokens in an area, and keeps the others out until it's dropped (null). */

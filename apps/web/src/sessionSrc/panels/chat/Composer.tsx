@@ -4,10 +4,11 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, handlesOf, seesHidden } from "@criticaltable/shared";
 import diceIcon from "../../../../assets/diceIcon.png";
 import attackIcon from "../../../../assets/attackIcon.png";
+import attackWaitIcon from "../../../../assets/attackWaitIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { say } from "../../store/actions";
-import { aim, mayEdit, pointAt, table } from "../../store/tableStore";
+import { aim, hideAim, mayEdit, pointAt, table } from "../../store/tableStore";
 import { TargetRoll } from "./TargetRoll";
 import { useLight, useTable } from "../../store/useTable";
 import { knownEffects } from "../adventure/Effects";
@@ -34,7 +35,7 @@ export function Composer({ open }: { open: boolean }) {
   const secret = runs && eyeShut;
   const box = useRef<HTMLTextAreaElement>(null);
   const moveTo = useRef<number | null>(null);
-  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), light = useLight();
+  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), waiting = useTable(s => !!s.aiming && s.aimHidden), light = useLight();
   useEffect(() => { if (open) box.current!.focus(); }, [open]);
   useLayoutEffect(() => {
     if (moveTo.current === null) return;
@@ -117,7 +118,9 @@ export function Composer({ open }: { open: boolean }) {
       <p className="chat-status" role="status" data-kind={notice?.kind}>{notice?.text}</p>
       <div className="chat-actions" data-tour="dice">
         <IconButton icon={diceIcon} className="icon-button chat-roll" title={tr("chat.diceCommands")} aria-label={tr("chat.rollDice")} disabled={busy} onClick={roll} />
-        {!light && <IconButton icon={attackIcon} className="icon-button chat-roll" title={tr("chat.hurt")} disabled={busy} onClick={() => aim({ way: "hurt", dice: "", label: "", secret })} />}
+        {!light && (waiting
+          ? <IconButton icon={attackWaitIcon} className="icon-button chat-roll" title={tr("chat.backToRoll")} onClick={() => hideAim(false)} />
+          : <IconButton icon={attackIcon} className="icon-button chat-roll" title={tr("chat.hurt")} disabled={busy} onClick={() => aim({ way: "hurt", dice: "", label: "", secret })} />)}
         {runs && (
           <button type="button" className="chat-eye" aria-pressed={secret} title={secret ? tr("chat.onlyThoseWhoRun") : tr("chat.everyoneSeesRolls")}
                   aria-label={tr("chat.rollSecret")} onClick={() => setEyeShut(!eyeShut)}><i className={secret ? "eye shut" : "eye"} /></button>

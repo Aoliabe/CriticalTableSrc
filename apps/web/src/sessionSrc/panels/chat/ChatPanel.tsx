@@ -20,7 +20,7 @@ const isIn = (tab: Tab) => (m: ChatMessage) => tab === "all" || (tab === "rolls"
 
 export function ChatPanel() {
   const [tab, setTab] = useState<Tab>("all");
-  const open = useTable(s => s.chatOpen), unread = useTable(s => s.unread), aiming = useTable(s => !!s.aiming);
+  const open = useTable(s => s.chatOpen), unread = useTable(s => s.unread), aiming = useTable(s => !!s.aiming && !s.aimHidden);
   const toggle = useRef<HTMLDivElement>(null);
   useEffect(() => { document.body.classList.toggle("chat-open", open); }, [open]);
 
