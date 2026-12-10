@@ -43,3 +43,8 @@ export const nameStyle = (s: { nameFrom: string | null; nameTo: string | null })
   s.nameFrom && s.nameTo
     ? { backgroundImage: `linear-gradient(90deg, ${s.nameFrom}, ${s.nameTo})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
     : s.nameFrom ? { color: s.nameFrom } : undefined;
+/** The skin this account throws with (the chosen one), loading the list first if nobody asked yet; null: none. */
+export async function chosenSkin() {
+  if (!asked) await loadMySkins();
+  return mine?.owned.find((s) => s.id === mine!.chosen) ?? null;
+}
