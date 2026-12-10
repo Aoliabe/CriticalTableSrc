@@ -14,6 +14,8 @@ export type SkinLook = {
 
 export type DiceSkin = SkinLook & {
   id: string; name: string;
+  /** a picture of the name (apps/web/assets/claimDice); none: the name as text */
+  nameFile: string | null;
   /** the name painted in a gradient between these colors (none: plain text) */
   nameFrom: string | null; nameTo: string | null;
   /** shown under "Get more" */

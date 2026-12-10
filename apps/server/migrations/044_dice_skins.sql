@@ -1,6 +1,7 @@
 -- 044_dice_skins.sql
 -- Dice skins (2026-12-10). Pictures are files of apps/web/assets/Dice; Admin -> Dice skins keeps the catalog (name, picture,
--- numbers' color, opacity, name gradient), offers skins (until a day, or with no end), gives and takes them. Profile ->
+-- numbers' color, opacity, name gradient or a
+-- picture of the name from apps/web/assets/claimDice), offers skins (until a day, or with no end), gives and takes them. Profile ->
 -- Account -> Dice skin: the skins you have (pick one) and "Get more" (the offered ones). The dice panel's "Skin" sends
 -- chat:send dice3d.skin = true; the server puts the picked skin's look (file, ink, opacity) on the message.
 --   dice_skins          the catalog
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS dice_skins (
   file        VARCHAR(120) NOT NULL,
   ink         CHAR(7)      NOT NULL DEFAULT '#f4f1e6',
   opacity     TINYINT      NOT NULL DEFAULT 100,
+  name_file   VARCHAR(120) NULL,
   name_from   CHAR(7)      NULL,
   name_to     CHAR(7)      NULL,
   offered     TINYINT(1)   NOT NULL DEFAULT 0,

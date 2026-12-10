@@ -545,6 +545,7 @@ export async function ensureSchema() {
       file        VARCHAR(120) NOT NULL,
       ink         CHAR(7)      NOT NULL DEFAULT '#f4f1e6',
       opacity     TINYINT      NOT NULL DEFAULT 100,
+      name_file   VARCHAR(120) NULL,
       name_from   CHAR(7)      NULL,
       name_to     CHAR(7)      NULL,
       offered     TINYINT(1)   NOT NULL DEFAULT 0,
@@ -552,6 +553,7 @@ export async function ensureSchema() {
       created_at  TIMESTAMP    NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (skin_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+  await addColumnIfMissing("dice_skins", "name_file", "VARCHAR(120) NULL");
   if (!((await pool.query("SELECT 1 FROM dice_skins LIMIT 1")) as any)[0].length)
     await pool.query(`INSERT IGNORE INTO dice_skins (skin_id, name, file, opacity, offered) VALUES
       ('mare', 'Maré Tempestuosa', 'MareTempestuosa.png', 100, 1),

@@ -812,4 +812,5 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .dice-skin-card img { width: 48px; height: 48px; border-radius: 8px; }
 .dice-skin-card span { display: flex; flex-direction: column; }
 .dice-skin-card small { color: #999; }
+.dice-skin-name { height: 24px; width: auto; align-self: flex-start; image-rendering: auto; }
 .admin-skin img { vertical-align: middle; border-radius: 6px; }

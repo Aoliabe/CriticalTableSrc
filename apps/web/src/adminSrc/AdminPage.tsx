@@ -1,7 +1,8 @@
 // AdminPage.tsx — the admin page (admin.html, linked from nowhere): reported assets, takedowns, bans by email, the CyberTipline,
 // the newsletter, the terms of service, who is online, the restart alert and the log. Only accounts with users.is_admin = 1 get past "Not found", and only after typing their password.
 import { type DiceSkin } from "@criticaltable/shared";
-import { nameStyle, skinUrl } from "../sessionSrc/dice3d/skins";
+import { nameStyle, nameUrl, skinUrl } from "../sessionSrc/dice3d/skins";
+import { SkinName } from "../profileSrc/account/AccountPanel";
 import { RESTART_DEFAULT_MESSAGE, RESTART_HOURS_MAX, RESTART_MESSAGE_MAX, TERMS_MAX, fillRestartMessage, type RestartAlertEvent } from "@criticaltable/shared";
 import { useEffect, useState } from "react";
 import { Refused, api } from "../shared/api";
@@ -522,10 +523,10 @@ function TutorialLibrary({ state, reload }: { state: TutorialState; reload: () =
 
 // ---------------------------------------------------------------- dice skins
 type AdminSkin = DiceSkin & { owners: number };
-const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
+const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, nameFile: null, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
 
 function DiceSkins() {
-  const { data, error, reload } = useLoad(() => adminGet<{ skins: AdminSkin[]; files: string[] }>("dice-skins"), []);
+  const { data, error, reload } = useLoad(() => adminGet<{ skins: AdminSkin[]; files: string[]; names: string[] }>("dice-skins"), []);
   const [edit, setEdit] = useState<DiceSkin>(NEW_SKIN);
   const [who, setWho] = useState(""), [giveId, setGiveId] = useState("");
   const set = (k: keyof DiceSkin) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value || null });
@@ -549,7 +550,7 @@ function DiceSkins() {
         {data?.skins.map(s => (
           <li key={s.id} className="admin-skin">
             <img src={skinUrl(s.file)} alt="" width={40} height={40} />{" "}
-            <b style={nameStyle(s)}>{s.name}</b>{" "}
+            <SkinName skin={s} />{" "}
             <small>({s.id} · {s.file} · {s.opacity}% · {s.owners} own · {s.offered ? `offered${s.offerUntil ? ` until ${s.offerUntil}` : ""}` : "not offered"})</small>{" "}
             <button type="button" className="grey-button btn-compact" onClick={() => setEdit(s)}>Edit</button>{" "}
             <ActionButton className="grey-button btn-compact" confirm={{ question: `Remove ${s.name}? The ${s.owners} accounts that have it lose it.`, yes: "Remove" }}
@@ -570,6 +571,14 @@ function DiceSkins() {
             {data?.files.map(f => <option key={f} value={f}>{f}</option>)}
           </select>
           {edit.file && <img src={skinUrl(edit.file)} alt="" width={48} height={48} />}
+        </div>
+        <label htmlFor="skinNameFile">Name picture (apps/web/assets/claimDice; none: the name as text)</label>
+        <div className="profile-buttons-row">
+          <select id="skinNameFile" className="select-dropdown" value={edit.nameFile ?? ""} onChange={set("nameFile")}>
+            <option value="">None</option>
+            {data?.names.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+          {edit.nameFile && <img className="dice-skin-name" src={nameUrl(edit.nameFile)} alt="" />}
         </div>
         <label htmlFor="skinOpacity">Opacity {edit.opacity}% (lower: the dice color shows through)</label>
         <input id="skinOpacity" type="range" min={10} max={100} step={5} value={edit.opacity} onChange={e => setEdit({ ...edit, opacity: Number(e.target.value) })} />

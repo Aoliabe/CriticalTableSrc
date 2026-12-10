@@ -5,6 +5,9 @@ import { api } from "../../shared/api";
 
 const PICTURES = import.meta.glob<string>("../../../assets/Dice/*.png", { eager: true, import: "default" });
 export const skinUrl = (file: string) => PICTURES[`../../../assets/Dice/${file}`] ?? "";
+const NAMES = import.meta.glob<string>("../../../assets/claimDice/*.png", { eager: true, import: "default" });
+/** a picture of a skin's name (apps/web/assets/claimDice) */
+export const nameUrl = (file: string) => NAMES[`../../../assets/claimDice/${file}`] ?? "";
 
 const loaded = new Map<string, Promise<HTMLImageElement | null>>();
 /** A skin's picture, loaded once; null if it fails or isn't in the build (the dice then roll plain). */

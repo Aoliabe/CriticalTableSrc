@@ -7,15 +7,16 @@ import type { Db } from "../../core/db";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import { bodyOf, requireAuth, route, userOf } from "../../core/http";
 
-const columns = (t = "") => `${t}skin_id AS id, ${t}name, ${t}file, ${t}ink, ${t}opacity, ${t}name_from AS nameFrom, ${t}name_to AS nameTo,
+const columns = (t = "") => `${t}skin_id AS id, ${t}name, ${t}file, ${t}ink, ${t}opacity, ${t}name_file AS nameFile, ${t}name_from AS nameFrom, ${t}name_to AS nameTo,
   ${t}offered, DATE_FORMAT(${t}offer_until, '%Y-%m-%d') AS offerUntil`;
 const COLUMNS = columns();
 const toSkin = (r: any): DiceSkin => ({ ...r, offered: !!r.offered });
 const OPEN = "offered = 1 AND (offer_until IS NULL OR offer_until >= CURDATE())";
 type Log = (adminId: number, action: string, target: string, note?: string) => Promise<void>;
 
-export function createDiceSkins({ db, dir, log }: { db: Db; dir: string; log: Log }) {
-  const files = async () => (await fs.readdir(dir).catch(() => [] as string[])).filter((f) => /\.png$/i.test(f)).sort();
+export function createDiceSkins({ db, dir, namesDir, log }: { db: Db; dir: string; namesDir: string; log: Log }) {
+  const pngs = async (d: string) => (await fs.readdir(d).catch(() => [] as string[])).filter((f) => /\.png$/i.test(f)).sort();
+  const files = () => pngs(dir), names = () => pngs(namesDir);
   const one = async (id: unknown): Promise<DiceSkin> => {
     const r = typeof id === "string" ? await db.row(`SELECT ${COLUMNS} FROM dice_skins WHERE skin_id = ?`, [id]) : null;
     if (!r) throw notFound("Unknown dice skin");
@@ -62,7 +63,7 @@ export function createDiceSkins({ db, dir, log }: { db: Db; dir: string; log: Lo
     async catalog() {
       const skins = (await db.rows(`SELECT ${COLUMNS}, (SELECT COUNT(*) FROM user_dice_skins o WHERE o.skin_id = s.skin_id) AS owners
                                       FROM dice_skins s ORDER BY created_at`)).map((r: any) => ({ ...toSkin(r), owners: Number(r.owners) }));
-      return { skins, files: await files() };
+      return { skins, files: await files(), names: await names() };
     },
     async save(adminId: number, raw: unknown) {
       const b = (raw ?? {}) as Record<string, unknown>;
@@ -72,11 +73,13 @@ export function createDiceSkins({ db, dir, log }: { db: Db; dir: string; log: Lo
       if (!SKIN_ID.test(id)) throw invalid("Id: lowercase letters, digits and dashes");
       if (!name) throw invalid("Give it a name");
       if (!(await files()).includes(file)) throw invalid("Pick a picture of apps/web/assets/Dice");
+      const nameFile = typeof b.nameFile === "string" && b.nameFile ? b.nameFile : null;
+      if (nameFile && !(await names()).includes(nameFile)) throw invalid("Pick a name picture of apps/web/assets/claimDice");
       const opacity = Math.min(100, Math.max(10, Math.round(Number(b.opacity) || 100)));
-      await db.run(`INSERT INTO dice_skins (skin_id, name, file, ink, opacity, name_from, name_to, offered, offer_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON DUPLICATE KEY UPDATE name = VALUES(name), file = VALUES(file), ink = VALUES(ink), opacity = VALUES(opacity),
+      await db.run(`INSERT INTO dice_skins (skin_id, name, file, ink, opacity, name_file, name_from, name_to, offered, offer_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE name = VALUES(name), file = VALUES(file), ink = VALUES(ink), opacity = VALUES(opacity), name_file = VALUES(name_file),
                       name_from = VALUES(name_from), name_to = VALUES(name_to), offered = VALUES(offered), offer_until = VALUES(offer_until)`,
-        [id, name, file, color(b.ink) ?? "#f4f1e6", opacity, color(b.nameFrom), color(b.nameTo), b.offered === true ? 1 : 0, until]);
+        [id, name, file, color(b.ink) ?? "#f4f1e6", opacity, nameFile, color(b.nameFrom), color(b.nameTo), b.offered === true ? 1 : 0, until]);
       await log(adminId, "dice skin saved", id, b.offered === true ? `offered${until ? ` until ${until}` : ""}` : "not offered");
     },
     /** Out of the catalog, and out of every account that had it. */
