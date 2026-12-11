@@ -37,7 +37,7 @@ profile.title,Profile,Perfil
 profile.loadFailed,Your profile could not be loaded: {error}.,Não foi possível carregar seu perfil: {error}.
 profile.noName,No display name set,Sem nome de exibição
 profile.logOff,Log off,Sair
-profile.tab.sessions,Sessions,Sessões
+profile.tab.sessions,Tables,Mesas
 profile.tab.social,Social,Social
 profile.tab.assets,Assets,Arquivos
 profile.tab.characters,Characters,Personagens
@@ -78,7 +78,7 @@ terms.accepted,You agreed to these terms.,Você aceitou estes termos.
 # Profile: Sessions tab
 sessions.tutorial,Play the tutorial,Jogar o tutorial
 sessions.tutorialHint,New here? Learn the table at your own tutorial table.,Novo aqui? Aprenda a mesa na sua própria mesa de tutorial.
-sessions.mine,My sessions,Minhas sessões
+sessions.mine,My tables,Minhas mesas
 sessions.none,Nothing here yet.,Nada aqui ainda.
 sessions.noSchedule,No schedule,Sem data marcada
 sessions.new,New,Nova
@@ -88,12 +88,12 @@ sessions.notes,Notes,Notas
 sessions.notesOf,Notes of {name},Notas de {name}
 sessions.closeNotes,Close the notes,Fechar as notas
 sessions.leave,Leave,Sair
-sessions.leaveAsk,Leave this session?,Sair desta sessão?
+sessions.leaveAsk,Leave this table?,Sair desta mesa?
 sessions.enter,Enter,Entrar
-sessions.newName,New session name,Nome da nova sessão
-sessions.giveName,Give the session a name first.,Dê um nome à sessão primeiro.
+sessions.newName,New table name,Nome da nova mesa
+sessions.giveName,Give the table a name first.,Dê um nome à mesa primeiro.
 sessions.created,"""{name}"" created.","""{name}"" criada."
-sessions.create,Create new session,Criar nova sessão
+sessions.create,Create new table,Criar nova mesa
 sessions.full,Full table,Mesa completa
 sessions.light,Light table,Mesa leve
 sessions.fullHint,"Scenes, sheets, fog, walls, lights and rules","Cenas, fichas, névoa, paredes, luzes e regras"
@@ -101,7 +101,7 @@ sessions.lightHint,"One map, tokens, resources, dice and chat. Can become full l
 notes.back,Back to the notes,Voltar às notas
 notes.handout,Handout,Material
 notes.onlyAtTable,This file is only at the table.,Este arquivo só está na mesa.
-manage.title,Session management,Gerenciar sessão
+manage.title,Table management,Gerenciar mesa
 manage.schedule,Schedule next session:,Marcar a próxima sessão:
 manage.next,Next session,Próxima sessão
 manage.unscheduled,Off the schedule.,Sem data marcada.
@@ -134,7 +134,7 @@ manage.lightHint,"Light table: check to turn it into a full table (the owner onl
 manage.fullAsk,"Make it a full table? It can't go back to light.","Tornar mesa completa? Não dá para voltar a leve."
 manage.fullYes,Make full,Tornar completa
 manage.deleteAsk,"Delete permanently, with everyone's notes?","Excluir para sempre, com as notas de todos?"
-manage.delete,Delete session,Excluir sessão
+manage.delete,Delete table,Excluir mesa
 # Profile: Friends and Requests tabs
 friends.placeholder,Enter friend name,Nome do amigo
 friends.typeName,Type your friend's display name first.,Digite o nome de exibição do seu amigo primeiro.
@@ -452,7 +452,7 @@ table.youtubeCouldnTPlay,YouTube couldn't play that video.,O YouTube não conseg
 table.tipConnectGoogleDrive,"Tip: connect Google Drive or OneDrive in your profile (Assets) so your maps, tokens and music stay available when you're offline.","Dica: conecte o Google Drive ou o OneDrive no seu perfil (Arquivos) para que seus mapas, tokens e músicas continuem disponíveis quando você estiver offline."
 table.fileSharedFromBrowser,This file is shared from your browser: others can load it while you're here.,Este arquivo é compartilhado do seu navegador: os outros podem carregá-lo enquanto você estiver aqui.
 table.couldnTSaveCopy,Couldn't save a copy to your cloud.,Não foi possível salvar uma cópia na sua nuvem.
-table.canTOpenSession,Can't open this session,Não dá para abrir esta sessão
+table.canTOpenSession,Can't open this table,Não dá para abrir esta mesa
 table.couldNotSave,Could not save,Não foi possível salvar
 table.dropMapHere,Drop a map here,Solte um mapa aqui
 table.fitMap,Fit the map,Ajustar o mapa
@@ -579,16 +579,16 @@ chat.messageOrRoll,"Message, or /r {roll}","Mensagem, ou /r {roll}"
 chat.attack,attack,ataque
 # Table: the door
 door.backMyProfile,Back to my profile,Voltar ao meu perfil
-door.privateSession,Private session,Sessão privada
-door.weRemindedSessionManager,We reminded the session manager.,Avisamos o responsável pela sessão de novo.
-door.youCanTJoin,You can't join this session.,Você não pode entrar nesta sessão.
+door.privateSession,Private table,Mesa privada
+door.weRemindedSessionManager,We reminded the table manager.,Avisamos o responsável pela mesa de novo.
+door.youCanTJoin,You can't join this table.,Você não pode entrar nesta mesa.
 door.youVeBeenInvited,You've been invited to this table.,Você foi convidado para esta mesa.
-door.joinSession,Join session,Entrar na sessão
+door.joinSession,Join table,Entrar na mesa
 door.joinAsGuest,Join as guest,Entrar como convidado
 door.youHavePendingInvitation,You have a pending invitation. Accept it in your profile first.,Você tem um convite pendente. Aceite-o no seu perfil primeiro.
 door.goMyProfile,Go to my profile,Ir para o meu perfil
-door.sessionManagerDeclinedRequest,The session manager declined your request.,O responsável pela sessão recusou seu pedido.
-door.sessionPrivateSessionManager,This session is private. The session manager has to let you in.,Esta sessão é privada. O responsável pela sessão precisa deixar você entrar.
+door.sessionManagerDeclinedRequest,The table manager declined your request.,O responsável pela mesa recusou seu pedido.
+door.sessionPrivateSessionManager,This table is private. The table manager has to let you in.,Esta mesa é privada. O responsável pela mesa precisa deixar você entrar.
 door.askAgain,Ask again,Pedir de novo
 door.askJoin,Ask to join,Pedir para entrar
 door.askJoinAsGuest,Ask to join as guest,Pedir para entrar como convidado
@@ -596,8 +596,8 @@ door.networkErrorTryAgain,Network error. Try again.,Erro de rede. Tente de novo.
 door.signedAs,Signed in as {name},Conectado como {name}
 door.joinAsGuest2,or join as a guest,ou entre como convidado
 door.name,Your name,Seu nome
-door.waitingSessionManagerLet,Waiting for the session manager to let you in…,Esperando o responsável pela sessão deixar você entrar…
-door.sessionDoesnTExist,This session doesn't exist (anymore).,Esta sessão não existe (mais).
+door.waitingSessionManagerLet,Waiting for the table manager to let you in…,Esperando o responsável pela mesa deixar você entrar…
+door.sessionDoesnTExist,This table doesn't exist (anymore).,Esta mesa não existe (mais).
 door.couldNotReachServer,Could not reach the server. Try reloading the page.,Não foi possível falar com o servidor. Tente recarregar a página.
 # Table: settings
 drawer.addLibrary,Add to your library,Adicionar à sua biblioteca
@@ -632,7 +632,7 @@ drawer.settings,Settings,Configurações
 drawer.options,Options,Opções
 drawer.see3d,See 3D dice,Ver dados 3D
 drawer.see3dHint,Others' 3D rolls are thrown on your screen,As rolagens 3D dos outros aparecem na sua tela
-drawer.session,Session,Sessão
+drawer.session,Table,Mesa
 drawer.notScheduled,Not scheduled,Sem data marcada
 drawer.exitProfile,Exit to your profile,Sair para o seu perfil
 drawer.exitHomePage,Exit to the home page,Sair para a página inicial
@@ -1360,7 +1360,7 @@ srv.couldNotTakeItAway,Could not take it away,Não foi possível tirar
 srv.couldNotClearIt,Could not clear it,Não foi possível limpar
 srv.onlyTheOwnerAnAdmin2,"Only the owner, an admin or the master can do that","Só o dono, um admin ou o mestre podem fazer isso"
 srv.writeTheModifierAsA,"Write the modifier as a number, for example +8","Escreva o modificador como número, por exemplo +8"
-srv.youCantDoThatIn,You can't do that in this session,Você não pode fazer isso nesta sessão
+srv.youCantDoThatIn,You can't do that at this table,Você não pode fazer isso nesta mesa
 srv.giveTheEffectAName,Give the effect a name,Dê um nome ao efeito
 srv.thatsALotOfEffects,That's a lot of effects on one token,São efeitos demais num token só
 srv.thereAreCalledUse,There are {count} called {name}: use {names},Há {count} chamados {name}: use {names}
@@ -1473,25 +1473,25 @@ srv.nobodySavedThisFileAnywhere,Nobody saved this file anywhere yet,Ninguém sal
 srv.theSavedCopyWasRemoved,The saved copy was removed from its owner's library,A cópia salva foi removida da biblioteca do dono
 srv.couldNotSaveTheGrid,Could not save the grid,Não foi possível salvar a grade
 srv.gridShared,Grid shared,Grade compartilhada
-srv.sessionNotFound,Session not found,Sessão não encontrada
-srv.youCantJoinThisSession,You can't join this session,Você não pode entrar nesta sessão
+srv.sessionNotFound,Table not found,Mesa não encontrada
+srv.youCantJoinThisSession,You can't join this table,Você não pode entrar nesta mesa
 srv.pleaseTypeANameAt,Please type a name (at least 2 characters),Digite um nome (pelo menos 2 caracteres)
 srv.tooManyPendingRequestsTry,Too many pending requests. Try again later.,Pedidos pendentes demais. Tente mais tarde.
 srv.invalidRole,Invalid role,Papel inválido
 srv.thisInviteLinkIsNot,This invite link is not valid,Este link de convite não é válido
-srv.missingSessionOrUserName,Missing session or user name,Falta a sessão ou o nome de usuário
+srv.missingSessionOrUserName,Missing table or user name,Falta a mesa ou o nome de usuário
 srv.userNameNotFound,User name not found,Nome de usuário não encontrado
-srv.thatUserOwnsThisSession,That user owns this session,Esse usuário é o dono desta sessão
+srv.thatUserOwnsThisSession,That user owns this table,Esse usuário é o dono desta mesa
 srv.alreadyAMember,Already a member,Já é membro
 srv.alreadyInvited,Already invited,Já foi convidado
 srv.thisUserIsBannedRemove,This user is banned. Remove them in the list first to allow a new invite.,Este usuário está banido. Tire-o da lista primeiro para permitir um novo convite.
-srv.giveTheSessionAName,Give the session a name,Dê um nome à sessão
+srv.giveTheSessionAName,Give the table a name,Dê um nome à mesa
 srv.invalidDate,Invalid date,Data inválida
-srv.couldNotCreateTheSession,Could not create the session,Não foi possível criar a sessão
-srv.couldNotLoadYourSessions,Could not load your sessions,Não foi possível carregar suas sessões
-srv.couldNotLoadTheSession,Could not load the session details,Não foi possível carregar os detalhes da sessão
+srv.couldNotCreateTheSession,Could not create the table,Não foi possível criar a mesa
+srv.couldNotLoadYourSessions,Could not load your tables,Não foi possível carregar suas mesas
+srv.couldNotLoadTheSession,Could not load the table details,Não foi possível carregar os detalhes da mesa
 srv.couldNotSaveTheDate,Could not save the date,Não foi possível salvar a data
-srv.couldNotDeleteTheSession,Could not delete the session,Não foi possível excluir a sessão
+srv.couldNotDeleteTheSession,Could not delete the table,Não foi possível excluir a mesa
 srv.couldNotSendTheInvitation,Could not send the invitation,Não foi possível enviar o convite
 srv.couldNotSaveYourAnswer,Could not save your answer,Não foi possível salvar sua resposta
 srv.couldNotChangeTheRole,Could not change the role,Não foi possível mudar o papel
@@ -1502,7 +1502,7 @@ srv.couldNotCreateTheLink,Could not create the link,Não foi possível criar o l
 srv.couldNotTurnOffThe,Could not turn off the link,Não foi possível desativar o link
 srv.tokensMustBeAnImage,Tokens must be an image or a video,Tokens devem ser uma imagem ou um vídeo
 srv.nobodyHereToControlIt,Nobody here to control it,Ninguém aqui para controlá-lo
-srv.youCantAddTokensIn,You can't add tokens in this session,Você não pode adicionar tokens nesta sessão
+srv.youCantAddTokensIn,You can't add tokens at this table,Você não pode adicionar tokens nesta mesa
 srv.thisTableAlreadyHasToo,This table already has too many tokens,Esta mesa já tem tokens demais
 srv.youCanOnlyChangeYour,You can only change your own tokens,Você só pode mudar seus próprios tokens
 srv.aPlayersTokenCantBe,A player's token can't be hidden,O token de um jogador não pode ser escondido
@@ -1869,7 +1869,7 @@ srv.atMostCharactersOnTheCard,At most {n} characters on the card,No máximo {n} 
 srv.couldNotLoadYourCard,Could not load your card,Não foi possível carregar seu cartão
 srv.couldNotSaveYourCard,Could not save your card,Não foi possível salvar seu cartão
 srv.couldNotLoadTheCard,Could not load the card,Não foi possível carregar o cartão
-finder.title,Session Finder,Buscar mesas
+finder.title,Table Finder,Buscar mesas
 finder.back,← Social,← Social
 finder.lookingTo,Looking to,Procurando
 finder.mode.play,Play,Jogar
@@ -1896,7 +1896,7 @@ finder.taken,{n} of {of} taken,{n} de {of} ocupadas
 finder.when,When we play:,Quando jogamos:
 finder.askToPlay,Ask to play,Pedir para jogar
 finder.askToWatch,Ask to watch,Pedir para assistir
-finder.public,Public: listed in the Session Finder,Pública: aparece na busca de mesas
+finder.public,Public: listed in the Table Finder,Pública: aparece na busca de mesas
 finder.publicHint,Others can find this table and ask to join,Outros podem achar esta mesa e pedir para entrar
 finder.editCard,Public card…,Cartão público…
 finder.cardTitle,Table's public card,Cartão público da mesa

@@ -39,7 +39,7 @@ export function createFinderService({ repo, access, pictureOf }: FinderNeeds) {
   }
   async function row(sessionId: string) {
     const r = await repo.card(sessionId);
-    if (!r) throw notFound("Session not found");
+    if (!r) throw notFound("Table not found");
     return r;
   }
 

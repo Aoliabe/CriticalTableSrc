@@ -60,7 +60,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
     },
 
     async add(seat: Seat | null, raw: any): Promise<{ scene: Scene; token: Token }> {
-      if (!seat || !canAddTokens(seat.role)) throw forbidden("You can't add tokens in this session");
+      if (!seat || !canAddTokens(seat.role)) throw forbidden("You can't add tokens at this table");
       const asset = await picture(seat.who, raw?.asset);
       const scene = await scenes.at(seat), { tokens } = scene;
       if (tokens.size >= LIMITS.tokens) throw invalid("This table already has too many tokens");

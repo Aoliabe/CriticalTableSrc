@@ -41,13 +41,13 @@ export function createMemberService({ repo, sessions, people, access, live }: Me
     // ---------------------------------------------------------------- invitations
     async invite(userId: number | undefined, sessionId: string, rawName: unknown, role: unknown) {
       const name = textOf(rawName).trim();
-      if (!textOf(sessionId) || !name) throw invalid("Missing session or user name");
+      if (!textOf(sessionId) || !name) throw invalid("Missing table or user name");
       if (!isInviteRole(role as string)) throw invalid("Invalid role");
       await access.manages(sessionId, userId);
 
       const target = await people.findByName(name);
       if (!target) throw notFound("User name not found");
-      if (await sessions.ownerOf(sessionId) === target.id) throw conflict("That user owns this session");
+      if (await sessions.ownerOf(sessionId) === target.id) throw conflict("That user owns this table");
       switch ((await repo.invitation(sessionId, target.id))?.status) {
         case "accepted": throw conflict("Already a member");
         case "pending": throw conflict("Already invited");

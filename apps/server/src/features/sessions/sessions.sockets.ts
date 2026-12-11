@@ -11,7 +11,7 @@ export function sessionSockets({ sessions }: { sessions: SessionService }) {
   return (socket: AppSocket) => {
     const me = () => socket.data.userId as number;     // the gate lets only accounts send these (and guests get_details)
 
-    socket.on("session:create", ({ name, mode, lang }) => attempt(socket, "session:create:error", "Could not create the session", async () => {
+    socket.on("session:create", ({ name, mode, lang }) => attempt(socket, "session:create:error", "Could not create the table", async () => {
       socket.emit("session:create:success", await sessions.create(me(), name, mode, lang));
     }));
 
@@ -20,12 +20,12 @@ export function sessionSockets({ sessions }: { sessions: SessionService }) {
       socket.emit("session:makeFull:success", { session_id });
     }));
 
-    socket.on("session:list", asked => attempt(socket, "session:list:error", "Could not load your sessions", async () => {
+    socket.on("session:list", asked => attempt(socket, "session:list:error", "Could not load your tables", async () => {
       socket.emit("session:list:success", await sessions.list(me(), asked));
     }));
 
     socket.on("session:get_details", ({ session_id, ...asked }) =>
-      attempt(socket, "session:details:error", "Could not load the session details", async () => {
+      attempt(socket, "session:details:error", "Could not load the table details", async () => {
         socket.emit("session:details", await sessions.details(session_id, whoIs(socket), asked));
       }));
 
@@ -35,7 +35,7 @@ export function sessionSockets({ sessions }: { sessions: SessionService }) {
         socket.emit("session:schedule:success", { session_id });
       }));
 
-    socket.on("session:delete", ({ session_id }) => attempt(socket, "session:delete:error", "Could not delete the session", async () => {
+    socket.on("session:delete", ({ session_id }) => attempt(socket, "session:delete:error", "Could not delete the table", async () => {
       await sessions.remove(me(), session_id);
       socket.emit("session:delete:success", { session_id });
     }));

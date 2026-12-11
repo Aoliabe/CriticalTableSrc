@@ -44,12 +44,12 @@ export function createJoiningService({ repo, sessions, members, people, access, 
 
   const sessionOf = async (id: string) => {
     const s = await sessions.find(id);
-    if (!s) throw notFound("Session not found");
+    if (!s) throw notFound("Table not found");
     return s;
   };
   async function refuseBanned(sessionId: string, userId: number) {
     if ((await members.invitation(sessionId, userId))?.status === "banned")
-      throw forbidden("You can't join this session", { status: "banned" });
+      throw forbidden("You can't join this table", { status: "banned" });
   }
   const guestName = (raw: unknown) => {
     const name = nameLine(raw, LIMITS.guestName);
@@ -85,7 +85,7 @@ export function createJoiningService({ repo, sessions, members, people, access, 
       if (who.userId) await refuseBanned(sessionId, who.userId);
       if (who.userId && blocks) {
         const owner = await blocks.ownerOf(sessionId);
-        if (owner && await blocks.blocks(owner, who.userId)) throw forbidden("You can't join this session");
+        if (owner && await blocks.blocks(owner, who.userId)) throw forbidden("You can't join this table");
       }
       if (await repo.countPending(sessionId) >= MAX_PENDING) throw tooMany("Too many pending requests. Try again later.");
 

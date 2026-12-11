@@ -1,4 +1,4 @@
-// Doors.tsx — the doors of the scene, in the Objects tab: draw them (the door tool), go to each, open or close it, lock it (only
+// Doors.tsx — the doors of the scene, in the Perception tab (below Walls): draw them (the door tool), go to each, open or close it, lock it (only
 // those who run the table open a locked door), and give it pictures (closed and open), laid along its wall.
 import { useEffect, useState } from "react";
 import doorIcon from "../../../../assets/doorIcon.png";

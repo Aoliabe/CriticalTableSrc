@@ -9,8 +9,8 @@ import { SignInButton, WAYS, type Way } from "../../ui/SignInButtons";
 import { useAction } from "../../ui/useAction";
 import { useLoad } from "../../ui/useLoad";
 import { PublicCard } from "./PublicCard";
-import type { DiceSkin as Skin } from "@criticaltable/shared";
-import { chooseSkin, claimSkin, nameStyle, nameUrl, skinUrl, useMySkins } from "../../sessionSrc/dice3d/skins";
+import { chooseSkin, claimSkin, useMySkins } from "../../sessionSrc/dice3d/skins";
+import { SkinCard } from "../../sessionSrc/dice3d/SkinParts";
 
 export type Me = {
   id: number; displayName: string; email: string; hasPassword: boolean; newsletter: boolean;
@@ -195,22 +195,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <summary><h2>{title}</h2></summary>
       {children}
     </details>
-  );
-}
-
-/** A skin's name: its picture if it has one, else the text in its gradient. */
-export function SkinName({ skin }: { skin: Skin }) {
-  const url = skin.nameFile ? nameUrl(skin.nameFile) : "";
-  return url ? <img className="dice-skin-name" src={url} alt={skin.name} /> : <b style={nameStyle(skin)}>{skin.name}</b>;
-}
-
-function SkinCard({ skin, children, note }: { skin: Skin; children?: ReactNode; note?: string }) {
-  return (
-    <div className="dice-skin-card">
-      {children}
-      <img src={skinUrl(skin.file)} alt="" />
-      <span><SkinName skin={skin} />{note && <small>{note}</small>}</span>
-    </div>
   );
 }
 

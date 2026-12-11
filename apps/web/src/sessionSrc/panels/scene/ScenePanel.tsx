@@ -69,7 +69,6 @@ export function ScenePanel() {
           {open && tab === "objects" && (
             <>
               <Section id="scene-objects" title={t("scene.objects")} icon={objectsIcon}><SceneMaps objects /></Section>
-              <Section id="scene-doors" title={t("mapDoor.doors")} icon={doorIcon}><Doors /></Section>
             </>
           )}
           {open && tab === "music" && <><h4 className="drawer-pane-title">{t("common.music")}</h4><Music /></>}
@@ -80,6 +79,7 @@ export function ScenePanel() {
               <Section id="scene-lights" title={t("scene.lights")} icon={lightsIcon}><Lights /></Section>
               <Section id="gm-vision" title={t("gm.vision")} icon={visionIcon}><Vision /></Section>
               <Section id="scene-walls" title={t("scene.walls")} icon={wallsIcon}><Walls /></Section>
+              <Section id="scene-doors" title={t("mapDoor.doors")} icon={doorIcon}><Doors /></Section>
             </>
           )}
         </div>

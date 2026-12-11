@@ -168,7 +168,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
 
   // ---------------------------------------------------------------- effects
   async function affect(seat: Seat, scene: Scene, t: Token, rawName: unknown, rawTurns: unknown): Promise<Said> {
-    if (!canAddEffects(seat.role)) throw forbidden("You can't do that in this session");
+    if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
     const name = nameLine(rawName, LIMITS.effectName);
     if (!name) throw invalid("Give the effect a name");
     // turns: a number, or dice rolled now ("1d4"); "fight" or "scene": until then; none: until it's taken off

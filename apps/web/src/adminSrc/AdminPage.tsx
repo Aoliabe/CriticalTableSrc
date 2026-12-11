@@ -3,7 +3,7 @@
 import { GLASS_DEFAULT, type DiceSkin, type SkinGlass } from "@criticaltable/shared";
 import { nameStyle, nameUrl, skinUrl } from "../sessionSrc/dice3d/skins";
 import { tryDice } from "../sessionSrc/dice3d";
-import { SkinName } from "../profileSrc/account/AccountPanel";
+import { SkinName } from "../sessionSrc/dice3d/SkinParts";
 import { RESTART_DEFAULT_MESSAGE, RESTART_HOURS_MAX, RESTART_MESSAGE_MAX, TERMS_MAX, fillRestartMessage, type RestartAlertEvent } from "@criticaltable/shared";
 import { useEffect, useState } from "react";
 import { Refused, api } from "../shared/api";

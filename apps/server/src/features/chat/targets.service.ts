@@ -232,7 +232,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!res.length) throw invalid("Pick a resource it changes");
       const effects: RollEffect[] = [], selves: TableEffect[] = [];
       if (Array.isArray(raw.effects) && raw.effects.length) {
-        if (!canAddEffects(seat.role)) throw forbidden("You can't do that in this session");
+        if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
         const { system } = await scenes.table(seat.sessionId);
         const master = (name: string) => system.effects.find(x => x.name.toLowerCase() === name.toLowerCase());
         const turnsFor = (raw: unknown) => turnsOf(raw, dice => roll(dice).total);

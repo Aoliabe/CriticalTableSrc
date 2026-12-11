@@ -23,7 +23,7 @@ export function createSessionService({ repo, access, live, scheduled, leaving, l
   return {
     async create(userId: number, rawName: unknown, rawMode?: unknown, rawLang?: unknown) {
       const name = nameLine(rawName, NAME_MAX);
-      if (!name) throw invalid("Give the session a name");
+      if (!name) throw invalid("Give the table a name");
       const session_id = crypto.randomUUID(), mode = modeOf(rawMode);
       await repo.create(session_id, name, userId, mode);
       if (mode === "light") await lightStart?.(session_id, rawLang === "pt" ? "pt" : "en");
@@ -42,7 +42,7 @@ export function createSessionService({ repo, access, live, scheduled, leaving, l
     /** Only its owner turns a light table full; there's no way back. Everyone at the table hears it. */
     async makeFull(userId: number, sessionId: string) {
       const id = textOf(sessionId), owner = await repo.ownerOf(id);
-      if (owner === null) throw notFound("Session not found");
+      if (owner === null) throw notFound("Table not found");
       if (owner !== userId) throw forbidden("Only the owner can change the mode");
       if (await repo.modeOf(id) === "full") return;
       await repo.makeFull(id);
@@ -60,7 +60,7 @@ export function createSessionService({ repo, access, live, scheduled, leaving, l
     async details(sessionId: string, who: Identity, asked: { page?: unknown; limit?: unknown }): Promise<SessionDetails> {
       await access.belongs(sessionId, who);
       const session = await repo.find(sessionId);
-      if (!session) throw notFound("Session not found");
+      if (!session) throw notFound("Table not found");
       const [members, membersCount] = await Promise.all([repo.people(sessionId, pageOf(asked)), repo.countPeople(sessionId)]);
       return { ...session, members, membersCount };
     },
