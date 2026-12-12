@@ -4,6 +4,7 @@ import type { DiceSkin as Skin } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
 import { InlineNotice } from "../../ui/InlineNotice";
 import { chooseSkin, nameStyle, nameUrl, skinUrl, useMySkins } from "./skins";
+import noneIcon from "../../../assets/noneIcon.png";
 
 /** A skin's name: its picture if it has one, else the text in its gradient. */
 export function SkinName({ skin }: { skin: Skin }) {
@@ -21,6 +22,15 @@ export function SkinCard({ skin, children, note }: { skin: Skin; children?: Reac
   );
 }
 
+/** "None" (plain dice), a card like the skins', with the none icon in place of a picture. */
+export function NoneCard({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <label>
+      <div className="dice-skin-card">{children}<img src={noneIcon} alt="" /><span><b>{label}</b></span></div>
+    </label>
+  );
+}
+
 /** One's own skins, one column, to pick the one thrown with (claiming new ones stays in the profile). Nothing if none owned. */
 export function SkinPicker() {
   const t = useT();
@@ -32,10 +42,9 @@ export function SkinPicker() {
     <>
       <h4 className="drawer-pane-title">{t("account.diceSkin")}</h4>
       <div className="dice-skin-cards one-column" role="radiogroup" aria-label={t("account.diceSkinPick")}>
-        <label className="dice-skin-card">
+        <NoneCard label={t("account.diceSkinNone")}>
           <input type="radio" name="tableDiceSkin" checked={!mine.chosen} onChange={() => tried(chooseSkin(null))} />
-          <span><b>{t("account.diceSkinNone")}</b></span>
-        </label>
+        </NoneCard>
         {mine.owned.map(s => (
           <label key={s.id}>
             <SkinCard skin={s}><input type="radio" name="tableDiceSkin" checked={mine.chosen === s.id} onChange={() => tried(chooseSkin(s.id))} /></SkinCard>

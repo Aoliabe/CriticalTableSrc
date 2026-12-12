@@ -10,7 +10,7 @@ import { useAction } from "../../ui/useAction";
 import { useLoad } from "../../ui/useLoad";
 import { PublicCard } from "./PublicCard";
 import { chooseSkin, claimSkin, useMySkins } from "../../sessionSrc/dice3d/skins";
-import { SkinCard } from "../../sessionSrc/dice3d/SkinParts";
+import { NoneCard, SkinCard } from "../../sessionSrc/dice3d/SkinParts";
 
 export type Me = {
   id: number; displayName: string; email: string; hasPassword: boolean; newsletter: boolean;
@@ -208,10 +208,9 @@ function DiceSkin() {
   return (
     <>
       <div className="dice-skin-cards" role="radiogroup" aria-label={t("account.diceSkinPick")}>
-        <label className="dice-skin-card">
+        <NoneCard label={t("account.diceSkinNone")}>
           <input type="radio" name="diceSkin" checked={!mine.chosen} onChange={() => tried(chooseSkin(null))} />
-          <span><b>{t("account.diceSkinNone")}</b></span>
-        </label>
+        </NoneCard>
         {mine.owned.map(s => (
           <label key={s.id}>
             <SkinCard skin={s} note={`${t("account.diceSkinGot")} ${day(s.gotAt)}`}>
