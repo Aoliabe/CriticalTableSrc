@@ -3,7 +3,7 @@ import type { Roll } from "@criticaltable/shared";
 import type { DieKind } from "./shapes";
 import type { DiceStage } from "./stage";
 import type { SkinLook } from "@criticaltable/shared";
-import { skinImage } from "./skins";
+import { skinFont, skinImage } from "./skins";
 
 const KINDS: Record<number, DieKind> = { 4: "d4", 6: "d6", 8: "d8", 10: "d10", 12: "d12", 20: "d20" };
 const MOST = 30;
@@ -38,13 +38,13 @@ function stageOf() {
 export async function throw3d(r: Roll, color: string, skin?: SkinLook) {
   const dice = diceOf(r);
   if (!dice.length) return;
-  const [s, { themeOf }, img] = await Promise.all([stageOf(), import("./stage"), skin ? skinImage(skin.file) : null]);
+  const [s, { themeOf }, img, font] = await Promise.all([stageOf(), import("./stage"), skin ? skinImage(skin.file) : null, skinFont(skin?.font)]);
   const theme = themeOf(color);
-  s.play(dice, skin && img ? { ...theme, ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: skin.file, glass: skin.glass ?? null } : theme);
+  s.play(dice, skin && img ? { ...theme, ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: skin.file, glass: skin.glass ?? null, font, inkAlpha: (skin.inkOpacity ?? 100) / 100 } : theme);
 }
 
 /** Every kind of die, thrown with a skin (the admin page's "Try"). */
 export async function tryDice(skin: SkinLook, color = "#7a1426") {
-  const [s, { themeOf }, { DIE_KINDS }, img] = await Promise.all([stageOf(), import("./stage"), import("./shapes"), skinImage(skin.file)]);
-  if (img) s.play(DIE_KINDS.map((kind) => ({ kind, value: 1 })), { ...themeOf(color), ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: `try-${skin.file}`, glass: skin.glass ?? null });
+  const [s, { themeOf }, { DIE_KINDS }, img, font] = await Promise.all([stageOf(), import("./stage"), import("./shapes"), skinImage(skin.file), skinFont(skin.font)]);
+  if (img) s.play(DIE_KINDS.map((kind) => ({ kind, value: 1 })), { ...themeOf(color), ink: skin.ink, skin: img, skinAlpha: skin.opacity / 100, skinId: `try-${skin.file}`, glass: skin.glass ?? null, font, inkAlpha: (skin.inkOpacity ?? 100) / 100 });
 }

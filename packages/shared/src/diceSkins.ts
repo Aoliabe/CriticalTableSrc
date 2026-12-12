@@ -10,6 +10,10 @@ export type SkinLook = {
   ink: string;
   /** 10–100: below 100 the dice color shows through */
   opacity: number;
+  /** the numbers' font, a file of apps/web/assets/Dice/fonts (none: the default font) */
+  font?: string | null;
+  /** 10–100: the numbers' opacity */
+  inkOpacity?: number;
   /** a glass body (none: plain): where the picture is see-through (opacity, its own transparency) the table bends through */
   glass?: SkinGlass | null;
 };

@@ -556,6 +556,9 @@ export async function ensureSchema() {
   await addColumnIfMissing("dice_skins", "name_file", "VARCHAR(120) NULL");
   // 045: a skin's glass (JSON: refraction, tint by thickness, glow, frost, color fringes); NULL: plain
   await addColumnIfMissing("dice_skins", "glass", "VARCHAR(400) NULL AFTER opacity");
+  // 046: the numbers' font (a file of apps/web/assets/Dice/fonts; NULL: default) and opacity
+  await addColumnIfMissing("dice_skins", "font", "VARCHAR(120) NULL AFTER opacity");
+  await addColumnIfMissing("dice_skins", "ink_opacity", "TINYINT NOT NULL DEFAULT 100 AFTER font");
   if (!((await pool.query("SELECT 1 FROM dice_skins LIMIT 1")) as any)[0].length)
     await pool.query(`INSERT IGNORE INTO dice_skins (skin_id, name, file, opacity, offered) VALUES
       ('mare', 'Maré Tempestuosa', 'MareTempestuosa.png', 100, 1),

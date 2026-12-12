@@ -9,6 +9,21 @@ const NAMES = import.meta.glob<string>("../../../assets/claimDice/*.png", { eage
 /** a picture of a skin's name (apps/web/assets/claimDice) */
 export const nameUrl = (file: string) => NAMES[`../../../assets/claimDice/${file}`] ?? "";
 
+const FONTS = import.meta.glob<string>("../../../assets/Dice/fonts/*.{woff2,woff,ttf,otf}", { eager: true, import: "default" });
+const fonts = new Map<string, Promise<string | null>>();
+/** A numbers' font (apps/web/assets/Dice/fonts), loaded once; its family name, or null (the default font). */
+export function skinFont(file: string | null | undefined) {
+  const url = file ? FONTS[`../../../assets/Dice/fonts/${file}`] : "";
+  if (!file || !url) return Promise.resolve(null);
+  let p = fonts.get(file);
+  if (!p) {
+    const family = `ct-dice-${file.replace(/[^a-z0-9]/gi, "-")}`;
+    p = new FontFace(family, `url(${url})`).load().then((f) => { document.fonts.add(f); return family; }, () => null);
+    fonts.set(file, p);
+  }
+  return p;
+}
+
 const loaded = new Map<string, Promise<HTMLImageElement | null>>();
 /** A skin's picture, loaded once; null if it fails or isn't in the build (the dice then roll plain). */
 export function skinImage(file: string) {

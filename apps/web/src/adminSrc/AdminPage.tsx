@@ -553,10 +553,10 @@ function GlassFields({ edit, setEdit }: { edit: DiceSkin; setEdit: (s: DiceSkin)
 }
 
 type AdminSkin = DiceSkin & { owners: number };
-const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, nameFile: null, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
+const NEW_SKIN: DiceSkin = { id: "", name: "", file: "", ink: "#f4f1e6", opacity: 100, font: null, inkOpacity: 100, nameFile: null, nameFrom: null, nameTo: null, offered: false, offerUntil: null };
 
 function DiceSkins() {
-  const { data, error, reload } = useLoad(() => adminGet<{ skins: AdminSkin[]; files: string[]; names: string[] }>("dice-skins"), []);
+  const { data, error, reload } = useLoad(() => adminGet<{ skins: AdminSkin[]; files: string[]; names: string[]; fonts: string[] }>("dice-skins"), []);
   const [edit, setEdit] = useState<DiceSkin>(NEW_SKIN);
   const [who, setWho] = useState(""), [giveId, setGiveId] = useState("");
   const set = (k: keyof DiceSkin) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value || null });
@@ -612,6 +612,13 @@ function DiceSkins() {
         </div>
         <label htmlFor="skinOpacity">Opacity {edit.opacity}% (lower: the dice color shows through)</label>
         <input id="skinOpacity" type="range" min={10} max={100} step={5} value={edit.opacity} onChange={e => setEdit({ ...edit, opacity: Number(e.target.value) })} />
+        <label htmlFor="skinFont">Numbers font (apps/web/assets/Dice/fonts)</label>
+        <select id="skinFont" className="select-dropdown" value={edit.font ?? ""} onChange={set("font")}>
+          <option value="">Default</option>
+          {data?.fonts.map(f => <option key={f} value={f}>{f}</option>)}
+        </select>
+        <label htmlFor="skinInkOpacity">Numbers opacity {edit.inkOpacity ?? 100}%</label>
+        <input id="skinInkOpacity" type="range" min={10} max={100} step={5} value={edit.inkOpacity ?? 100} onChange={e => setEdit({ ...edit, inkOpacity: Number(e.target.value) })} />
         <GlassFields edit={edit} setEdit={setEdit} />
         <div className="profile-buttons-row">
           <label>Numbers <input type="color" value={edit.ink} onChange={set("ink")} /></label>

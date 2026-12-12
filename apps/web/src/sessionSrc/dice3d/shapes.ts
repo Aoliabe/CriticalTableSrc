@@ -8,7 +8,7 @@ export type DieKind = "d4" | "d6" | "d8" | "d10" | "d100" | "d12" | "d20";
 export const DIE_KINDS: DieKind[] = ["d4", "d6", "d8", "d10", "d100", "d12", "d20"];
 
 /** skin: a picture that is each face (no body color under it), skinAlpha its opacity (0–1); skinId keeps the cache apart */
-export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string; glass?: SkinGlass | null }
+export interface DieTheme { body: string; ink: string; edge: string; skin?: CanvasImageSource; skinAlpha?: number; skinId?: string; glass?: SkinGlass | null; font?: string | null; inkAlpha?: number }
 export const DEFAULT_THEME: DieTheme = { body: "#7a1426", ink: "#f4e7c6", edge: "#4a0a16" };
 
 type V = [number, number, number];
@@ -137,7 +137,7 @@ const CELL = 192;
 const cache = new Map<string, DieDef>();
 
 export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
-  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}|${theme.skinAlpha ?? 1}|${theme.glass ? JSON.stringify(theme.glass) : ""}`;
+  const key = `${kind}|${theme.body}|${theme.ink}|${theme.edge}|${theme.skinId ?? ""}|${theme.skinAlpha ?? 1}|${theme.font ?? ""}|${theme.inkAlpha ?? 1}|${theme.glass ? JSON.stringify(theme.glass) : ""}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -181,26 +181,38 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
 
     g.fillStyle = theme.ink; g.strokeStyle = theme.ink;
     if (theme.skin) { g.shadowColor = "rgba(0,0,0,0.85)"; g.shadowBlur = CELL * 0.04; }
-    const font = (h: number) => `700 ${Math.round(h * CELL)}px system-ui, "Segoe UI", Arial, sans-serif`;
+    g.globalAlpha = theme.inkAlpha ?? 1;
+    const BASE = `system-ui, "Segoe UI", Arial, sans-serif`;
+    const font = (h: number, family = BASE) => `700 ${Math.round(h * CELL)}px ${family}`;
+    // another font: fit s in the box the default font takes (each font is wider, taller or set lower), centered on its ink
+    const write = (s: string, h: number, x: number, y: number) => {
+      if (!theme.font) { g.font = font(h); g.fillText(s, x, y); return g.measureText(s).width; }
+      g.font = font(h); const want = g.measureText(s), wantH = want.actualBoundingBoxAscent + want.actualBoundingBoxDescent;
+      g.font = font(h, `"${theme.font}", ${BASE}`); let m = g.measureText(s);
+      const k = Math.min(1.15 * want.width / (m.width || 1), 1.1 * wantH / ((m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 1));
+      g.font = font(h * k, `"${theme.font}", ${BASE}`); m = g.measureText(s);
+      g.textBaseline = "alphabetic";
+      g.fillText(s, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      g.textBaseline = "middle";
+      return m.width;
+    };
     const cx = col * CELL + CELL / 2, cy = row * CELL + CELL / 2;
     if (kind === "d4") {
       // a d4 is read at the top corner: each face shows its three corners' numbers, pointing at them
-      g.font = font(TEXT.d4);
       f.forEach((vi, k) => {
         const [x, y] = px[k];
         const tx = cx + (x - cx) * 0.52, ty = cy + (y - cy) * 0.52;
-        g.save(); g.translate(tx, ty); g.rotate(Math.atan2(x - cx, -(y - cy))); g.fillText(String(vi + 1), 0, 0); g.restore();
+        g.save(); g.translate(tx, ty); g.rotate(Math.atan2(x - cx, -(y - cy))); write(String(vi + 1), TEXT.d4, 0, 0); g.restore();
       });
     } else {
       const s = label(kind, values[fi]);
-      g.font = font(TEXT[kind]);
-      g.fillText(s, cx, cy);
+      const w = write(s, TEXT[kind], cx, cy);
       if (ambiguous(s)) {
-        const w = g.measureText(s).width, y = cy + TEXT[kind] * CELL * 0.55;
+        const y = cy + TEXT[kind] * CELL * 0.55;
         g.lineWidth = CELL * 0.025; g.beginPath(); g.moveTo(cx - w / 2, y); g.lineTo(cx + w / 2, y); g.stroke();
       }
     }
-    g.shadowColor = "transparent"; g.shadowBlur = 0;
+    g.shadowColor = "transparent"; g.shadowBlur = 0; g.globalAlpha = 1;
     const uvOf = (k: number) => [px[k][0] / canvas.width, 1 - px[k][1] / canvas.height];
     for (let k = 1; k + 1 < f.length; k++) for (const j of [0, k, k + 1]) { pos.push(...p[j]); uv.push(...uvOf(j)); }
   });

@@ -7,7 +7,7 @@ import type { Db } from "../../core/db";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import { bodyOf, requireAuth, route, userOf } from "../../core/http";
 
-const columns = (t = "") => `${t}skin_id AS id, ${t}name, ${t}file, ${t}ink, ${t}opacity, ${t}name_file AS nameFile, ${t}name_from AS nameFrom, ${t}name_to AS nameTo,
+const columns = (t = "") => `${t}skin_id AS id, ${t}name, ${t}file, ${t}ink, ${t}opacity, ${t}font, ${t}ink_opacity AS inkOpacity, ${t}name_file AS nameFile, ${t}name_from AS nameFrom, ${t}name_to AS nameTo,
   ${t}glass, ${t}offered, DATE_FORMAT(${t}offer_until, '%Y-%m-%d') AS offerUntil`;
 const COLUMNS = columns();
 const toSkin = (r: any): DiceSkin => ({ ...r, offered: !!r.offered, glass: cleanGlass(r.glass) });
@@ -15,6 +15,7 @@ const OPEN = "offered = 1 AND (offer_until IS NULL OR offer_until >= CURDATE())"
 type Log = (adminId: number, action: string, target: string, note?: string) => Promise<void>;
 
 export function createDiceSkins({ db, dir, namesDir, log }: { db: Db; dir: string; namesDir: string; log: Log }) {
+  const fonts = async () => (await fs.readdir(`${dir}/fonts`).catch(() => [] as string[])).filter((f) => /\.(woff2?|ttf|otf)$/i.test(f)).sort();
   const pngs = async (d: string) => (await fs.readdir(d).catch(() => [] as string[])).filter((f) => /\.png$/i.test(f)).sort();
   const files = () => pngs(dir), names = () => pngs(namesDir);
   const one = async (id: unknown): Promise<DiceSkin> => {
@@ -55,16 +56,16 @@ export function createDiceSkins({ db, dir, namesDir, log }: { db: Db; dir: strin
     /** The look their throws carry, if they picked a skin they have. */
     async thrownBy(userId: number | undefined): Promise<SkinLook | null> {
       if (!userId) return null;
-      const r = await db.row(`SELECT s.file, s.ink, s.opacity, s.glass FROM users u JOIN user_dice_skins o ON o.user_id = u.user_id AND o.skin_id = u.dice_skin
+      const r = await db.row(`SELECT s.file, s.ink, s.opacity, s.font, s.ink_opacity, s.glass FROM users u JOIN user_dice_skins o ON o.user_id = u.user_id AND o.skin_id = u.dice_skin
                               JOIN dice_skins s ON s.skin_id = o.skin_id WHERE u.user_id = ?`, [userId]);
-      return r ? { file: r.file, ink: r.ink, opacity: r.opacity, glass: cleanGlass(r.glass) } : null;
+      return r ? { file: r.file, ink: r.ink, opacity: r.opacity, font: r.font, inkOpacity: r.ink_opacity, glass: cleanGlass(r.glass) } : null;
     },
 
     // ---------------------------------------------------------------- the admin page
     async catalog() {
       const skins = (await db.rows(`SELECT ${COLUMNS}, (SELECT COUNT(*) FROM user_dice_skins o WHERE o.skin_id = s.skin_id) AS owners
                                       FROM dice_skins s ORDER BY created_at`)).map((r: any) => ({ ...toSkin(r), owners: Number(r.owners) }));
-      return { skins, files: await files(), names: await names() };
+      return { skins, files: await files(), names: await names(), fonts: await fonts() };
     },
     async save(adminId: number, raw: unknown) {
       const b = (raw ?? {}) as Record<string, unknown>;
@@ -78,10 +79,13 @@ export function createDiceSkins({ db, dir, namesDir, log }: { db: Db; dir: strin
       if (nameFile && !(await names()).includes(nameFile)) throw invalid("Pick a name picture of apps/web/assets/claimDice");
       const opacity = Math.min(100, Math.max(10, Math.round(Number(b.opacity) || 100)));
       const glass = cleanGlass(b.glass);
-      await db.run(`INSERT INTO dice_skins (skin_id, name, file, ink, opacity, glass, name_file, name_from, name_to, offered, offer_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON DUPLICATE KEY UPDATE name = VALUES(name), file = VALUES(file), ink = VALUES(ink), opacity = VALUES(opacity), glass = VALUES(glass), name_file = VALUES(name_file),
+      const font = typeof b.font === "string" && b.font ? b.font : null;
+      if (font && !(await fonts()).includes(font)) throw invalid("Pick a font of apps/web/assets/Dice/fonts");
+      const inkOpacity = Math.min(100, Math.max(10, Math.round(Number(b.inkOpacity) || 100)));
+      await db.run(`INSERT INTO dice_skins (skin_id, name, file, ink, opacity, font, ink_opacity, glass, name_file, name_from, name_to, offered, offer_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE name = VALUES(name), file = VALUES(file), ink = VALUES(ink), opacity = VALUES(opacity), font = VALUES(font), ink_opacity = VALUES(ink_opacity), glass = VALUES(glass), name_file = VALUES(name_file),
                       name_from = VALUES(name_from), name_to = VALUES(name_to), offered = VALUES(offered), offer_until = VALUES(offer_until)`,
-        [id, name, file, color(b.ink) ?? "#f4f1e6", opacity, glass ? JSON.stringify(glass) : null, nameFile, color(b.nameFrom), color(b.nameTo), b.offered === true ? 1 : 0, until]);
+        [id, name, file, color(b.ink) ?? "#f4f1e6", opacity, font, inkOpacity, glass ? JSON.stringify(glass) : null, nameFile, color(b.nameFrom), color(b.nameTo), b.offered === true ? 1 : 0, until]);
       await log(adminId, "dice skin saved", id, b.offered === true ? `offered${until ? ` until ${until}` : ""}` : "not offered");
     },
     /** Out of the catalog, and out of every account that had it. */
