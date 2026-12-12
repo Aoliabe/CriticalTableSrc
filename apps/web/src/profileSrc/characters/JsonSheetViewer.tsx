@@ -11,6 +11,7 @@ import { SHEET_FORMAT, isOff, parseSheetJson, type JsonSheet } from "../../share
 import { withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../../ui/Modal";
 import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
+import { SheetList, SheetTable, moreCells, type TableRow } from "../../ui/sheets/SheetTable";
 import { DocWindow } from "../assets/DocWindow";
 
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
@@ -92,36 +93,37 @@ function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change)
   return (
     <div className="json-sheet">
       <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
-      {sheet.sections.map((s, i) => (
-        <section key={i} className="json-section">
-          {s.title && <h3>{s.title}</h3>}
-          <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
-            {s.entries.map((e, j) => {
-              const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
-              return [
-                <dt key={`t${j}`} className={[isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}>
-                  {drag.handle(i, k)}
-                  {e.check && <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on}
-                                      title={t(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>}
-                  {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-                  {e.text ? (
-                    <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
-                      {shown ? "▾" : "▸"} {e.label}
-                    </button>
-                  ) : e.label}
-                </dt>,
-                <dd key={`d${j}`} className={[e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}
-                    title={[e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined}>
-                  {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
-                  {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
-                  {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
-                </dd>,
-                shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
-              ];
-            })}
-          </dl>
-        </section>
-      ))}
+      {sheet.sections.map((s, i) => {
+        const rows: TableRow[] = s.entries.map(e => {
+          const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
+          return { key: k, e, open: shown,
+            headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
+            head: <>
+              {drag.handle(i, k)}
+              {e.check && <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on}
+                                  title={t(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>}
+              {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
+              {e.text || moreCells(s, e).length ? (
+                <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
+                  {shown ? "▾" : "▸"} {e.label}
+                </button>
+              ) : e.label}
+            </>,
+            bodyProps: { className: [e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
+              title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined },
+            body: <>
+              {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+              {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
+              {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
+            </> };
+        });
+        return (
+          <section key={i} className="json-section">
+            {s.title && <h3>{s.title}</h3>}
+            {s.fields?.length ? <SheetTable section={s} rows={rows} /> : <SheetList section={s} rows={rows} />}
+          </section>
+        );
+      })}
       {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
     </div>
   );

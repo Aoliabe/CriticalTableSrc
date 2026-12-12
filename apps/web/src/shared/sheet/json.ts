@@ -41,7 +41,18 @@ export type JsonEntry = AttackSetup & {
   on?: boolean;
   /** worked out: the entries its formulas name that are turned off, by label */
   offs?: string[];
+  /** its section's columns (`fields`), by name: "Peso": 2, "Escola": "Evocação", "Preparada": true */
+  cells?: Record<string, CellValue>;
+  /** number cells written as formulas ("=%Nível+1"); `cells` holds what they came to */
+  cellFormulas?: Record<string, string>;
+  /** cells whose formula can't be worked out: why */
+  cellWrong?: Record<string, { why: FormulaWhy; ref?: string }>;
 };
+export type CellValue = string | number | boolean;
+/** A section's column: every entry of the section may fill it. A `total` adds the column up (entries turned off left out). */
+export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean };
+export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
 export const isOff = (e: Pick<JsonEntry, "check" | "on">) => !!e.check && !e.on;
 export type Calculated = "value" | "max" | "roll" | "damage" | "use";
@@ -59,10 +70,11 @@ export type JsonPart = {
 };
 /** A part's number written as a formula: "=…", or one naming an entry ("+%Nível"). */
 const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"));
-export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number };
+/** `totals`: worked out, each total column's sum. */
+export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; totals?: Record<string, number> };
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; sections: JsonSection[] };
 
-const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300 };
+const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
@@ -95,6 +107,7 @@ export function cleanSheet(raw: any): JsonSheet {
   let entries = 0;
   for (const s of Array.isArray(raw.sections) ? raw.sections.slice(0, LIMIT.sections) : []) {
     if (!s || typeof s !== "object") continue;
+    const fields = cleanFields(s.fields);
     const list: JsonEntry[] = [];
     for (const e of Array.isArray(s.entries) ? s.entries : []) {
       if (!e || typeof e !== "object" || entries >= LIMIT.entries) continue;
@@ -138,17 +151,55 @@ export function cleanSheet(raw: any): JsonSheet {
       if (cost.length) out.cost = cost;
       if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
+      Object.assign(out, cleanCells(e, fields));
       list.push(out);
       entries++;
     }
     const columns = num(s.columns);
-    sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}) });
+    sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
+      ...(fields.length ? { fields } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
   const sheet: JsonSheet = { name, sections };
   settle(sheet);
   return { name, sections, ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
+}
+
+/** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */
+export function cleanFields(raw: unknown): JsonField[] {
+  const out: JsonField[] = [], seen = new Set<string>();
+  for (const f of Array.isArray(raw) ? raw : []) {
+    const name = str(f?.name, LIMIT.field), k = nameKey(name);
+    if (!name || seen.has(k) || out.length >= LIMIT.fields) continue;
+    seen.add(k);
+    const type: FieldType = FIELD_TYPES.includes(f.type) ? f.type : "text";
+    const field: JsonField = { name, type };
+    if (type === "choice") {
+      const options = [...new Set((Array.isArray(f.options) ? f.options : []).map((o: unknown) => str(o, LIMIT.option)).filter(Boolean))].slice(0, LIMIT.options) as string[];
+      if (!options.length) continue;
+      field.options = options;
+    }
+    if (type === "number" && f.total === true) field.total = true;
+    out.push(field);
+  }
+  return out;
+}
+
+/** An entry's cells, as its section's columns take them: what doesn't fit its column (a choice not offered…) is left out. */
+function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cellFormulas"> {
+  const cells: Record<string, CellValue> = {}, formulas: Record<string, string> = {};
+  for (const f of fields) {
+    const raw = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+    if (raw === undefined || raw === null) continue;
+    if (f.type === "number") {
+      if (isPartFormula(raw) && raw.trim()) formulas[f.name] = raw.trim().slice(0, LIMIT.formula);
+      else if (num(raw) !== undefined) cells[f.name] = num(raw)!;
+    } else if (f.type === "check") { if (raw === true) cells[f.name] = true; }
+    else if (f.type === "choice") { const v = str(raw, LIMIT.option); if (f.options!.includes(v)) cells[f.name] = v; }
+    else { const v = str(raw, LIMIT.cell); if (v) cells[f.name] = v; }
+  }
+  return { ...(Object.keys(cells).length ? { cells } : {}), ...(Object.keys(formulas).length ? { cellFormulas: formulas } : {}) };
 }
 
 const TURNS = /^(\d{1,3}|\d{0,2}d\d{1,3}([+-]\d{1,3})?)$/i;
@@ -226,7 +277,29 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
   for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
   const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part).reduce((n, f) => n + f.n, 0);
+  // a total column, by "Section.Column" (%{Equipamento.Peso}): its entries worked out first, those turned off left out
+  const totals = new Map<string, { s: JsonSection; f: JsonField }>(), adding = new Set<string>();
+  for (const s of sheet.sections) for (const f of s.fields ?? []) if (f.total) {
+    for (const bare of [false, true]) { const k = nameKey(`${s.title}.${f.name}`, bare); if (!totals.has(k)) totals.set(k, { s, f }); }
+  }
+  const total = (s: JsonSection, f: JsonField): number => {
+    const k = `${s.title}.${f.name}`;
+    if (adding.has(k)) throw new FormulaError("loop", k);
+    adding.add(k);
+    try {
+      let n = 0;
+      for (const e of s.entries) {
+        if (isOff(e)) continue;
+        if (state.get(e) === "busy") throw new FormulaError("loop", k);
+        work(e);
+        n += num(e.cells?.[f.name]) ?? 0;
+      }
+      return Math.round(n * 100) / 100;
+    } finally { adding.delete(k); }
+  };
   const lookup = (ref: string): number => {
+    const t = totals.get(nameKey(ref)) ?? totals.get(nameKey(ref, true));
+    if (t && !find(names, ref)) return total(t.s, t.f);
     const e = find(names, ref);
     if (!e) throw new FormulaError("name", ref);
     if (state.get(e) === "busy") throw new FormulaError("loop", ref);
@@ -288,6 +361,18 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         p.value = 0;
       }
     }
+    for (const [name, formula] of Object.entries(e.cellFormulas ?? {})) {
+      if (e.cellWrong) delete e.cellWrong[name];
+      try {
+        const s = calc(formula, lookup);
+        if (sumHasDice(s)) throw new FormulaError("dice");
+        e.cells = { ...e.cells, [name]: Math.round(s.k * 100) / 100 };
+      } catch (err) {
+        e.cellWrong = { ...e.cellWrong, [name]: { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) } };
+        if (e.cells) delete e.cells[name];
+      }
+    }
+    if (e.cellWrong && !Object.keys(e.cellWrong).length) delete e.cellWrong;
     if (e.parts) e.roll = signed(e.parts.reduce((n, p) => {
       if (p.check && !p.on) return n;
       if (!p.of) return n + (p.value ?? 0);
@@ -308,6 +393,11 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     if (felt && (mine || reached.get(e)?.size)) felt.set(e, { own: mine ?? [], through: [...(reached.get(e) ?? [])].filter(n => !mine?.some(f => f.name === n)) });
   };
   for (const s of sheet.sections) for (const e of s.entries) work(e);
+  for (const s of sheet.sections) {
+    const sums: Record<string, number> = {};
+    for (const f of s.fields ?? []) if (f.total) { try { sums[f.name] = total(s, f); } catch { sums[f.name] = 0; } }
+    if (Object.keys(sums).length) s.totals = sums; else delete s.totals;
+  }
 }
 
 // ---------------------------------------------------------------- effects on the sheet
@@ -324,7 +414,7 @@ export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet
   if (!fx.length) return { sheet, felt: new Map() };
   const copy = structuredClone(sheet) as S, felt = new Map<JsonEntry, Felt>();
   // formulas are worked out again from what they say (and may go wrong again); the rest stays as it's written
-  for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; }
+  for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
   settle(copy, fx, felt);
   const out = new Map<JsonEntry, Felt & { base: JsonEntry }>();
   copy.sections.forEach((s, i) => s.entries.forEach((e, j) => { const f = felt.get(e); if (f) out.set(e, { ...f, base: sheet.sections[i]!.entries[j]! }); }));

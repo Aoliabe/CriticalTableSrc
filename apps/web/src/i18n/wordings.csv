@@ -90,7 +90,19 @@ workshop.moveDown,Move {what} down,Descer {what}
 workshop.remove,Remove {what},Remover {what}
 workshop.section,section,seção
 workshop.sectionTitle,Section title,Título da seção
-workshop.columns,Columns,Colunas
+workshop.columns,Per row,Por linha
+workshop.fields,Table columns,Colunas da tabela
+workshop.fieldsHint,Every entry of the section fills them in. The section shows as a table.,Toda entrada da seção as preenche. A seção aparece como tabela.
+workshop.field,column,coluna
+workshop.fieldName,Column name,Nome da coluna
+workshop.fieldType,Column type,Tipo da coluna
+workshop.fieldType.text,Text,Texto
+workshop.fieldType.number,Number,Número
+workshop.fieldType.check,Box,Caixa
+workshop.fieldType.choice,Choice,Escolha
+workshop.fieldOptions,"Options, split by commas","Opções, separadas por vírgulas"
+workshop.fieldTotal,Total,Total
+workshop.fieldTotalHint,"Adds the column up, leaving out entries turned off. Formulas name it as %{Section.Column}.","Soma a coluna, sem as entradas desligadas. Fórmulas a chamam de %{Seção.Coluna}."
 workshop.entryType,Kind,Tipo
 workshop.type.text,Text,Texto
 workshop.type.number,Number,Número
@@ -1145,6 +1157,7 @@ sheets.attackDamage,Attack: damage,Ataque: dano
 sheets.attackCritical,Attack: critical,Ataque: crítico
 sheets.openingSheet,Opening the sheet…,Abrindo a ficha…
 sheets.couldNotOpen,Could not open the sheet.,Não foi possível abrir a ficha.
+sheets.total,Total,Total
 sheets.showText,Show what it says,Mostrar a descrição
 sheets.sendToChat,Send to the chat,Enviar ao chat
 sheets.attackWithIt,Attack with it,Atacar com isto

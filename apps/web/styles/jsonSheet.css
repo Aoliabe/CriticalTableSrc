@@ -29,6 +29,24 @@
 .json-switch:hover, .json-switch:focus-visible { color: #fff; }
 dt.json-off { color: #777; }
 dd.json-off > span { opacity: .5; text-decoration: line-through; }
+/* a section with columns (SheetTable.tsx): a table, wide ones scroll; the total at the bottom */
+.json-table-wrap { overflow-x: auto; }
+.json-table { border-collapse: collapse; width: 100%; }
+.json-table th { color: #e0b84c; font-weight: normal; font-size: 0.85em; text-align: left; padding: 0 8px 2px 0; border-bottom: 1px solid #444; }
+.json-table td { padding: 2px 8px 2px 0; vertical-align: middle; }
+.json-table td:not(.json-row-head) { white-space: nowrap; }
+.json-table td:not(.json-row-head) > span + span { margin-left: 6px; }
+.json-table .json-row-head { color: #bbb; }
+.json-table .json-num { text-align: right; }
+.json-table tbody tr + tr td { border-top: 1px solid #2c2c2c; }
+.json-table tfoot td { border-top: 1px solid #444; color: #e0b84c; }
+.json-more-total { color: #bbb; }
+.json-about-row td { white-space: normal !important; }
+.json-more { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 4px 14px; font-size: 0.92em; color: #ddd; }
+.json-more b { color: #aaa; font-weight: normal; }
+.json-about-row .json-about { white-space: pre-wrap; margin: 0 0 6px 14px; padding: 6px 8px; border-left: 2px solid #e0b84c55; color: #ddd; font-size: 0.92em; }
+td.json-off { color: #777; }
+td.json-off > span { opacity: .5; text-decoration: line-through; }
 /* the form (✎) */
 .json-form-hint { margin: 0 0 10px; color: #aaa; font-size: 0.9em; }
 .json-edit-list { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }

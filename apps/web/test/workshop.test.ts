@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { jsonRollables, parseSheetJson } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
-import { fromSheet, newEffect, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
+import { fromSheet, newEffect, newField, newSection, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
 
 const words = { title: "", attributes: ["Strength", "Dexterity"], resources: ["HP"], attack: "Sword", skills: ["Stealth"], training: "Trained", other: "Other" };
 const draft = (): Draft => ({
@@ -42,9 +42,9 @@ describe("sheet workshop draft", () => {
   it("leaves out what another kind doesn't ask for, unnamed entries and empty sections", () => {
     const e = retype(startEntry("attack", "Bow"), "text");
     expect([e.roll, e.damage, e.threat]).toEqual(["", "", ""]);
-    const d: Draft = { name: "X", system: "", notes: "", sections: [{ key: "s", title: "", columns: 2, entries: [e, startEntry("number")] }] };
+    const d: Draft = { name: "X", system: "", notes: "", sections: [{ key: "s", title: "", columns: 2, fields: [], entries: [e, startEntry("number")] }] };
     expect((toRaw(d).sections as { entries: unknown[] }[])[0]!.entries).toEqual([{ label: "Bow" }]);
-    d.sections.push({ key: "t", title: " ", columns: 2, entries: [startEntry("number")] });
+    d.sections.push({ key: "t", title: " ", columns: 2, fields: [], entries: [startEntry("number")] });
     expect(toRaw(d).sections).toHaveLength(1);
   });
 
@@ -77,5 +77,41 @@ describe("sheet workshop draft", () => {
     expect(bite!.turn).toBeUndefined();
     expect(book!.test).toBeUndefined();
     expect(book!.type).toBeUndefined();
+  });
+
+  it("writes table columns and cells, totals them leaving out what's off, and reads them back", () => {
+    const d = draft();
+    const weight = newField({ name: "Weight", type: "number", total: true }), school = newField({ name: "School", type: "choice", options: "Fire, Ice" });
+    const worn = newField({ name: "Worn", type: "check" });
+    const items = newSection("Gear", [startEntry("text", "Sword"), startEntry("text", "Armor"), startEntry("text", "Rope")], 2, [weight, school, worn]);
+    items.entries[0]!.cells = { [weight.key]: "2", [school.key]: "Fire", [worn.key]: true };
+    items.entries[1]!.cells = { [weight.key]: "=%Strength*3" };
+    items.entries[1]!.check = true;                                   // turned off: not in the total
+    items.entries[2]!.cells = { [weight.key]: "1", [school.key]: "Earth" };
+    d.sections[0]!.entries[0]!.value = "4";
+    d.sections.push(items, newSection("Load", [startEntry("number", "Carried")]));
+    d.sections.at(-1)!.entries[0]!.value = "=%{Gear.Weight}";
+    const raw = toRaw(d) as any;
+    expect(raw.sections.at(-2).fields).toEqual([{ name: "Weight", type: "number", total: true }, { name: "School", type: "choice", options: ["Fire", "Ice"] }, { name: "Worn", type: "check" }]);
+    const sheet = parseSheetJson(JSON.stringify(raw));
+    const shown = withEdits(sheet, {});
+    const gear = shown.sections.at(-2)!;
+    expect(gear.entries.map(e => e.cells)).toEqual([{ Weight: 2, School: "Fire", Worn: true }, { Weight: 12 }, { Weight: 1 }]);
+    expect(gear.totals).toEqual({ Weight: 3 });
+    expect(shown.sections.at(-1)!.entries[0]!.value).toBe(3);
+    const back = fromSheet(sheet).sections.at(-2)!;
+    expect(back.fields.map(f => [f.name, f.type, f.options, f.total])).toEqual([["Weight", "number", "", true], ["School", "choice", "Fire, Ice", false], ["Worn", "check", "", false]]);
+    expect(back.entries[1]!.cells[back.fields[0]!.key]).toBe("=%Strength*3");
+    expect(back.entries[0]!.cells[back.fields[2]!.key]).toBe(true);
+  });
+
+  it("drops columns and cells it can't read", () => {
+    const sheet = parseSheetJson(JSON.stringify({ format: "criticaltable-sheet", name: "X", sections: [{ title: "A",
+      fields: [{ name: "N", type: "number" }, { name: "n", type: "text" }, { name: "C", type: "choice" }, { name: "T", type: "weird", total: true }, "bad"],
+      entries: [{ label: "E", cells: { N: "lots", T: 5, Other: 1 } }, { label: "F", cells: { N: "=%Nope" } }] }] }));
+    const s = withEdits(sheet, {}).sections[0]!;
+    expect(s.fields).toEqual([{ name: "N", type: "number" }, { name: "T", type: "text" }]);
+    expect(s.entries[0]!.cells).toEqual({ T: "5" });
+    expect(s.entries[1]!.cellWrong).toEqual({ N: { why: "name", ref: "Nope" } });
   });
 });

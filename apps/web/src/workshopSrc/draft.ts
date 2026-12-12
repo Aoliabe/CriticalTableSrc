@@ -2,7 +2,7 @@
 // resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
 import { TURN_COSTS, type TurnCost } from "@criticaltable/shared";
-import { SHEET_FORMAT, type JsonEntry, type JsonSheet } from "../shared/sheet/json";
+import { SHEET_FORMAT, type FieldType, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
 export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
@@ -25,8 +25,12 @@ export type DraftEntry = {
   check: boolean; on: boolean; parts: DraftPart[]; cost: DraftCost[];
   /** an attack's: rolls to hit, rolls damage, its damage type or element, the effects it puts on, what it costs the turn */
   tests: boolean; hurts: boolean; dtype: string; effects: DraftEffect[]; turn: "" | TurnCost;
+  /** its section's columns, by the column's key: typed text (a number or formula too), or a box */
+  cells: Record<string, string | boolean>;
 };
-export type DraftSection = { key: string; title: string; columns: number; entries: DraftEntry[] };
+/** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
+export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean };
+export type DraftSection = { key: string; title: string; columns: number; fields: DraftField[]; entries: DraftEntry[] };
 export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
 
 let next = 0;
@@ -34,16 +38,19 @@ export const newKey = () => `k${++next}`;
 
 const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
   value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [],
-  tests: true, hurts: true, dtype: "", effects: [], turn: "",
+  tests: true, hurts: true, dtype: "", effects: [], turn: "", cells: {},
 };
 export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
 export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
 export const newEffect = (e: Partial<DraftEffect> = {}): DraftEffect => ({ key: newKey(), name: "", turns: "", ...e });
 export const newEntry = (type: EntryType, e: Partial<DraftEntry> = {}): DraftEntry => ({ key: newKey(), type, label: "", ...EMPTY, ...e });
-export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2): DraftSection => ({ key: newKey(), title, columns, entries });
+export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2, fields: DraftField[] = []): DraftSection => ({ key: newKey(), title, columns, fields, entries });
+export const newField = (f: Partial<DraftField> = {}): DraftField => ({ key: newKey(), name: "", type: "text", options: "", total: false, ...f });
+/** A choice's options as the sheet keeps them. */
+export const optionsOf = (f: DraftField) => [...new Set(f.options.split(",").map(o => o.trim()).filter(Boolean))];
 export const emptyDraft = (): Draft => ({ name: "", system: "", notes: "", sections: [newSection()] });
 /** A draft kept by an older workshop, its entries given the fields added since. */
-export const filled = (d: Draft): Draft => ({ ...d, sections: d.sections.map(s => ({ ...s, entries: s.entries.map(e => ({ ...EMPTY, ...e })) })) });
+export const filled = (d: Draft): Draft => ({ ...d, sections: d.sections.map(s => ({ ...s, fields: s.fields ?? [], entries: s.entries.map(e => ({ ...EMPTY, ...e })) })) });
 
 /** Whether a field is asked for on this entry: by its kind, or because it holds something. */
 export function shows(e: DraftEntry, f: Field): boolean {
@@ -86,9 +93,26 @@ export function toRaw(d: Draft): Record<string, unknown> {
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
-      entries: s.entries.filter(e => e.label.trim()).map(entryOf),
+      ...(s.fields.some(f => f.name.trim()) ? { fields: s.fields.filter(f => f.name.trim()).map(fieldOf) } : {}),
+      entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(e), ...cellsOf(e, s.fields) })),
     })).filter(s => s.title || s.entries.length),
   };
+}
+
+function fieldOf(f: DraftField): JsonField {
+  return { name: f.name.trim(), type: f.type, ...(f.type === "choice" ? { options: optionsOf(f) } : {}), ...(f.type === "number" && f.total ? { total: true } : {}) };
+}
+
+/** An entry's cells, by its section's column names: only what's filled in. */
+function cellsOf(e: DraftEntry, fields: DraftField[]): { cells?: Record<string, string | number | boolean> } {
+  const cells: Record<string, string | number | boolean> = {};
+  for (const f of fields) {
+    const v = e.cells[f.key];
+    if (!f.name.trim() || v === undefined) continue;
+    if (f.type === "check") { if (v === true) cells[f.name.trim()] = true; }
+    else if (typeof v === "string" && v.trim()) cells[f.name.trim()] = f.type === "number" ? valueOf(v) : v.trim();
+  }
+  return Object.keys(cells).length ? { cells } : {};
 }
 
 function entryOf(e: DraftEntry): Record<string, unknown> {
@@ -130,7 +154,17 @@ const text = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 export function fromSheet(sheet: JsonSheet): Draft {
   return {
     name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "",
-    sections: sheet.sections.map(s => newSection(s.title, s.entries.map(draftOf), s.columns ?? 2)),
+    sections: sheet.sections.map(s => {
+      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total }));
+      const entries = s.entries.map(e => ({
+        ...draftOf(e),
+        cells: Object.fromEntries(fields.flatMap(f => {
+          const v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+          return v === undefined ? [] : [[f.key, f.type === "check" ? v === true : String(v)]];
+        })),
+      }));
+      return newSection(s.title, entries, s.columns ?? 2, fields);
+    }),
   };
 }
 

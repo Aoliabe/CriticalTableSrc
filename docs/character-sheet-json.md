@@ -45,7 +45,7 @@ masters and players alike; each character writes its own values on that same fil
 | `format` | yes | Always `"criticaltable-sheet"`. |
 | `name` | yes | The character's name (also the token's name when it has none). |
 | `system` | no | The game, shown next to the name. |
-| `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4, default 2). |
+| `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4 per row, default 2) or table `fields` (below). |
 | `notes` | no | Free text at the end. |
 
 Each entry:
@@ -67,7 +67,24 @@ Each entry:
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
 | `cost` | What using it costs whoever rolls, written like an effect's cost: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
 | `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
+| `cells` | In a section with `fields`, what the entry has in each: `{ "Peso": 2, "Equipado": true }`. |
 | `parts` | What a total is made of, e.g. a skill: `[{ "label": "DEX", "of": "Dexterity" }, { "label": "½ level", "value": 8 }, { "label": "trained", "value": 6, "check": true, "on": true }]`. Each part has a `label` and either `of` (another entry's label: its `value`, or its `roll`) or a number `value`, which may be a formula (`"=floor(%Nível/2)"`, `"+%{Forma Selvagem}"`); `check` makes it a box, counted only when `on`. The entry's `roll` is the sum, worked out again whenever a part changes. Up to 12 parts. |
+
+**Tables:** a section with `fields` shows as a table (Item | Weight | Cost), one row per entry. Every entry fills the same
+columns in its `cells`, by name:
+```json
+{ "title": "Equipamento", "fields": [
+    { "name": "Peso", "type": "number", "total": true },
+    { "name": "Escola", "type": "choice", "options": ["Abjuração", "Evocação"] },
+    { "name": "Equipado", "type": "check" }
+  ],
+  "entries": [{ "label": "Espada longa", "cells": { "Peso": 2, "Equipado": true } }] }
+```
+- `type` is `"text"`, `"number"` (may be a formula, `"=%Nível*2"`), `"check"` (a box) or `"choice"` (one of its `options`).
+- `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`). Formulas name
+  it as `%{Section.Column}`: `"=%{Equipamento.Peso}"`.
+- The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.
+- Up to 12 columns; names up to 24 characters. Cells are written in the file (or the workshop), not yet at the table.
 
 **Formulas:** an entry can work its numbers out from other entries. A `value` that starts with `=` is a formula
 (`"=10+floor(%Nível/2)+%Destreza+4"`); `roll`, `damage` and `max` are formulas whenever they name an entry

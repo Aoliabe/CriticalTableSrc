@@ -1,0 +1,90 @@
+// SheetTable.tsx — a JSON sheet's section with columns (`fields`: Item | Peso | Custo), shown as a table: each entry a row, its
+// usual value and rolls in the second column when the section has any, its first INLINE cells after them; the other cells and
+// its description open under the row. A total column is added up at the bottom. Used at the tables and in the workshop.
+import type { HTMLAttributes, ReactNode } from "react";
+import type { JsonEntry, JsonField, JsonSection } from "../../shared/sheet/json";
+import { t as tr } from "../../i18n/i18n";
+import { wrongText } from "./JsonSheetForm";
+
+/** How many columns fit in a row; the rest open under it. */
+export const INLINE = 4;
+
+/** A cell as shown: "?" for a formula that can't be worked out, ●/○ for a box. */
+export function cellText(e: JsonEntry, f: JsonField): string {
+  if (e.cellWrong?.[f.name]) return "?";
+  const v = e.cells?.[f.name];
+  if (f.type === "check") return v === true ? "●" : "○";
+  return v === undefined ? "" : String(v);
+}
+/** The columns past INLINE this entry fills: what opens under its row. */
+export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
+  (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
+/** The section's entries show a value or rolls besides their columns. */
+const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || e.formulas);
+
+type Attrs = HTMLAttributes<HTMLTableCellElement>;
+export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean };
+
+/** A section without columns: label and value side by side, `columns` pairs a row. */
+export function SheetList({ section: s, rows }: { section: JsonSection; rows: TableRow[] }) {
+  return (
+    <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
+      {rows.map(r => [
+        <dt key={`t${r.key}`} {...r.headProps}>{r.head}</dt>,
+        <dd key={`d${r.key}`} {...r.bodyProps}>{r.body}</dd>,
+        r.open && r.e.text ? <dd key={`x${r.key}`} className="json-about">{r.e.text}</dd> : null,
+      ])}
+    </dl>
+  );
+}
+
+export function SheetTable({ section: s, rows }: { section: JsonSection; rows: TableRow[] }) {
+  const fields = s.fields ?? [], inline = fields.slice(0, INLINE), main = hasMain(s);
+  const width = 1 + (main ? 1 : 0) + inline.length;
+  const totals = fields.filter(f => f.total), later = totals.filter(f => !inline.includes(f));
+  const cell = (e: JsonEntry, f: JsonField) => {
+    const wrong = e.cellWrong?.[f.name], formula = e.cellFormulas?.[f.name];
+    return (
+      <td key={f.name} className={[f.type === "number" || f.type === "check" ? "json-num" : "", wrong ? "json-wrong" : ""].filter(Boolean).join(" ") || undefined}
+          title={wrong ? wrongText(wrong) : formula}>{cellText(e, f)}</td>
+    );
+  };
+  return (
+    <div className="json-table-wrap">
+      <table className="json-table">
+        <thead>
+          <tr><th />{main && <th />}{inline.map(f => <th key={f.name} className={f.type === "number" || f.type === "check" ? "json-num" : undefined}>{f.name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map(r => {
+            const more = moreCells(s, r.e);
+            return [
+              <tr key={r.key}>
+                <td {...r.headProps} className={["json-row-head", r.headProps?.className].filter(Boolean).join(" ")}>{r.head}</td>
+                {main && <td {...r.bodyProps}>{r.body}</td>}
+                {inline.map(f => cell(r.e, f))}
+              </tr>,
+              r.open && (more.length > 0 || r.e.text) ? (
+                <tr key={`${r.key}+`} className="json-about-row">
+                  <td colSpan={width}>
+                    {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {cellText(r.e, f)}</span>)}</div>}
+                    {r.e.text && <div className="json-about">{r.e.text}</div>}
+                  </td>
+                </tr>
+              ) : null,
+            ];
+          })}
+        </tbody>
+        {totals.length > 0 && (
+          <tfoot>
+            <tr>
+              <td className="json-row-head">{tr("sheets.total")}{later.map(f => <span key={f.name} className="json-more-total"> · {f.name} {s.totals?.[f.name] ?? 0}</span>)}</td>
+              {main && <td />}
+              {inline.map(f => <td key={f.name} className="json-num">{f.total ? s.totals?.[f.name] ?? 0 : ""}</td>)}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
+  );
+}

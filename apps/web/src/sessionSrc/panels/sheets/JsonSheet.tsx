@@ -8,6 +8,7 @@ import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues }
 import { isOff, jsonRollables, signed, type Felt, type JsonEntry } from "../../../shared/sheet/json";
 import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { SheetList, SheetTable, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
@@ -146,15 +147,13 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   return (
     <div className="json-sheet">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
-      {view.sections.map((s, i) => (
-        <section key={i} className="json-section">
-          {s.title && <h3>{s.title}</h3>}
-          <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
-            {s.entries.map((e, j) => {
+      {view.sections.map((s, i) => {
+        const rows: TableRow[] = s.entries.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
-              return [
-                <dt key={`t${j}`} className={[isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}>
+              return { key: k, e, open: shown,
+                headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
+                head: <>
                   {may && drag.handle(i, k)}
                   {may && e.kind === "attack" && rolls.length > 0 && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.attackWithIt")} onClick={() => attackWith(e)} />}
                   {may && e.kind !== "attack" && (e.text || felt || e.formulas?.use || e.use) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
@@ -162,14 +161,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>
                     : <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>)}
                   {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-                  {e.text ? (
+                  {e.text || moreCells(s, e).length ? (
                     <button type="button" className="json-about-toggle" aria-expanded={shown} title={tr(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
                       {shown ? "▾" : "▸"} {e.label}
                     </button>
                   ) : e.label}
-                </dt>,
-                <dd key={`d${j}`} className={[e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}
-                    title={[e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined}>
+                </>,
+                bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
+                    title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined },
+                body: <>
                   {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
                   {may && rolls.filter(r => r.roll).map(r => (
                     <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)}
@@ -179,13 +179,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                   ))}
                   {!may && rolls.filter(r => r.roll).map(r => <span key={r.kind} className="json-roll">{r.roll}</span>)}
                   {e.kind === "attack" && <AttackNotes entry={e} />}
-                </dd>,
-                shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
-              ];
-            })}
-          </dl>
-        </section>
-      ))}
+                </> };
+            });
+        return (
+          <section key={i} className="json-section">
+            {s.title && <h3>{s.title}</h3>}
+            {s.fields?.length ? <SheetTable section={s} rows={rows} /> : <SheetList section={s} rows={rows} />}
+          </section>
+        );
+      })}
       {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
     </div>
   );

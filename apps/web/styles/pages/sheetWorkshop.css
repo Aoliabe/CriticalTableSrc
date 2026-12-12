@@ -34,6 +34,7 @@
 .workshop-small { color: #999; font-size: 0.85em; }
 .workshop-about summary { cursor: pointer; color: #999; font-size: 0.85em; }
 .workshop-about textarea { width: 100%; box-sizing: border-box; margin-top: 4px; }
+.workshop-columns { margin: 0 0 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .workshop-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #bbb; }
 .workshop-open-list li > button { text-align: left; }
 

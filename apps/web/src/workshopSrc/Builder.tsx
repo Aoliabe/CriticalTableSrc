@@ -9,10 +9,11 @@ import { Modal } from "../ui/Modal";
 import { useAction } from "../ui/useAction";
 import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
-import type { JsonSheet } from "../shared/sheet/json";
+import { FIELD_TYPES, type JsonSheet } from "../shared/sheet/json";
 import {
-  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newPart, retype, sectionBlock, shows, skillEntry, startEntry,
-  type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftPart, type DraftSection, type EntryType, type Field, type SectionBlock,
+  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, sectionBlock, shows, skillEntry,
+  startEntry, type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftField, type DraftPart, type DraftSection, type EntryType, type Field,
+  type SectionBlock,
 } from "./draft";
 import { downloadSheet, myJsonFiles, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
@@ -151,13 +152,14 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
       <legend className="workshop-section-head">
         <input className="session-input-text" placeholder={t("workshop.sectionTitle")} aria-label={t("workshop.sectionTitle")} maxLength={80}
                value={s.title} onChange={e => set(x => ({ ...x, title: e.target.value }))} />
-        <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
+        {!s.fields.length && <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-        </select></label>
+        </select></label>}
         <Arrange first={first} last={last} move={move} remove={remove} what={what} />
       </legend>
+      <Fields fields={s.fields} set={fields => set(x => ({ ...x, fields }))} />
       {s.entries.map((e, j) => (
-        <EntryCard key={e.key} entry={e} first={j === 0} last={j === s.entries.length - 1} set={f => setEntry(j, f)}
+        <EntryCard key={e.key} entry={e} fields={s.fields} first={j === 0} last={j === s.entries.length - 1} set={f => setEntry(j, f)}
                    move={by => set(x => ({ ...x, entries: moved(x.entries, j, by) }))}
                    remove={() => set(x => ({ ...x, entries: x.entries.filter((_, k) => k !== j) }))} />
       ))}
@@ -171,8 +173,8 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
   );
 }
 
-type EntryProps = { entry: DraftEntry; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
-function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
+type EntryProps = { entry: DraftEntry; fields: DraftField[]; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
+function EntryCard({ entry: e, fields, first, last, set, move, remove }: EntryProps) {
   const t = useT();
   // an attack that doesn't roll to hit asks for no roll or critical; one that doesn't roll damage, for no damage or its type
   const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
@@ -209,6 +211,7 @@ function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
           </label>
         )}
       </div>
+      {fields.some(f => f.name.trim()) && <Cells fields={fields} cells={e.cells} set={(k, v) => set(x => ({ ...x, cells: { ...x.cells, [k]: v } }))} />}
       {shows(e, "parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
       {shows(e, "cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
       {shows(e, "effects") && <Effects effects={e.effects} set={effects => set(x => ({ ...x, effects }))} />}
@@ -220,6 +223,58 @@ function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
         <summary>{t("workshop.about")}</summary>
         <textarea className="session-input-text" rows={2} maxLength={4000} value={e.text} onChange={ev => set(x => ({ ...x, text: ev.target.value }))} />
       </details>
+    </div>
+  );
+}
+
+/** The section's columns (Item | Weight | Cost): each a name and a type; a choice's options; a number column may be added up. */
+function Fields({ fields, set }: { fields: DraftField[]; set: (f: DraftField[]) => void }) {
+  const t = useT();
+  const put = (i: number, f: Partial<DraftField>) => set(fields.map((x, k) => (k === i ? { ...x, ...f } : x)));
+  return (
+    <details className="workshop-about workshop-columns" open={fields.length > 0 || undefined}>
+      <summary title={t("workshop.fieldsHint")}>{t("workshop.fields")}{fields.length > 0 && ` (${fields.length})`}</summary>
+      {fields.map((f, i) => (
+        <div key={f.key} className="workshop-part">
+          <input className="session-input-text" size={10} maxLength={24} placeholder={t("workshop.fieldName")} aria-label={t("workshop.fieldName")}
+                 value={f.name} onChange={e => put(i, { name: e.target.value })} />
+          <select className="select-dropdown" aria-label={t("workshop.fieldType")} value={f.type} onChange={e => put(i, { type: e.target.value as DraftField["type"] })}>
+            {FIELD_TYPES.map(x => <option key={x} value={x}>{t(`workshop.fieldType.${x}`)}</option>)}
+          </select>
+          {f.type === "choice" && <input className="session-input-text" size={18} maxLength={400} placeholder={t("workshop.fieldOptions")} aria-label={t("workshop.fieldOptions")}
+                                         value={f.options} onChange={e => put(i, { options: e.target.value })} />}
+          {f.type === "number" && <label title={t("workshop.fieldTotalHint")}><input type="checkbox" checked={f.total} onChange={e => put(i, { total: e.target.checked })} /> {t("workshop.fieldTotal")}</label>}
+          <Arrange first={i === 0} last={i === fields.length - 1} move={by => set(moved(fields, i, by))} remove={() => set(fields.filter((_, k) => k !== i))}
+                   what={f.name || t("workshop.field")} />
+        </div>
+      ))}
+      {fields.length < 12 && <button type="button" className="grey-button" onClick={() => set([...fields, newField()])}>+ {t("workshop.field")}</button>}
+    </details>
+  );
+}
+
+/** An entry's cells, one per column of its section. */
+function Cells({ fields, cells, set }: { fields: DraftField[]; cells: DraftEntry["cells"]; set: (key: string, v: string | boolean) => void }) {
+  return (
+    <div className="workshop-fields">
+      {fields.filter(f => f.name.trim()).map(f => {
+        const v = cells[f.key];
+        return f.type === "check" ? (
+          <label key={f.key}><input type="checkbox" checked={v === true} onChange={e => set(f.key, e.target.checked)} /> {f.name}</label>
+        ) : (
+          <label key={f.key}>{f.name}
+            {f.type === "choice" ? (
+              <select className="select-dropdown" value={typeof v === "string" ? v : ""} onChange={e => set(f.key, e.target.value)}>
+                <option value="">—</option>
+                {optionsOf(f).map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input className="session-input-text" size={f.type === "number" ? 6 : 14} maxLength={f.type === "number" ? 300 : 200}
+                     value={typeof v === "string" ? v : ""} onChange={e => set(f.key, e.target.value)} />
+            )}
+          </label>
+        );
+      })}
     </div>
   );
 }
