@@ -26,6 +26,8 @@ function stageOf() {
   stage ??= import("./stage").then(({ DiceStage }) => {
     const host = document.createElement("div");
     host.className = "dice3d-layer";
+    // full screen on any page (admin, profile), not only where session.css is loaded
+    host.style.cssText = "position:fixed;inset:0;z-index:110;pointer-events:none";
     document.body.appendChild(host);
     const s = new DiceStage(host);
     window.addEventListener("resize", () => s.resize());
