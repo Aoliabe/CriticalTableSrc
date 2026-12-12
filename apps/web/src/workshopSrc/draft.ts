@@ -1,0 +1,173 @@
+// draft.ts — a character sheet as the sheet workshop edits it: sections of entries, each entry one of a few kinds (a number, a
+// resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
+// `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
+import { SHEET_FORMAT, type JsonEntry, type JsonSheet } from "../shared/sheet/json";
+
+export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
+export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
+/** The fields an entry is asked for, by its kind (a field that holds something is asked for whatever the kind). */
+export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost";
+export const FIELDS_OF: Record<EntryType, Field[]> = {
+  text: ["value"], number: ["value", "roll"], resource: ["value", "max"], roll: ["roll"], initiative: ["roll"],
+  attack: ["roll", "damage", "threat", "times"], skill: ["parts"], power: ["use", "cost"],
+};
+
+export type DraftPart = { key: string; label: string; of: string; value: string; check: boolean; on: boolean };
+export type DraftCost = { key: string; resource: string; value: string };
+export type DraftEntry = {
+  key: string; type: EntryType; label: string;
+  value: string; max: string; roll: string; damage: string; threat: string; times: string; use: string; text: string;
+  check: boolean; on: boolean; parts: DraftPart[]; cost: DraftCost[];
+};
+export type DraftSection = { key: string; title: string; columns: number; entries: DraftEntry[] };
+export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
+
+let next = 0;
+export const newKey = () => `k${++next}`;
+
+const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
+  value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [],
+};
+export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
+export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
+export const newEntry = (type: EntryType, e: Partial<DraftEntry> = {}): DraftEntry => ({ key: newKey(), type, label: "", ...EMPTY, ...e });
+export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2): DraftSection => ({ key: newKey(), title, columns, entries });
+export const emptyDraft = (): Draft => ({ name: "", system: "", notes: "", sections: [newSection()] });
+
+/** Whether a field is asked for on this entry: by its kind, or because it holds something. */
+export function shows(e: DraftEntry, f: Field): boolean {
+  if (FIELDS_OF[e.type].includes(f)) return true;
+  return f === "parts" ? e.parts.length > 0 : f === "cost" ? e.cost.length > 0 : e[f] !== "";
+}
+
+/** The entry as another kind: what the new kind doesn't ask for goes; an attack starts with its usual numbers. */
+export function retype(e: DraftEntry, type: EntryType): DraftEntry {
+  const keep = new Set(FIELDS_OF[type]), out: DraftEntry = { ...e, type };
+  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use"] as const) if (!keep.has(f)) out[f] = "";
+  if (!keep.has("parts")) out.parts = [];
+  if (!keep.has("cost")) out.cost = [];
+  return { ...out, ...startOf(type, out) };
+}
+
+/** What a new entry of a kind starts with (only where it's still empty). */
+function startOf(type: EntryType, e: DraftEntry): Partial<DraftEntry> {
+  const s: Partial<DraftEntry> = {};
+  if ((type === "roll" || type === "initiative" || type === "attack") && !e.roll) s.roll = "+0";
+  if (type === "attack") { if (!e.damage) s.damage = "1d6"; if (!e.threat) s.threat = "20"; if (!e.times) s.times = "2"; }
+  if (type === "resource" && !e.max) s.max = e.value || "10";
+  if (type === "resource" && !e.value) s.value = s.max ?? e.max;
+  return s;
+}
+export const startEntry = (type: EntryType, label = "") => { const e = newEntry(type, { label }); return { ...e, ...startOf(type, e) }; };
+
+// ---------------------------------------------------------------- to and from the JSON sheet
+const NUMBER = /^[+-]?\d+(\.\d+)?$/;
+/** A typed value: a number when it's one ("16", "-2"), else the words or the formula. */
+const valueOf = (v: string): string | number => (NUMBER.test(v.trim()) ? Number(v.trim()) : v.trim());
+
+/** The sheet as a JSON object (with `format`), only what's filled in; formulas stay in their fields. */
+export function toRaw(d: Draft): Record<string, unknown> {
+  return {
+    format: SHEET_FORMAT, name: d.name.trim(),
+    ...(d.system.trim() ? { system: d.system.trim() } : {}),
+    ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
+    sections: d.sections.map(s => ({
+      title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
+      entries: s.entries.filter(e => e.label.trim()).map(entryOf),
+    })).filter(s => s.title || s.entries.length),
+  };
+}
+
+function entryOf(e: DraftEntry): Record<string, unknown> {
+  const out: Record<string, unknown> = { label: e.label.trim() };
+  if (e.value.trim()) out.value = valueOf(e.value);
+  if (e.max.trim()) out.max = valueOf(e.max);
+  if (e.roll.trim() && !e.parts.length) out.roll = e.roll.trim();
+  if (e.type === "attack" || e.type === "initiative") out.kind = e.type;
+  if (e.damage.trim()) out.damage = e.damage.trim();
+  if (e.threat.trim()) out.threat = valueOf(e.threat);
+  if (e.times.trim()) out.times = valueOf(e.times);
+  if (e.use.trim()) out.use = e.use.trim();
+  if (e.text.trim()) out.text = e.text.trim();
+  const parts = e.parts.filter(p => p.label.trim() || p.of.trim()).map(p => ({
+    label: p.label.trim(),
+    ...(p.of.trim() ? { of: p.of.trim() } : { value: p.value.trim() ? valueOf(p.value) : 0 }),
+    ...(p.check ? { check: true, on: p.on } : {}),
+  }));
+  if (parts.length) out.parts = parts;
+  const cost = e.cost.filter(c => c.resource.trim() && Number(c.value) > 0).map(c => ({ resource: c.resource.trim(), value: Math.round(Number(c.value)) }));
+  if (cost.length) out.cost = cost;
+  if (e.check) { out.check = true; out.on = e.on; }
+  return out;
+}
+
+const text = (v: unknown) => (v === undefined || v === null ? "" : String(v));
+
+/** A sheet read from a file (parseSheetJson): its formulas as they were written, not what they came to. */
+export function fromSheet(sheet: JsonSheet): Draft {
+  return {
+    name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "",
+    sections: sheet.sections.map(s => newSection(s.title, s.entries.map(draftOf), s.columns ?? 2)),
+  };
+}
+
+function draftOf(e: JsonEntry): DraftEntry {
+  const f = e.formulas ?? {};
+  return newEntry(typeOf(e), {
+    label: e.label, value: text(f.value ?? e.value), max: text(f.max ?? e.max), roll: e.parts?.length ? "" : text(f.roll ?? e.roll),
+    damage: text(f.damage ?? e.damage), threat: text(e.threat), times: text(e.times), use: text(f.use ?? e.use), text: e.text ?? "",
+    check: !!e.check, on: !!e.on,
+    parts: (e.parts ?? []).map(p => newPart({ label: p.label, of: p.of ?? "", value: p.of ? "" : text(p.formula ?? p.value), check: !!p.check, on: !!p.on })),
+    cost: (e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value) })),
+  });
+}
+
+/** The kind that asks for most of what an entry holds. */
+function typeOf(e: JsonEntry): EntryType {
+  if (e.kind === "attack") return "attack";
+  if (e.kind === "initiative") return "initiative";
+  if (e.parts?.length) return "skill";
+  if (e.use || e.formulas?.use || e.cost?.length) return "power";
+  if (e.max !== undefined || e.formulas?.max) return "resource";
+  const value = e.formulas?.value ?? e.value;
+  if (value === undefined && (e.roll || e.formulas?.roll)) return "roll";
+  if (typeof value === "number" || (typeof value === "string" && (NUMBER.test(value) || value.trim().startsWith("=")))) return "number";
+  return "text";
+}
+
+// ---------------------------------------------------------------- ready-made blocks
+export type SectionBlock = "empty" | "attributes" | "resources" | "attacks" | "skills";
+export const SECTION_BLOCKS: SectionBlock[] = ["empty", "attributes", "resources", "attacks", "skills"];
+
+/**
+ * A section ready to fill. `words` are the names in the page's language: the six attributes (each a roll, "+0": the table's main
+ * dice plus it, and its number in formulas), the resources, a first attack and skills (attribute + a training box + others).
+ */
+export function sectionBlock(b: SectionBlock, words: { title: string; attributes: string[]; resources: string[]; attack: string; skills: string[]; training: string; other: string }): DraftSection {
+  switch (b) {
+    case "attributes":
+      return newSection(words.title, words.attributes.map(a => startEntry("roll", a)), 3);
+    case "resources":
+      return newSection(words.title, words.resources.map(r => startEntry("resource", r)));
+    case "attacks":
+      return newSection(words.title, [startEntry("attack", words.attack)], 1);
+    case "skills":
+      return newSection(words.title, words.skills.map(s => skillEntry(s, words.attributes[0] ?? "", words.training, words.other)));
+    default:
+      return newSection(words.title);
+  }
+}
+
+/** A skill: an attribute's number, a training box worth 2, and anything else. */
+export const skillEntry = (label: string, attribute: string, training: string, other: string) => newEntry("skill", {
+  label, parts: [newPart({ label: attribute.slice(0, 3).toUpperCase(), of: attribute }), newPart({ label: training, value: "2", check: true }), newPart({ label: other, value: "0" })],
+});
+
+/** Moves item `i` of a list one place (`by` -1 or 1); the list as it was when it can't go further. */
+export function moved<T>(list: T[], i: number, by: -1 | 1): T[] {
+  const j = i + by;
+  if (j < 0 || j >= list.length) return list;
+  const out = [...list];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}

@@ -35,6 +35,11 @@ export function libraryRoutes({ library, sendFile }: { library: LibraryService; 
     await library.rename(userOf(res), asset_id, title);
     res.json({ success: true });
   }, FAILED));
+  r.post("/media/json-kind", route(async (req, res) => {
+    const { asset_id, kind } = bodyOf(req);
+    await library.markKind(userOf(res), asset_id, kind);
+    res.json({ success: true });
+  }, FAILED));
   r.post("/media/clone", route(async (req, res) => {
     const b = bodyOf(req), done = await library.clone(userOf(res), b.asset_id, b.copy);
     res.json(done === "done" ? { success: true } : { success: true, [done]: true });

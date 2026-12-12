@@ -40,10 +40,13 @@ export const LIB_ORDERS: LibOrder["by"][] = ["date", "name", "source", "share"];
 /** Each order's usual way: newest first, the rest A→Z (public first). */
 export const libOrder = (by: LibOrder["by"]): LibOrder => ({ by, desc: by === "date" });
 
-/** Your own files, what your friends share, or everything made public, one page; `name` narrows it to titles holding it. */
-export const libraryPage = (which: Shelf, page: number, limit: number, name = "", order?: LibOrder) =>
+/**
+ * Your own files, what your friends share, or everything made public, one page; `name` narrows it to titles holding it.
+ * `kind` "sheet": only JSON files the sheet workshop saved (the public list only: its shelf).
+ */
+export const libraryPage = (which: Shelf, page: number, limit: number, name = "", order?: LibOrder, kind?: "sheet") =>
   api.get<LibPage>(`/api/media/${which}?page=${page}&limit=${limit}${name.trim() ? `&name=${encodeURIComponent(name.trim())}` : ""}`
-    + (order ? `&order=${order.by}&dir=${order.desc ? "desc" : "asc"}` : ""));
+    + (order ? `&order=${order.by}&dir=${order.desc ? "desc" : "asc"}` : "") + (kind ? `&kind=${kind}` : ""));
 
 /** Where the browser saves a library file from. */
 export const libDownload = (assetId: number) => `/api/media/asset/${assetId}/download`;

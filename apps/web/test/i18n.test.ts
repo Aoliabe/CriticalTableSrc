@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CARD_AUDIENCES, CONDITIONS, I_AM, REPORT_REASONS, ROLES } from "@criticaltable/shared";
 import { parseCsv, readTable, slots } from "../src/i18n/table";
+import { ENTRY_TYPES, SECTION_BLOCKS } from "../src/workshopSrc/draft";
 
 const src = join(__dirname, "../src");
 const csv = readFileSync(join(src, "i18n/wordings.csv"), "utf8");
@@ -19,7 +20,9 @@ const pages = readdirSync(join(__dirname, "..")).filter(f => f.endsWith(".html")
 
 /** Keys put together in the code (`profile.tab.${x}`), so the scan below can't see them. */
 const BUILT = [
-  ...["sessions", "social", "assets", "characters", "account"].map(x => `profile.tab.${x}`),
+  ...["sessions", "social", "assets", "characters", "account", "create"].map(x => `profile.tab.${x}`),
+  ...["builder", "shelf"].map(x => `workshop.tab.${x}`), ...ENTRY_TYPES.map(x => `workshop.type.${x}`), ...SECTION_BLOCKS.map(x => `workshop.block.${x}`),
+  ...["value", "max", "roll", "damage", "threat", "times", "use"].flatMap(x => [`workshop.field.${x}`, `workshop.example.${x}`]),
   ...["connected", "taken", "failed", "denied"].map(x => `profile.way.${x}`),
   ...ROLES.flatMap(r => [`role.${r}`, `role.${r}.title`]),
   ...["owner", "canceled", "banned"].map(x => `manage.status.${x}`),

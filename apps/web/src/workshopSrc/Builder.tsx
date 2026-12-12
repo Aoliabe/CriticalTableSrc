@@ -1,0 +1,282 @@
+// Builder.tsx — the sheet workshop's editor: the sheet's name, system and notes; its sections (ready-made blocks or empty), each
+// with entries of a kind (a number, a resource, an attack, a skill made of parts…) that asks only for its own fields. The sheet
+// as the tables will show it is beside it, worked out as it's typed. New, open (your library, a file), save to your cloud, download.
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useT } from "../i18n/i18n";
+import { ActionButton } from "../ui/ActionButton";
+import { InlineNotice } from "../ui/InlineNotice";
+import { Modal } from "../ui/Modal";
+import { useAction } from "../ui/useAction";
+import { useLoad } from "../ui/useLoad";
+import { nameOf, type LibItem } from "../shared/library";
+import type { JsonSheet } from "../shared/sheet/json";
+import {
+  ENTRY_TYPES, SECTION_BLOCKS, emptyDraft, fromSheet, moved, newCost, newPart, retype, sectionBlock, shows, skillEntry, startEntry,
+  type Draft, type DraftCost, type DraftEntry, type DraftPart, type DraftSection, type EntryType, type Field, type SectionBlock,
+} from "./draft";
+import { downloadSheet, myJsonFiles, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
+import { SheetPreview } from "./SheetPreview";
+
+type Props = {
+  draft: Draft; origin: Origin; dirty: boolean;
+  /** a change made here */
+  change: (f: (d: Draft) => Draft) => void;
+  /** another sheet in the workshop (new, opened, saved); `ask`: first ask whether to drop unsaved changes */
+  load: (d: Draft, origin: Origin, ask?: boolean) => void;
+  setOrigin: (o: Origin) => void;
+};
+
+export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props) {
+  const t = useT();
+  const [opening, setOpening] = useState(false);
+  const words = useWords();
+  const setSection = (i: number, f: (s: DraftSection) => DraftSection) =>
+    change(d => ({ ...d, sections: d.sections.map((s, k) => (k === i ? f(s) : s)) }));
+  const labels = useMemo(() => [...new Set(draft.sections.flatMap(s => s.entries.map(e => e.label.trim())).filter(Boolean))], [draft]);
+
+  return (
+    <div className="workshop-builder">
+      <div className="workshop-editor">
+        <Toolbar draft={draft} origin={origin} dirty={dirty} load={load} setOrigin={setOrigin} open={() => setOpening(true)} />
+        <p className="profile-hint">{t("workshop.formulaHint")}</p>
+        <div className="workshop-sheet-fields">
+          <label>{t("workshop.sheetName")} <input className="session-input-text workshop-name" maxLength={80} value={draft.name}
+                                                  onChange={e => change(d => ({ ...d, name: e.target.value }))} /></label>
+          <label>{t("workshop.system")} <input className="session-input-text" maxLength={80} value={draft.system}
+                                               onChange={e => change(d => ({ ...d, system: e.target.value }))} /></label>
+        </div>
+        <datalist id="workshopLabels">{labels.map(l => <option key={l} value={l} />)}</datalist>
+        {draft.sections.map((s, i) => (
+          <SectionCard key={s.key} section={s} first={i === 0} last={i === draft.sections.length - 1} words={words}
+                       set={f => setSection(i, f)}
+                       move={by => change(d => ({ ...d, sections: moved(d.sections, i, by) }))}
+                       remove={() => change(d => ({ ...d, sections: d.sections.filter((_, k) => k !== i) }))} />
+        ))}
+        <AddSection add={b => change(d => ({ ...d, sections: [...d.sections, sectionBlock(b, { ...words, title: b === "empty" ? "" : t(`workshop.block.${b}`) })] }))} />
+        <label className="workshop-notes">{t("workshop.notes")}
+          <textarea className="session-input-text" rows={3} maxLength={20000} value={draft.notes} onChange={e => change(d => ({ ...d, notes: e.target.value }))} />
+        </label>
+      </div>
+      <Preview draft={draft} />
+      {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o) => { load(d, o); setOpening(false); }} />}
+    </div>
+  );
+}
+
+/** The names of the ready-made blocks, in the page's language. */
+function useWords() {
+  const t = useT();
+  const list = (k: string) => t(k).split(",").map(w => w.trim()).filter(Boolean);
+  return {
+    attributes: list("workshop.words.attributes"), resources: list("workshop.words.resources"), skills: list("workshop.words.skills"),
+    attack: t("workshop.words.attack"), training: t("workshop.words.training"), other: t("workshop.words.other"),
+  };
+}
+type Words = ReturnType<typeof useWords>;
+
+function Toolbar({ draft, origin, dirty, load, setOrigin, open }: Omit<Props, "change"> & { open: () => void }) {
+  const t = useT();
+  const picker = useRef<HTMLInputElement>(null);
+  const fromFile = useAction(async (file: File) => { load(fromSheet(readSheet(await file.text())), { assetId: null, shared: false }); }, e => e.message);
+  const replace = dirty ? { question: t("workshop.replaceAsk"), yes: t("workshop.replace") } : undefined;
+  return (
+    <div className="workshop-toolbar">
+      <ActionButton className="grey-button" confirm={replace} act={() => load(emptyDraft(), { assetId: null, shared: false }, false)}>{t("workshop.new")}</ActionButton>
+      <button type="button" className="grey-button" onClick={open}>{t("workshop.open")}</button>
+      <button type="button" className="grey-button" onClick={() => picker.current?.click()}>{t("workshop.openFile")}</button>
+      <input ref={picker} type="file" accept="application/json,.json,.txt" hidden
+             onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromFile.run(f); }} />
+      <InlineNotice notice={fromFile.notice} />
+      <span className="workshop-toolbar-gap" />
+      <label className="workshop-share" title={t("workshop.shareHint")}>
+        <input type="checkbox" checked={origin.shared} onChange={e => setOrigin({ ...origin, shared: e.target.checked })} /> {t("workshop.share")}
+      </label>
+      <ActionButton className="gold-button" act={async () => {
+        const id = await saveSheet(draft, origin);
+        load(draft, { ...origin, assetId: id }, false);
+        return { kind: "ok", text: t("workshop.saved") };
+      }}>{t("workshop.save")}</ActionButton>
+      <ActionButton className="grey-button" act={() => downloadSheet(draft)}>{t("workshop.download")}</ActionButton>
+    </div>
+  );
+}
+
+/** The sheet as the tables will show it, or why it can't be one yet. */
+function Preview({ draft }: { draft: Draft }) {
+  const t = useT();
+  const read = useMemo((): { sheet?: JsonSheet; why?: string } => { try { return { sheet: sheetOf(draft) }; } catch (e) { return { why: (e as Error).message }; } }, [draft]);
+  return (
+    <aside className="workshop-preview" aria-label={t("workshop.preview")}>
+      {read.sheet ? <SheetPreview sheet={read.sheet} /> : <p className="empty-msg">{read.why}</p>}
+    </aside>
+  );
+}
+
+function AddSection({ add }: { add: (b: SectionBlock) => void }) {
+  const t = useT();
+  return (
+    <div className="workshop-add">
+      <span>{t("workshop.addSection")}</span>
+      {SECTION_BLOCKS.map(b => <button key={b} type="button" className="grey-button" onClick={() => add(b)}>+ {t(`workshop.block.${b}`)}</button>)}
+    </div>
+  );
+}
+
+/** ↑ ↓ ✕ of a section or an entry. */
+function Arrange({ first, last, move, remove, what }: { first: boolean; last: boolean; move: (by: -1 | 1) => void; remove: () => void; what: string }) {
+  const t = useT();
+  return (
+    <span className="workshop-arrange">
+      <button type="button" className="grey-button" disabled={first} title={t("workshop.moveUp", { what })} aria-label={t("workshop.moveUp", { what })} onClick={() => move(-1)}>↑</button>
+      <button type="button" className="grey-button" disabled={last} title={t("workshop.moveDown", { what })} aria-label={t("workshop.moveDown", { what })} onClick={() => move(1)}>↓</button>
+      <button type="button" className="red-button" title={t("workshop.remove", { what })} aria-label={t("workshop.remove", { what })} onClick={remove}>✕</button>
+    </span>
+  );
+}
+
+type SectionProps = {
+  section: DraftSection; first: boolean; last: boolean; words: Words;
+  set: (f: (s: DraftSection) => DraftSection) => void; move: (by: -1 | 1) => void; remove: () => void;
+};
+function SectionCard({ section: s, first, last, words, set, move, remove }: SectionProps) {
+  const t = useT();
+  const [type, setType] = useState<EntryType>("number");
+  const setEntry = (j: number, f: (e: DraftEntry) => DraftEntry) => set(x => ({ ...x, entries: x.entries.map((e, k) => (k === j ? f(e) : e)) }));
+  const add = () => set(x => ({
+    ...x, entries: [...x.entries, type === "skill" ? skillEntry("", words.attributes[0] ?? "", words.training, words.other) : startEntry(type)],
+  }));
+  const what = s.title || t("workshop.section");
+  return (
+    <fieldset className="workshop-section">
+      <legend className="workshop-section-head">
+        <input className="session-input-text" placeholder={t("workshop.sectionTitle")} aria-label={t("workshop.sectionTitle")} maxLength={80}
+               value={s.title} onChange={e => set(x => ({ ...x, title: e.target.value }))} />
+        <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
+          {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+        </select></label>
+        <Arrange first={first} last={last} move={move} remove={remove} what={what} />
+      </legend>
+      {s.entries.map((e, j) => (
+        <EntryCard key={e.key} entry={e} first={j === 0} last={j === s.entries.length - 1} set={f => setEntry(j, f)}
+                   move={by => set(x => ({ ...x, entries: moved(x.entries, j, by) }))}
+                   remove={() => set(x => ({ ...x, entries: x.entries.filter((_, k) => k !== j) }))} />
+      ))}
+      <div className="workshop-add">
+        <select className="select-dropdown" aria-label={t("workshop.entryType")} value={type} onChange={e => setType(e.target.value as EntryType)}>
+          {ENTRY_TYPES.map(x => <option key={x} value={x}>{t(`workshop.type.${x}`)}</option>)}
+        </select>
+        <button type="button" className="grey-button" onClick={add}>+ {t("workshop.addEntry")}</button>
+      </div>
+    </fieldset>
+  );
+}
+
+type EntryProps = { entry: DraftEntry; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
+function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
+  const t = useT();
+  const field = (f: Exclude<Field, "parts" | "cost">, size = 10): ReactNode => shows(e, f) && (
+    <label key={f}>{t(`workshop.field.${f}`)}
+      <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
+             onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
+    </label>
+  );
+  return (
+    <div className="workshop-entry">
+      <div className="workshop-entry-head">
+        <input className="session-input-text workshop-label" placeholder={t("workshop.label")} aria-label={t("workshop.label")} maxLength={80}
+               value={e.label} onChange={ev => set(x => ({ ...x, label: ev.target.value }))} />
+        <select className="select-dropdown" aria-label={t("workshop.entryType")} value={e.type} onChange={ev => set(x => retype(x, ev.target.value as EntryType))}>
+          {ENTRY_TYPES.map(x => <option key={x} value={x}>{t(`workshop.type.${x}`)}</option>)}
+        </select>
+        <Arrange first={first} last={last} move={move} remove={remove} what={e.label || t("workshop.entry")} />
+      </div>
+      <div className="workshop-fields">
+        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("use", 24)}
+      </div>
+      {shows(e, "parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
+      {shows(e, "cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
+      <div className="workshop-fields">
+        <label title={t("workshop.switchHint")}><input type="checkbox" checked={e.check} onChange={ev => set(x => ({ ...x, check: ev.target.checked, on: ev.target.checked }))} /> {t("workshop.switch")}</label>
+        {e.check && <label><input type="checkbox" checked={e.on} onChange={ev => set(x => ({ ...x, on: ev.target.checked }))} /> {t("workshop.on")}</label>}
+      </div>
+      <details className="workshop-about" open={!!e.text || undefined}>
+        <summary>{t("workshop.about")}</summary>
+        <textarea className="session-input-text" rows={2} maxLength={4000} value={e.text} onChange={ev => set(x => ({ ...x, text: ev.target.value }))} />
+      </details>
+    </div>
+  );
+}
+
+/** What a skill's roll adds up: another entry's number (its name), or a number; a box counts only when ticked. */
+function Parts({ parts, set }: { parts: DraftPart[]; set: (p: DraftPart[]) => void }) {
+  const t = useT();
+  const put = (i: number, p: Partial<DraftPart>) => set(parts.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  return (
+    <div className="workshop-parts">
+      <span className="workshop-small">{t("workshop.field.parts")}</span>
+      {parts.map((p, i) => (
+        <div key={p.key} className="workshop-part">
+          <input className="session-input-text" size={6} maxLength={24} placeholder={t("workshop.partLabel")} aria-label={t("workshop.partLabel")}
+                 value={p.label} onChange={e => put(i, { label: e.target.value })} />
+          <input className="session-input-text" size={12} maxLength={80} list="workshopLabels" placeholder={t("workshop.partOf")} aria-label={t("workshop.partOf")}
+                 value={p.of} onChange={e => put(i, { of: e.target.value })} />
+          {!p.of && <input className="session-input-text" size={8} maxLength={300} placeholder={t("workshop.partValue")} aria-label={t("workshop.partValue")}
+                           value={p.value} onChange={e => put(i, { value: e.target.value })} />}
+          <label title={t("workshop.boxHint")}><input type="checkbox" checked={p.check} onChange={e => put(i, { check: e.target.checked, on: e.target.checked })} /> {t("workshop.box")}</label>
+          {p.check && <label><input type="checkbox" checked={p.on} onChange={e => put(i, { on: e.target.checked })} /> {t("workshop.on")}</label>}
+          <button type="button" className="red-button" aria-label={t("workshop.remove", { what: p.label || t("workshop.part") })}
+                  onClick={() => set(parts.filter((_, k) => k !== i))}>✕</button>
+        </div>
+      ))}
+      {parts.length < 12 && <button type="button" className="grey-button" onClick={() => set([...parts, newPart()])}>+ {t("workshop.part")}</button>}
+    </div>
+  );
+}
+
+/** What using it costs: a resource's name (as the table calls it) and how much. */
+function Costs({ cost, set }: { cost: DraftCost[]; set: (c: DraftCost[]) => void }) {
+  const t = useT();
+  const put = (i: number, c: Partial<DraftCost>) => set(cost.map((x, k) => (k === i ? { ...x, ...c } : x)));
+  return (
+    <div className="workshop-parts">
+      <span className="workshop-small">{t("workshop.field.cost")}</span>
+      {cost.map((c, i) => (
+        <div key={c.key} className="workshop-part">
+          <input className="session-input-text" size={8} maxLength={40} placeholder={t("workshop.costResource")} aria-label={t("workshop.costResource")}
+                 value={c.resource} onChange={e => put(i, { resource: e.target.value })} />
+          <input className="session-input-text" type="number" min={1} max={999} style={{ width: "5em" }} aria-label={t("workshop.costValue")}
+                 value={c.value} onChange={e => put(i, { value: e.target.value })} />
+          <button type="button" className="red-button" aria-label={t("workshop.remove", { what: c.resource || t("workshop.field.cost") })}
+                  onClick={() => set(cost.filter((_, k) => k !== i))}>✕</button>
+        </div>
+      ))}
+      {cost.length < 4 && <button type="button" className="grey-button" onClick={() => set([...cost, newCost()])}>+ {t("workshop.field.cost")}</button>}
+    </div>
+  );
+}
+
+/** Your library's JSON files: the one picked opens, when it's a sheet. */
+function OpenDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (d: Draft, o: Origin) => void }) {
+  const t = useT();
+  const { data: files, error } = useLoad(myJsonFiles, []);
+  const open = useAction(async (a: LibItem) => {
+    const { sheet } = await readLibrarySheet(a.asset_id);
+    onOpen(fromSheet(sheet), { assetId: a.asset_id, shared: a.share_rule === "all" });
+  }, e => e.message);
+  return (
+    <Modal label={t("workshop.openTitle")} onClose={onClose}>
+      <h2>{t("workshop.openTitle")}</h2>
+      {error && <p className="empty-msg">{t("list.failed", { error: error.message })}</p>}
+      <InlineNotice notice={open.notice} />
+      {files && !files.length && <p className="empty-msg">{t("workshop.noJson")}</p>}
+      <ul className="profile-list workshop-open-list">
+        {files?.map(a => (
+          <li key={a.asset_id}>
+            <button type="button" className="grey-button" disabled={open.busy} onClick={() => void open.run(a)}>{nameOf(a)}</button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="grey-button" onClick={onClose}>{t("common.close")}</button>
+    </Modal>
+  );
+}

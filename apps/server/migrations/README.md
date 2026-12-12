@@ -49,6 +49,7 @@ Changes to the MySQL schema, in the order they were made. Run them in order. The
 | `042_map_shades.sql` | Column `session_maps.shades` | Scene → Perception → Fog of war: twilight and darkness painted with the fog's tools (`{ twilight, dark }`, each a packed fog mask); tokens see there with that light's sight. `fog:op`, `fog:state` and `fog:undo` carry `layer` |
 | `043_table_mode.sql` | Column `sessions.mode` (`full` or `light`; every older table is `full`) | Light tables: chosen when creating a session; Profile → Sessions → Manage → "Full mode" turns a light table full, never back (`session:makeFull`); the table learns its mode from `session:mode` |
 | `044_dice_skins.sql` | Tables `dice_skins`, `user_dice_skins`; column `users.dice_skin` | Dice skins: Admin → Dice skins (catalog from `apps/web/assets/Dice`, offers, give/take); Profile → Account → Dice skin (yours, Get more); a 3D throw with "Skin" carries the picked skin's look |
+| `047_json_kind.sql` | Column `user_assets.json_kind` (`sheet` or NULL) | The sheet workshop (`/sheet-workshop.html`, Profile → Create): sheets it saves are marked `sheet`; its Shelf lists the public ones (`GET /api/media/public?kind=sheet`); `POST /api/media/json-kind` marks one of your own JSON files; a clone keeps the mark |
 
 No tables changed, but what's in them did (2026-11-25): `session_scenes.settings` also holds `system` (the game's rules for criticals:
 Game master panel → System) with `system.measures` (`unit` and `diagonals` of all the table's grids; without it, those of the map the

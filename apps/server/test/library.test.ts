@@ -119,6 +119,25 @@ describe("public files", () => {
     expect((await me.http("GET", `/api/media/asset/${friendsOnly}/preview`)).status).toBe(404);
     expect((await me.http("POST", "/api/media/clone", { asset_id: open })).body).toEqual({ success: true });
   });
+
+  it("narrowed to sheets: JSON files the sheet workshop saved or marked, and their clones", async () => {
+    const me = await user(), stranger = await user();
+    const json = { file_type: "json", file_extension: "json", share_rule: "all" };
+    const sheet = await add(stranger, { ...json, json_kind: "sheet" });
+    const other = await add(stranger, json);
+    const picture = await add(stranger, { share_rule: "all", json_kind: "sheet" });     // not JSON: not a sheet
+    const sheets = async () => ((await me.http("GET", "/api/media/public?kind=sheet&limit=50")).body.assets as any[]).map(a => a.asset_id);
+    expect(await sheets()).toContain(sheet);
+    expect(await sheets()).not.toContain(other);
+    expect(await sheets()).not.toContain(picture);
+    expect((await me.http("POST", "/api/media/json-kind", { asset_id: other, kind: "sheet" })).status).toBe(404);   // not yours
+    expect((await stranger.http("POST", "/api/media/json-kind", { asset_id: other, kind: "nope" })).status).toBe(400);
+    expect((await stranger.http("POST", "/api/media/json-kind", { asset_id: picture, kind: "sheet" })).status).toBe(404);
+    expect((await stranger.http("POST", "/api/media/json-kind", { asset_id: other, kind: "sheet" })).body).toEqual({ success: true });
+    expect(await sheets()).toContain(other);
+    expect((await me.http("POST", "/api/media/clone", { asset_id: sheet })).body).toEqual({ success: true });
+    expect(await query("SELECT json_kind FROM user_assets WHERE user_id = ?", [me.id])).toEqual([{ json_kind: "sheet" }]);
+  });
 });
 
 describe("ordering", () => {

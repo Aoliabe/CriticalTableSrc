@@ -42,11 +42,103 @@ profile.tab.social,Social,Social
 profile.tab.assets,Assets,Arquivos
 profile.tab.characters,Characters,Personagens
 profile.tab.account,Account,Conta
+profile.tab.create,Create,Criar
 profile.tab.get_involved,Get involved,Participe
-involved.thanks,"Thank you for your interest in CriticalTable! You can help keep the server running with a donation, and you can make your own content for it.","Obrigado pelo interesse no CriticalTable! Você pode ajudar a manter o servidor com uma doação e também criar seu próprio conteúdo."
+involved.thanks,"Thank you for your interest in CriticalTable! You can help keep the server running with a donation. To make your own content, see Create.","Obrigado pelo interesse no CriticalTable! Você pode ajudar a manter o servidor com uma doação. Para criar seu próprio conteúdo, veja Criar."
 involved.donate,Donate,Doe
 involved.pixQr,Pix QR code to donate,QR code Pix para doar
 involved.create,Make your own content,Crie seu próprio conteúdo
+create.workshops,Workshops,Oficinas
+create.sheetWorkshop,Sheet workshop,Oficina de fichas
+workshop.title,Sheet workshop,Oficina de fichas
+workshop.back,Profile,Perfil
+workshop.tab.builder,Builder,Montar
+workshop.tab.shelf,Shelf,Estante
+workshop.fileName,Sheet,Ficha
+workshop.nameIt,Give the sheet a name.,Dê um nome à ficha.
+workshop.connectCloud,Link Google Drive or OneDrive in Profile → Assets to save sheets.,Vincule o Google Drive ou o OneDrive em Perfil → Arquivos para salvar fichas.
+workshop.notSheet,That file isn't a CriticalTable sheet.,Esse arquivo não é uma ficha do CriticalTable.
+workshop.formulaHint,"Numbers or formulas: =10+%Dexterity. A roll like +2 adds to the table's dice. %{Two words} for names with spaces.","Números ou fórmulas: =10+%Destreza. Uma rolagem como +2 soma aos dados da mesa. %{Duas palavras} para nomes com espaços."
+workshop.sheetName,Sheet name,Nome da ficha
+workshop.system,System,Sistema
+workshop.notes,Notes,Notas
+workshop.block.empty,Section,Seção
+workshop.block.attributes,Attributes,Atributos
+workshop.block.resources,Resources,Recursos
+workshop.block.attacks,Attacks,Ataques
+workshop.block.skills,Skills,Perícias
+workshop.addSection,Add:,Adicionar:
+workshop.words.attributes,"Strength, Dexterity, Constitution, Intelligence, Wisdom, Charisma","Força, Destreza, Constituição, Inteligência, Sabedoria, Carisma"
+workshop.words.resources,"HP, MP","PV, PM"
+workshop.words.skills,"Athletics, Perception, Stealth","Atletismo, Percepção, Furtividade"
+workshop.words.attack,Sword,Espada
+workshop.words.training,Trained,Treino
+workshop.words.other,Other,Outros
+workshop.replaceAsk,Drop the unsaved changes?,Descartar as mudanças não salvas?
+workshop.replace,Drop,Descartar
+workshop.new,New,Nova
+workshop.open,Open,Abrir
+workshop.openFile,Open file,Abrir arquivo
+workshop.share,Share on the shelf,Compartilhar na estante
+workshop.shareHint,"Saved as public, for anyone to clone.","Salva como pública, para qualquer um copiar."
+workshop.save,Save,Salvar
+workshop.saved,Saved.,Salva.
+workshop.download,Download,Baixar
+workshop.preview,Preview,Prévia
+workshop.moveUp,Move {what} up,Subir {what}
+workshop.moveDown,Move {what} down,Descer {what}
+workshop.remove,Remove {what},Remover {what}
+workshop.section,section,seção
+workshop.sectionTitle,Section title,Título da seção
+workshop.columns,Columns,Colunas
+workshop.entryType,Kind,Tipo
+workshop.type.text,Text,Texto
+workshop.type.number,Number,Número
+workshop.type.resource,Resource,Recurso
+workshop.type.roll,Roll,Rolagem
+workshop.type.initiative,Initiative,Iniciativa
+workshop.type.attack,Attack,Ataque
+workshop.type.skill,Skill,Perícia
+workshop.type.power,Power,Poder
+workshop.addEntry,Entry,Item
+workshop.label,Name,Nome
+workshop.entry,entry,item
+workshop.field.value,Value,Valor
+workshop.field.max,Max,Máx.
+workshop.field.roll,Roll,Rolagem
+workshop.field.damage,Damage,Dano
+workshop.field.threat,Threat,Ameaça
+workshop.field.times,Crit ×,Crítico ×
+workshop.field.use,Chat command,Comando no chat
+workshop.field.parts,Adds up,Soma
+workshop.field.cost,Cost,Custo
+workshop.example.value,10,10
+workshop.example.max,=10+%Constitution,=10+%Constituição
+workshop.example.roll,+%Strength,+%Força
+workshop.example.damage,1d8+%Strength,1d8+%Força
+workshop.example.threat,20,20
+workshop.example.times,2,2
+workshop.example.use,/r 2d6,/r 2d6
+workshop.switch,On/off box,Caixa liga/desliga
+workshop.switchHint,"Ticked, it counts; unticked, it's greyed out.","Marcada, conta; desmarcada, fica apagada."
+workshop.on,On,Ligada
+workshop.about,Description,Descrição
+workshop.part,Part,Parte
+workshop.partLabel,Label,Rótulo
+workshop.partOf,Entry's name,Nome do item
+workshop.partValue,Number,Número
+workshop.box,Box,Caixa
+workshop.boxHint,Counts only when ticked.,Só conta quando marcada.
+workshop.costResource,Resource,Recurso
+workshop.costValue,Amount,Quantidade
+workshop.openTitle,Open a sheet,Abrir uma ficha
+workshop.noJson,No JSON files in your library.,Nenhum arquivo JSON na sua biblioteca.
+workshop.shelfHint,Sheets people shared from the workshop.,Fichas compartilhadas na oficina.
+workshop.shelfEmpty,No sheets on the shelf yet.,Nenhuma ficha na estante ainda.
+workshop.edit,Edit,Editar
+workshop.cloned,Copied to your library.,Copiada para sua biblioteca.
+workshop.editNow,Edit now,Editar agora
+workshop.notNow,Not now,Agora não
 involved.sheetJson,Character sheets in JSON,Fichas de personagem em JSON
 involved.sheetConverter,"Converters: bring sheets from other sites (Roll20…), use and write them","Conversores: traga fichas de outros sites (Roll20…), use e crie os seus"
 involved.systemFile,System files in JSON or text,Arquivos de sistema em JSON ou texto

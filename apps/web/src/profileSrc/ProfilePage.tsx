@@ -11,6 +11,7 @@ import { AccountPanel, type Me } from "./account/AccountPanel";
 import { AssetsPanel } from "./assets/AssetsPanel";
 import { CharactersPanel } from "./characters/CharactersPanel";
 import { InvolvedPanel } from "./involved/InvolvedPanel";
+import { CreatePanel } from "./create/CreatePanel";
 import { SocialPanel } from "./friends/SocialPanel";
 import { useFriends } from "./friends/useFriends";
 import { NewsPanel } from "./news/NewsPanel";
@@ -41,7 +42,7 @@ export function ProfilePage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="profile.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["sessions", "social", "assets", "characters", "account", "get_involved"] as const;
+const TABS = ["sessions", "social", "assets", "characters", "account", "create", "get_involved"] as const;
 type Tab = (typeof TABS)[number];
 /** "#characters/12" (a character's own page) belongs to the Characters tab; the old #friends and #requests are Social now. */
 const OLD: Record<string, Tab> = { friends: "social", requests: "social" };
@@ -117,6 +118,7 @@ function Profile({ me, changed }: { me: Me; changed: () => Promise<void> }) {
     assets: <AssetsPanel />,
     characters: <CharactersPanel />,
     account: <AccountPanel me={me} changed={changed} />,
+    create: <CreatePanel />,
     get_involved: <InvolvedPanel shown={tab === "get_involved"} />,
   };
 

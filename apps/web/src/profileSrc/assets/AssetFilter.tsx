@@ -5,8 +5,8 @@ import { LIB_ORDERS, libOrder, libraryPage, type LibItem, type LibOrder, type Sh
 import { FindBox } from "../../ui/FindBox";
 import { useList, type ListPage } from "../../ui/useLoad";
 
-/** One shelf of the library, searched by name and ordered; a new search or order starts again from the first page. */
-export function useShelf(which: Shelf) {
+/** One shelf of the library, searched by name and ordered; a new search or order starts again from the first page. `kind`: see libraryPage. */
+export function useShelf(which: Shelf, kind?: "sheet") {
   const [name, setName] = useState("");
   const [asked, setAsked] = useState("");                  // what the list was last loaded with
   const [order, setOrder] = useState<LibOrder>(libOrder("date"));
@@ -15,7 +15,7 @@ export function useShelf(which: Shelf) {
     return () => clearTimeout(t);
   }, [name]);
   const list = useList(async (page): Promise<ListPage<LibItem>> => {
-    const d = await libraryPage(which, page, 10, asked, order);
+    const d = await libraryPage(which, page, 10, asked, order, kind);
     return { rows: d.assets, totalPages: d.totalPages };
   }, [asked, order]);
   const { setPage } = list;

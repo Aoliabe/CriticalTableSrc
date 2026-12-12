@@ -4,12 +4,14 @@ import type { Db } from "../../core/db";
 import type { Page } from "../../core/clean";
 import type { StoredFile } from "../../core/files";
 
-export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean };
-export type NewItem = Omit<LibraryItem, "id" | "takenDown"> & { shareRule: string; asPicture: boolean; crop: Crop };
+/** What a JSON file is made as, when the page that saved it said so: a character sheet (the sheet workshop's shelf lists these). */
+export type JsonKind = "sheet";
+export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean; jsonKind: JsonKind | null };
+export type NewItem = Omit<LibraryItem, "id" | "takenDown" | "jsonKind"> & { shareRule: string; asPicture: boolean; crop: Crop; jsonKind?: JsonKind | null };
 
 const toItem = (r: any): LibraryItem => ({
   id: r.asset_id, owner: r.user_id, provider: r.provider, link: r.link,
-  type: r.file_type, title: r.title, extension: r.file_extension, takenDown: !!r.taken_down_at,
+  type: r.file_type, title: r.title, extension: r.file_extension, takenDown: !!r.taken_down_at, jsonKind: r.json_kind ?? null,
 });
 
 /** Not taken down by an admin, and its owner isn't banned: only such files are shown or passed on. */
@@ -93,9 +95,9 @@ return {
   ofFriends: (userId: number, p: Page, name = "", o: Order = NEWEST) =>
     shared(userId, `a.share_rule IN ('friends','all') AND a.user_id <> ? AND ${ARE_FRIENDS}`, [userId, userId, userId], p, name, o),
 
-  /** Everything made public, `userId`'s own too (`mine`). */
-  ofEveryone: (userId: number, p: Page, name = "", o: Order = NEWEST) =>
-    shared(userId, "a.share_rule = 'all'", [], p, name, o),
+  /** Everything made public, `userId`'s own too (`mine`); with `kind`, only the JSON files made as that (the sheet shelf). */
+  ofEveryone: (userId: number, p: Page, name = "", o: Order = NEWEST, kind: JsonKind | null = null) =>
+    shared(userId, kind ? "a.share_rule = 'all' AND a.json_kind = ?" : "a.share_rule = 'all'", kind ? [kind] : [], p, name, o),
 
   /** Adds an item; as your picture, it takes the place of the one before. */
   async add(item: NewItem): Promise<number> {
@@ -103,10 +105,10 @@ return {
       if (item.asPicture) await tx.run("UPDATE user_assets SET is_user_token = 0 WHERE user_id = ?", [item.owner]);
       const r = await tx.run(
         `INSERT INTO user_assets (user_id, provider, link, file_type, share_rule, title, created_at, updated_at,
-                                  is_user_token, file_extension, token_scale, token_x, token_y)
-         VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?)`,
+                                  is_user_token, file_extension, token_scale, token_x, token_y, json_kind)
+         VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW(), ?, ?, ?, ?, ?, ?)`,
         [item.owner, item.provider, item.link, item.type, item.shareRule, item.title, item.asPicture ? 1 : 0,
-         item.extension ?? "", item.crop.scale, item.crop.x, item.crop.y]);
+         item.extension ?? "", item.crop.scale, item.crop.x, item.crop.y, item.type === "json" ? item.jsonKind ?? null : null]);
       return r.insertId;
     });
   },
@@ -121,6 +123,12 @@ return {
   async markCloned(id: number, userId: number, sourceId: number): Promise<boolean> {
     return (await db.run("UPDATE user_assets SET cloned_from = ? WHERE asset_id = ? AND user_id = ? AND cloned_from IS NULL",
       [sourceId, id, userId])).affectedRows > 0;
+  },
+
+  /** Says what `userId`'s JSON file `id` is made as (only a JSON file's, and only its owner's). */
+  async markKind(id: number, userId: number, kind: JsonKind): Promise<boolean> {
+    return (await db.run("UPDATE user_assets SET json_kind = ? WHERE asset_id = ? AND user_id = ? AND file_type = 'json' AND taken_down_at IS NULL",
+      [kind, id, userId])).affectedRows > 0;
   },
 
   /** One taken down stays, as evidence. */

@@ -572,6 +572,9 @@ export async function ensureSchema() {
       CONSTRAINT fk_dice_skins_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
 
+  // 047: what a JSON file is made as ("sheet": saved by the sheet workshop; its shelf lists the public ones)
+  await addColumnIfMissing("user_assets", "json_kind", "VARCHAR(16) NULL AFTER file_type");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

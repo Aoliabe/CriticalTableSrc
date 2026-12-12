@@ -1,0 +1,50 @@
+// SheetPreview.tsx — a sheet as the tables show it (the same look as the profile's sheet window), only to look at: what the workshop
+// is making, or a sheet on the shelf. Formulas show what they come to; one that can't be worked out is marked, with why.
+import { useMemo, useState } from "react";
+import { useT } from "../i18n/i18n";
+import { isOff, type JsonSheet } from "../shared/sheet/json";
+import { withEdits } from "../shared/sheet/jsonEdits";
+import { partsText, wrongText } from "../ui/sheets/JsonSheetForm";
+
+export function SheetPreview({ sheet: read }: { sheet: JsonSheet }) {
+  const t = useT();
+  const sheet = useMemo(() => withEdits(read, {}), [read]);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
+  return (
+    <div className="json-sheet">
+      <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      {sheet.sections.map((s, i) => (
+        <section key={i} className="json-section">
+          {s.title && <h3>{s.title}</h3>}
+          <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
+            {s.entries.map((e, j) => {
+              const k = `${i}.${j}`, shown = open.has(k), box = e.parts?.find(p => p.check);
+              return [
+                <dt key={`t${j}`} className={isOff(e) ? "json-off" : undefined}>
+                  {e.check && <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>}
+                  {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
+                  {e.text ? (
+                    <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
+                      {shown ? "▾" : "▸"} {e.label}
+                    </button>
+                  ) : e.label}
+                </dt>,
+                <dd key={`d${j}`} className={[e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : ""].filter(Boolean).join(" ") || undefined}
+                    title={[e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined}>
+                  {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+                  {e.value === undefined && e.max !== undefined && <span>{e.max}</span>}
+                  {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
+                  {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
+                  {(e.use || e.formulas?.use) && <span className="json-roll">{e.use ?? e.formulas?.use}</span>}
+                </dd>,
+                shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
+              ];
+            })}
+          </dl>
+        </section>
+      ))}
+      {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
+    </div>
+  );
+}

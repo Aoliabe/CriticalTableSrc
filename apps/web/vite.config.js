@@ -38,7 +38,8 @@ export default defineConfig(({ mode }) => ({
         reset: resolve(root, "reset.html"),
         profile: resolve(root, "profile.html"),
         session: resolve(root, "session.html"),
-        admin: resolve(root, "admin.html")
+        admin: resolve(root, "admin.html"),
+        sheetWorkshop: resolve(root, "sheet-workshop.html")
       }
     }
   },

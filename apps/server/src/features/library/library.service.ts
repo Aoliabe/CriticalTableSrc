@@ -3,10 +3,12 @@ import { LIMITS, cleanCrop, rawLink, type Crop } from "@criticaltable/shared";
 import { idOf, oneLine, pageOf, textOf, type Page } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
-import { ORDERS, type LibraryRepository, type Order } from "./library.repository";
+import { ORDERS, type JsonKind, type LibraryRepository, type Order } from "./library.repository";
 
 const TYPES = ["image", "video", "pdf", "audio", "json", "other"];
 const SHARE = ["all", "private", "friends"];
+const JSON_KINDS: JsonKind[] = ["sheet"];
+const kindOf = (raw: unknown): JsonKind | null => JSON_KINDS.find(k => k === raw) ?? null;
 const MAX_LINK = 512;                // as long as the database keeps
 
 export type LibraryNeeds = {
@@ -19,7 +21,7 @@ export type LibraryNeeds = {
 };
 
 const cropOf = (b: Record<string, unknown>): Crop => cleanCrop({ scale: b.token_scale, x: b.token_x, y: b.token_y });
-type Asked = { page?: unknown; limit?: unknown; name?: unknown; order?: unknown; dir?: unknown };
+type Asked = { page?: unknown; limit?: unknown; name?: unknown; order?: unknown; dir?: unknown; kind?: unknown };
 /** The searched name, if any: one line, at most 100 characters. */
 const nameOf = (asked: Asked) => textOf(asked.name).replace(/\s+/g, " ").trim().slice(0, 100);
 /** The asked order; anything else: newest first. Dates go newest first unless asked "asc", the rest A→Z unless "desc". */
@@ -48,8 +50,11 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
   return {
     async list(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofUser(userId, p, nameOf(asked), orderOf(asked)), p); },
     async friends(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofFriends(userId, p, nameOf(asked), orderOf(asked)), p); },
-    /** The public catalogue: all that's shared with everyone, your own too. */
-    async everyone(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofEveryone(userId, p, nameOf(asked), orderOf(asked)), p); },
+    /** The public catalogue: all that's shared with everyone, your own too; with `kind` ("sheet"), only JSON files made as that. */
+    async everyone(userId: number, asked: Asked) {
+      const p = pageOf(asked);
+      return listOf(await repo.ofEveryone(userId, p, nameOf(asked), orderOf(asked), kindOf(asked.kind)), p);
+    },
 
     /** Adds a file (once), and makes it the profile picture if asked. Returns its id. */
     async add(userId: number, data: Record<string, unknown>): Promise<number> {
@@ -58,21 +63,29 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
       if (!TYPES.includes(type) || !SHARE.includes(shareRule)) throw invalid("Missing or invalid parameters");
       if (!(await files.check(file))) throw invalid("Could not validate this file. Is the account linked?");
 
-      const asPicture = !!data.is_user_token, crop = cropOf(data);
+      const asPicture = !!data.is_user_token, crop = cropOf(data), jsonKind = type === "json" ? kindOf(data.json_kind) : null;
       const had = await repo.findFile(userId, file.provider, file.link);
       if (had?.takenDown) throw forbidden("This file was taken down for breaking the Terms of Service");
       if (!had)
         return repo.add({
-          ...file, type, shareRule, asPicture, crop,
+          ...file, type, shareRule, asPicture, crop, jsonKind,
           title: oneLine(data.title, 255), extension: oneLine(data.file_extension, 10),
         });
       if (asPicture) await repo.usePicture(had.id, userId, crop);
+      if (jsonKind && !had.jsonKind) await repo.markKind(had.id, userId, jsonKind);
       return had.id;
     },
 
     async remove(userId: number, assetId: unknown) {
       const id = idOf(assetId);
       if (!id || !(await repo.remove(id, userId))) throw notFound("Asset not found");
+    },
+
+    /** Says what one of your JSON files is made as ("sheet": the sheet workshop saved it, and its shelf lists it once public). */
+    async markKind(userId: number, assetId: unknown, raw: unknown) {
+      const id = idOf(assetId), kind = kindOf(raw);
+      if (!id || !kind) throw invalid("Invalid parameters");
+      if (!(await repo.markKind(id, userId, kind))) throw notFound("Asset not found");
     },
 
     /** Gives a file the name people see (a link's label). */
@@ -103,6 +116,7 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
       const copyId = idOf(copy), mine = copyId === null ? null : await repo.find(copyId);
       if (!mine || mine.owner !== userId) throw notFound("Asset not found");
       await repo.markCloned(mine.id, userId, a.id);
+      if (a.jsonKind && !mine.jsonKind) await repo.markKind(mine.id, userId, a.jsonKind);   // a cloned sheet stays one
       return "done";
     },
 

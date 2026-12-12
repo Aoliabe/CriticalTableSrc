@@ -1,7 +1,6 @@
-// InvolvedPanel.tsx — Get involved: a donation (Ko-fi, or Pix in Brazil), and where to start making your own content.
+// InvolvedPanel.tsx — Get involved: a donation (Ko-fi, or Pix in Brazil). Making your own content is in Create (CreatePanel).
 import pixQr from "../../../assets/pixQrCode.png";
 import { useT } from "../../i18n/i18n";
-import { DOCS_REPO as REPO } from "../../shared/docs";
 
 const KOFI = "https://ko-fi.com/criticaltable";
 
@@ -23,16 +22,6 @@ export function InvolvedPanel({ shown }: { shown: boolean }) {
             <figcaption>Pix</figcaption>
           </figure>
         </div>
-      </section>
-      <section className="account-section">
-        <h2>{t("involved.create")}</h2>
-        <ul className="involved-links">
-          <li><a href={`${REPO}/blob/main/docs/character-sheet-json.md`} target="_blank" rel="noopener">{t("involved.sheetJson")}</a></li>
-          <li><a href={`${REPO}/blob/main/docs/sheet-converter-script.md`} target="_blank" rel="noopener">{t("involved.sheetConverter")}</a></li>
-          <li><a href={`${REPO}/blob/main/docs/system-file.md`} target="_blank" rel="noopener">{t("involved.systemFile")}</a></li>
-          <li><a href={`${REPO}/blob/main/docs/dice.md`} target="_blank" rel="noopener">{t("involved.diceNotation")}</a></li>
-          <li><a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener">{t("involved.contributing")}</a></li>
-        </ul>
       </section>
     </div>
   );

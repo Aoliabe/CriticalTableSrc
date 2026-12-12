@@ -1,0 +1,50 @@
+// The sheet workshop's draft: what it writes is a sheet the tables read, and a sheet read back keeps its formulas.
+import { describe, expect, it } from "vitest";
+import { parseSheetJson } from "../src/shared/sheet/json";
+import { withEdits } from "../src/shared/sheet/jsonEdits";
+import { fromSheet, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
+
+const words = { title: "", attributes: ["Strength", "Dexterity"], resources: ["HP"], attack: "Sword", skills: ["Stealth"], training: "Trained", other: "Other" };
+const draft = (): Draft => ({
+  name: "Hero", system: "Mine", notes: "",
+  sections: [
+    sectionBlock("attributes", { ...words, title: "Attributes" }),
+    sectionBlock("resources", { ...words, title: "Resources" }),
+    sectionBlock("attacks", { ...words, title: "Attacks" }),
+    sectionBlock("skills", { ...words, title: "Skills" }),
+  ],
+});
+
+describe("sheet workshop draft", () => {
+  it("writes a sheet the tables read, its blocks worked out", () => {
+    const d = draft();
+    d.sections[0]!.entries[1]!.roll = "+3";
+    d.sections[1]!.entries[0]!.max = "=10+%Dexterity";
+    const sheet = parseSheetJson(JSON.stringify(toRaw(d)));
+    expect(sheet.name).toBe("Hero");
+    const [attrs, res, attacks, skills] = sheet.sections;
+    expect(attrs!.columns).toBe(3);
+    expect(attrs!.entries[1]).toMatchObject({ label: "Dexterity", roll: "+3" });
+    expect(withEdits(sheet, {}).sections[1]!.entries[0]).toMatchObject({ label: "HP", value: 10, max: 13 });
+    expect(attacks!.entries[0]).toMatchObject({ label: "Sword", kind: "attack", damage: "1d6", threat: 20, times: 2 });
+    expect(skills!.entries[0]!.parts).toHaveLength(3);
+  });
+
+  it("reads a sheet back with its formulas, and the same kinds", () => {
+    const d = draft();
+    d.sections[1]!.entries[0]!.max = "=10+%Strength";
+    const back = fromSheet(parseSheetJson(JSON.stringify(toRaw(d))));
+    expect(back.sections[1]!.entries[0]).toMatchObject({ type: "resource", max: "=10+%Strength" });
+    expect(back.sections.map(s => s.entries.map(e => e.type))).toEqual(d.sections.map(s => s.entries.map(e => e.type)));
+    expect(toRaw(back)).toEqual(toRaw(d));
+  });
+
+  it("leaves out what another kind doesn't ask for, unnamed entries and empty sections", () => {
+    const e = retype(startEntry("attack", "Bow"), "text");
+    expect([e.roll, e.damage, e.threat]).toEqual(["", "", ""]);
+    const d: Draft = { name: "X", system: "", notes: "", sections: [{ key: "s", title: "", columns: 2, entries: [e, startEntry("number")] }] };
+    expect((toRaw(d).sections as { entries: unknown[] }[])[0]!.entries).toEqual([{ label: "Bow" }]);
+    d.sections.push({ key: "t", title: " ", columns: 2, entries: [startEntry("number")] });
+    expect(toRaw(d).sections).toHaveLength(1);
+  });
+});
