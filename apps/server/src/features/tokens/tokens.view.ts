@@ -1,5 +1,5 @@
 // tokens.view.ts — tokens as players get them: without a monster's exact HP and notes. Those who run the table get them whole.
-import { downOf, forSheet, identityOf, kindOf, playersToken, type Resource, type Role, type SheetChange, type Token, type TokenPatch } from "@criticaltable/shared";
+import { downOf, downs, forSheet, identityOf, kindOf, playersToken, type Resource, type Role, type SheetChange, type Token, type TokenPatch } from "@criticaltable/shared";
 import type { Live, Player } from "../../core/live";
 import type { SceneStore } from "../scene/scene.store";
 import type { Access } from "../sessions/access";
@@ -31,7 +31,7 @@ export function createTokenViews({ scenes, access, live, bars, resources, knower
   /** Fainted or dead by the table's rules (System -> Damage), as its resources are now; null: neither. */
   async function downNow(sessionId: string, t: Token) {
     const { system } = await scenes.table(sessionId);
-    if (!system.targets.soak.length || Object.values(system.targets.down).every(d => d.does === "none")) return null;
+    if (!downs(system.targets)) return null;
     return downOf(t, system.targets, kindOf(t, await access.roleOf(sessionId, identityOf(t.owner))), await resources(sessionId));
   }
 

@@ -4,6 +4,7 @@ import { DIAGONALS, type Measures } from "./grid";
 import { LIMITS, clampNumber } from "./limits";
 import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
 import { TOKEN_KINDS, type TokenKind } from "./tokens";
+import { cleanMath, mathOf } from "./formula";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
@@ -142,23 +143,36 @@ export type TargetRules = {
   armorDoes: ArmorDoes; armorBy: string;
   /** the resource one point of which is spent each time ("" = nothing spent: always on), and who spends it for players' tokens and the rest */
   armor: string; armorPc: ArmorWay; armorNpc: ArmorWay;
-  /** what happens to each kind of token when the last resource of `soak` drops below a number: nothing, it faints or it dies */
+  /** when each kind of token faints or dies: the last resource of `soak` at or under a formula's number */
   down: DownRules;
 };
-export const DOWN_WAYS = ["none", "faint", "dead"] as const;
-export type DownWay = (typeof DOWN_WAYS)[number];
 /** A token that fainted or died. */
-export type Down = Exclude<DownWay, "none">;
-export type DownRule = { does: DownWay; below: number };
+export type Down = "faint" | "dead";
+/**
+ * When a kind of token faints and when it dies: formulas of its own values (formula.ts), "" for never. Its last `soak` resource at
+ * or under one puts it there; dying is checked first. Tormenta20: faints at "0", dies at "-max(10, %PV.max / 2)".
+ */
+export type DownRule = Record<Down, string>;
 export type DownRules = Record<TokenKind, DownRule>;
-const NO_DOWN: DownRule = { does: "none", below: 1 };
-/** Whether a token is down by the table's rules: its last `soak` resource under the number its kind has. */
+const DOWNS: Down[] = ["dead", "faint"];
+/** Whether any kind of token can go down by the table's rules at all. */
+export const downs = (rules: Pick<TargetRules, "soak" | "down">) => !!rules.soak.length && Object.values(rules.down).some(d => d.faint || d.dead);
+/** Whether a token is down by the table's rules: its last `soak` resource at or under what its kind's formula comes to. */
 export function downOf(t: { res: Record<string, { v: number | null; m: number | null } | undefined> }, rules: Pick<TargetRules, "soak" | "down">, kind: TokenKind, all: { id: number; name: string }[]): Down | null {
   const rule = rules.down[kind], last = rules.soak[rules.soak.length - 1];
-  if (!rule || rule.does === "none" || !last) return null;
-  const r = all.find(x => x.name.toLowerCase() === last.toLowerCase()), v = r && t.res[r.id];
-  const n = v ? v.v ?? v.m : null;
-  return n !== null && n !== undefined && n < rule.below ? rule.does : null;
+  if (!rule || !last) return null;
+  const value = (name: string) => { const r = all.find(x => x.name.toLowerCase() === name.toLowerCase()); return r ? t.res[r.id] : undefined; };
+  const v = value(last), n = v ? v.v ?? v.m : null;
+  if (n === null || n === undefined) return null;
+  const look = (name: string, max: boolean) => { const x = value(name); return x ? (max ? x.m : x.v ?? x.m) : null; };
+  return DOWNS.find(d => { const at = rule[d] ? mathOf(rule[d], look) : null; return at !== null && n <= at; }) ?? null;
+}
+/** A kind's rule as it's kept; one saved before formulas ({ does, below }) is the same rule: "below 1" is "at 0". */
+function cleanDown(d: any): DownRule {
+  if (d && typeof d === "object" && ("faint" in d || "dead" in d)) return { faint: cleanMath(d.faint) ?? "", dead: cleanMath(d.dead) ?? "" };
+  const out: DownRule = { faint: "", dead: "" };
+  if (d?.does === "faint" || d?.does === "dead") out[d.does as Down] = String(Math.round(clampNumber(d.below, -999, 9999, 1)) - 1);
+  return out;
 }
 /**
  * A master's script that turns a character file of another format (a Roll20 export…) into a "criticaltable-sheet". Its code defines
@@ -205,7 +219,7 @@ export const DEFAULT_SYSTEM: System = {
   models: {},
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
-  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: NO_DOWN, npc: NO_DOWN, monster: NO_DOWN } },
+  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -259,8 +273,7 @@ function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "
     armorDoes: ARMOR_DOES.includes(raw?.armorDoes) ? raw.armorDoes : raw?.armor ? "step" : "off", armorBy: line(raw?.armorBy, 40),
     armor: line(raw?.armor, RULE_LIMITS.name),
     armorPc: ARMOR_WAYS.includes(raw?.armorPc) ? raw.armorPc : "ask", armorNpc: ARMOR_WAYS.includes(raw?.armorNpc) ? raw.armorNpc : "auto",
-    down: Object.fromEntries(TOKEN_KINDS.map(k => { const d = raw?.down?.[k];
-      return [k, { does: DOWN_WAYS.includes(d?.does) ? d.does : "none", below: Math.round(clampNumber(d?.below, -999, 9999, 1)) }]; })) as DownRules };
+    down: Object.fromEntries(TOKEN_KINDS.map(k => [k, cleanDown(raw?.down?.[k])])) as DownRules };
 }
 
 /** A converter script, or null when there's none (or it's too big to be one). */

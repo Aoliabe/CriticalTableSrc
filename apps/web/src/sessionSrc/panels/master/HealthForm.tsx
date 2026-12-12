@@ -1,6 +1,7 @@
 // HealthForm.tsx — System → Health: the resources damage goes through, in order (SoakForm); what happens to each kind of token when
-// the last of them drops below a number (DeathFaintForm); and damage turned into marks by thresholds (ThresholdsForm).
-import { DOWN_WAYS, TOKEN_KINDS, MARK_LIMITS, type DownWay, type MarkStep } from "@criticaltable/shared";
+// the last of them is at or under a formula's number (DeathFaintForm); and damage turned into marks by thresholds (ThresholdsForm).
+import { useState } from "react";
+import { MATH, TOKEN_KINDS, MARK_LIMITS, cleanMath, type Down, type MarkStep, type TokenKind } from "@criticaltable/shared";
 import { SavedInput } from "../../../ui/SavedField";
 import { KIND_NAMES } from "../tokens/kinds";
 import { useTable } from "../../store/useTable";
@@ -30,20 +31,29 @@ export function SoakForm() {
 
 export function DeathFaintForm() {
   const { tg, set } = useTargets(), last = tg.soak[tg.soak.length - 1];
+  const [bad, setBad] = useState<string | null>(null);
+  if (!last) return <small className="drawer-hint">{t("gm.downNeedsSoak")}</small>;
+  const res = /^[\p{L}\p{N}_]+$/u.test(last) ? `%${last}` : `%{${last}}`;
+  const save = (k: TokenKind, d: Down, v: string) => {
+    const f = cleanMath(v);
+    setBad(f === null ? `${k}.${d}` : null);
+    if (f !== null) set({ down: { ...tg.down, [k]: { ...tg.down[k], [d]: f } } });
+  };
+  const box = (k: TokenKind, d: Down, example: string) => (
+    <SavedInput className="session-input-text" maxLength={MATH.text} placeholder={example} aria-invalid={bad === `${k}.${d}`}
+                aria-label={`${t(`gm.downAt.${d}`)} (${KIND_NAMES[k].many})`} value={tg.down[k][d]} onSave={v => save(k, d, v)} />
+  );
   return (
     <div className="target-rules" role="group" aria-label={t("gm.deathFaint")}>
-      {!last ? <small className="drawer-hint">{t("gm.downNeedsSoak")}</small> : TOKEN_KINDS.map(k => (
-        <div key={k} className="target-rule">
-          <span>{KIND_NAMES[k].many}</span>
-          <select className="select-dropdown" aria-label={`${t("gm.deathFaint")}: ${KIND_NAMES[k].many}`} value={tg.down[k].does} onChange={e => set({ down: { ...tg.down, [k]: { ...tg.down[k], does: e.target.value as DownWay } } })}>
-            {DOWN_WAYS.map(w => <option key={w} value={w}>{t(`gm.down.${w}`)}</option>)}
-          </select>
-          {tg.down[k].does !== "none" && (<>
-            <span>{t("gm.downBelow", { res: last })}</span>
-            <SavedInput type="number" className="session-input-text target-rule-value" min={-999} max={9999} aria-label={`${t("gm.downBelow", { res: last })} (${KIND_NAMES[k].many})`} value={String(tg.down[k].below)} onSave={v => set({ down: { ...tg.down, [k]: { ...tg.down[k], below: Number(v) } } })} />
-          </>)}
+      {TOKEN_KINDS.map(k => (
+        <div key={k} className="target-card">
+          <strong>{KIND_NAMES[k].many}</strong>
+          <label className="down-line"><span>{t("gm.downAt.faint")}</span>{box(k, "faint", "0")}</label>
+          <label className="down-line"><span>{t("gm.downAt.dead")}</span>{box(k, "dead", `-max(10, ${res}.max / 2)`)}</label>
         </div>
       ))}
+      {bad && <small className="drawer-hint effect-wrong" role="alert">{t("gm.notFormula")}</small>}
+      <small className="drawer-hint">{t("gm.downHint", { res: last, ref: res })}</small>
     </div>
   );
 }

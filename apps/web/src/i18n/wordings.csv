@@ -1653,12 +1653,12 @@ chat.saved,Saved,Resistiu
 gm.soak,Damage goes through (in order),O dano passa por (em ordem)
 gm.soakResource,Resource,Recurso
 gm.deathFaint,Death & Faint,Morte e desmaio
-gm.down.none,Nothing,Nada
-gm.down.faint,Faints,Desmaia
-gm.down.dead,Dies,Morre
 gm.isDown.dead,Dead,Morto
 gm.isDown.faint,Fainted,Desmaiado
-gm.downBelow,when {res} is below,quando {res} fica abaixo de
+gm.downAt.faint,Faints at,Desmaia em
+gm.downAt.dead,Dies at,Morre em
+gm.notFormula,Not a formula,Fórmula inválida
+gm.downHint,"When {res} is at or under it; empty: never. Use + − * /, ( ), max(), min(), {ref}, {ref}.max","Quando {res} fica nesse valor ou abaixo; vazio: nunca. Use + − * /, ( ), max(), min(), {ref}, {ref}.max"
 gm.downNeedsSoak,Pick the resources damage goes through first.,Escolha antes os recursos por onde o dano passa.
 gm.thresholds,Thresholds (damage becomes marks),Limiares (dano vira marcas)
 gm.threshold,Threshold,Limiar

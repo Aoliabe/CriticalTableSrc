@@ -2144,6 +2144,11 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-card-line > .select-dropdown { flex: 1 1 7em; min-width: 0; width: auto; margin: 0; }
 /* its amount: a number, or resources and numbers ("DR + 2") */
 .target-card .target-rule-value { flex: 0 1 5.5em; width: 5.5em; min-width: 3.5em; }
+/* System → Health: when a kind of token faints and dies, a formula each */
+.down-line { display: flex; align-items: center; gap: 6px; }
+.down-line > span { flex: 0 0 6.5em; }
+.down-line > input { flex: 1 1 auto; min-width: 0; }
+.down-line > input[aria-invalid="true"] { outline: 1px solid #e66; }
 .sheet-pick { flex-wrap: nowrap; }
 .system-form .sheet-pick > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; }
 
