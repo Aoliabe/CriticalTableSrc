@@ -2141,8 +2141,9 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 /* System → Damage → Rules for tokens: each rule a card, as a map in Scene → Maps */
 .target-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; }
 .target-card-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.system-form .target-card-line > .select-dropdown { flex: 1 1 7em; min-width: 0; width: auto; }
-.target-card .target-rule-value { flex: 0 0 4.5em; width: 4.5em; }
+.target-card-line > .select-dropdown { flex: 1 1 7em; min-width: 0; width: auto; margin: 0; }
+/* its amount: a number, or resources and numbers ("DR + 2") */
+.target-card .target-rule-value { flex: 0 1 5.5em; width: 5.5em; min-width: 3.5em; }
 .sheet-pick { flex-wrap: nowrap; }
 .system-form .sheet-pick > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; }
 

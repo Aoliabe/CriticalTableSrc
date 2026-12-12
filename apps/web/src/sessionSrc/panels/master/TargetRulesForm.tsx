@@ -1,8 +1,9 @@
-// TargetRulesForm.tsx — System → Damage: the damage types and elements the master names (DamageForm), the rules tokens follow while
-// they have an effect of the rule's name, or always (TokenRulesForm: resistance, vulnerability, immunity, flat reduction, less healing,
-// max roll), each about some types and elements, or all damage, its amount a number or the value of one of the token's resources; and
-// what armor does (ArmorForm). What damage goes through and what happens to a token after is in HealthForm.tsx.
+// TargetRulesForm.tsx — System → Damage: the damage types, elements and attack tags the master names (DamageForm), the rules every
+// token follows (TokenRulesForm: resistance, vulnerability, immunity, flat reduction, less healing, max roll; an effect's own are in its
+// card, with the same RuleCard), each about some types, elements and tags, or all damage, but those it lets past; its amount a number or
+// the token's resources ("DR + 2"); and what armor does (ArmorForm). What damage goes through and what happens to a token after is in HealthForm.tsx.
 import { ARMOR_DOES, DAMAGE_STACKING, ARMOR_WAYS, type ArmorDoes, type ArmorWay, RULE_KINDS, RULE_LIMITS, cleanSystem, type DamageStacking, type RuleKind, type RuleOrder, type TargetRule, type TargetRules } from "@criticaltable/shared";
+import { useId, type ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
 import { SheetNames } from "./SheetNames";
 import { chooseSystem } from "../../store/actions";
@@ -29,6 +30,9 @@ export function DamageForm() {
       <label>{t("gm.elements")}
         <SavedInput className="session-input-text" aria-label={t("gm.elements")} placeholder="fire, cold" value={tg.elements.join(", ")} onSave={v => set({ elements: list(v) })} />
       </label>
+      <label title={t("gm.attackTagsHint")}>{t("gm.attackTags")}
+        <SavedInput className="session-input-text" aria-label={t("gm.attackTags")} placeholder="melee, ranged, magic" value={tg.tags.join(", ")} onSave={v => set({ tags: list(v) })} />
+      </label>
       <SheetNames title={t("gm.damageFrom")} value={tg.damageFrom} onChange={damageFrom => set({ damageFrom })} />
       <label>{t("gm.stacking")} <select className="select-dropdown" aria-label={t("gm.stacking")} value={tg.stacking} onChange={e => set({ stacking: e.target.value as DamageStacking })}>
         {DAMAGE_STACKING.map(k => <option key={k} value={k}>{t(`gm.stacking.${k}`)}</option>)}
@@ -40,54 +44,68 @@ export function DamageForm() {
   );
 }
 
+/** One rule's card: its kind, amount (a number, or the token's resources and numbers: "DR + 2"), what damage it's about, and what goes past it. */
+export function RuleCard({ rule: r, onChange, onRemove, head }: { rule: TargetRule; onChange: (r: TargetRule) => void; onRemove: () => void; head?: ReactNode }) {
+  const tg = useTable(s => s.system.targets), resources = useTable(s => s.resources), id = useId();
+  const known = [...tg.types, ...tg.elements, ...tg.tags], except = r.except ?? [];
+  const amount = (v: string) => {
+    const text = v.trim(), { by: _b, ...rest } = r;
+    onChange(/^\d*$/.test(text) ? { ...rest, value: Number(text || 0) } : { ...rest, by: text.slice(0, RULE_LIMITS.by) });
+  };
+  const chips = (list: string[], set: (l: string[]) => void, empty: string, more: string, label: string) => (
+    <div className="target-card-line">
+      {list.map(x => <button key={x} type="button" className="target-chip" title={t("common.remove")} onClick={() => set(list.filter(y => y !== x))}>{x} ×</button>)}
+      {known.some(x => !r.types.includes(x) && !except.includes(x)) ? (
+        <select className="select-dropdown" aria-label={label} title={label} value="" onChange={e => { if (e.target.value) set([...list, e.target.value]); }}>
+          <option value="">{list.length ? `+ ${more}` : empty}</option>
+          {known.filter(x => !r.types.includes(x) && !except.includes(x)).map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
+      ) : !list.length && empty && <span>{empty}</span>}
+    </div>
+  );
+  return (
+    <div className="target-card" role="listitem">
+      <div className="target-card-line">
+        {head}
+        <select className="select-dropdown" aria-label={t("gm.ruleKind")} value={r.kind} onChange={e => onChange({ ...r, kind: e.target.value as RuleKind })}>
+          {RULE_KINDS.map(k => <option key={k} value={k}>{t(`gm.rule.${k}`)}</option>)}
+        </select>
+        {valued(r.kind) && <>
+          <SavedInput className="session-input-text target-rule-value" list={id} maxLength={RULE_LIMITS.by} aria-label={t("gm.ruleBy")} title={t("gm.ruleBy")}
+                      placeholder="5, DR + 2" value={r.by ?? String(r.value)} onSave={amount} />
+          <datalist id={id}>{resources.map(x => <option key={x.id} value={x.name} />)}</datalist>
+        </>}
+        <button type="button" className="grey-button" aria-label={t("common.remove")} onClick={onRemove}>×</button>
+      </div>
+      {chips(r.types, types => onChange({ ...r, types }), t("gm.anyType"), t("gm.ruleTypeMore"), t("gm.ruleType"))}
+      {known.length > 0 &&
+        chips(except, x => { const { except: _e, ...rest } = r; onChange(x.length ? { ...rest, except: x } : rest); }, t("gm.ruleExcept"), t("gm.ruleExcept"), t("gm.ruleExcept"))}
+    </div>
+  );
+}
+
+/** System -> Damage: the rules every token follows, and those of effects that are gone (to give to another, or remove).
+ *  An effect's own rules are in its card (System -> Effects). */
 export function TokenRulesForm() {
-  const { system, tg, set } = useTargets(), effects = system.effects, resources = useTable(s => s.resources);
-  const rule = (i: number, patch: Partial<TargetRule>) => set({ rules: tg.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
-  const first = effects[0]?.name ?? t("gm.newRule", { n: tg.rules.length + 1 });
+  const { system, tg, set } = useTargets(), effects = system.effects;
+  const rule = (i: number, r: TargetRule) => set({ rules: tg.rules.map((x, j) => (j === i ? r : x)) });
+  const has = (name: string) => effects.some(e => e.name.toLowerCase() === name.toLowerCase());
   return (
     <div className="target-rules" role="list" aria-label={t("gm.tokenRules")}>
-      {tg.rules.map((r, i) => (
-        <div key={i} className="target-card" role="listitem">
-          <div className="target-card-line">
-            <select className="select-dropdown" aria-label={t("gm.ruleEffect")} value={r.name} onChange={e => rule(i, { name: e.target.value })}>
-              <option value="">{t("gm.ruleAlways")}</option>
-              {r.name && !effects.some(e => e.name === r.name) && <option value={r.name}>{r.name}</option>}
-              {effects.map(e => <option key={e.name} value={e.name}>{e.name}</option>)}
-            </select>
-            <button type="button" className="grey-button" aria-label={t("common.remove")} onClick={() => set({ rules: tg.rules.filter((_, j) => j !== i) })}>×</button>
-          </div>
-          <div className="target-card-line">
-            <select className="select-dropdown" aria-label={t("gm.ruleKind")} value={r.kind} onChange={e => rule(i, { kind: e.target.value as RuleKind })}>
-              {RULE_KINDS.map(k => <option key={k} value={k}>{t(`gm.rule.${k}`)}</option>)}
-            </select>
-          </div>
-          {valued(r.kind) && (
-            <div className="target-card-line">
-              <select className="select-dropdown" aria-label={t("gm.ruleBy")} title={t("gm.ruleBy")} value={r.by ?? ""}
-                      onChange={e => { const { by: _b, ...rest } = r; set({ rules: tg.rules.map((x, j) => (j === i ? (e.target.value ? { ...rest, by: e.target.value } : rest) : x)) }); }}>
-                <option value="">{t("gm.ruleByNumber")}</option>
-                {r.by && !resources.some(x => x.name === r.by) && <option value={r.by}>{r.by}</option>}
-                {resources.map(x => <option key={x.id} value={x.name}>{x.name}</option>)}
-              </select>
-              {!r.by && <SavedInput type="number" className="session-input-text target-rule-value" min={0} max={r.kind === "reduce" ? 999 : 100} aria-label={t("gm.ruleValue")} value={String(r.value)} onSave={v => rule(i, { value: Number(v) })} />}
-            </div>
-          )}
-          <div className="target-card-line">
-            {r.types.map(x => (
-              <button key={x} type="button" className="target-chip" title={t("common.remove")} onClick={() => rule(i, { types: r.types.filter(y => y !== x) })}>{x} ×</button>
-            ))}
-            {[...tg.types, ...tg.elements].some(x => !r.types.includes(x)) ? (
-              <select className="select-dropdown" aria-label={t("gm.ruleType")} title={t("gm.ruleType")} value="" onChange={e => { if (e.target.value) rule(i, { types: [...r.types, e.target.value] }); }}>
-                <option value="">{r.types.length ? `+ ${t("gm.ruleTypeMore")}` : t("gm.anyType")}</option>
-                {[...tg.types, ...tg.elements].filter(x => !r.types.includes(x)).map(x => <option key={x} value={x}>{x}</option>)}
-              </select>
-            ) : !r.types.length && <span>{t("gm.anyType")}</span>}
-          </div>
-        </div>
+      {tg.rules.map((r, i) => (!r.name || !has(r.name)) && (
+        <RuleCard key={i} rule={r} onChange={x => rule(i, x)} onRemove={() => set({ rules: tg.rules.filter((_, j) => j !== i) })}
+                  head={r.name ? (
+                    <select className="select-dropdown" aria-label={t("gm.ruleEffect")} value={r.name} onChange={e => rule(i, { ...r, name: e.target.value })}>
+                      <option value="">{t("gm.ruleAlways")}</option>
+                      <option value={r.name}>{r.name} ({t("gm.ruleGone")})</option>
+                      {effects.map(e => <option key={e.name} value={e.name}>{e.name}</option>)}
+                    </select>
+                  ) : undefined} />
       ))}
       {tg.rules.length < RULE_LIMITS.rules && (
-        <button type="button" className="grey-button" onClick={() => set({ rules: [...tg.rules, { name: first, kind: "resist", types: [], value: 50 }] })}>+ {t("gm.rule")}</button>
+        <button type="button" className="grey-button" onClick={() => set({ rules: [...tg.rules, { name: "", kind: "resist", types: [], value: 50 }] })}>+ {t("gm.rule")}</button>
       )}
+      <small className="drawer-hint">{t("gm.ruleEffectsHint")}</small>
     </div>
   );
 }

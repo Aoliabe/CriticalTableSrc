@@ -93,3 +93,22 @@ describe("which part of a bar an effect changes", () => {
     expect(b.res["2"]).toEqual({ v: 10, m: 10 });
   });
 });
+
+describe("effects of one stacking group", () => {
+  const book = [
+    { name: "Bless", group: "Divine", mods: [{ rollable: "Attack", value: 2 }] },
+    { name: "Prayer", group: "divine", mods: [{ rollable: "Attack", value: 1 }, { rollable: "Attack", value: "1d4" }] },
+    { name: "Curse", group: "Divine", mods: [{ rollable: "Attack", value: -2 }] },
+    { name: "Doom", group: "Divine", mods: [{ rollable: "Attack", value: -1 }] },
+    { name: "Haste", mods: [{ rollable: "Attack", value: 1 }] },
+  ];
+  it("counts only the biggest bonus and the biggest penalty of a group; the rest add up", () => {
+    const b = effectBonus(["Bless", "Prayer", "Curse", "Doom", "Haste"].map(name => ({ name })), book, ["Attack"]);
+    expect(b.bonus).toBe(-1);                // Prayer's 1d4 (2.5) beats Bless's +2 and its own +1; Curse -2; Haste +1
+    expect(b.dice).toEqual(["+1d4"]);
+    expect(b.from.map(f => f.name)).toEqual(["Prayer", "Curse", "Haste"]);
+  });
+  it("adds up as before when no effect has a group", () => {
+    expect(effectBonus([{ name: "blessed" }, { name: "Slowed" }], made, ["Fortitude"]).bonus).toBe(-1);
+  });
+});

@@ -1,26 +1,54 @@
 // effectMods.ts — what the effects on a token add to or take from one of its sheet's rolls: the master's effects
 // (System -> Effects, kept on the table as `system.effects`) are matched by name, and their changes by the roll's name.
-import { resolveValue, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
+import { adds, resolveValue, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
 import type { SheetFx } from "./sheet/json";
 
 /** `bonus`: the numbers, added up; `dice`: the dice the effects add ("+1d4", "-1d6"), rolled with the roll. */
 export type Bonus = { bonus: number; dice: string[]; from: { name: string; value: EffectValue }[] };
 
+/** What a value is worth, to pick the biggest of a group: a number, or its dice's average ("1d4" is 2.5). */
+export function worth(v: EffectValue): number {
+  if (typeof v === "number") return v;
+  const d = /^([+-]?)(\d*)d(\d+)(?:([+-])(\d+))?$/i.exec(v.replace(/\s/g, ""));
+  if (!d) return 0;
+  const avg = (Number(d[2] || 1) * (Number(d[3]) + 1)) / 2 + (d[4] ? Number(`${d[4]}${d[5]}`) : 0);
+  return d[1] === "-" ? -avg : avg;
+}
+
+/**
+ * Effects of one stacking group don't add up: of what they give one roll (`key`), only the biggest bonus and the biggest
+ * penalty count. `keep(i)`: whether the i-th change counts.
+ */
+function grouped(changes: { group?: string; key: string; value: EffectValue }[]): (i: number) => boolean {
+  const best = new Map<string, number>();
+  changes.forEach((c, i) => {
+    if (!c.group) return;
+    const k = `${c.group.toLowerCase()}|${c.key}|${adds(c.value) ? "+" : "-"}`, had = best.get(k);
+    if (had === undefined || Math.abs(worth(c.value)) > Math.abs(worth(changes[had].value))) best.set(k, i);
+  });
+  return i => { const c = changes[i]; return !c.group || best.get(`${c.group.toLowerCase()}|${c.key}|${adds(c.value) ? "+" : "-"}`) === i; };
+}
+
 /**
  * `names`: every name the roll goes by (a damage roll's is said differently in each language). Each effect counts once,
- * however often it's on the token.
+ * however often it's on the token; of effects in one group (System -> Effects), only the biggest bonus and penalty.
  */
 export function effectBonus(onToken: { name: string; vars?: Vars }[], made: TableEffect[], names: string[]): Bonus {
   const these = new Set(names.map(n => n.trim().toLowerCase()));
   const book = new Map(made.map(e => [e.name.toLowerCase(), e]));
-  const seen = new Set<string>(), from: Bonus["from"] = [], dice: string[] = [];
-  let bonus = 0;
+  const seen = new Set<string>(), all: { e: TableEffect; group?: string; key: string; value: EffectValue }[] = [];
   for (const { name, vars } of onToken) {
     const key = name.trim().toLowerCase(), e = book.get(key);
     if (!e || seen.has(key)) continue;
     seen.add(key);
     // a formula ("+%CHA"): with the values of whoever put it on, as they were then
-    const mine = e.mods.filter(m => these.has(m.rollable.trim().toLowerCase())).map(m => ({ ...m, value: resolveValue(m.value, vars) }));
+    for (const m of e.mods) if (these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
+  }
+  const keep = grouped(all), counted = all.filter((_, i) => keep(i));
+  const from: Bonus["from"] = [], dice: string[] = [];
+  let bonus = 0;
+  for (const e of new Set(counted.map(c => c.e))) {
+    const mine = counted.filter(c => c.e === e);
     const n = mine.reduce((sum, m) => sum + (typeof m.value === "number" ? m.value : 0), 0);
     const d = mine.flatMap(m => (typeof m.value === "string" ? [m.value] : []));
     bonus += n;
@@ -59,13 +87,14 @@ export const withEffectsRoll = (roll: string, b: Pick<Bonus, "bonus" | "dice">) 
 export function sheetFx(onToken: { name: string; vars?: Vars; gave?: Record<string, number> }[], made: TableEffect[], resources: Resource[], skip: string[] = []): SheetFx[] {
   const book = new Map(made.map(e => [e.name.toLowerCase(), e])), seen = new Set<string>(), out: SheetFx[] = [];
   const skipped = new Set(skip.map(n => n.trim().toLowerCase()));
+  const mods: { ref: string; name: string; group?: string; key: string; value: number }[] = [];
   for (const { name, vars, gave } of onToken) {
     const key = name.trim().toLowerCase(), e = book.get(key);
     if (!e || seen.has(key)) continue;
     seen.add(key);
     for (const m of e.mods) {
-      const v = resolveValue(m.value, vars);
-      if (typeof v === "number" && v && !skipped.has(m.rollable.trim().toLowerCase())) out.push({ ref: m.rollable, part: "value", name: e.name, n: v });
+      const v = resolveValue(m.value, vars), ref = m.rollable.trim().toLowerCase();
+      if (typeof v === "number" && v && !skipped.has(ref)) mods.push({ ref: m.rollable, name: e.name, group: e.group, key: ref, value: v });
     }
     for (const [id, n] of Object.entries(gave ?? {})) {
       const r = resources.find(x => String(x.id) === id);
@@ -75,5 +104,7 @@ export function sheetFx(onToken: { name: string; vars?: Vars; gave?: Record<stri
       if (e.res?.some(x => x.resource.toLowerCase() === r.name.toLowerCase() && x.part === "both")) out.push({ ref: r.name, part: "value", name: e.name, n });
     }
   }
-  return out;
+  // of one group's effects, only the biggest bonus and penalty to each entry
+  const keep = grouped(mods);
+  return [...mods.flatMap((m, i) => (keep(i) ? [{ ref: m.ref, part: "value" as const, name: m.name, n: m.value }] : [])), ...out];
 }

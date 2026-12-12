@@ -58,6 +58,8 @@ export type Targeted = {
   more?: { expression: string; total: number; max?: number; kind?: string }[];
   /** only effects: no damage was rolled */
   noDamage?: boolean;
+  /** attack tags the master named (melee, magic…): every part of the damage has them, for the targets' rules */
+  tags?: string[];
   /** the parts counted as attacks of their own (System -> Damage "Damage rolls"): rules, armor and marks on each */
   apart?: boolean;
   /** the map the targets are on */
@@ -73,7 +75,8 @@ export type Targeted = {
 export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
   /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
   crit?: { threat: number; times: number };
-  type?: string; element?: string; /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
+  type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
+  /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
   more?: { dice: string; kind?: string }[];
   /** an attack that only puts effects on (a net, grease): no damage dice */
@@ -135,26 +138,39 @@ export function forPlayers(m: ChatMessage): ChatMessage {
 /**
  * The master's rules for tokens (System -> Rolls). A token follows a rule while it has an effect of the rule's name.
  * resist / vuln: % less / more damage; immune: none; reduce: that much less; heal: % less healing; max: the dice give their most.
- * `types`: the damage types and elements it's about, any of them (none = all damage). `name` "": every token follows it, with no effect needed.
- * `by`: the value is read from that resource on the token (its current value), not `value`; none there: the rule does nothing.
+ * `types`: the damage types, elements and attack tags it's about, any of them (none = all damage); `except`: damage with any of these
+ * goes past it ("DR 5/magic"). `name` "": every token follows it, with no effect needed.
+ * `by`: the value is read on the token, not `value`: its resources and numbers added ("DR", "DR + 2"); 0 or less: the rule does nothing.
  */
 export const RULE_KINDS = ["resist", "vuln", "immune", "reduce", "heal", "max"] as const;
 export type RuleKind = (typeof RULE_KINDS)[number];
-export type TargetRule = { name: string; kind: RuleKind; types: string[]; value: number; by?: string };
+export type TargetRule = { name: string; kind: RuleKind; types: string[]; value: number; by?: string; except?: string[] };
 /** Flat reductions before or after the percentages. */
 export type RuleOrder = "flat" | "percent";
-export const RULE_LIMITS = { types: 20, rules: 50, name: 30 };
+export const RULE_LIMITS = { types: 20, rules: 50, name: 30, by: 40 };
 
-/** The rules a token with these effects follows, for a roll of these damage types and elements (`kinds`);
- *  `look`: the token's resource values by name, for rules whose value is one. */
-export function rulesFor(rules: TargetRule[], effects: { name: string }[] | undefined, kinds: string[], look?: (name: string) => number | null): TargetRule[] {
+/** The rules a token with these effects follows, for a roll of these damage types, elements and tags (`kinds`);
+ *  `look`: the token's resource values by name, for rules whose value is read on it. `groupOf`: an effect's stacking group
+ *  (System -> Effects): of the rules its effects give, only the biggest of each kind counts. */
+export function rulesFor(rules: TargetRule[], effects: { name: string }[] | undefined, kinds: string[], look?: (name: string) => number | null,
+  groupOf?: (effect: string) => string | undefined): TargetRule[] {
   const on = new Set((effects ?? []).map(e => e.name.toLowerCase())), of = new Set(kinds.filter(Boolean).map(k => k.toLowerCase()));
-  return rules.filter(r => (!r.name || on.has(r.name.toLowerCase())) && (!r.types.length || r.types.some(x => of.has(x.toLowerCase()))))
+  const about = (list: string[] | undefined) => !!list?.some(x => of.has(x.toLowerCase()));
+  const found = rules.filter(r => (!r.name || on.has(r.name.toLowerCase())) && (!r.types.length || about(r.types)) && !about(r.except))
     .flatMap(r => {
       if (!r.by) return [r];
-      const v = look?.(r.by);
-      return v === null || v === undefined || !Number.isFinite(v) || v <= 0 ? [] : [{ ...r, value: Math.round(Math.min(v, r.kind === "reduce" ? 999 : 100)) }];
+      const v = amountOn(r.by, n => look?.(n) ?? null);
+      return !Number.isFinite(v) || v <= 0 ? [] : [{ ...r, value: Math.round(Math.min(v, r.kind === "reduce" ? 999 : 100)) }];
     });
+  if (!groupOf) return found;
+  const best = new Map<string, TargetRule>();                 // group|kind: the biggest
+  for (const r of found) {
+    const g = r.name && groupOf(r.name)?.toLowerCase();
+    if (!g) continue;
+    const key = `${g}|${r.kind}`, had = best.get(key);
+    if (!had || r.value > had.value) best.set(key, r);
+  }
+  return found.filter(r => { const g = r.name && groupOf(r.name)?.toLowerCase(); return !g || best.get(`${g}|${r.kind}`) === r; });
 }
 
 /** `amount` after a token's rules (`max`: what the dice could give at most). */
@@ -262,9 +278,10 @@ export function spread(amount: number, way: TargetWay, now: (number | null)[]): 
 export const MAX_DAMAGE_PARTS = 6;
 /** One damage part of a roll on targets: what it rolled, the most it could, and the types or elements its rules go by. */
 export type DamagePart = { amount: number; max?: number; kinds: string[] };
-/** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`). */
-export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more">): DamagePart[] {
-  const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds });
+/** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`); each has the roll's tags. */
+export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags">): DamagePart[] {
+  const tags = t.tags ?? [];
+  const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds: [...kinds, ...tags] });
   return [part(t.amount, t.max, t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
     ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
     ...(t.more ?? []).map(m => part(m.total, m.max, [m.kind ?? ""]))];

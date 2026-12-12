@@ -68,7 +68,10 @@ export type EffectOptions = { duration?: string; save?: string; onSave?: string;
   /** what it changes in its bearer's turn (System -> Turn economy): +1 action, moves = 0… */
   turn?: TurnChange[];
   /** a light around its bearer while it lasts (a torch, a light spell) */
-  light?: EffectLight };
+  light?: EffectLight;
+  /** effects of the same group don't add up (two blessings): on each roll only the biggest bonus and the biggest penalty count,
+   *  and of their damage rules (System -> Damage) only the biggest of each kind */
+  group?: string };
 /** A cost of an effect to its caster: so much of a resource, once or each of their turns. */
 export type EffectCost = { resource: string; value: number; each?: boolean };
 export const EFFECT_COSTS = { count: 4, value: 999 } as const;
@@ -94,8 +97,10 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
   const start = r.start === true && res.some(x => x.when === "turn");
   const cost = cleanEffectCosts(r.cost), self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
+  const group = line(r.group, LIMITS.effectName);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
-    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}) };
+    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
+    ...(group ? { group } : {}) };
 }
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {
@@ -117,6 +122,8 @@ export type TargetRules = {
   types: string[]; rules: TargetRule[]; order: RuleOrder;
   /** elements (fire, cold…), named apart from damage types (slashing…): a roll may have one of each */
   elements: string[];
+  /** attack tags (melee, ranged, magic…): a roll may have any of them, and rules may be about them or let them past ("DR 5/magic") */
+  tags: string[];
   /** what a saving throw leaves of the damage */
   save: SaveRule;
   /** what a saving throw does to the effects the roll puts */
@@ -198,7 +205,7 @@ export const DEFAULT_SYSTEM: System = {
   models: {},
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
-  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: NO_DOWN, npc: NO_DOWN, monster: NO_DOWN } },
+  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: NO_DOWN, npc: NO_DOWN, monster: NO_DOWN } },
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -220,7 +227,7 @@ export function cleanTableEffects(raw: unknown): TableEffect[] {
 }
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -229,18 +236,19 @@ function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "
     }
     return out;
   };
-  const types = names(raw?.types), elements = names(raw?.elements);
+  const types = names(raw?.types), elements = names(raw?.elements), tags = names(raw?.tags), known = [...types, ...elements, ...tags];
+  const kinds = (asked: unknown[]) => [...new Set(asked.map(a => known.find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
   const rules: TargetRule[] = [];
   for (const r of Array.isArray(raw?.rules) ? raw.rules : []) {
     const name = line(r?.name, RULE_LIMITS.name), kind = RULE_KINDS.includes(r?.kind) ? r.kind as RuleKind : null;
     if (!kind || rules.length >= RULE_LIMITS.rules) continue;                 // no name: every token
     const asked: unknown[] = Array.isArray(r?.types) ? r.types : r?.type ? [r.type] : [];      // "type": one, as files had it before
-    const of = [...new Set(asked.map(a => [...types, ...elements].find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
+    const of = kinds(asked), except = kinds(Array.isArray(r?.except) ? r.except : []).filter(x => !of.includes(x));
     const value = kind === "immune" || kind === "max" ? 0 : Math.round(clampNumber(r?.value, 0, kind === "reduce" ? 999 : 100, 0));
-    const by = kind === "immune" || kind === "max" ? "" : line(r?.by, LIMITS.resourceName);
-    rules.push({ name, kind, types: of, value, ...(by ? { by } : {}) });
+    const by = kind === "immune" || kind === "max" ? "" : line(r?.by, RULE_LIMITS.by);
+    rules.push({ name, kind, types: of, value, ...(by ? { by } : {}), ...(except.length ? { except } : {}) });
   }
-  return { types, elements, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
+  return { types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
     attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {

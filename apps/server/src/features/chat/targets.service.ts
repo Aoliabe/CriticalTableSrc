@@ -102,6 +102,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       return d;
     };
     const all = await resources(sessionId), book = (await scenes.table(sessionId)).system.effects;
+    // an effect's stacking group: of the rules effects of one group give, only the biggest of each kind counts
+    const groupOf = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase())?.group;
     // what goes into the sheets: the hits (and armor slots), an effect's once-only heals; not what effects give while they last
     const sheets = new Map<string, SheetChange>();
     const snap = () => { for (const [id, d] of touched) sheets.set(id, sheetChange(scene.tokens.get(id)!.res, d.res, all)); };
@@ -115,7 +117,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (!token || !mine.length) continue;
         const h = mine[0]!, by = (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[rules.save] : 1);
         const look = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
-        const kindsOf = (kinds: string[]) => rulesFor(rules.rules, token.effects, kinds, look);
+        const kindsOf = (kinds: string[]) => rulesFor(rules.rules, token.effects, kinds, look, groupOf);
         const part = (amount: number, max: number | undefined, kinds: string[]) =>
           ruled(Math.floor(amount * by), max === undefined ? undefined : Math.floor(max * by), t.way, kindsOf(kinds), rules.order);
         const scaled = (amount: number, max: number | undefined, kinds: string[]) =>
@@ -272,6 +274,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const factorOf = (t: Token) => { const f = Number(factors[t.id]); return (FACTORS as readonly number[]).includes(f) && f !== 1 ? { factor: f } : {}; };
       const named = (list: string[], v: unknown) => (way === "hurt" ? list.find(x => x.toLowerCase() === textOf(v).trim().toLowerCase()) ?? "" : "");
       const type = noDamage ? "" : named(rules.types, raw.type), element = noDamage ? "" : named(rules.elements, raw.element);
+      // attack tags (melee, magic…): each one the master named, once
+      const tags = noDamage ? [] : rules.tags.filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
       const secondText = way === "hurt" && !noDamage ? textOf(raw.second).trim().replace(/^[+-]\s*/, "") : "", second = secondText ? roll(secondText, true) : null;
       if (second?.goal) throw invalid("That's not damage or healing");
       // more damage parts, each with its damage type or element
@@ -291,7 +295,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         ...(attack ? { attack: { expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
         ...(second ? { second: { expression: second.expression, total: second.total, ...(rules.rules.some(r => r.kind === "max") ? { max: Math.max(0, maxOf(second)) } : {}) } } : {}),
-        ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}),
+        ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}), ...(tags.length ? { tags } : {}),
         ...((second || more.length) && (rules.stacking === "apart" || (rules.stacking === "ask" && raw.stack === false)) ? { apart: true } : {}) };
       const waits = !runsTable(seat.role) && system.targets.players === "approve" && tokens.some(t => !canEditToken(seat.role, key, t));
       if (!waits) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);

@@ -45,7 +45,8 @@ function Hits({ t, id }: { t: Targeted; id: number }) {
     <div className={t.applied ? "chat-hits" : "chat-hits waiting"}>
       {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{t.second.total}</strong></p>}
       {t.more?.map((m, i) => <p key={i} className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{m.total}</strong></p>)}
-      {!t.second && !t.more?.length && (t.type || t.element) && <p className="chat-hits-attack">{[t.type, t.element].filter(Boolean).join(" · ")}</p>}
+      {!t.second && !t.more?.length && (t.type || t.element || t.tags?.length) && <p className="chat-hits-attack">{[t.type, t.element, ...(t.tags ?? [])].filter(Boolean).join(" · ")}</p>}
+      {(t.second || !!t.more?.length) && !!t.tags?.length && <p className="chat-hits-attack">{t.tags.join(" · ")}</p>}
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       <ul>
         {t.hits.map((h, i) => (

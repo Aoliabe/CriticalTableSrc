@@ -2,7 +2,7 @@
 // some of the rolls their sheets show. Kept in one JSON file in the master's own cloud (effectsFile.ts); other such files can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTable } from "../../store/useTable";
-import { DURATION, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
 import { newId, rollableNames, saveEffect, removeEffect, type Effect } from "../../../shared/effectsBook";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -13,6 +13,18 @@ import { WARM } from "../scene/Lights";
 import { effects, importBook, loadBook, noteRollables, saveBook, useEffects } from "./effectsFile";
 import { t } from "../../../i18n/i18n";
 import { lastsText } from "../adventure/Effects";
+import { chooseSystem } from "../../store/actions";
+import { table } from "../../store/tableStore";
+import { RuleCard } from "./TargetRulesForm";
+
+const same = (a: string, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
+/** An effect's damage rules (System -> Damage) are kept with the table's, by its name: saved, they take the place of those of its old name. */
+function saveRules(was: string, now: string, rules: TargetRule[]) {
+  const system = table.getState().system, tg = system.targets;
+  const kept = tg.rules.filter(r => !same(r.name, was)), mine = rules.map(r => ({ ...r, name: now }));
+  if (!was && !mine.length) return;
+  chooseSystem(cleanSystem({ ...system, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
+}
 
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** "+1 Actions", "Moves = 0" */
@@ -44,6 +56,7 @@ export function EffectsSection() {
 function Effects() {
   const book = useEffects(s => s.book), loading = useEffects(s => s.loading), error = useEffects(s => s.error);
   const [editing, setEditing] = useState<Effect | null>(null);
+  const rules = useTable(s => s.system.targets.rules);
   useEffect(() => {
     void loadBook().catch(() => undefined);
     rollablesOnTable(r => rollableNames(r, name => t("effects.damageOf", { name }))).then(noteRollables, err => console.warn("The table's sheets:", err));
@@ -58,7 +71,7 @@ function Effects() {
   if (editing) return (
     <EffectForm effect={editing} rollables={book.rollables} others={book.effects.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
                 onCancel={() => setEditing(null)}
-                onSave={e => run(async () => { await saveBook(saveEffect(effects.getState().book ?? book, e)); setEditing(null); })} />
+                onSave={(e, rules) => run(async () => { await saveBook(saveEffect(effects.getState().book ?? book, e)); saveRules(editing.name, e.name, rules); setEditing(null); })} />
   );
   return (
     <div className="system-form effects">
@@ -76,6 +89,7 @@ function Effects() {
               ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource })),
               e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText),
               ...(e.cost ?? []).map(c => `-${c.value} ${c.resource}${c.each ? " ⟳" : ""}`), e.self && t("effects.selfShort", { name: e.self }),
+              rules.some(r => same(r.name, e.name)) && t("effects.rulesShort", { n: rules.filter(r => same(r.name, e.name)).length }), e.group && t("effects.groupShort", { name: e.group }),
             ].filter(Boolean).join(", ")}</small>
           </span>
           <button type="button" className="grey-button" disabled={busy} onClick={() => setEditing(e)}>{t("characters.editShort")}</button>
@@ -89,8 +103,11 @@ function Effects() {
 }
 
 function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel }: {
-  effect: Effect; rollables: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect) => void; onCancel: () => void;
+  effect: Effect; rollables: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect, rules: TargetRule[]) => void; onCancel: () => void;
 }) {
+  // the damage rules a token follows while it has this effect (System -> Damage), and the group of effects it doesn't stack with
+  const [rules, setRules] = useState<TargetRule[]>(() => table.getState().system.targets.rules.filter(r => same(r.name, effect.name)));
+  const [group, setGroup] = useState(effect.group ?? ""), groups = useTable(s => [...new Set(s.system.effects.flatMap(e => (e.group ? [e.group] : [])))].join("\n"));
   const [name, setName] = useState(effect.name), [search, setSearch] = useState("");
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.map(m => [m.rollable, String(m.value)])));
   const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.map(m => m.rollable)));
@@ -158,13 +175,14 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
     });
     const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
     const turned = cleanTurnChanges(TURN_PARTS.flatMap(part => { const r = turn[part]; return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
-    const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, ...rest } = effect;
+    const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, group: _g, ...rest } = effect;
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));
     onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}), ...(save.trim() ? { save: save.trim() } : {}), ...(onSave_.trim() ? { onSave: onSave_.trim() } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(paid.length ? { cost: paid } : {}), ...(self.trim() ? { self: self.trim() } : {}),
-      ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}) });
+      ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}),
+      ...(group.trim() ? { group: group.trim() } : {}) }, rules);
   };
 
   return (
@@ -189,6 +207,9 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
         <input className="session-input-text" list="effect-others" maxLength={LIMITS.effectName} placeholder={t("effects.onSave")} aria-label={t("effects.onSave")}
                title={t("effects.onSave")} value={onSave_} disabled={!save.trim()} onChange={e => setOnSave(e.target.value)} />
         <datalist id="effect-others">{others.map(n => <option key={n} value={n} />)}</datalist>
+        <input className="session-input-text" list="effect-groups" maxLength={LIMITS.effectName} placeholder={t("effects.group")} aria-label={t("effects.group")}
+               title={t("effects.groupHint")} value={group} onChange={e => setGroup(e.target.value)} />
+        <datalist id="effect-groups">{groups.split("\n").filter(Boolean).map(n => <option key={n} value={n} />)}</datalist>
       </div>
       <div className="effect-light">
         <select className="select-dropdown" aria-label={t("effects.light")} title={t("effects.lightHint")} value={lightLevel}
@@ -259,6 +280,13 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
             </span>
           );
         })}
+      </div>
+      <div className="effect-rules target-rules" role="list" aria-label={t("effects.rules")}>
+        <span className="effect-list-head">{t("effects.rules")}</span>
+        {rules.map((r, i) => (
+          <RuleCard key={i} rule={r} onChange={x => setRules(all => all.map((y, j) => (j === i ? x : y)))} onRemove={() => setRules(all => all.filter((_, j) => j !== i))} />
+        ))}
+        <button type="button" className="grey-button" onClick={() => setRules(all => [...all, { name: name.trim(), kind: "resist", types: [], value: 50 }])}>+ {t("gm.rule")}</button>
       </div>
       <input type="search" className="session-input-text" placeholder={t("effects.search")} aria-label={t("effects.search")} value={search}
              onChange={e => setSearch(e.target.value)} />

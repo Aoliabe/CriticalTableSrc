@@ -1,6 +1,6 @@
 // Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
 import { describe, expect, it } from "vitest";
-import { armorCut, amountOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+import { armorCut, amountOn, damageParts, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
 
 describe("rolls on targets", () => {
   it("open for signed dice, not for checks", () => {
@@ -106,5 +106,44 @@ describe("damage rolls that stack, typed reductions", () => {
     const dr = { name: "", kind: "reduce" as const, types: [], value: 5 }, cold = { name: "", kind: "reduce" as const, types: ["cold"], value: 20 };
     expect(ruledStack([{ amount: 7, rules: [dr] }, { amount: 16, rules: [dr, cold] }], "hurt", "flat")).toBe(2);
     expect(ruledStack([{ amount: 7, rules: [dr] }, { amount: 16, rules: [dr, cold] }], "hurt", "percent")).toBe(2);
+  });
+});
+
+describe("rules about attack tags, rules let past, amounts on the token, groups", () => {
+  const dr = (more: Partial<TargetRule> = {}): TargetRule => ({ name: "", kind: "reduce", types: [], value: 5, ...more });
+  it("lets damage with a rule's exceptions past it (DR 5/magic)", () => {
+    const r = [dr({ except: ["magic"] })];
+    expect(rulesFor(r, [], ["slashing"])).toHaveLength(1);
+    expect(rulesFor(r, [], ["slashing", "Magic"])).toHaveLength(0);
+  });
+  it("is about tags like types", () => {
+    const r = [{ name: "", kind: "resist" as const, types: ["ranged"], value: 50 }];
+    expect(rulesFor(r, [], ["piercing", "ranged"])).toHaveLength(1);
+    expect(rulesFor(r, [], ["piercing", "melee"])).toHaveLength(0);
+  });
+  it("reads its amount as resources and numbers, and still as one resource", () => {
+    const look = (n: string) => ({ dr: 3, "fire soak": 10 } as Record<string, number>)[n.toLowerCase()] ?? null;
+    expect(rulesFor([dr({ by: "DR + 2" })], [], [], look)[0]?.value).toBe(5);
+    expect(rulesFor([dr({ by: "Fire soak" })], [], [], look)[0]?.value).toBe(10);
+    expect(rulesFor([dr({ by: "Gone" })], [], [], look)).toHaveLength(0);
+  });
+  it("keeps only the biggest of each kind its effects of one group give", () => {
+    const rules = [dr({ name: "Stoneskin", value: 5 }), dr({ name: "Barkskin", value: 3 }), dr({ name: "Shield", value: 2 }), { name: "Barkskin", kind: "resist" as const, types: [], value: 50 }];
+    const groupOf = (e: string) => (e === "Shield" ? undefined : "skin");
+    const got = rulesFor(rules, [{ name: "Stoneskin" }, { name: "Barkskin" }, { name: "Shield" }], [], undefined, groupOf);
+    expect(got.map(r => `${r.name}:${r.kind}`)).toEqual(["Stoneskin:reduce", "Shield:reduce", "Barkskin:resist"]);
+    expect(rulesFor(rules, [{ name: "Stoneskin" }, { name: "Barkskin" }], [])).toHaveLength(3);    // no groups: all of them
+  });
+  it("gives every part of the damage the roll's tags", () => {
+    const parts = damageParts({ amount: 8, type: "slashing", tags: ["magic"], more: [{ expression: "1d6", total: 3, kind: "fire" }] } as Parameters<typeof damageParts>[0]);
+    expect(parts.map(p => p.kinds.filter(Boolean))).toEqual([["slashing", "magic"], ["fire", "magic"]]);
+  });
+  it("cleans tags and exceptions, and loads an older system unchanged", () => {
+    const old = cleanSystem({ targets: { types: ["slashing"], elements: ["fire"], rules: [{ name: "", kind: "resist", type: "fire", value: 50 }, { name: "Armor", kind: "reduce", types: [], by: "DR", value: 0 }] } }).targets;
+    expect(old.tags).toEqual([]);
+    expect(old.rules).toEqual([{ name: "", kind: "resist", types: ["fire"], value: 50 }, { name: "Armor", kind: "reduce", types: [], value: 0, by: "DR" }]);
+    const now = cleanSystem({ targets: { types: ["slashing"], tags: ["magic", "melee"], rules: [{ name: "", kind: "reduce", types: ["MELEE"], except: ["magic", "melee", "silver"], value: 5, by: "DR + 2" }] } }).targets;
+    expect(now.tags).toEqual(["magic", "melee"]);
+    expect(now.rules[0]).toEqual({ name: "", kind: "reduce", types: ["melee"], except: ["magic"], value: 5, by: "DR + 2" });
   });
 });

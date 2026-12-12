@@ -1806,7 +1806,17 @@ assets.othersCharacters,{n} of other people's characters,{n} personagens de outr
 register.agreeTo,I have read and agree to the,Li e aceito os
 srv.agreeToTheTermsOfServiceFirst,Agree to the terms of service first,Aceite os termos de serviço primeiro
 gm.ruleAlways,Every token (no effect needed),Todo token (sem efeito)
-gm.ruleBy,"Amount: a number, or a resource of the token","Quantia: um número, ou um recurso do token"
+gm.ruleBy,"Amount: a number, or the token's resources (DR + 2)","Quantia: um número, ou recursos do token (RD + 2)"
+gm.ruleExcept,Except,Exceto
+gm.ruleGone,effect gone,efeito removido
+gm.ruleEffectsHint,An effect's own rules are in its card (Effects).,As regras de um efeito ficam no seu cartão (Efeitos).
+gm.attackTags,Attack tags,Marcadores de ataque
+gm.attackTagsHint,"A roll may have any of them; rules may be about them, or let them past (RD 5, except magic)","Uma rolagem pode ter vários; regras podem tratar deles, ou deixá-los passar (RD 5, exceto mágico)"
+effects.rules,Damage taken,Dano recebido
+effects.rulesShort,{n} damage rules,{n} regras de dano
+effects.group,Group,Grupo
+effects.groupHint,"Effects of one group don't stack: only the biggest bonus and penalty count","Efeitos do mesmo grupo não se somam: só contam o maior bônus e a maior penalidade"
+effects.groupShort,group {name},grupo {name}
 gm.ruleByNumber,A number,Um número
 effects.changesRolls,changes {n} rolls,muda {n} rolagens
 effects.noSave,No save roll,Sem resistência

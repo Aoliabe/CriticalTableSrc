@@ -137,6 +137,8 @@ export function TargetRoll({ at }: { at: Aim }) {
   const part = (i: number, patch: Partial<Part>) => setMore(all => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const kindName = (k: string) => k.slice(2);
   const asksStack = useTable(s => s.system.targets.stacking === "ask"), [stack, setStack] = useState(true);
+  // attack tags (melee, magic…, from System -> Damage): the targets' rules may be about them, or let them past
+  const tags = useTable(s => s.system.targets.tags), [tagged, setTagged] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const defends = useTable(s => !!s.system.targets.defense);
   const targets = useTable(s => s.targets), tokens = useTable(s => s.tokens), drawings = useTable(s => s.drawings);
@@ -295,6 +297,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
       await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
+      ...(hurts && head && tagged.length ? { tags: tagged.filter(x => tags.includes(x)) } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: saved.filter(id => table.getState().targets.includes(id)), targets: table.getState().targets.slice(0, MAX_TARGETS), resources: picked,
       effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)), ...(at.secret ? { secret: true } : {}),
@@ -436,6 +439,14 @@ export function TargetRoll({ at }: { at: Aim }) {
         ))}
         {way === "hurt" && big && more.length < MAX_DAMAGE_PARTS - 1 && (
           <button type="button" className="grey-button" onClick={() => setMore(all => [...all, { kind: "", dice: "" }])}>+ {tr("chat.damage")}</button>
+        )}
+        {way === "hurt" && tags.length > 0 && (
+          <div className="target-roll-row target-roll-tags" role="group" aria-label={tr("gm.attackTags")}>
+            {tags.map(x => (
+              <label key={x} className="gp-check target-roll-check"><input type="checkbox" checked={tagged.includes(x)}
+                     onChange={e => setTagged(all => (e.target.checked ? [...all, x] : all.filter(y => y !== x)))} /> {x}</label>
+            ))}
+          </div>
         )}
         {way === "hurt" && big && asksStack && more.length > 0 && (
           <label className="gp-check target-roll-check"><input type="checkbox" checked={stack} onChange={e => setStack(e.target.checked)} /> {tr("chat.damageStacks")}</label>
