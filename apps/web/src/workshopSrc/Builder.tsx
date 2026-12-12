@@ -11,8 +11,8 @@ import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
 import type { JsonSheet } from "../shared/sheet/json";
 import {
-  ENTRY_TYPES, SECTION_BLOCKS, emptyDraft, fromSheet, moved, newCost, newPart, retype, sectionBlock, shows, skillEntry, startEntry,
-  type Draft, type DraftCost, type DraftEntry, type DraftPart, type DraftSection, type EntryType, type Field, type SectionBlock,
+  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newPart, retype, sectionBlock, shows, skillEntry, startEntry,
+  type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftPart, type DraftSection, type EntryType, type Field, type SectionBlock,
 } from "./draft";
 import { downloadSheet, myJsonFiles, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
@@ -174,8 +174,11 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
 type EntryProps = { entry: DraftEntry; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
 function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
   const t = useT();
-  const field = (f: Exclude<Field, "parts" | "cost">, size = 10): ReactNode => shows(e, f) && (
-    <label key={f}>{t(`workshop.field.${f}`)}
+  // an attack that doesn't roll to hit asks for no roll or critical; one that doesn't roll damage, for no damage or its type
+  const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
+  const asked = (f: Field) => shows(e, f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : true);
+  const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn">, size = 10): ReactNode => asked(f) && (
+    <label key={f} title={f === "dtype" ? t("workshop.dtypeHint") : undefined}>{t(`workshop.field.${f}`)}
       <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
              onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
     </label>
@@ -190,11 +193,25 @@ function EntryCard({ entry: e, first, last, set, move, remove }: EntryProps) {
         </select>
         <Arrange first={first} last={last} move={move} remove={remove} what={e.label || t("workshop.entry")} />
       </div>
+      {attack && (
+        <div className="workshop-fields">
+          <label><input type="checkbox" checked={e.tests} onChange={ev => set(x => ({ ...x, tests: ev.target.checked }))} /> {t("workshop.tests")}</label>
+          <label><input type="checkbox" checked={e.hurts} onChange={ev => set(x => ({ ...x, hurts: ev.target.checked }))} /> {t("workshop.hurts")}</label>
+        </div>
+      )}
       <div className="workshop-fields">
-        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("use", 24)}
+        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("use", 24)}
+        {shows(e, "turn") && (
+          <label title={t("workshop.turnHint")}>{t("workshop.field.turn")}
+            <select className="select-dropdown" value={e.turn} onChange={ev => set(x => ({ ...x, turn: ev.target.value as DraftEntry["turn"] }))}>
+              {TURNS.map(c => <option key={c} value={c}>{c ? t(`chat.cost.${c}`) : "—"}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       {shows(e, "parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
       {shows(e, "cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
+      {shows(e, "effects") && <Effects effects={e.effects} set={effects => set(x => ({ ...x, effects }))} />}
       <div className="workshop-fields">
         <label title={t("workshop.switchHint")}><input type="checkbox" checked={e.check} onChange={ev => set(x => ({ ...x, check: ev.target.checked, on: ev.target.checked }))} /> {t("workshop.switch")}</label>
         {e.check && <label><input type="checkbox" checked={e.on} onChange={ev => set(x => ({ ...x, on: ev.target.checked }))} /> {t("workshop.on")}</label>}
@@ -251,6 +268,28 @@ function Costs({ cost, set }: { cost: DraftCost[]; set: (c: DraftCost[]) => void
         </div>
       ))}
       {cost.length < 4 && <button type="button" className="grey-button" onClick={() => set([...cost, newCost()])}>+ {t("workshop.field.cost")}</button>}
+    </div>
+  );
+}
+
+/** The effects an attack puts on its targets: names as the table's System → Effects has them, and turns (empty: the effect's own). */
+function Effects({ effects, set }: { effects: DraftEffect[]; set: (e: DraftEffect[]) => void }) {
+  const t = useT();
+  const put = (i: number, e: Partial<DraftEffect>) => set(effects.map((x, k) => (k === i ? { ...x, ...e } : x)));
+  return (
+    <div className="workshop-parts" title={t("workshop.effectsHint")}>
+      <span className="workshop-small">{t("workshop.field.effects")}</span>
+      {effects.map((e, i) => (
+        <div key={e.key} className="workshop-part">
+          <input className="session-input-text" size={12} maxLength={80} placeholder={t("workshop.effectName")} aria-label={t("workshop.effectName")}
+                 value={e.name} onChange={ev => put(i, { name: ev.target.value })} />
+          <input className="session-input-text" size={5} maxLength={12} placeholder={t("workshop.effectTurns")} aria-label={t("workshop.effectTurns")}
+                 value={e.turns} onChange={ev => put(i, { turns: ev.target.value })} />
+          <button type="button" className="red-button" aria-label={t("workshop.remove", { what: e.name || t("workshop.effect") })}
+                  onClick={() => set(effects.filter((_, k) => k !== i))}>✕</button>
+        </div>
+      ))}
+      {effects.length < 5 && <button type="button" className="grey-button" onClick={() => set([...effects, newEffect()])}>+ {t("workshop.effect")}</button>}
     </div>
   );
 }

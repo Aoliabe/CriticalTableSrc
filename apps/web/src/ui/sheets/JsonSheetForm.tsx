@@ -3,7 +3,7 @@
 // (JsonSheetViewer.tsx). Changes are handed to `save` as the character's (shared/sheet/jsonEdits.ts).
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import type { SheetValue } from "@criticaltable/shared";
-import { entryNamed, partValue, signed, type Calculated, type JsonPart } from "../../shared/sheet/json";
+import { entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonPart } from "../../shared/sheet/json";
 import { moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import editIcon from "../../../assets/editIcon.png";
@@ -28,6 +28,16 @@ export function partsText(sheet: EditedSheet, parts: JsonPart[]) {
     .join(" · ");
 }
 /** "Destreza" → "DES" */
+/** Under a sheet's attack: what its roll pop-up starts with besides its dice (no test, damage type, effects, turn and resource costs). */
+export function AttackNotes({ entry: e }: { entry: JsonEntry }) {
+  const bits = [
+    e.test === false && tr("chat.noTest"), e.hurts === false && tr("chat.noDamage"), e.hurts !== false && e.type,
+    ...(e.effects ?? []).map(x => (x.turns ? `${x.name} (${x.turns})` : x.name)),
+    e.turn && tr(`chat.cost.${e.turn}`), ...(e.cost ?? []).map(c => `-${c.value} ${c.resource}${c.each ? " ⟳" : ""}`),
+  ].filter(Boolean);
+  return bits.length ? <small className="json-attack-notes">{bits.join(" · ")}</small> : null;
+}
+
 export const short = (label: string) => label.normalize("NFD").replace(/[̀-ͯ]/g, "").slice(0, 3).toUpperCase();
 
 /** Entries dragged by their handle (⠿) to another place in their section; `drop`: where one would land. */

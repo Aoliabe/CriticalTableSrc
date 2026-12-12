@@ -119,6 +119,18 @@ workshop.example.damage,1d8+%Strength,1d8+%Força
 workshop.example.threat,20,20
 workshop.example.times,2,2
 workshop.example.use,/r 2d6,/r 2d6
+workshop.field.dtype,Damage type,Tipo de dano
+workshop.example.dtype,Fire,Fogo
+workshop.dtypeHint,"A damage type or element, as the table's System → Damage names it.","Um tipo de dano ou elemento, como o Sistema → Dano da mesa o chama."
+workshop.field.turn,Turn cost,Custo no turno
+workshop.turnHint,"What it spends of the turn; — : asked at the table.","O que gasta do turno; — : escolhido na mesa."
+workshop.tests,Rolls to hit,Rola para acertar
+workshop.hurts,Rolls damage,Rola dano
+workshop.field.effects,Effects,Efeitos
+workshop.effect,Effect,Efeito
+workshop.effectName,Effect name,Nome do efeito
+workshop.effectTurns,Turns,Turnos
+workshop.effectsHint,"Names as in the table's System → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
 workshop.switch,On/off box,Caixa liga/desliga
 workshop.switchHint,"Ticked, it counts; unticked, it's greyed out.","Marcada, conta; desmarcada, fica apagada."
 workshop.on,On,Ligada

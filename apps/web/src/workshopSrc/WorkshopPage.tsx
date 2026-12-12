@@ -11,7 +11,7 @@ import { Confirm } from "../ui/ActionButton";
 import { useHash } from "../ui/useHash";
 import { useLoad } from "../ui/useLoad";
 import { Builder } from "./Builder";
-import { emptyDraft, type Draft } from "./draft";
+import { emptyDraft, filled, type Draft } from "./draft";
 import type { Origin } from "./files";
 import { Shelf } from "./Shelf";
 
@@ -42,7 +42,7 @@ const KEPT = "sheetWorkshop";
 function kept(): Kept {
   try {
     const k = JSON.parse(localStorage.getItem(KEPT) ?? "") as Kept;
-    if (k?.draft?.sections && k.origin) return k;
+    if (k?.draft?.sections && k.origin) return { ...k, draft: filled(k.draft) };
   } catch { /* a new one, then */ }
   return { draft: emptyDraft(), origin: { assetId: null, shared: false }, dirty: false };
 }

@@ -1,23 +1,30 @@
 // draft.ts — a character sheet as the sheet workshop edits it: sections of entries, each entry one of a few kinds (a number, a
 // resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
+import { TURN_COSTS, type TurnCost } from "@criticaltable/shared";
 import { SHEET_FORMAT, type JsonEntry, type JsonSheet } from "../shared/sheet/json";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
 export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
 /** The fields an entry is asked for, by its kind (a field that holds something is asked for whatever the kind). */
-export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost";
+export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost" | "dtype" | "effects" | "turn";
 export const FIELDS_OF: Record<EntryType, Field[]> = {
   text: ["value"], number: ["value", "roll"], resource: ["value", "max"], roll: ["roll"], initiative: ["roll"],
-  attack: ["roll", "damage", "threat", "times"], skill: ["parts"], power: ["use", "cost"],
+  attack: ["roll", "damage", "threat", "times", "dtype", "turn", "cost", "effects"], skill: ["parts"], power: ["use", "cost"],
 };
+/** What an attack may cost the turn ("" : not said, the table asks). */
+export const TURNS: ("" | TurnCost)[] = ["", ...TURN_COSTS];
 
 export type DraftPart = { key: string; label: string; of: string; value: string; check: boolean; on: boolean };
 export type DraftCost = { key: string; resource: string; value: string };
+/** An effect an attack puts on: its name in the table's System → Effects, and turns (a number or dice; empty: the effect's own). */
+export type DraftEffect = { key: string; name: string; turns: string };
 export type DraftEntry = {
   key: string; type: EntryType; label: string;
   value: string; max: string; roll: string; damage: string; threat: string; times: string; use: string; text: string;
   check: boolean; on: boolean; parts: DraftPart[]; cost: DraftCost[];
+  /** an attack's: rolls to hit, rolls damage, its damage type or element, the effects it puts on, what it costs the turn */
+  tests: boolean; hurts: boolean; dtype: string; effects: DraftEffect[]; turn: "" | TurnCost;
 };
 export type DraftSection = { key: string; title: string; columns: number; entries: DraftEntry[] };
 export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
@@ -27,25 +34,31 @@ export const newKey = () => `k${++next}`;
 
 const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
   value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [],
+  tests: true, hurts: true, dtype: "", effects: [], turn: "",
 };
 export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
 export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
+export const newEffect = (e: Partial<DraftEffect> = {}): DraftEffect => ({ key: newKey(), name: "", turns: "", ...e });
 export const newEntry = (type: EntryType, e: Partial<DraftEntry> = {}): DraftEntry => ({ key: newKey(), type, label: "", ...EMPTY, ...e });
 export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2): DraftSection => ({ key: newKey(), title, columns, entries });
 export const emptyDraft = (): Draft => ({ name: "", system: "", notes: "", sections: [newSection()] });
+/** A draft kept by an older workshop, its entries given the fields added since. */
+export const filled = (d: Draft): Draft => ({ ...d, sections: d.sections.map(s => ({ ...s, entries: s.entries.map(e => ({ ...EMPTY, ...e })) })) });
 
 /** Whether a field is asked for on this entry: by its kind, or because it holds something. */
 export function shows(e: DraftEntry, f: Field): boolean {
   if (FIELDS_OF[e.type].includes(f)) return true;
-  return f === "parts" ? e.parts.length > 0 : f === "cost" ? e.cost.length > 0 : e[f] !== "";
+  return f === "parts" ? e.parts.length > 0 : f === "cost" ? e.cost.length > 0 : f === "effects" ? e.effects.length > 0 : e[f] !== "";
 }
 
 /** The entry as another kind: what the new kind doesn't ask for goes; an attack starts with its usual numbers. */
 export function retype(e: DraftEntry, type: EntryType): DraftEntry {
   const keep = new Set(FIELDS_OF[type]), out: DraftEntry = { ...e, type };
-  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use"] as const) if (!keep.has(f)) out[f] = "";
+  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use", "dtype", "turn"] as const) if (!keep.has(f)) out[f] = "";
   if (!keep.has("parts")) out.parts = [];
   if (!keep.has("cost")) out.cost = [];
+  if (!keep.has("effects")) out.effects = [];
+  if (type !== "attack") { out.tests = true; out.hurts = true; }
   return { ...out, ...startOf(type, out) };
 }
 
@@ -80,13 +93,23 @@ export function toRaw(d: Draft): Record<string, unknown> {
 
 function entryOf(e: DraftEntry): Record<string, unknown> {
   const out: Record<string, unknown> = { label: e.label.trim() };
+  // an attack that doesn't roll to hit (or for damage) keeps those fields here, to come back when ticked again, but writes none
+  const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
   if (e.value.trim()) out.value = valueOf(e.value);
   if (e.max.trim()) out.max = valueOf(e.max);
-  if (e.roll.trim() && !e.parts.length) out.roll = e.roll.trim();
-  if (e.type === "attack" || e.type === "initiative") out.kind = e.type;
-  if (e.damage.trim()) out.damage = e.damage.trim();
-  if (e.threat.trim()) out.threat = valueOf(e.threat);
-  if (e.times.trim()) out.times = valueOf(e.times);
+  if (e.roll.trim() && !e.parts.length && tests) out.roll = e.roll.trim();
+  if (attack || e.type === "initiative") out.kind = e.type;
+  if (e.damage.trim() && hurts) out.damage = e.damage.trim();
+  if (e.threat.trim() && tests) out.threat = valueOf(e.threat);
+  if (e.times.trim() && tests) out.times = valueOf(e.times);
+  if (attack) {
+    if (!tests) out.test = false;
+    if (!hurts) out.hurts = false;
+    if (e.dtype.trim() && hurts) out.type = e.dtype.trim();
+    const effects = e.effects.filter(x => x.name.trim()).map(x => ({ name: x.name.trim(), ...(x.turns.trim() ? { turns: x.turns.trim() } : {}) }));
+    if (effects.length) out.effects = effects;
+    if (e.turn) out.turn = e.turn;
+  }
   if (e.use.trim()) out.use = e.use.trim();
   if (e.text.trim()) out.text = e.text.trim();
   const parts = e.parts.filter(p => p.label.trim() || p.of.trim()).map(p => ({
@@ -119,6 +142,8 @@ function draftOf(e: JsonEntry): DraftEntry {
     check: !!e.check, on: !!e.on,
     parts: (e.parts ?? []).map(p => newPart({ label: p.label, of: p.of ?? "", value: p.of ? "" : text(p.formula ?? p.value), check: !!p.check, on: !!p.on })),
     cost: (e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value) })),
+    tests: e.test !== false, hurts: e.hurts !== false, dtype: e.type ?? "", turn: e.turn ?? "",
+    effects: (e.effects ?? []).map(x => newEffect({ name: x.name, turns: x.turns ?? "" })),
   });
 }
 

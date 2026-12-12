@@ -1,5 +1,5 @@
 // What a fillable sheet is made of, and what can be rolled on it. Nothing here knows of PDFs.
-import type { EffectCost } from "@criticaltable/shared";
+import type { EffectCost, TurnCost } from "@criticaltable/shared";
 
 /** Left, bottom, right, top; y grows upwards, as on paper. */
 export type Rect = readonly [number, number, number, number];
@@ -68,7 +68,17 @@ export type Rollable = {
   times?: number;
   /** of an attack: what it costs the one who rolls (a JSON sheet entry’s `cost`) */
   cost?: EffectCost[];
+  /** of an attack: how the roll pop-up starts (a JSON sheet entry's) */
+  setup?: AttackSetup;
 };
+
+/** An effect a sheet's attack puts on its targets: its name in System → Effects, and its turns (a number or dice; none: the effect's own). */
+export type SheetEffect = { name: string; turns?: string };
+/**
+ * How a sheet's attack fills the roll pop-up, besides its dice: no roll to hit (`test: false`), no damage (`hurts: false`), the
+ * damage's type or element (by its name in System → Damage), effects, and what it costs the turn. Names the table hasn't are left out there.
+ */
+export type AttackSetup = { test?: false; hurts?: false; type?: string; effects?: SheetEffect[]; turn?: TurnCost };
 
 /** A game, as far as a sheet needs it. */
 export type GameSystem = {

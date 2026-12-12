@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { isOff, type JsonSheet } from "../shared/sheet/json";
 import { withEdits } from "../shared/sheet/jsonEdits";
-import { partsText, wrongText } from "../ui/sheets/JsonSheetForm";
+import { AttackNotes, partsText, wrongText } from "../ui/sheets/JsonSheetForm";
 
 export function SheetPreview({ sheet: read }: { sheet: JsonSheet }) {
   const t = useT();
@@ -37,6 +37,7 @@ export function SheetPreview({ sheet: read }: { sheet: JsonSheet }) {
                   {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
                   {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
                   {(e.use || e.formulas?.use) && <span className="json-roll">{e.use ?? e.formulas?.use}</span>}
+                  {e.kind === "attack" && <AttackNotes entry={e} />}
                 </dd>,
                 shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
               ];

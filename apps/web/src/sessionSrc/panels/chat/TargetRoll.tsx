@@ -21,7 +21,7 @@ import { changeToken, diceOnSheet, removeDrawing, rollOnTargets, say, spendReact
 import { sheetOfToken } from "../sheets/sheetValues";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
-import type { Rollable } from "../../../shared/sheet/types";
+import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
 import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
@@ -49,11 +49,12 @@ export function TargetRoll({ at }: { at: Aim }) {
   });
   // what the roll costs the roller's turn (System -> Turn economy), remembered for this roll's name
   const turns = useTable(s => s.system.turns), costKey = `ct-turn-cost:${at.label || way}`;
-  const [turnCost, setTurnCost] = useState<TurnCost>(() => cleanCost(localStorage.getItem(costKey)));
+  const offered = TURN_COSTS.filter(c => (c === "action2" ? turns.actions >= 2 || turns.actions < 0 || turns.movesAsActions : c === "action3" ? turns.actions >= 3 || turns.actions < 0 || turns.movesAsActions : c === "bonus" ? turns.bonus !== 0 : true));
+  // a sheet attack's turn cost comes first; else the one last used for this roll's name
+  const [turnCost, setTurnCost] = useState<TurnCost>(() => (at.setup?.turn && offered.includes(at.setup.turn) ? at.setup.turn : cleanCost(localStorage.getItem(costKey))));
   // only players' turns are counted: the master's monsters and NPCs aren't
   const counted = turns.mode !== "off" && !!roller && !runsTable(role);
   const costsTurn = counted && way !== "save";
-  const offered = TURN_COSTS.filter(c => (c === "action2" ? turns.actions >= 2 || turns.actions < 0 || turns.movesAsActions : c === "action3" ? turns.actions >= 3 || turns.actions < 0 || turns.movesAsActions : c === "bonus" ? turns.bonus !== 0 : true));
   const [sheet, setSheet] = useState<Rollable[]>([]);
   // a name's number on the roller's sheet, for formulas ("1d20+%Luta")
   const [numberOf, setNumberOf] = useState<(name: string) => number | undefined>(() => () => undefined);
@@ -133,7 +134,12 @@ export function TargetRoll({ at }: { at: Aim }) {
   const elements = useTable(s => s.system.targets.elements), known = useTable(s => s.system.effects);
   // the damage, in parts: each its dice and a damage type ("t:Slashing") or element ("e:Fire"); the first part's dice are `base`
   type Part = { kind: string; dice: string };
-  const [kind, setKind] = useState(""), [more, setMore] = useState<Part[]>([]), [noDamage, setNoDamage] = useState(false);
+  /** A damage type or element by its name (a sheet attack's `type`), as the picker holds it; "" when the system hasn't it. */
+  const kindOf = (name?: string) => {
+    const t = name ? types.find(x => same(x, name)) : undefined, e = name && !t ? elements.find(x => same(x, name)) : undefined;
+    return t ? `t:${t}` : e ? `e:${e}` : "";
+  };
+  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>([]), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
   const part = (i: number, patch: Partial<Part>) => setMore(all => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const kindName = (k: string) => k.slice(2);
   const asksStack = useTable(s => s.system.targets.stacking === "ask"), [stack, setStack] = useState(true);
@@ -183,7 +189,12 @@ export function TargetRoll({ at }: { at: Aim }) {
   };
   // each effect's turns: a number, dice ("1d4", rolled when it lands), or none; the master's effect gives its duration
   type Picked = { name: string; turns: string };
-  const [effects, setEffects] = useState<Picked[]>([]);
+  /** A sheet attack's effects, those the table has (by name), when this person may put effects on; turns as the sheet says, or the effect's own. */
+  const effectsOf = (list?: SheetEffect[]): Picked[] => (canAddEffects(role) ? (list ?? []).flatMap(x => {
+    const k = known.find(y => same(y.name, x.name));
+    return k ? [{ name: k.name, turns: x.turns ?? k.duration ?? "" }] : [];
+  }).slice(0, 5) : []);
+  const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects));
   const firstEffect = () => {
     const name = known.find(k => same(k.name, at.label))?.name ?? known[0]?.name;     // "/r effect Net" picks it
     if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); costsOfEffect(name); }
@@ -243,19 +254,21 @@ export function TargetRoll({ at }: { at: Aim }) {
     setFromSheet(name);
     const hit = sheetAttacks.find(r => r.label === name);
     if (!hit || !roller) return;
-    const hurt = sheet.find(r => r.kind === "damage" && r.of === name), c = critFor(hit);
+    const hurt = sheet.find(r => r.kind === "damage" && r.of === name), c = critFor(hit), setup = hit.setup ?? {};
     setWay("hurt");
     setLabel(`${tokens[roller]?.name || "Token"}: ${name}`.slice(0, 90));
     setAttack(hit.roll ? diceOnSheet(withEffects(hit, roller).rollable, system) : mainDice(rolls));
-    setNoTest(!hit.roll);
+    setNoTest(!hit.roll || setup.test === false);
     setThreat(c.threat);
     setTimes(c.times);
-    setWithAttack(""); setWithDamage(""); setKind(""); setMore([]);
+    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setMore([]);
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
-    setNoDamage(!hurt);
+    setNoDamage(!hurt || setup.hurts === false);
+    setEffects(effectsOf(setup.effects));
+    if (setup.turn && offered.includes(setup.turn)) setTurnCost(setup.turn);
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
   };
-  const [noTest, setNoTest] = useState(false);
+  const [noTest, setNoTest] = useState(at.setup?.test === false);
   // advantage or disadvantage on the attack's or the save's test (when the system allows it): its main dice, rolled one more, keep the best or the worst
   const mayLuck = useTable(s => s.system.rolls.advantage) && !pool, [asked, setLuck] = useState<Luck>(null), luck = mayLuck ? asked : null;
   const withLuck = (dice: string) => (luck ? sheetRoll(rolls, dice.trim(), luck) : dice.trim());

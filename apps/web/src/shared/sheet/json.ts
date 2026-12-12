@@ -1,13 +1,13 @@
 // json.ts — a character sheet written as JSON (format "criticaltable-sheet"), in place of a PDF. Made of sections of entries;
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
-import { cleanEffectCosts, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
-import type { Rollable, SheetField } from "./types";
+import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
+import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
-export type JsonEntry = {
+export type JsonEntry = AttackSetup & {
   label: string;
   /** what's written: "Chaotic good", 16, "+3" */
   value?: string | number;
@@ -136,6 +136,7 @@ export function cleanSheet(raw: any): JsonSheet {
       if (parts.length) out.parts = parts;
       const cost = cleanEffectCosts(e.cost);
       if (cost.length) out.cost = cost;
+      if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
       list.push(out);
       entries++;
@@ -148,6 +149,24 @@ export function cleanSheet(raw: any): JsonSheet {
   const sheet: JsonSheet = { name, sections };
   settle(sheet);
   return { name, sections, ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
+}
+
+const TURNS = /^(\d{1,3}|\d{0,2}d\d{1,3}([+-]\d{1,3})?)$/i;
+/** An attack's setup as written (AttackSetup): what doesn't fit is left out. */
+export function cleanSetup(e: any): AttackSetup {
+  const out: AttackSetup = {};
+  if (e.test === false) out.test = false;
+  if (e.hurts === false) out.hurts = false;
+  const type = str(e.type, 40);
+  if (type) out.type = type;
+  const effects: SheetEffect[] = [];
+  for (const x of Array.isArray(e.effects) ? e.effects : []) {
+    const name = str(typeof x === "string" ? x : x?.name, LIMIT.label), turns = str(x?.turns, 12).replace(/\s+/g, "");
+    if (name && effects.length < 5) effects.push({ name, ...(TURNS.test(turns) ? { turns } : {}) });
+  }
+  if (effects.length) out.effects = effects;
+  if (TURN_COSTS.includes(e.turn)) out.turn = e.turn as TurnCost;
+  return out;
 }
 
 // ---------------------------------------------------------------- totals and formulas
@@ -334,8 +353,10 @@ export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
     for (const e of s.entries) {
       const initiative = e.kind === "initiative" || (!e.kind && /^(init|initiative?|iniciativa)\b/i.test(e.label));
       if (e.kind === "attack") {
-        out.push({ field: field(e.label), label: e.label, kind: "attack", roll: e.roll ? full(e.roll) : "", ...(e.damage ? { damage: e.damage } : {}), threat: e.threat ?? 20, times: e.times ?? 2, ...(e.cost?.length ? { cost: e.cost } : {}) });
-        if (e.damage) out.push({ field: field(e.label), label: e.label, kind: "damage", roll: e.damage, of: e.label });
+        const setup = cleanSetup(e), damage = setup.hurts === false ? undefined : e.damage;
+        out.push({ field: field(e.label), label: e.label, kind: "attack", roll: e.roll && setup.test !== false ? full(e.roll) : "", ...(damage ? { damage } : {}),
+          threat: e.threat ?? 20, times: e.times ?? 2, ...(e.cost?.length ? { cost: e.cost } : {}), ...(Object.keys(setup).length ? { setup } : {}) });
+        if (damage) out.push({ field: field(e.label), label: e.label, kind: "damage", roll: damage, of: e.label });
       } else if (e.roll) out.push({ field: field(e.label), label: e.label, ...akaOf(e.label), kind: initiative ? "initiative" : "roll", roll: full(e.roll) });
     }
   return out;

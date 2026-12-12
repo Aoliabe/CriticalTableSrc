@@ -6,6 +6,7 @@ import {
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
 } from "@criticaltable/shared";
+import type { AttackSetup } from "../../shared/sheet/types";
 
 /** The panel open on the right. */
 export type { Area };
@@ -275,6 +276,8 @@ export type Aim = {
   way: AimWay; dice: string; label: string; secret: boolean; roller?: string; hit?: string; threat?: number; times?: number;
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */
   costs?: EffectCost[];
+  /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
+  setup?: AttackSetup;
 };
 export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
 export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });

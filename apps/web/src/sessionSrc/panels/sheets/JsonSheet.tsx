@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { isOff, jsonRollables, signed, type Felt, type JsonEntry } from "../../../shared/sheet/json";
 import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
-import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { AttackNotes, SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
@@ -120,7 +120,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const attackWith = (e: EditedEntry) => {
     const rs = of(e), hit = rs.find(r => r.kind === "attack"), hurt = rs.find(r => r.kind === "damage");
     aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : "", label: `${c.name}: ${e.label}`.slice(0, 90), secret: false, roller: token,
-      ...(e.cost ? { costs: e.cost } : {}), ...(hit ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
+      ...(e.cost ? { costs: e.cost } : {}), ...(hit?.setup ? { setup: hit.setup } : {}),
+      ...(hit?.roll ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
     openChat(true);
   };
   /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
@@ -170,13 +171,14 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                 <dd key={`d${j}`} className={[e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined} {...at}
                     title={[e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined}>
                   {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
-                  {may && rolls.map(r => (
+                  {may && rolls.filter(r => r.roll).map(r => (
                     <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)}
                       title={[e.parts && r.kind !== "damage" && partsText(view, e.parts), diceOnSheet(withEffects(r, token).rollable, system, luck)].filter(Boolean).join("\r\n")}>
                       {r.kind === "damage" ? `⚔ ${r.roll}` : r.roll.replace(new RegExp(`^${mainDice(system.rolls)}(?=[+-])`), "")}
                     </button>
                   ))}
-                  {!may && rolls.map(r => <span key={r.kind} className="json-roll">{r.roll}</span>)}
+                  {!may && rolls.filter(r => r.roll).map(r => <span key={r.kind} className="json-roll">{r.roll}</span>)}
+                  {e.kind === "attack" && <AttackNotes entry={e} />}
                 </dd>,
                 shown && e.text ? <dd key={`x${j}`} className="json-about">{e.text}</dd> : null,
               ];

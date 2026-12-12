@@ -59,6 +59,10 @@ Each entry:
 | `kind` | `"initiative"` (rolls into the turn order; a label starting with *Initiative*/*Iniciativa*/*Init* counts too) or `"attack"` (rolls to hit, then `damage`). |
 | `damage` | An attack's damage: `"1d8+3"`. Gets its own button. |
 | `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). |
+| `test`, `hurts` | `"test": false`: the attack doesn't roll to hit (*no test*); `"hurts": false`: it rolls no damage (*no damage*). Left out, it does both. |
+| `type` | An attack's damage type or element, by its name in System → Targets: `"Fire"`. |
+| `effects` | The effects an attack puts on its targets, by their names in System → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. Up to 5. |
+| `turn` | What an attack costs the turn: `"action"`, `"action2"`, `"action3"`, `"bonus"`, `"reaction"` or `"free"`. |
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
 | `cost` | What using it costs whoever rolls, written like an effect's cost: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
@@ -102,11 +106,15 @@ token's `"kind": "attack"` entries; picking one fills the pop-up as the sheet's 
 | Attack test | `roll` (`"+5"` adds to the table's dice; `"1d20+%Luta"` as written). Shown when System → Targets has a defense. No `roll`: *no test*. |
 | Critical | `threat` and `times` |
 | Damage | `damage`; with none, *no damage* is ticked |
+| No test / no damage | `"test": false` / `"hurts": false` |
+| Damage type or element | `type` (if the table has it) |
+| Effects | `effects` (only effects the table has, for whoever may add effects) |
+| Turn cost | `turn` (if the table's turns have it) |
 | Costs | `cost` (only resources the table has) |
 | Label in the chat | `Token: label` |
 
-Picked at the table, not in the file: the damage type or element, extra damage parts, the attribute the damage adds (System
-→ "damage adds from"), the resource it hits, targets and areas, and effects.
+Picked at the table, not in the file: extra damage parts, the attribute the damage adds (System → "damage adds from"),
+the resource it hits, and targets and areas.
 
 **Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, add
 entries to a section (an attack in a section that has attacks), remove them, and write in the notes. The changes are kept

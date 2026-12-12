@@ -1,8 +1,8 @@
 // The sheet workshop's draft: what it writes is a sheet the tables read, and a sheet read back keeps its formulas.
 import { describe, expect, it } from "vitest";
-import { parseSheetJson } from "../src/shared/sheet/json";
+import { jsonRollables, parseSheetJson } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
-import { fromSheet, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
+import { fromSheet, newEffect, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
 
 const words = { title: "", attributes: ["Strength", "Dexterity"], resources: ["HP"], attack: "Sword", skills: ["Stealth"], training: "Trained", other: "Other" };
 const draft = (): Draft => ({
@@ -46,5 +46,36 @@ describe("sheet workshop draft", () => {
     expect((toRaw(d).sections as { entries: unknown[] }[])[0]!.entries).toEqual([{ label: "Bow" }]);
     d.sections.push({ key: "t", title: " ", columns: 2, entries: [startEntry("number")] });
     expect(toRaw(d).sections).toHaveLength(1);
+  });
+
+  it("writes an attack's test, damage, type, effects and turn cost, and reads them back", () => {
+    const d = draft();
+    const a = d.sections[2]!.entries[0]!;
+    Object.assign(a, { tests: false, dtype: "Fire", turn: "bonus", effects: [newEffect({ name: "Burning", turns: "1d4" }), newEffect({ name: " " })] });
+    const sheet = parseSheetJson(JSON.stringify(toRaw(d)));
+    const e = sheet.sections[2]!.entries[0]!;
+    expect(e).toMatchObject({ test: false, type: "Fire", turn: "bonus", effects: [{ name: "Burning", turns: "1d4" }], damage: "1d6" });
+    expect(e.roll).toBeUndefined();
+    const [hit, dmg] = jsonRollables(sheet).filter(r => r.label === "Sword");
+    expect(hit).toMatchObject({ kind: "attack", roll: "", setup: { test: false, type: "Fire", turn: "bonus" } });
+    expect(dmg).toMatchObject({ kind: "damage", roll: "1d6" });
+    expect(toRaw(fromSheet(sheet))).toEqual(toRaw(d));
+    a.hurts = false;
+    const noHurt = parseSheetJson(JSON.stringify(toRaw(d))).sections[2]!.entries[0]!;
+    expect(noHurt.hurts).toBe(false);
+    expect([noHurt.damage, noHurt.type]).toEqual([undefined, undefined]);
+  });
+
+  it("drops attack keys it can't read", () => {
+    const sheet = parseSheetJson(JSON.stringify({ format: "criticaltable-sheet", name: "X", sections: [{ title: "A", entries: [
+      { label: "Bite", kind: "attack", roll: "+2", test: true, turn: "lunch", effects: [{ name: "Poison", turns: "forever" }, "Slow"] },
+      { label: "Book", test: false, type: "Fire" },
+    ] }] }));
+    const [bite, book] = sheet.sections[0]!.entries;
+    expect(bite).toMatchObject({ effects: [{ name: "Poison" }, { name: "Slow" }] });
+    expect(bite!.test).toBeUndefined();
+    expect(bite!.turn).toBeUndefined();
+    expect(book!.test).toBeUndefined();
+    expect(book!.type).toBeUndefined();
   });
 });
