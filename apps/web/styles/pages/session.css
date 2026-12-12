@@ -1659,6 +1659,12 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 .token-whose { color: #999; font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .monsters section + section, .monsters section { margin-top: 4px; }
 .system { display: flex; flex-direction: column; gap: 10px; }
+.system[hidden] { display: none; }
+/* System tab parts: one shown at a time */
+.system-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+.system-tab { padding: 4px 6px; border: 1px solid #444; border-radius: 12px; background: none; color: #ccc; font-size: 0.85em; cursor: pointer; }
+.system-tab:hover { color: #e0b84a; border-color: #a67c00; }
+.system-tab.active { color: #111; background: #a67c00; border-color: #a67c00; font-weight: bold; }
 .system-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .system-row > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .system-form { display: flex; flex-direction: column; gap: 10px; }

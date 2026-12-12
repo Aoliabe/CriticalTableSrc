@@ -1,8 +1,10 @@
 // SystemTab.tsx — the table's own rules (and the files they're kept in, SystemFiles.tsx), as far as its rolls and distances go, and what its tokens track. No game is named: the master sets them.
+// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, effects, resources.
 import {
   CHECK_EXAMPLE, MAIN_DICE, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
   SAVES, SAVE_EFFECTS, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
 } from "@criticaltable/shared";
+import { useState } from "react";
 import { SavedInput } from "../../../ui/SavedField";
 import { chooseSystem } from "../../store/actions";
 import { useLight, useTable } from "../../store/useTable";
@@ -12,7 +14,8 @@ import { EffectsSection } from "./EffectsSection";
 import { CellDistance } from "./GridTab";
 import { SheetStandard } from "./SheetStandard";
 import { SystemFiles } from "./SystemFiles";
-import { TargetRulesForm } from "./TargetRulesForm";
+import { ArmorForm, DamageForm, TokenRulesForm } from "./TargetRulesForm";
+import { DeathFaintForm, SoakForm, ThresholdsForm } from "./HealthForm";
 import { TurnsSection } from "./TurnsSection";
 import { SheetNames } from "./SheetNames";
 import { t } from "../../../i18n/i18n";
@@ -24,7 +27,20 @@ const WAYS: Record<RollWay, string> = { total: t("gm.totalHigherBetter"), under:
 const DIAGONAL: Record<Diagonals, string> = { one: t("gm.1Cell"), alternate: t("gm.1CellThen2"), double: t("gm.2Cells"), exact: t("gm.exactDistance") };
 const EXAMPLE = "1d8+4";
 
+/** The System tab's parts, one shown at a time; each person's last one is remembered in their browser. */
+const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "effects", "resources"] as const;
+type SystemPart = (typeof SYSTEM_PARTS)[number];
+const PART_NAMES: Record<SystemPart, string> = {
+  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", resources: "common.resources",
+};
+const PART_KEY = "ct-system-part";
+function lastPart(): SystemPart {
+  try { const v = localStorage.getItem(PART_KEY); return SYSTEM_PARTS.includes(v as SystemPart) ? (v as SystemPart) : "basics"; } catch { return "basics"; }
+}
+
 export function SystemTab() {
+  const [part, setPart] = useState<SystemPart>(lastPart);
+  const choose = (id: SystemPart) => { setPart(id); try { localStorage.setItem(PART_KEY, id); } catch { /* private mode etc. */ } };
   const system = useTable(s => s.system);
   const c = system.criticals, set = (patch: Partial<Criticals>) => chooseSystem({ ...system, criticals: { ...c, ...patch } });
   const check = (name: "sheetThreat" | "sheetTimes" | "confirm" | "missOn1", label: string) => (
@@ -58,10 +74,21 @@ export function SystemTab() {
       {measures}
     </div>
   );
-  return (
-    <div className="system">
+  const pane = (id: SystemPart) => ({ className: "system", role: "tabpanel", id: `system-${id}-pane`, hidden: part !== id });
+  return (<>
+    <nav className="system-tabs" role="tablist" aria-label={t("gm.system")}>
+      {SYSTEM_PARTS.map(id => (
+        <button key={id} type="button" className={id === part ? "system-tab active" : "system-tab"} role="tab" aria-selected={id === part}
+                aria-controls={`system-${id}-pane`} onClick={() => choose(id)}>{t(PART_NAMES[id])}</button>
+      ))}
+    </nav>
+    <div {...pane("basics")}>
       <SystemFiles />
       <SheetStandard />
+      {measures}
+      <TurnsSection />
+    </div>
+    <div {...pane("rolls")}>
       <Section id="system-rolls" title={t("common.rolls")}>
         <div className="system-form">
           <div className="system-row">{t("gm.dice")}
@@ -84,7 +111,10 @@ export function SystemTab() {
           <p className="system-example"><span>{r.way === "total" ? `+${number}` : number}</span><i aria-hidden="true" /><strong>{checkRoll(r, number)}</strong></p>
           {r.advantage && !pool && <p className="system-example"><span>adv {r.way === "total" ? `+${number}` : number}</span><i aria-hidden="true" /><strong>{checkRoll(r, number, "adv")}</strong></p>}
         </div>
+      </Section>
+      <Section id="system-attacks" title={t("gm.attacksSaves")}>
         <div className="system-form">
+          <SheetNames title={t("gm.attackFrom")} value={tg.attackFrom} onChange={attackFrom => aiming({ attackFrom })} />
           <label>{t("gm.playersOnTargets")} <select className="select-dropdown" aria-label={t("gm.playersOnTargets")} value={tg.players}
                   onChange={e => aiming({ players: e.target.value as PlayerTargets })}>
             <option value="apply">{t("gm.targetsApply")}</option><option value="approve">{t("gm.targetsApprove")}</option>
@@ -110,7 +140,6 @@ export function SystemTab() {
           </select></label>
         </div>
       </Section>
-      <Section id="system-damage" title={t("gm.damageSection")}><TargetRulesForm /></Section>
       {!pool && <Section id="system-criticals" title={t("gm.criticals")}>
         <div className="system-form">
           <label className="system-row">{r.count > 1 ? t("gm.diceShow") : t("gm.dShows", { die: r.die })}
@@ -133,10 +162,18 @@ export function SystemTab() {
           {check("missOn1", t("gm.naturalMisses", { n: worstOf(r) }))}
         </div>
       </Section>}
-      {measures}
-      <TurnsSection />
-      <Section id="resources" title={t("common.resources")}><ResourceEditor /></Section>
-      <EffectsSection />
     </div>
-  );
+    <div {...pane("damage")}>
+      <Section id="system-damage" title={t("gm.damageSection")}><DamageForm /></Section>
+      <Section id="system-token-rules" title={t("gm.tokenRules")}><TokenRulesForm /></Section>
+      <Section id="system-armor" title={t("gm.armor")}><ArmorForm /></Section>
+    </div>
+    <div {...pane("health")}>
+      <Section id="system-soak" title={t("gm.soak")}><SoakForm /></Section>
+      <Section id="system-down" title={t("gm.deathFaint")}><DeathFaintForm /></Section>
+      <Section id="system-thresholds" title={t("gm.thresholds")}><ThresholdsForm /></Section>
+    </div>
+    <div {...pane("effects")}><EffectsSection /></div>
+    <div {...pane("resources")}><ResourceEditor /></div>
+  </>);
 }

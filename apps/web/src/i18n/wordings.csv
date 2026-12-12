@@ -760,6 +760,9 @@ gm.maps,Maps,Mapas
 gm.tokens,Tokens,Tokens
 gm.handouts,Handouts,Materiais
 gm.system,System,Sistema
+gm.sysBasics,Basics,Básico
+gm.sysHealth,Health,Vida
+gm.attacksSaves,Attacks and saves,Ataques e resistências
 gm.closeGameMasterPanel,Close the game master panel,Fechar o painel do mestre
 gm.gameMaster,Game master,Mestre
 gm.grid,Grid,Grade
