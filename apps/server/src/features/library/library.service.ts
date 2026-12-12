@@ -3,7 +3,7 @@ import { LIMITS, cleanCrop, rawLink, type Crop } from "@criticaltable/shared";
 import { idOf, oneLine, pageOf, textOf, type Page } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
-import type { LibraryRepository } from "./library.repository";
+import { ORDERS, type LibraryRepository, type Order } from "./library.repository";
 
 const TYPES = ["image", "video", "pdf", "audio", "json", "other"];
 const SHARE = ["all", "private", "friends"];
@@ -19,9 +19,14 @@ export type LibraryNeeds = {
 };
 
 const cropOf = (b: Record<string, unknown>): Crop => cleanCrop({ scale: b.token_scale, x: b.token_x, y: b.token_y });
-type Asked = { page?: unknown; limit?: unknown; name?: unknown };
+type Asked = { page?: unknown; limit?: unknown; name?: unknown; order?: unknown; dir?: unknown };
 /** The searched name, if any: one line, at most 100 characters. */
 const nameOf = (asked: Asked) => textOf(asked.name).replace(/\s+/g, " ").trim().slice(0, 100);
+/** The asked order; anything else: newest first. Dates go newest first unless asked "asc", the rest A→Z unless "desc". */
+const orderOf = (asked: Asked): Order => {
+  const by = ORDERS.find(o => o === asked.order) ?? "date";
+  return { by, desc: by === "date" ? asked.dir !== "asc" : asked.dir === "desc" };
+};
 const listOf = ({ total, rows }: { total: number; rows: any[] }, p: Page) =>
   ({ assets: rows, currentPage: p.page, totalPages: Math.ceil(total / p.limit), totalItems: total });
 
@@ -41,10 +46,10 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
   };
 
   return {
-    async list(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofUser(userId, p, nameOf(asked)), p); },
-    async friends(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofFriends(userId, p, nameOf(asked)), p); },
-    /** The public catalogue: what everyone else shares with all. */
-    async everyone(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofEveryone(userId, p, nameOf(asked)), p); },
+    async list(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofUser(userId, p, nameOf(asked), orderOf(asked)), p); },
+    async friends(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofFriends(userId, p, nameOf(asked), orderOf(asked)), p); },
+    /** The public catalogue: all that's shared with everyone, your own too. */
+    async everyone(userId: number, asked: Asked) { const p = pageOf(asked); return listOf(await repo.ofEveryone(userId, p, nameOf(asked), orderOf(asked)), p); },
 
     /** Adds a file (once), and makes it the profile picture if asked. Returns its id. */
     async add(userId: number, data: Record<string, unknown>): Promise<number> {

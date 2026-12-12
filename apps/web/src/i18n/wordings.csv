@@ -163,9 +163,17 @@ assets.authorize,Authorize {name} Access,Autorizar acesso ao {name}
 assets.cancelAuth,Cancel Authorization?,Cancelar autorização?
 assets.linked,{name} Linked,{name} conectado
 assets.title,Assets,Arquivos
-assets.searchMine,Search your assets by name,Buscar seus arquivos pelo nome
-assets.searchFriends,Search your friends' assets by name,Buscar arquivos dos amigos pelo nome
-assets.searchPublic,Search public assets by name,Buscar arquivos públicos pelo nome
+assets.orderBy,Order by,Ordenar por
+assets.order.date,Date added,Data
+assets.order.name,Name,Nome
+assets.order.source,Source,Origem
+assets.order.share,Who sees,Quem vê
+assets.reverse,Reverse order,Inverter ordem
+assets.source.link,Link,Link
+assets.source.google,Google Drive,Google Drive
+assets.source.onedrive,OneDrive,OneDrive
+assets.source.site,Site,Site
+assets.you,you,você
 assets.noMatch,No assets match that name.,Nenhum arquivo com esse nome.
 assets.noneMine,Nothing here yet: import a file above.,Nada aqui ainda: importe um arquivo acima.
 assets.noneFriends,Your friends haven't shared anything yet.,Seus amigos ainda não compartilharam nada.
@@ -174,7 +182,7 @@ assets.removeHint,"Takes it off this list; the file stays in your drive or at it
 assets.removeAsk,Remove? File kept; tables lose it.,Remover? O arquivo fica; as mesas o perdem.
 assets.friends,Friend Assets,Arquivos dos amigos
 assets.public,Public Assets,Arquivos públicos
-assets.publicHint,"Shared with everyone. Set one of your own to ""public"" to list it here for others.","Compartilhados com todos. Deixe um dos seus como ""público"" para que apareça aqui para os outros."
+assets.publicHint,"Shared with everyone, yours included. Set one of yours to ""public"" to list it here.","Compartilhados com todos, inclusive os seus. Deixe um dos seus como ""público"" para que apareça aqui."
 assets.preview,Preview,Ver
 assets.openTab,Open in a tab,Abrir em uma aba
 assets.previewFailed,Couldn't open the file.,Não deu para abrir o arquivo.

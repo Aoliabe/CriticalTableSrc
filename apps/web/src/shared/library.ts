@@ -7,7 +7,9 @@ import { locale, t } from "../i18n/i18n";
 export type Kind = "pdf" | "image" | "video" | "audio" | "json";
 export type LibItem = {
   asset_id: number; title: string | null; link: string; file_type: string; provider?: string; file_extension?: string | null;
-  share_rule?: string; display_name?: string;
+  share_rule?: string; display_name?: string; created_at?: string;
+  /** a shared list's row that is your own (the public list shows yours too) */
+  mine?: boolean;
   /** your own library only: your characters it's a sheet or portrait of, and how many of other people's */
   used_by?: string | null; used_others?: number;
 };
@@ -32,10 +34,16 @@ export const MIMES: Record<Kind, string> = {
 };
 
 export type Shelf = "list" | "friends" | "public";
+/** How a shelf is ordered: by name, where the file is (Drive, OneDrive, a link), when it was added, or who sees it. */
+export type LibOrder = { by: "date" | "name" | "source" | "share"; desc: boolean };
+export const LIB_ORDERS: LibOrder["by"][] = ["date", "name", "source", "share"];
+/** Each order's usual way: newest first, the rest A→Z (public first). */
+export const libOrder = (by: LibOrder["by"]): LibOrder => ({ by, desc: by === "date" });
 
-/** Your own files, what your friends share, or what everyone made public, one page; `name` narrows it to titles holding it. */
-export const libraryPage = (which: Shelf, page: number, limit: number, name = "") =>
-  api.get<LibPage>(`/api/media/${which}?page=${page}&limit=${limit}${name.trim() ? `&name=${encodeURIComponent(name.trim())}` : ""}`);
+/** Your own files, what your friends share, or everything made public, one page; `name` narrows it to titles holding it. */
+export const libraryPage = (which: Shelf, page: number, limit: number, name = "", order?: LibOrder) =>
+  api.get<LibPage>(`/api/media/${which}?page=${page}&limit=${limit}${name.trim() ? `&name=${encodeURIComponent(name.trim())}` : ""}`
+    + (order ? `&order=${order.by}&dir=${order.desc ? "desc" : "asc"}` : ""));
 
 /** Where the browser saves a library file from. */
 export const libDownload = (assetId: number) => `/api/media/asset/${assetId}/download`;

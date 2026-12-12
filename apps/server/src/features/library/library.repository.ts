@@ -29,16 +29,29 @@ const USES = `FROM user_characters c WHERE (c.portrait_asset = a.asset_id
 const USED_MINE = `(SELECT GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') ${USES} AND c.user_id = a.user_id)`;
 const USED_OTHERS = `(SELECT COUNT(*) ${USES} AND c.user_id <> a.user_id)`;
 
+/** How a list is ordered: by name, where the file is (Drive, OneDrive, a link), when it was added, or who sees it. */
+export type Order = { by: "name" | "source" | "date" | "share"; desc: boolean };
+export const ORDERS: Order["by"][] = ["date", "name", "source", "share"];
+const SHOWN_NAME = "COALESCE(NULLIF(a.title, ''), a.link)";
+/** The ORDER BY of `o`; ties keep the newest first. Only fixed words go into the SQL. */
+const orderOf = (o: Order) => {
+  const d = o.desc ? "DESC" : "ASC";
+  const by = { name: `${SHOWN_NAME} ${d}`, source: `a.provider ${d}, ${SHOWN_NAME} ASC`,
+    share: `FIELD(a.share_rule, 'all', 'friends', 'private') ${d}`, date: `a.created_at ${d}, a.asset_id ${d}` }[o.by];
+  return `ORDER BY ${by}, a.created_at DESC, a.asset_id DESC`;
+};
+const NEWEST: Order = { by: "date", desc: true };
+
 export const createLibraryRepository = (db: Db) => {
-const shared = async (where: string, whereArgs: unknown[], p: Page, name: string): Promise<{ total: number; rows: any[] }> => {
+const shared = async (userId: number, where: string, whereArgs: unknown[], p: Page, name: string, o: Order): Promise<{ total: number; rows: any[] }> => {
   const n = named(name);
   const from = `FROM user_assets a JOIN users u ON u.user_id = a.user_id WHERE ${where} AND a.taken_down_at IS NULL AND u.banned_at IS NULL${n.sql}`;
   const args = [...whereArgs, ...n.args];
   const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
   const rows = await db.rows(
-    `SELECT a.asset_id, a.link, a.file_type, a.share_rule, a.title, u.display_name ${from}
-      ORDER BY a.created_at DESC, a.asset_id DESC LIMIT ? OFFSET ?`, [...args, p.limit, p.offset]);
-  return { total, rows };
+    `SELECT a.asset_id, a.link, a.file_type, a.share_rule, a.title, a.provider, a.created_at, u.display_name, a.user_id = ? AS mine ${from}
+      ${orderOf(o)} LIMIT ? OFFSET ?`, [userId, ...args, p.limit, p.offset]);
+  return { total, rows: rows.map(r => ({ ...r, mine: !!r.mine })) };
 };
 
 return {
@@ -65,24 +78,24 @@ return {
     return r ? toItem(r) : null;
   },
 
-  /** The rows as the pages read them, newest first; `name` narrows them to titles that hold it. */
-  async ofUser(userId: number, p: Page, name = ""): Promise<{ total: number; rows: any[] }> {
+  /** The rows as the pages read them, newest first unless ordered; `name` narrows them to titles that hold it. */
+  async ofUser(userId: number, p: Page, name = "", o: Order = NEWEST): Promise<{ total: number; rows: any[] }> {
     const n = named(name);
     const from = `FROM user_assets a WHERE a.user_id = ? AND a.taken_down_at IS NULL${n.sql}`;
     const args = [userId, ...n.args];
     const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
     const rows = await db.rows(`SELECT a.*, ${USED_MINE} AS used_by, ${USED_OTHERS} AS used_others ${from}
-      ORDER BY a.created_at DESC, a.asset_id DESC LIMIT ? OFFSET ?`, [...args, p.limit, p.offset]);
+      ${orderOf(o)} LIMIT ? OFFSET ?`, [...args, p.limit, p.offset]);
     return { total, rows: rows.map(r => ({ ...r, used_others: Number(r.used_others) })) };
   },
 
   /** What `userId`'s friends share (with them, or with everyone). */
-  ofFriends: (userId: number, p: Page, name = "") =>
-    shared(`a.share_rule IN ('friends','all') AND a.user_id <> ? AND ${ARE_FRIENDS}`, [userId, userId, userId], p, name),
+  ofFriends: (userId: number, p: Page, name = "", o: Order = NEWEST) =>
+    shared(userId, `a.share_rule IN ('friends','all') AND a.user_id <> ? AND ${ARE_FRIENDS}`, [userId, userId, userId], p, name, o),
 
-  /** What everyone else made public. */
-  ofEveryone: (userId: number, p: Page, name = "") =>
-    shared("a.share_rule = 'all' AND a.user_id <> ?", [userId], p, name),
+  /** Everything made public, `userId`'s own too (`mine`). */
+  ofEveryone: (userId: number, p: Page, name = "", o: Order = NEWEST) =>
+    shared(userId, "a.share_rule = 'all'", [], p, name, o),
 
   /** Adds an item; as your picture, it takes the place of the one before. */
   async add(item: NewItem): Promise<number> {

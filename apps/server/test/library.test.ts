@@ -105,17 +105,44 @@ describe("friends' files", () => {
 });
 
 describe("public files", () => {
-  it("are listed for everyone but their owner, and can be looked at and copied", async () => {
+  it("are listed for everyone, their owner too, and can be looked at and copied", async () => {
     const me = await user(), stranger = await user();
     const open = await add(stranger, { share_rule: "all", title: unique("Open map") });
     const friendsOnly = await add(stranger, { share_rule: "friends" });
     const mine = await add(me, { share_rule: "all" });
-    const ids = (await me.http("GET", "/api/media/public?limit=50")).body.assets.map((a: any) => a.asset_id);
+    const rows = (await me.http("GET", "/api/media/public?limit=50")).body.assets as any[];
+    const ids = rows.map(a => a.asset_id);
     expect(ids).toContain(open);
     expect(ids).not.toContain(friendsOnly);
-    expect(ids).not.toContain(mine);
+    expect(rows.find(a => a.asset_id === mine)).toMatchObject({ mine: true, provider: "link" });
+    expect(rows.find(a => a.asset_id === open)).toMatchObject({ mine: false });
     expect((await me.http("GET", `/api/media/asset/${friendsOnly}/preview`)).status).toBe(404);
     expect((await me.http("POST", "/api/media/clone", { asset_id: open })).body).toEqual({ success: true });
+  });
+});
+
+describe("ordering", () => {
+  it("orders every list by name, source, date or who sees it, either way", async () => {
+    const me = await user(), friend = await user();
+    await befriend(me, friend);
+    const word = unique("Order");
+    const b = await add(me, { title: `${word} b`, share_rule: "all" });
+    const a = await add(me, { title: `${word} a`, share_rule: "private" });
+    const c = await add(me, { title: `${word} c`, share_rule: "friends" });
+    await query("UPDATE user_assets SET provider = 'google' WHERE asset_id = ?", [c]);
+    const f1 = await add(friend, { title: `${word} z`, share_rule: "all" });
+    const f2 = await add(friend, { title: `${word} y`, share_rule: "friends" });
+    const ids = async (path: string, q: string) =>
+      (await me.http("GET", `/api/media/${path}?name=${encodeURIComponent(word)}&${q}`)).body.assets.map((x: any) => x.asset_id);
+    expect(await ids("list", "")).toEqual([c, a, b]);
+    expect(await ids("list", "order=date&dir=asc")).toEqual([b, a, c]);
+    expect(await ids("list", "order=name")).toEqual([a, b, c]);
+    expect(await ids("list", "order=name&dir=desc")).toEqual([c, b, a]);
+    expect(await ids("list", "order=source")).toEqual([c, a, b]);          // google before link
+    expect(await ids("list", "order=share")).toEqual([b, c, a]);           // public, friends, private
+    expect(await ids("list", "order=drop table")).toEqual([c, a, b]);      // unknown: newest first
+    expect(await ids("friends", "order=name")).toEqual([f2, f1]);
+    expect(await ids("public", "order=name")).toEqual([b, f1]);
   });
 });
 
@@ -134,7 +161,7 @@ describe("searching by name", () => {
     expect(await found("list", "0%")).toEqual([percent]);
     expect(await found("list", "_")).toEqual([]);
     expect(await found("friends", word)).toEqual([theirs]);
-    expect(await found("public", word)).toEqual([theirs]);
+    expect(await found("public", word)).toEqual([theirs]);           // only public ones: mine are private
     expect((await me.http("GET", `/api/media/list?name=${encodeURIComponent(word)}`)).body.totalItems).toBe(2);
   });
 });

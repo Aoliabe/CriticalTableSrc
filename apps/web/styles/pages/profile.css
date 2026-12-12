@@ -623,6 +623,12 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 
 /* the library's search boxes and the public catalogue's note */
 .asset-search { width: 100%; max-width: 360px; box-sizing: border-box; }
+/* the bar on top of each library list: find by name, order by, reverse */
+.asset-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.asset-filter .list-find { flex: 1 1 200px; max-width: 360px; box-sizing: border-box; }
+.asset-filter .select-dropdown { margin-left: 0; }
+.asset-meta { color: #888; font-size: 0.85em; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.profile-list li > .asset-name { min-width: 6em; }
 .profile-hint { margin: 0; color: #aaa; font-size: 0.9em; }
 /* a row asking "Remove?": the question goes on a line of its own, under the name */
 .profile-list li:has(> .inline-confirm) { height: auto; flex-wrap: wrap; }
