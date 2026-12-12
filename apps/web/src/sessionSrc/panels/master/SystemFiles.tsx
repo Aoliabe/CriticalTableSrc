@@ -34,9 +34,9 @@ function Files() {
   }, err => err.message || t("systems.couldNotSave"));
 
   const offer = (file: ReadSystem) => { setNotice(null); setAsked(file); };
-  const load = (file: ReadSystem) => run(async () => {
+  const load = (file: ReadSystem, replace: boolean) => run(async () => {
     setAsked(null);
-    await applySystem(file);
+    await applySystem(file, replace);
     return file.name ? t("systems.loadedNamed", { name: file.name }) : t("systems.loaded");
   });
 
@@ -55,7 +55,7 @@ function Files() {
         <span>{t("systems.drop")}</span>
       </DropZone>
       <LibraryRow kinds={["json"]} onPick={async (id, title) => offer(await readFromLibrary(id, title))} />
-      {asked && <LoadDialog file={asked} busy={busy} onCancel={() => setAsked(null)} onLoad={parts => void load(onlyParts(asked, parts))} />}
+      {asked && <LoadDialog file={asked} busy={busy} onCancel={() => setAsked(null)} onLoad={(parts, replace) => void load(onlyParts(asked, parts), replace)} />}
       <InlineNotice notice={notice} />
       <button type="button" className="grey-button system-files-export" onClick={() => exportSystem(name)}>{t("systems.export")}</button>
     </div>
@@ -63,9 +63,11 @@ function Files() {
 }
 
 /** Which sections of the file to take: each one it has, all ticked. */
-function LoadDialog({ file, busy, onCancel, onLoad }: { file: ReadSystem; busy: boolean; onCancel: () => void; onLoad: (parts: SystemPart[]) => void }) {
+function LoadDialog({ file, busy, onCancel, onLoad }: { file: ReadSystem; busy: boolean; onCancel: () => void; onLoad: (parts: SystemPart[], replace: boolean) => void }) {
   const has = partsOf(file);
   const [ticked, setTicked] = useState<Set<SystemPart>>(() => new Set(has));
+  const [replace, setReplace] = useState(true);
+  const lists = (["resources", "effects", "converters"] as const).some(p => ticked.has(p));
   const flip = (p: SystemPart) => setTicked(s => { const n = new Set(s); if (n.has(p)) n.delete(p); else n.add(p); return n; });
   const detail = (p: SystemPart) =>
     p === "resources" ? file.resources.map(r => r.name).join(", ")
@@ -86,10 +88,16 @@ function LoadDialog({ file, busy, onCancel, onLoad }: { file: ReadSystem; busy: 
           ))}
         </ul>
       ) : <p>{t("systems.onlyName")}</p>}
+      {lists && (
+        <div className="system-load-how" role="radiogroup">
+          <label><input type="radio" checked={replace} onChange={() => setReplace(true)} /> {t("systems.replace")}</label>
+          <label><input type="radio" checked={!replace} onChange={() => setReplace(false)} /> {t("systems.add")}</label>
+        </div>
+      )}
       {ticked.has("resources") && <small className="system-load-note">{t("systems.resourcesNote")}</small>}
       <div className="modal-actions">
         <button type="button" className="grey-button" onClick={onCancel}>{t("common.cancel")}</button>
-        <button type="button" className="gold-button" disabled={busy || (has.length > 0 && !ticked.size)} onClick={() => onLoad([...ticked])}>{t("systems.import")}</button>
+        <button type="button" className="gold-button" disabled={busy || (has.length > 0 && !ticked.size)} onClick={() => onLoad([...ticked], replace)}>{t("systems.import")}</button>
       </div>
     </Modal>
   );

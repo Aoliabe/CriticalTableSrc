@@ -141,7 +141,7 @@ export interface ClientToServerEvents {
   // what those who run the table choose for it
   "settings:get": (d: OfSession) => void;
   /** effects: a master's effects book; `put` replace those of the same name, `drop` (names) are taken off */
-  "settings:set": (d: { monsterHp?: HpView; sharedSight?: boolean; spectatorsSeeAll?: boolean; system?: System; effects?: { put: TableEffect[]; drop: string[] } }, answer?: Answer) => void;
+  "settings:set": (d: { monsterHp?: HpView; sharedSight?: boolean; spectatorsSeeAll?: boolean; system?: System; effects?: { put: TableEffect[]; drop: string[] } | { set: TableEffect[] } }, answer?: Answer) => void;
 
   // the turn order, and effects
   "fight:get": (d: OfSession) => void;

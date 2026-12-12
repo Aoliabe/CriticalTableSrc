@@ -1,19 +1,21 @@
-// EffectsSection.tsx — Game master panel → System → Effects: the master's effects, each a name and what it adds to or takes from
-// some of the rolls their sheets show. Kept in one JSON file in the master's own cloud (effectsFile.ts); other such files can be brought in.
+// EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
+// some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTable } from "../../store/useTable";
-import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
-import { newId, rollableNames, saveEffect, removeEffect, type Effect } from "../../../shared/effectsBook";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart, withEffects, TABLE_EFFECTS, type TableEffect } from "@criticaltable/shared";
+import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
+import { FindBox, nameHas } from "../../../ui/FindBox";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
-import { rollablesOnTable } from "../sheets/sheetValues";
+import { numbersOnTable, rollablesOnTable } from "../sheets/sheetValues";
 import { WARM } from "../scene/Lights";
-import { effects, importBook, loadBook, noteRollables, saveBook, useEffects } from "./effectsFile";
+import { readBook } from "./effectsFile";
+import { readFromLibrary } from "./savedSystems";
 import { t } from "../../../i18n/i18n";
 import { lastsText } from "../adventure/Effects";
-import { chooseSystem } from "../../store/actions";
+import { chooseSystem, setEffects } from "../../store/actions";
 import { table } from "../../store/tableStore";
 import { RuleCard } from "./TargetRulesForm";
 
@@ -53,33 +55,53 @@ export function EffectsSection() {
   );
 }
 
+/** The table's effects as the form edits them: an id each, by place. */
+const withIds = (list: TableEffect[]): Effect[] => list.map((e, i) => ({ id: `e${i}`, ...e }));
+const plainOf = ({ id: _id, ...e }: Effect): TableEffect => e;
+
 function Effects() {
-  const book = useEffects(s => s.book), loading = useEffects(s => s.loading), error = useEffects(s => s.error);
+  const list = useTable(s => s.system.effects), rules = useTable(s => s.system.targets.rules);
+  const all = useMemo(() => withIds(list), [list]);
   const [editing, setEditing] = useState<Effect | null>(null);
-  const rules = useTable(s => s.system.targets.rules);
+  const [find, setFind] = useState(""), [sure, setSure] = useState(false);
+  const [rollables, setRollables] = useState<string[]>([]);
   useEffect(() => {
-    void loadBook().catch(() => undefined);
-    rollablesOnTable(r => rollableNames(r, name => t("effects.damageOf", { name }))).then(noteRollables, err => console.warn("The table's sheets:", err));
+    Promise.all([rollablesOnTable(r => rollableNames(r, name => t("effects.damageOf", { name }))), numbersOnTable()])
+      .then(([rolls, numbers]) => setRollables([...rolls, ...numbers]), err => console.warn("The table's sheets:", err));
   }, []);
+  const known = useMemo(() => [...new Set([...rollables, ...list.flatMap(e => e.mods.map(m => m.rollable))])].sort((a, b) => a.localeCompare(b)), [rollables, list]);
   const { run, busy, notice } = useAction(async (work: () => Promise<string | void>) => {
     const said = await work();
     if (said) return { kind: "ok", text: said };
   }, err => err.message || t("effects.couldNotSave"));
-  const save = (next: Parameters<typeof saveBook>[0]) => run(async () => { await saveBook(next); });
+  const put = (next: Effect[]) => setEffects(next.map(plainOf));
 
-  if (!book) return <p className="drawer-hint">{loading ? t("effects.loading") : error ?? t("effects.loading")}</p>;
   if (editing) return (
-    <EffectForm effect={editing} rollables={book.rollables} others={book.effects.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
+    <EffectForm effect={editing} rollables={known} others={all.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
                 onCancel={() => setEditing(null)}
-                onSave={(e, rules) => run(async () => { await saveBook(saveEffect(effects.getState().book ?? book, e)); saveRules(editing.name, e.name, rules); setEditing(null); })} />
+                onSave={(e, rules) => run(async () => {
+                  const now = withIds(table.getState().system.effects), at = now.findIndex(x => x.id === e.id && x.name.toLowerCase() === editing.name.toLowerCase());
+                  await put(at < 0 ? [...now, e] : now.map((x, i) => (i === at ? e : x)));
+                  saveRules(editing.name, e.name, rules);
+                  setEditing(null);
+                })} />
   );
+  const shown = all.filter(e => nameHas(e.name, find));
   return (
     <div className="system-form effects">
-      <LibraryRow kinds={["json"]} onPick={async id => {
-        const n = await importBook(id);
-        await run(async () => t("effects.broughtIn", { n }));
+      <LibraryRow kinds={["json"]} onPick={async (id, title) => {
+        await run(async () => {
+          const from = (await readBook(id).catch(() => null))?.effects ?? (await readFromLibrary(id, title)).effects;
+          if (!from.length) throw new Error(t("effects.notEffectsFile"));
+          const now = table.getState().system.effects, had = new Set(now.map(e => e.name.toLowerCase()));
+          await setEffects(withEffects(now, from.map(e => plainOf({ ...e, id: "" }))));
+          return t("effects.broughtIn", { n: from.filter(e => !had.has(e.name.toLowerCase())).length });
+        });
       }} />
-      {book.effects.map(e => (
+      {all.length > 5 && <FindBox value={find} onChange={setFind} />}
+      {!all.length && <p className="drawer-hint">{t("effects.none")}</p>}
+      {all.length > 0 && !shown.length && <p className="drawer-hint">{t("lists.noneFound")}</p>}
+      {shown.map(e => (
         <div key={e.id} className="effect-row">
           <span className="effect-name">
             <strong>{e.name}</strong>
@@ -96,10 +118,22 @@ function Effects() {
             ].filter(Boolean).join(", ")}</small>
           </span>
           <button type="button" className="grey-button" disabled={busy} onClick={() => setEditing(e)}>{t("characters.editShort")}</button>
-          <button type="button" className="grey-button" disabled={busy} onClick={() => save(removeEffect(book, e.id))}>{t("common.remove")}</button>
+          <button type="button" className="grey-button" disabled={busy} onClick={() => run(async () => { await put(all.filter(x => x !== e)); })}>{t("common.remove")}</button>
         </div>
       ))}
-      <button type="button" className="gold-button" disabled={busy} onClick={() => setEditing({ id: newId(), name: "", mods: [] })}>{t("effects.new")}</button>
+      <div className="effects-foot">
+        <button type="button" className="gold-button" disabled={busy || all.length >= TABLE_EFFECTS.effects} onClick={() => setEditing({ id: newId(), name: "", mods: [] })}>{t("effects.new")}</button>
+        {all.length > 1 && !sure && <button type="button" className="grey-button" disabled={busy} onClick={() => setSure(true)}>{t("effects.removeAll")}</button>}
+      </div>
+      {sure && (
+        <div className="effects-foot">
+          <span>{t("effects.removeAllAsk", { n: all.length })}</span>
+          <span>
+            <button type="button" className="grey-button" onClick={() => setSure(false)}>{t("common.cancel")}</button>{" "}
+            <button type="button" className="red-button" disabled={busy} onClick={() => run(async () => { setSure(false); await put([]); })}>{t("effects.removeAll")}</button>
+          </span>
+        </div>
+      )}
       <InlineNotice notice={notice} />
     </div>
   );

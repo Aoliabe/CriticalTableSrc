@@ -1,13 +1,11 @@
 // savedSystems.ts — a table's rules as a file (packages/shared systemFile.ts): kept in the master's Google Drive or OneDrive under
 // the name they gave it, downloaded, or read from a file dropped, picked from the library, the clouds or a link, and set on the table.
-import { LIMITS, SYSTEM_FILE_BYTES, matchResources, readSystemFile, systemFile, systemOf, type ReadSystem, type SystemFile } from "@criticaltable/shared";
+import { LIMITS, SYSTEM_FILE_BYTES, matchResources, readSystemFile, systemFile, systemOf, withEffects, type ReadSystem, type SystemFile } from "@criticaltable/shared";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../../../shared/cloudSave";
-import { putEffects } from "../../../shared/effectsBook";
 import { libPreview } from "../../../shared/libCache";
 import { myLibrary } from "../../../shared/library";
-import { chooseSystem, saveResources } from "../../store/actions";
+import { chooseSystem, saveResources, setEffects } from "../../store/actions";
 import { table } from "../../store/tableStore";
-import { loadBook, saveBook } from "./effectsFile";
 import { t } from "../../../i18n/i18n";
 
 /** A name a file can have in any cloud. */
@@ -60,18 +58,18 @@ export async function readFromLibrary(assetId: number, title: string): Promise<R
 }
 
 /**
- * The table plays by `file` from now on: the rules it has (those it leaves out stay as they are) and its name; its resources (those
- * of the same name keep their values on tokens), when it has any; its effects, added to the table's and kept in the master's effects
- * file too, when they have a cloud.
+ * The table plays by `file` from now on: the rules it has (those it leaves out stay as they are) and its name. `replace`: its
+ * resources, effects and converters, when it has any, take the place of the table's; else they're added (one of the same name
+ * takes the file's). Resources of the same name keep their values on tokens.
  */
-export async function applySystem(file: ReadSystem): Promise<void> {
+export async function applySystem(file: ReadSystem, replace = true): Promise<void> {
   const s = table.getState();
-  chooseSystem(systemOf(file, s.system));
-  if (file.resources.length) await saveResources(matchResources(s.resources, file.resources, file.given.resources));
-  if (!file.effects.length || !await cloudProvider()) return;
-  try {
-    await saveBook(putEffects(await loadBook(), file.effects));
-  } catch (err) {
-    console.warn("The effects file:", err);      // the table has them anyway
+  const base = replace ? { ...s.system, effects: [], converters: file.converters?.length ? [] : s.system.converters } : s.system;
+  chooseSystem({ ...systemOf(file, base), effects: s.system.effects });
+  if (file.resources.length) {
+    const named = new Set(file.resources.map(r => r.name.toLowerCase()));
+    const kept = replace ? [] : s.resources.filter(r => !named.has(r.name.toLowerCase()));
+    await saveResources([...kept, ...matchResources(s.resources, file.resources, file.given.resources)].slice(0, LIMITS.resources));
   }
+  if (file.effects.length) await setEffects(replace ? file.effects : withEffects(s.system.effects, file.effects));
 }

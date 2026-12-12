@@ -105,6 +105,11 @@ describe("attacks", () => {
     await gm.ack("settings:set", { effects: { put: [{ name: "Holy", mods: [] }], drop: ["blessed"] } });
     expect((await effects()).map((e: { name: string }) => e.name)).toEqual(["Holy", "Slowed"]);
     expect((await player.ack("settings:set", { effects: { put: [], drop: ["Holy"] } })).ok).toBe(false);
+    // `set`: the whole list, in its order (a system loaded in place of the table's)
+    await gm.ack("settings:set", { effects: { set: [{ name: "Slowed", mods: [] }, { name: "Shaken", mods: [{ rollable: "Will", value: -2 }] }] } });
+    expect(await effects()).toEqual([{ name: "Slowed", mods: [] }, { name: "Shaken", mods: [{ rollable: "Will", value: -2 }] }]);
+    await gm.ack("settings:set", { effects: { set: [] } });
+    expect(await effects()).toEqual([]);
   }, 60_000);
   it("has its distances measured as the game says, on all its maps", async () => {
     const gm = await user("gm"), t = await table(gm);

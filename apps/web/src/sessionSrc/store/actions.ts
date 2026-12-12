@@ -210,6 +210,8 @@ export const chooseSharedSight = (sharedSight: boolean) => ask("settings:set", {
 export const chooseSpectatorSight = (spectatorsSeeAll: boolean) => ask("settings:set", { spectatorsSeeAll });
 /** The master's effects book, for everyone at the table to pick from: `put` replace those of the same name, `drop` go. */
 export const shareEffects = (put: TableEffect[], drop: string[]) => ask("settings:set", { effects: { put, drop } });
+/** The table's effects become exactly these. */
+export const setEffects = (list: TableEffect[]) => ask("settings:set", { effects: { set: list } });
 /** On the map one looks at. */
 export const setLight = (light: Light) => ask("map:light", { light });
 /** All the lights on the map one looks at, anew; shown at once. */

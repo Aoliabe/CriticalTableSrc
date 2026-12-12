@@ -1703,6 +1703,8 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 .system-load-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .system-load-parts label { display: flex; align-items: baseline; gap: 6px; color: #eee; cursor: pointer; flex-wrap: wrap; }
 .system-load-parts small, .system-load-note { color: #aaa; }
+.system-load-how { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid #333; }
+.system-load-how label { display: flex; align-items: center; gap: 6px; color: #eee; cursor: pointer; }
 .system-load-parts small { flex-basis: 100%; padding-left: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the table's model sheet (System → Sheets) and the token form's "+ Empty sheet" */
 .model-sheet { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #333; }
@@ -2037,6 +2039,9 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .effects .library-row { width: 100%; }
 .effect-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
 .effect-row > button { flex: none; }
+.list-find { width: 100%; }
+.drawer-row[hidden] { display: none; }
+.effects-foot { display: flex; gap: 6px; width: 100%; justify-content: space-between; }
 .effect-name { flex: 1; min-width: 0; display: flex; flex-direction: column; color: #fff; }
 .effect-name small { color: #aaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

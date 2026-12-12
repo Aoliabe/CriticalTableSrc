@@ -74,17 +74,6 @@ export function saveEffect(book: Book, effect: Effect): Book {
   return { ...addRollables(book, clean.mods.map(m => m.rollable)), effects };
 }
 
-/** The book with a system file's effects: one of the same name takes their mods (and keeps its id), the others are added. */
-export function putEffects(book: Book, put: ({ name: string; mods: Mod[] } & EffectOptions)[]): Book {
-  const incoming = new Map(put.map(e => [e.name.toLowerCase(), e]));
-  const names = new Set(book.effects.map(e => e.name.toLowerCase()));
-  const effects = [
-    ...book.effects.map(e => { const p = incoming.get(e.name.toLowerCase()); return p ? { id: e.id, name: e.name, ...cleanEffectOptions(p), mods: p.mods } : e; }),
-    ...put.filter(e => !names.has(e.name.toLowerCase())).map(e => ({ id: newId(), name: e.name, ...cleanEffectOptions(e), mods: e.mods })),
-  ].slice(0, LIMITS.effects);
-  return { ...addRollables(book, put.flatMap(e => e.mods.map(m => m.rollable))), effects };
-}
-
 /** Whether two effects do the same (their options and changes; not their names or ids). */
 export const sameEffect = (a: Omit<Effect, "id" | "name">, b: Omit<Effect, "id" | "name">) =>
   JSON.stringify(a.mods) === JSON.stringify(b.mods) && JSON.stringify(cleanEffectOptions(a)) === JSON.stringify(cleanEffectOptions(b));

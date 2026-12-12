@@ -1,6 +1,5 @@
 // MasterPanel.tsx — the panel of those who run the table, opened by the screen below the notebook. Players don't have it.
 import { useEffect } from "react";
-import { loadBook } from "./effectsFile";
 import masterIcon from "../../../../assets/gameMasterIcon.png";
 import handoutIcon from "../../../../assets/handoutIcon.png";
 import membersIcon from "../../../../assets/membersIcon.png";
@@ -37,7 +36,6 @@ export function MasterPanel() {
   const open = useTable(s => s.side === "master"), runs = useTable(s => seesHidden(s.role));
   const tab = useTable(s => s.masterTab), gridAsked = useTable(s => s.gridAsked), details = useTable(s => s.details), waiting = useTable(s => s.requests.length), shows = open && !details;
   useEffect(() => { if (open) askPeople(); }, [open]);         // whose tokens are whose, and to whom handouts may go
-  useEffect(() => { if (runs && localStorage.getItem("ownerId")) void loadBook().catch(() => undefined); }, [runs]);   // the master's effects, for the table
   const light = useLight(), tabs = light ? LIGHT_TABS : TABS;
   if (!runs) return null;
   return (

@@ -17,8 +17,6 @@ import { aim, noteSheetInit, openChat } from "../../store/tableStore";
 import diceIcon from "../../../../assets/diceIcon.png";
 import { useTable } from "../../store/useTable";
 import { fillFrom } from "./sheetValues";
-import { noteRollables } from "../master/effectsFile";
-import { rollableNames } from "../../../shared/effectsBook";
 import { t as tr } from "../../../i18n/i18n";
 
 const KINDS: Record<MarkKind, string> = {
@@ -73,7 +71,6 @@ export function PdfSheet({ base, url, asset, character: c, token, title, luck, r
     if (marksUrl) api.get<{ marks: Marks }>(marksUrl).then(r => setMarks(r.marks), err => console.warn("The corrections:", err));
   }, [marksUrl]);
   const rollables = useMemo(() => (data ? detect(fields, data.words, TORMENTA20, marks, data.printed) : []), [data, fields, marks]);
-  useEffect(() => { if (rollables.length) noteRollables(rollableNames(rollables, name => tr("effects.damageOf", { name }))); }, [rollables]);
   const system = useTable(s => s.system);
   const effects = useTable(s => s.tokens[token]?.effects);                     // the effects on it change its rolls
   useEffect(() => {                                                            // the turn order offers the sheet's initiative

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { CONVERTERS, DEFAULT_SYSTEM, SYSTEM_FORMAT, cleanConverters, cleanSystem, withConverters, type System, matchResources, cleanResources, readSystemFile, systemFile, systemOf, withEffects, onlyParts, partsOf } from "@criticaltable/shared";
-import { emptyBook, putEffects } from "../src/shared/effectsBook";
 
 const resources = [{ id: 4, name: "Life", color: "#ff0000", kind: "bar" as const, target: true }, { id: 9, name: "Mana", color: "#0000ff", kind: "value" as const }];
 const saved = systemFile("My rules", { ...DEFAULT_SYSTEM, effects: [{ name: "Blessed", mods: [{ rollable: "Will", value: 1 }] }] }, resources);
@@ -51,14 +50,6 @@ describe("loading a system on a table", () => {
     const s = systemOf({ ...saved, name: "Other", effects: file }, { ...DEFAULT_SYSTEM, effects: table });
     expect(s.name).toBe("Other");
     expect(s.effects).toHaveLength(3);
-  });
-
-  it("puts the file's effects in the master's effects book the same way", () => {
-    const book = { ...emptyBook(), effects: [{ id: "a", name: "Blessed", mods: [{ rollable: "Will", value: 1 }] }] };
-    const out = putEffects(book, [{ name: "BLESSED", mods: [{ rollable: "Will", value: 3 }] }, { name: "Hasted", mods: [{ rollable: "Ref", value: 2 }] }]);
-    expect(out.effects[0]).toEqual({ id: "a", name: "Blessed", mods: [{ rollable: "Will", value: 3 }] });
-    expect(out.effects[1].name).toBe("Hasted");
-    expect(out.rollables).toEqual(["Ref", "Will"]);
   });
 });
 

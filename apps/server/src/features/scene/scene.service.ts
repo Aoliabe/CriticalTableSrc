@@ -72,13 +72,14 @@ export function createSceneService({ scenes, library, access, live, elsewhere, r
     async choose(seat: Seat | null, { monsterHp, sharedSight, spectatorsSeeAll, system, effects }: { monsterHp?: unknown; sharedSight?: unknown; spectatorsSeeAll?: unknown; system?: unknown; effects?: unknown }) {
       if (!seat || !seesHidden(seat.role)) throw forbidden("Only the owner, an admin or the master can do that");
       const s = await scenes.table(seat.sessionId), hp = isHpView(monsterHp), sight = typeof sharedSight === "boolean", watch = typeof spectatorsSeeAll === "boolean";
-      const book = !!effects && typeof effects === "object" ? effects as { put?: unknown; drop?: unknown } : null;
+      const book = !!effects && typeof effects === "object" ? effects as { put?: unknown; drop?: unknown; set?: unknown } : null;
       const rules = (!!system && typeof system === "object") || !!book;
       if (!hp && !sight && !watch && !rules) throw invalid("Choose one of the options");
       if (rules) {
-        // the effects change only as a master's effects book says: theirs replace those of the same name, those they removed go
+        // the effects change only through `effects`: `set` is the whole list; else `put` replaces those of the same name, `drop` takes some away
         let kept = s.system.effects;
-        if (book) {
+        if (book && Array.isArray(book.set)) kept = cleanTableEffects(book.set);
+        else if (book) {
           const put = cleanTableEffects(book.put), drop = new Set((Array.isArray(book.drop) ? book.drop : []).filter(n => typeof n === "string").map(n => n.trim().toLowerCase()));
           for (const e of put) drop.add(e.name.toLowerCase());
           kept = [...put, ...kept.filter(e => !drop.has(e.name.toLowerCase()))];

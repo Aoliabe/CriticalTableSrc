@@ -865,8 +865,12 @@ gm.turnSpeedNone,"Count moves, not distance","Contar movimentos, não distância
 gm.turnBonus,Bonus action,Ação bônus
 turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
 gm.effects,Effects,Efeitos
-effects.loading,Opening your effects…,Abrindo seus efeitos…
 effects.new,New effect,Novo efeito
+effects.none,No effects yet.,Nenhum efeito ainda.
+effects.removeAll,Remove all,Remover todos
+effects.removeAllAsk,Remove all {n} effects from this table?,Remover os {n} efeitos desta mesa?
+lists.findByName,Find by name,Buscar pelo nome
+lists.noneFound,Nothing by that name.,Nada com esse nome.
 effects.name,Effect name,Nome do efeito
 effects.search,Search rolls,Procurar rolagens
 effects.valueOf,How much {name} changes,Quanto muda {name}
@@ -895,7 +899,6 @@ effects.broughtIn,{n} effects brought in.,{n} efeitos trazidos.
 effects.couldNotRead,Couldn't read the effects file.,Não deu para ler o arquivo de efeitos.
 effects.couldNotSave,Couldn't save the effects.,Não deu para salvar os efeitos.
 effects.notEffectsFile,That file has no effects.,Esse arquivo não tem efeitos.
-effects.connectCloud,Connect Google Drive or OneDrive in your profile to keep effects.,Conecte o Google Drive ou o OneDrive no seu perfil para guardar efeitos.
 systems.title,Saved systems,Sistemas salvos
 systems.name,System name,Nome do sistema
 systems.fileName,System,Sistema
@@ -914,7 +917,9 @@ systems.loadedNamed,{name} loaded.,{name} carregado.
 systems.export,Download file,Baixar arquivo
 systems.import,Import,Importar
 systems.onlyName,"This file has only a name.","Este arquivo só tem um nome."
-systems.resourcesNote,"Resources become the file's; tokens keep the values of those with the same name.","Os recursos passam a ser os do arquivo; os tokens mantêm os valores dos que têm o mesmo nome."
+systems.resourcesNote,Tokens keep the values of resources with the same name.,Os tokens mantêm os valores dos recursos com o mesmo nome.
+systems.replace,"Replace resources, effects and converters","Substituir recursos, efeitos e conversores"
+systems.add,Add them to the table's,Somar aos da mesa
 systems.part.rolls,Rolls,Rolagens
 systems.part.targets,Damage,Dano
 systems.part.criticals,Criticals,Críticos

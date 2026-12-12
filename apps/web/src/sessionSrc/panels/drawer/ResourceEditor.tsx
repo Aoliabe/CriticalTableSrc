@@ -6,6 +6,7 @@ import noTargetIcon from "../../../../assets/noTargetIcon.png";
 import pinIcon from "../../../../assets/pinIcon.png";
 import targetIcon from "../../../../assets/targetIcon.png";
 import { ActionButton } from "../../../ui/ActionButton";
+import { FindBox, nameHas } from "../../../ui/FindBox";
 import { IconButton } from "../../../ui/IconButton";
 import { changeToken, saveResources } from "../../store/actions";
 import { useLight, useTable } from "../../store/useTable";
@@ -36,6 +37,7 @@ export function ResourceEditor() {
   const resources = useTable(s => s.resources), light = useLight();      // light: no rolls on targets, no sheets
   const [draft, setDraft] = useState<Draft[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [find, setFind] = useState("");
   const list = useRef<HTMLUListElement>(null);
   const added = useRef(false);
 
@@ -51,9 +53,10 @@ export function ResourceEditor() {
 
   return (
     <>
+      {draft.length > 5 && <FindBox value={find} onChange={setFind} />}
       <ul className="drawer-list res-editor" ref={list}>
         {draft.map((d, i) => (
-          <li key={d.key} className="drawer-row">
+          <li key={d.key} className="drawer-row" hidden={!!d.name && !nameHas(d.name, find)}>
             <div className="res-edit-top">
               <input type="color" className="res-color" aria-label={t("drawer.colorOf", { name: d.name || t("drawer.resource") })} value={d.color} onChange={e => change(d, { color: e.target.value })} />
               <input className="session-input-text res-name-input" maxLength={LIMITS.resourceName} placeholder={t("drawer.eGMana")} aria-label={t("drawer.resourceName")}
@@ -84,6 +87,7 @@ export function ResourceEditor() {
       <div className="drawer-form">
         <button type="button" className="grey-button" disabled={draft.length >= LIMITS.resources} onClick={() => {
           added.current = true;
+          setFind("");
           edit([...draft, { key: ++keys, name: "", color: PALETTE[draft.length % PALETTE.length]!, kind: "bar", sheet: !light, pinned: draft.filter(d => d.pinned).length < PINNED_START }]);
         }}>{t("drawer.addResource")}</button>
         <ActionButton className="gold-button" act={async () => {

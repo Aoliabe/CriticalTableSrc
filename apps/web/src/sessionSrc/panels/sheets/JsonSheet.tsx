@@ -9,7 +9,6 @@ import { isOff, jsonRollables, signed, type Felt, type JsonEntry } from "../../.
 import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import type { Rollable } from "../../../shared/sheet/types";
-import { rollableNames } from "../../../shared/effectsBook";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
 import { useLoad } from "../../../ui/useLoad";
@@ -22,7 +21,6 @@ import { IconButton } from "../../../ui/IconButton";
 import chatIcon from "../../../../assets/chatIcon.png";
 import diceIcon from "../../../../assets/diceIcon.png";
 import { useTable } from "../../store/useTable";
-import { noteRollables } from "../master/effectsFile";
 import { convertersMark, fillFrom, readJsonSheet } from "./sheetValues";
 import { isModelSheet } from "@criticaltable/shared";
 import { t as tr } from "../../../i18n/i18n";
@@ -105,7 +103,6 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
     typedHere.current = false;
     fillFrom(token, { fields: [], words: [], json: sheet }, asset, mine).catch(err => console.warn("The sheet's values:", err));
   }, [sheet, token, asset]);
-  useEffect(() => { if (rollables.length) noteRollables(rollableNames(rollables, name => tr("effects.damageOf", { name }))); }, [rollables]);
   useEffect(() => {
     const init = rollables.find(r => r.kind === "initiative" && r.roll);
     if (init) noteSheetInit(token, diceOnSheet(withEffects(init, token).rollable, system));
