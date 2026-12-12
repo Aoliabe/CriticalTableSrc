@@ -22,7 +22,7 @@ export function Effects({ token: t }: { token: Token }) {
   return (
     <div className="effects">
       {(t.effects ?? []).map(e => (
-        <Chip key={e.id} effect={e} onRemove={canRemoveEffect(role, myKey, t, e) ? () => void run(e) : undefined} />
+        <Chip key={e.id} effect={e} tied={e.from ? t.effects?.find(x => x.id === e.from)?.name : undefined} onRemove={canRemoveEffect(role, myKey, t, e) ? () => void run(e) : undefined} />
       ))}
       {canAddEffects(role) && !light && (
         <button type="button" className={adding ? "effect-add active" : "effect-add"} title={tr("adventure.addEffect")}
@@ -34,10 +34,11 @@ export function Effects({ token: t }: { token: Token }) {
   );
 }
 
-function Chip({ effect: e, onRemove }: { effect: Effect; onRemove?: () => void }) {
+/** `tied`: the effect that brought it, which it ends with. */
+function Chip({ effect: e, tied, onRemove }: { effect: Effect; tied?: string; onRemove?: () => void }) {
   const look = effectLook(e.name);
   return (
-    <span className="effect-chip" style={{ borderColor: look.color }} title={e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name })}>
+    <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name })}>
       {look.icon && <img src={look.icon} alt="" />}
       {e.name}{e.turns !== null && <b>{e.turns}</b>}
       {onRemove && <button type="button" aria-label={tr("adventure.removeEffect", { effect: effectText(e) })} title={tr("common.remove")} onClick={onRemove}>×</button>}

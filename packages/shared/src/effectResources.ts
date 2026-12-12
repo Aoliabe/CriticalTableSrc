@@ -244,9 +244,56 @@ export function putOn(b: Bearer, e: Effect, made: EffectMade, all: Kinds, once?:
   return { res: given.res, effects: [...back.effects, put] };
 }
 
-/** Takes off the effects `off` picks, giving back what they gave. */
+/** What putting an effect on needs of the master's effect of that name. */
+export type EffectBookEntry = EffectMade & { name: string; includes?: string[]; repeat?: string };
+/**
+ * Puts `e` on as the master's effects say: on a token that has it already it may turn into its "on repeat" effect (Shaken twice:
+ * Frightened); the effects it includes come with it, tied to it (they end with it), unless the token has them already.
+ * `newId`: ids for those; `max`: the most effects a token may have. Returns what's put, the first being `e` (or what it turned into).
+ */
+export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBookEntry | undefined, all: Kinds, newId: () => string,
+  once?: SheetChange, max = Infinity): Bearer & { put: Effect[] } {
+  const same = (a: string, z: string) => a.toLowerCase() === z.toLowerCase();
+  let made = find(e.name);
+  const up = made?.repeat ? find(made.repeat) : undefined;
+  if (up && b.effects.some(x => same(x.name, e.name))) {
+    b = takeOff(b, x => same(x.name, e.name), all);
+    e = { ...e, name: up.name };
+    made = up;
+  }
+  b = putOn(b, e, made, all, once);
+  const put = [b.effects[b.effects.length - 1]!];
+  // what it brings, and what that brings (not round and round)
+  const seen = new Set([e.name.toLowerCase()]);
+  const bring = (parent: Effect, entry: EffectBookEntry | undefined, depth: number) => {
+    for (const name of entry?.includes ?? []) {
+      if (depth > 3 || seen.has(name.toLowerCase()) || b.effects.length >= max) continue;
+      seen.add(name.toLowerCase());
+      if (b.effects.some(x => same(x.name, name))) continue;
+      const m = find(name);
+      const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.vars ? { vars: parent.vars } : {}),
+        ...(parent.within ? { within: parent.within } : {}) };
+      b = putOn(b, child, m, all, once);
+      const kept = b.effects[b.effects.length - 1]!;
+      put.push(kept);
+      bring(kept, m, depth + 1);
+    }
+  };
+  bring(put[0]!, made, 1);
+  return { ...b, put };
+}
+
+/** The biggest miss chance (%) a token's effects give: on the attacks it makes (`by`), or on those made at it (`at`). */
+export function missOf(effects: Effect[] | undefined, book: { name: string; miss?: { by?: number; at?: number } }[], way: "by" | "at"): number {
+  let n = 0;
+  for (const e of effects ?? []) n = Math.max(n, book.find(x => x.name.toLowerCase() === e.name.toLowerCase())?.miss?.[way] ?? 0);
+  return n;
+}
+
+/** Takes off the effects `off` picks, giving back what they gave; and the effects they brought with them. */
 export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bearer & { off: Effect[] } {
   const gone = b.effects.filter(off);
+  for (let i = 0; i < gone.length; i++) for (const e of b.effects) if (e.from === gone[i]!.id && !gone.includes(e)) gone.push(e);
   let res = b.res;
   for (const e of gone) if (e.gave) res = takeBack(res, e.gave, all);
   return { res, effects: b.effects.filter(e => !gone.includes(e)), off: gone };

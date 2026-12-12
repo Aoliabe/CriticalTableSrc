@@ -521,6 +521,7 @@ adventure.roll,Roll,Rolar
 adventure.hidden,Hidden,Escondido
 adventure.addEffectTo,Add an effect to {name},Adicionar um efeito a {name}
 adventure.thisToken,this token,este token
+adventure.tiedTo,{name}: with {with},{name}: junto com {with}
 adventure.turnsMore.one,{name}: {n} more turn,{name}: mais {n} turno
 adventure.turnsMore.other,{name}: {n} more turns,{name}: mais {n} turnos
 adventure.removeEffect,Remove {effect},Remover {effect}
@@ -1728,6 +1729,7 @@ gm.critMargin,Critical when it beats by,Crítico quando passa por
 chat.attack.roll,Attack,Ataque
 chat.hit,Hit,Acertou
 chat.miss,Miss,Errou
+chat.missChance,miss chance {of}%: {rolled},chance de falha {of}%: {rolled}
 chat.crit,Critical,Crítico
 chat.rollOnTargets,Roll on targets,Rolagem em alvos
 chat.hurt,Attack,Ataque
@@ -1817,6 +1819,25 @@ effects.rulesShort,{n} damage rules,{n} regras de dano
 effects.group,Group,Grupo
 effects.groupHint,"Effects of one group don't stack: only the biggest bonus and penalty count","Efeitos do mesmo grupo não se somam: só contam o maior bônus e a maior penalidade"
 effects.groupShort,group {name},grupo {name}
+effects.includes,Includes,Inclui
+effects.includesHint,"Other effects it brings, with commas; they end with it","Outros efeitos que traz, com vírgulas; acabam com ele"
+effects.includesShort,+ {names},+ {names}
+effects.repeat,"Again, becomes","De novo, vira"
+effects.repeatHint,"Put on again, it turns into this effect","Posto de novo, vira este efeito"
+effects.repeatShort,again: {name},de novo: {name}
+effects.turnRoll,Roll each turn,Rolar todo turno
+effects.turnRollHint,"Rolled as its bearer's turn starts, e.g. 1d20+%Fort","Rolada no início do turno de quem tem, ex.: 1d20+%Fort"
+effects.turnEnds,Ends at,Acaba em
+effects.turnEndsHint,"A total at or over this ends it; empty: never","Um total igual ou maior acaba com ele; vazio: nunca"
+effects.turnRollShort,🎲 {dice},🎲 {dice}
+effects.turnRollEndsShort,🎲 {dice} ≥ {n} ends,🎲 {dice} ≥ {n} acaba
+effects.badRoll,The roll each turn isn't dice,A rolagem a cada turno não é de dados
+effects.missBy,Its miss %,Erra ataques %
+effects.missByHint,Chance its bearer's attacks miss,Chance de os ataques de quem o tem falharem
+effects.missAt,Missed at %,Erram nele %
+effects.missAtHint,Chance attacks at its bearer miss,Chance de os ataques em quem o tem falharem
+effects.missByShort,its attacks miss {n}%,seus ataques falham {n}%
+effects.missAtShort,attacks at it miss {n}%,ataques nele falham {n}%
 gm.ruleByNumber,A number,Um número
 effects.changesRolls,changes {n} rolls,muda {n} rolagens
 effects.noSave,No save roll,Sem resistência

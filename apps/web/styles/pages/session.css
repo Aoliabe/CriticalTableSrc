@@ -1556,6 +1556,7 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 
 .effects { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.85rem; }
 .effect-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid #999; border-radius: 10px; color: #ddd; background: #111; }
+.effect-chip.tied { border-style: dashed; }
 .effect-chip img { width: 16px; height: 16px; object-fit: contain; }
 .effect-chip b { color: #ffd54f; }
 .effect-chip button { background: none; border: none; padding: 0; color: #999; cursor: pointer; font-size: 14px; line-height: 1; }
@@ -2207,6 +2208,10 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .tour-bubble p { margin: 0 0 12px; line-height: 1.4; }
 .tour-buttons { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; color: #888; font-size: 0.85em; }
+/* Effects → an effect's card: includes, on repeat, roll each turn, miss chances */
+.effect-life { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.effect-life > * { min-width: 0; width: 100%; box-sizing: border-box; }
+.effect-life input:disabled { opacity: .5; }
 .effect-light { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .effect-light .select-dropdown { flex: 1 1 8em; min-width: 0; }
 .effect-light input { width: 5em; flex: 0 0 5em; }

@@ -5,7 +5,7 @@ import crypto from "crypto";
 import {
   FACTORS, LIMITS, cleanCost, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
-  isUntil, putOn, takeOff, takeSpent, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
+  isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -72,7 +72,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
    * kept area). The roll's trade-offs go on it too, for as long. Undoing the roll gives none of it back.
    */
   async function pay(sessionId: string, scene: Scene, t: Token, by: string, costs: Cost[], selves: TableEffect[], effects: RollEffect[], what: string, area?: string) {
-    const all = await resources(sessionId);
+    const all = await resources(sessionId), book = (await scenes.table(sessionId)).system.effects;
+    const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     let b = { res: { ...t.res }, effects: [...(t.effects ?? [])] };
     for (const [id, n] of sums(costs)) b.res[id] = { ...b.res[id]!, v: valueOf(b.res[id]) - n };
     const counted = effects.map(e => e.turns).filter((n): n is number => typeof n === "number");
@@ -87,7 +88,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (b.effects.length >= LIMITS.effects) break;
       const until = !area && isUntil(made.duration) ? made.duration : undefined;
       const e: Effect = { id: crypto.randomUUID(), name: made.name, turns: until ? null : turns, by, ...(until ? { until } : {}), ...linked, ...mine };
-      b = putOn(b, e, made, all, once);
+      b = putWith(b, e, find, all, () => crypto.randomUUID(), once, LIMITS.effects);
     }
     await change(sessionId, scene, t, { res: b.res, effects: b.effects }, once);
   }
@@ -179,8 +180,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           // the master's effect of that name: until the fight ends or the token leaves, and the resources it changes
           const made = book.find(x => x.name.toLowerCase() === e.name.toLowerCase()), lasts = made?.duration, until = isUntil(lasts) ? lasts : undefined;
           const effect: Effect = { id: crypto.randomUUID(), name: e.name, turns: until ? null : e.turns, by, ...(until ? { until } : {}), ...(e.vars ? { vars: e.vars } : {}), ...(t.within ? { within: t.within } : {}) };
-          Object.assign(d, putOn(d, effect, made, all, once));
-          placed.push({ token: id, id: effect.id });
+          // it may turn into another (on repeat), and bring others along; undoing the roll takes it off, and they go with it
+          const b = putWith(d, effect, n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all, () => crypto.randomUUID(), once, LIMITS.effects);
+          d.res = b.res; d.effects = b.effects;
+          placed.push({ token: id, id: b.put[0]!.id });
         }
       }
     } else {
@@ -264,11 +267,17 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const crit = attack ? critAsked(raw.crit, system.rolls) : null, natural = attack && defense && crit ? naturalOf(attack, system.rolls) : null;
       const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
       const times = crit?.times ?? system.criticals.times;
-      const outcome = (t: Token): Pick<Hit, "outcome" | "times"> => {
-        if (!attack || !defense) return {};
-        const def = t.res[defense.id], value = def?.v ?? def?.m;
-        const o = value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin);
-        return o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : { outcome: o };
+      // a miss chance (its effects: Blinded, Concealed): rolled once per target the attack would hit; the biggest of the roller's and the target's counts
+      const missBy = attack && roller ? missOf(roller.effects, system.effects, "by") : 0;
+      const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance"> => {
+        if (!attack) return {};
+        const def = defense ? t.res[defense.id] : undefined, value = def?.v ?? def?.m;
+        const o = !defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin);
+        const was: Pick<Hit, "outcome" | "times"> = o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense ? { outcome: o } : {};
+        const of = Math.max(missBy, missOf(t.effects, system.effects, "at"));
+        if (!of || o === "miss") return was;
+        const rolled = 1 + crypto.randomInt(100);
+        return rolled <= of ? { outcome: "miss", chance: { of, rolled } } : { ...was, chance: { of, rolled } };
       };
       const factors: Record<string, unknown> = raw.factors && typeof raw.factors === "object" ? raw.factors : {};
       const factorOf = (t: Token) => { const f = Number(factors[t.id]); return (FACTORS as readonly number[]).includes(f) && f !== 1 ? { factor: f } : {}; };
@@ -288,7 +297,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         return [{ expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(kind ? { kind } : {}) }];
       });
       const saved = new Set((Array.isArray(raw.saved) ? raw.saved : []).map((x: unknown) => textOf(x)));
-      const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(t), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
+      const outcomes = new Map(tokens.map(t => [t.id, outcome(t)]));
+      const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),

@@ -72,7 +72,33 @@ export type EffectOptions = { duration?: string; save?: string; onSave?: string;
   light?: EffectLight;
   /** effects of the same group don't add up (two blessings): on each roll only the biggest bonus and the biggest penalty count,
    *  and of their damage rules (System -> Damage) only the biggest of each kind */
-  group?: string };
+  group?: string;
+  /** other of the master's effects it brings with it (Stunned: Flat-footed): they go on tied to it and end with it */
+  includes?: string[];
+  /** put on a token that has it already, it turns into this other effect (Shaken twice: Frightened) */
+  repeat?: string;
+  /** dice rolled at the start of its bearer's turn, said in the chat (%HP: its bearer's values); a total at or over `ends` ends it */
+  turnRoll?: TurnRoll;
+  /** the chance (%) that an attack misses anyway: the attacks its bearer makes (`by`), the attacks made at it (`at`); the biggest counts */
+  miss?: MissChance };
+export type TurnRoll = { dice: string; ends?: number };
+export type MissChance = { by?: number; at?: number };
+export const EFFECT_LIFE = { includes: 6, dice: 40, ends: 999 } as const;
+/** Dice and numbers, and its bearer's values, added or taken away: "1d20+%Fort", "1d6". */
+export const TURN_DICE = /^(?:\d{0,3}d\d{1,3}|\d{1,4}|%\{[^{}%]{1,40}\}(?:\.max)?|%[\p{L}\p{N}_]+(?:\.max)?)(?:[+-](?:\d{0,3}d\d{1,3}|\d{1,4}|%\{[^{}%]{1,40}\}(?:\.max)?|%[\p{L}\p{N}_]+(?:\.max)?))*$/iu;
+function cleanTurnRoll(raw: unknown): TurnRoll | undefined {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const dice = line(r.dice, EFFECT_LIFE.dice).replace(/\s/g, "");
+  if (!dice || !TURN_DICE.test(dice)) return undefined;
+  const ends = r.ends === undefined || r.ends === null || r.ends === "" ? NaN : Math.round(Number(r.ends));
+  return { dice, ...(Number.isFinite(ends) ? { ends: clampNumber(ends, -EFFECT_LIFE.ends, EFFECT_LIFE.ends, 0) } : {}) };
+}
+function cleanMiss(raw: unknown): MissChance | undefined {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const pct = (v: unknown) => Math.round(clampNumber(v, 0, 100, 0));
+  const by = pct(r.by), at = pct(r.at);
+  return by || at ? { ...(by ? { by } : {}), ...(at ? { at } : {}) } : undefined;
+}
 /** A cost of an effect to its caster: so much of a resource, once or each of their turns. */
 export type EffectCost = { resource: string; value: number; each?: boolean };
 export const EFFECT_COSTS = { count: 4, value: 999 } as const;
@@ -99,9 +125,12 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const start = r.start === true && res.some(x => x.when === "turn");
   const cost = cleanEffectCosts(r.cost), self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
   const group = line(r.group, LIMITS.effectName);
+  const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
+    .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
+  const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
-    ...(group ? { group } : {}) };
+    ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}) };
 }
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {

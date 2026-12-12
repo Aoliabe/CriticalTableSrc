@@ -27,6 +27,8 @@ export type Effect = {
   area?: string;
   /** a kept area (drawing id) it came from that works only inside: its "each turn" changes skip turns its bearer is out of it; it ends when the area goes */
   within?: string;
+  /** the effect that brought it (its "includes"): it ends with that one */
+  from?: string;
 };
 
 /** Someone in the turn order: a token, once. */

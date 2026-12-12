@@ -1,7 +1,7 @@
 // fight.service.ts — the turn order of a table and the effects on its tokens. Both are part of the scene, so they're kept.
 import crypto from "crypto";
 import {
-  LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putOn, takeOff, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
+  LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
 } from "@criticaltable/shared";
@@ -24,7 +24,7 @@ type Step = { id: string; was: Effect[]; ended: Effect[];
   /** the resources its effects changed (each turn, and what ended), as they were before */
   res?: Token["res"];
   /** the next token's, changed by its effects as its turn began, as they were before */
-  next?: { id: string; res: Token["res"] } };
+  next?: { id: string; res: Token["res"]; effects?: Effect[] } };
 
 export type FightNeeds = {
   scenes: SceneStore;
@@ -57,9 +57,6 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     const r = (await kinds(sessionId)).find(k => k.name.toLowerCase() === speed.toLowerCase()), far = r ? t.res?.[String(r.id)]?.v ?? null : null;
     return { cells: cellsBetween(scene.grid, t, to), speed: far !== null && far > 0 ? far / cleanGrid(scene.grid).perCell : null };
   };
-  /** The master's effect of that name: the resources it changes. */
-  const madeOf = async (sessionId: string, name: string) =>
-    (await scenes.table(sessionId)).system.effects.find(x => x.name.toLowerCase() === name.toLowerCase());
 
   // ---------------------------------------------------------------- who, and which token
   function runner(seat: Seat | null): Seat {
@@ -134,14 +131,32 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
   }
   /** `t`'s turn began: what its effects do at the start of each turn. `undo`: kept with the turn that just ended, to take it back. */
   async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean): Promise<Said | null> {
-    const book = (await scenes.table(sessionId)).system.effects;
-    if (!(t.effects ?? []).some(e => book.find(x => x.name.toLowerCase() === e.name.toLowerCase())?.start)) return null;
+    const book = (await scenes.table(sessionId)).system.effects, madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
+    const was = t.effects ?? [];
+    if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll)) return null;
     const all = await kinds(sessionId), turned: Record<string, number> = {}, said: string[] = [];
-    const res = tick(scene, t, t.effects ?? [], t.res, book, all, true, turned, said);
+    let res = tick(scene, t, was, t.res, book, all, true, turned, said);
+    // its rolls each turn (its bearer's values in them): one at or over its number ends that effect
+    const ends: Effect[] = [];
+    for (const e of was) {
+      const r = madeOf(e)?.turnRoll;
+      if (!r || (e.within && !scene.drawings.find(d => d.id === e.within)?.inside?.includes(t.id))) continue;
+      const look = (name: string, max: boolean) => { const k = all.find(x => x.name.toLowerCase() === name.toLowerCase()), v = k ? res[String(k.id)] : undefined; return v ? (max ? v.m : v.v ?? v.m) : null; };
+      let total: number;
+      try { total = roll(withValues(r.dice, look)).total; } catch { continue; }
+      const over = r.ends !== undefined && total >= r.ends;
+      if (over) ends.push(e);
+      said.push(`${e.name}: ${r.dice} = ${total}${over ? ", ended" : ""}`);
+    }
     if (!said.length) return null;
+    const off = ends.length ? takeOff({ res, effects: was }, e => ends.includes(e), all) : null;
     const past = steps.get(scene.id) ?? [], last = past[past.length - 1];
-    if (undo && last) last.next = { id: t.id, res: Object.fromEntries(Object.keys(turned).filter(id => t.res[id]).map(id => [id, t.res[id]!])) };
-    await change(sessionId, scene, t, { res }, sheetChange(t.res, res, all));
+    const ids = new Set([...Object.keys(turned), ...(off?.off ?? []).flatMap(e => Object.keys(e.gave ?? {}))]);
+    if (undo && last) last.next = { id: t.id, res: Object.fromEntries([...ids].filter(id => t.res[id]).map(id => [id, t.res[id]!])), ...(off ? { effects: was } : {}) };
+    const sheet = sheetChange(t.res, res, all);
+    if (off) res = off.res;
+    await change(sessionId, scene, t, { ...(res !== t.res ? { res } : {}), ...(off ? { effects: off.effects } : {}) }, sheet);
+    if (off) await dropped(sessionId, scene, off.off);
     return about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${said.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) });
   }
   async function call(sessionId: string, scene: Scene, t: Token) {
@@ -179,11 +194,12 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     if (others.length >= LIMITS.effects) throw invalid("That's a lot of effects on one token");
     const e: Effect = { id: crypto.randomUUID(), name, turns, by: personKey(seat.who), ...(until ? { until } : {}) };
     if (turns !== null && scene.fight.turn === t.id) e.fresh = true;
-    const made = await madeOf(seat.sessionId, name);
+    const book = (await scenes.table(seat.sessionId)).system.effects, find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     const once: SheetChange = {};
-    await bear(seat.sessionId, scene, t, putOn({ res: t.res, effects: t.effects ?? [] }, e, made, made?.res?.length ? await kinds(seat.sessionId) : [], once), once);
-    const res = effectResText(made?.res);
-    return event(seat.sessionId, scene, t, `${nameOf(t)}: ${effectText(e)}${res ? ` (${res})` : ""}`);
+    const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId), () => crypto.randomUUID(), once, LIMITS.effects);
+    await bear(seat.sessionId, scene, t, b, once);
+    const [main, ...more] = b.put, made = find(main!.name), res = effectResText(made?.res);
+    return event(seat.sessionId, scene, t, `${nameOf(t)}: ${effectText(main!)}${res ? ` (${res})` : ""}${more.length ? ` + ${more.map(x => x.name).join(", ")}` : ""}`);
   }
 
   // ---------------------------------------------------------------- "/r initiative:…" and "/r effect:…"
@@ -321,6 +337,8 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         res = tick(scene, now, was, res, book, all, false, turned, said);
         // upkeep and each turn's changes go into the sheet; what ended effects give back doesn't
         const sheet = sheetChange(now.res, res, all), off = takeOff({ res, effects: was }, e => after.ended.includes(e), all);
+        // what they brought ends with them
+        if (off.off.length > after.ended.length) { after.ended = off.off; after.left = after.left.filter(e => !off.off.some(x => x.id === e.id)); }
         const changedRes = off.res !== now.res, ids = new Set([...Object.keys(turned), ...after.ended.flatMap(e => Object.keys(e.gave ?? {}))]);
         const before = Object.fromEntries([...ids].filter(id => now.res[id]).map(id => [id, now.res[id]!]));
         const past = steps.get(scene.id) ?? [];
@@ -328,7 +346,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         if (was.some(e => e.turns !== null || e.fresh) || changedRes || broke.length) await change(sessionId, scene, now, { effects: after.left, ...(changedRes ? { res: off.res } : {}) }, sheet);
         await dropped(sessionId, scene, after.ended);
         if (said.length) ended.push(await about(sessionId, scene, now, { kind: "event", body: `${nameOf(now)}: ${said.join(", ")}`, result: null, ...(await playersOwn(sessionId, now) ? {} : { private: true }) }));
-        for (const e of after.ended) ended.push(await event(sessionId, scene, now, `${nameOf(now)}: ${e.name} ended`));
+        for (const e of after.ended) if (!e.from) ended.push(await event(sessionId, scene, now, `${nameOf(now)}: ${e.name} ended`));
       }
       if (scene.fight.turn !== fight.turn) return;
       const called = set(sessionId, scene, forward(scene.fight));
@@ -352,7 +370,8 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (t && (step.was.some(e => e.turns !== null) || res)) await change(sessionId, scene, t, { effects: beforeTurn(t.effects ?? [], step.was, step.ended), ...(res ? { res } : {}) });
       // what the next token's effects did as its turn began
       const n = step.next && scene.tokens.get(step.next.id);
-      if (n) await change(sessionId, scene, n, { res: { ...n.res, ...Object.fromEntries(Object.keys(step.next!.res).filter(id => n.res[id]).map(id => [id, step.next!.res[id]!])) } });
+      if (n) await change(sessionId, scene, n, { res: { ...n.res, ...Object.fromEntries(Object.keys(step.next!.res).filter(id => n.res[id]).map(id => [id, step.next!.res[id]!])) },
+        ...(step.next!.effects ? { effects: step.next!.effects } : {}) });
     },
 
     /** Effects that count turns end with it. */

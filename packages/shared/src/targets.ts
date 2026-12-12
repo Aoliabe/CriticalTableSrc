@@ -15,6 +15,8 @@ export type Hit = {
   token: string; name: string; res: number; resName: string; delta?: number; hidden?: true;
   /** with an attack roll: whether it hit this target (a critical multiplies the damage by `times`) */
   outcome?: Outcome; times?: number;
+  /** an effect's miss chance (%) and the d100 rolled for it: at or under it, the attack missed anyway */
+  chance?: { of: number; rolled: number };
   /** what the roller multiplied it by for this target (a save for half, a weak spot) */
   factor?: number;
   /** the target made its saving throw: it takes the table's share of a save, and its effects as the table says (System -> Rolls) */

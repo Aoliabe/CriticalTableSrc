@@ -2,7 +2,7 @@
 // some of the rolls their sheets show. Kept in one JSON file in the master's own cloud (effectsFile.ts); other such files can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTable } from "../../store/useTable";
-import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart } from "@criticaltable/shared";
 import { newId, rollableNames, saveEffect, removeEffect, type Effect } from "../../../shared/effectsBook";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -90,6 +90,9 @@ function Effects() {
               e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText),
               ...(e.cost ?? []).map(c => `-${c.value} ${c.resource}${c.each ? " ⟳" : ""}`), e.self && t("effects.selfShort", { name: e.self }),
               rules.some(r => same(r.name, e.name)) && t("effects.rulesShort", { n: rules.filter(r => same(r.name, e.name)).length }), e.group && t("effects.groupShort", { name: e.group }),
+              e.includes?.length && t("effects.includesShort", { names: e.includes.join(", ") }), e.repeat && t("effects.repeatShort", { name: e.repeat }),
+              e.turnRoll && (e.turnRoll.ends === undefined ? t("effects.turnRollShort", { dice: e.turnRoll.dice }) : t("effects.turnRollEndsShort", { dice: e.turnRoll.dice, n: e.turnRoll.ends })),
+              e.miss?.by && t("effects.missByShort", { n: e.miss.by }), e.miss?.at && t("effects.missAtShort", { n: e.miss.at }),
             ].filter(Boolean).join(", ")}</small>
           </span>
           <button type="button" className="grey-button" disabled={busy} onClick={() => setEditing(e)}>{t("characters.editShort")}</button>
@@ -109,6 +112,10 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   const [rules, setRules] = useState<TargetRule[]>(() => table.getState().system.targets.rules.filter(r => same(r.name, effect.name)));
   const [group, setGroup] = useState(effect.group ?? ""), groups = useTable(s => [...new Set(s.system.effects.flatMap(e => (e.group ? [e.group] : [])))].join("\n"));
   const [name, setName] = useState(effect.name), [search, setSearch] = useState("");
+  // what it brings along, what it turns into when put on again, its roll each turn, its miss chances
+  const [includes, setIncludes] = useState((effect.includes ?? []).join(", ")), [repeat, setRepeat] = useState(effect.repeat ?? "");
+  const [rollDice, setRollDice] = useState(effect.turnRoll?.dice ?? ""), [rollEnds, setRollEnds] = useState(effect.turnRoll?.ends === undefined ? "" : String(effect.turnRoll.ends));
+  const [missBy, setMissBy] = useState(effect.miss?.by ? String(effect.miss.by) : ""), [missAt, setMissAt] = useState(effect.miss?.at ? String(effect.miss.at) : "");
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.map(m => [m.rollable, String(m.value)])));
   const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.map(m => m.rollable)));
   const [wrong, setWrong] = useState<string | null>(null);
@@ -175,14 +182,23 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
     });
     const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
     const turned = cleanTurnChanges(TURN_PARTS.flatMap(part => { const r = turn[part]; return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
-    const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, group: _g, ...rest } = effect;
+    const dice = rollDice.replace(/\s/g, "");
+    if (dice && !TURN_DICE.test(dice)) return setWrong(t("effects.badRoll"));
+    const brings = [...new Set(includes.split(",").map(x => x.trim().slice(0, LIMITS.effectName)).filter(x => x && !same(x, name.trim())))].slice(0, EFFECT_LIFE.includes);
+    const pct = (v: string) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
+    const miss = { ...(pct(missBy) ? { by: pct(missBy) } : {}), ...(pct(missAt) ? { at: pct(missAt) } : {}) };
+    const ends = rollEnds.trim() !== "" && Number.isFinite(Number(rollEnds)) ? Math.round(Number(rollEnds)) : undefined;
+    const life = { ...(brings.length ? { includes: brings } : {}), ...(repeat.trim() && !same(repeat.trim(), name.trim()) ? { repeat: repeat.trim() } : {}),
+      ...(dice ? { turnRoll: { dice, ...(ends !== undefined ? { ends } : {}) } } : {}), ...(miss.by || miss.at ? { miss } : {}) };
+    const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, group: _g,
+      includes: _i, repeat: _e, turnRoll: _n, miss: _m, ...rest } = effect;
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));
     onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}), ...(save.trim() ? { save: save.trim() } : {}), ...(onSave_.trim() ? { onSave: onSave_.trim() } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(paid.length ? { cost: paid } : {}), ...(self.trim() ? { self: self.trim() } : {}),
       ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}),
-      ...(group.trim() ? { group: group.trim() } : {}) }, rules);
+      ...(group.trim() ? { group: group.trim() } : {}), ...life }, rules);
   };
 
   return (
@@ -230,6 +246,20 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
           </label>
           {lightColor && <input type="color" className="scene-light-color" aria-label={t("scene.lightColor")} title={t("scene.lightColor")} value={lightColor} onChange={e => setLightColor(e.target.value)} />}
         </>}
+      </div>
+      <div className="effect-life">
+        <input className="session-input-text" maxLength={(LIMITS.effectName + 2) * EFFECT_LIFE.includes} placeholder={t("effects.includes")} aria-label={t("effects.includes")}
+               title={t("effects.includesHint")} value={includes} onChange={e => setIncludes(e.target.value)} />
+        <input className="session-input-text" list="effect-others" maxLength={LIMITS.effectName} placeholder={t("effects.repeat")} aria-label={t("effects.repeat")}
+               title={t("effects.repeatHint")} value={repeat} onChange={e => setRepeat(e.target.value)} />
+        <input className="session-input-text" maxLength={EFFECT_LIFE.dice} placeholder={t("effects.turnRoll")} aria-label={t("effects.turnRoll")} title={t("effects.turnRollHint")}
+               value={rollDice} onChange={e => { setRollDice(e.target.value); setWrong(null); }} />
+        <input className="session-input-text" type="number" min={-EFFECT_LIFE.ends} max={EFFECT_LIFE.ends} placeholder={t("effects.turnEnds")} aria-label={t("effects.turnEnds")}
+               title={t("effects.turnEndsHint")} value={rollEnds} disabled={!rollDice.trim()} onChange={e => setRollEnds(e.target.value)} />
+        <input className="session-input-text" type="number" min={0} max={100} placeholder={t("effects.missBy")} aria-label={t("effects.missBy")} title={t("effects.missByHint")}
+               value={missBy} onChange={e => setMissBy(e.target.value)} />
+        <input className="session-input-text" type="number" min={0} max={100} placeholder={t("effects.missAt")} aria-label={t("effects.missAt")} title={t("effects.missAtHint")}
+               value={missAt} onChange={e => setMissAt(e.target.value)} />
       </div>
       {resources.length > 0 && (
         <select className="select-dropdown effect-when" aria-label={t("effects.turnStart")} value={start ? "start" : "end"} disabled={!eachTurn}
