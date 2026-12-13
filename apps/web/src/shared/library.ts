@@ -34,6 +34,8 @@ export const MIMES: Record<Kind, string> = {
 };
 
 export type Shelf = "list" | "friends" | "public";
+/** What a JSON file of the library was made as, by a workshop (the sheet workshop, the system workshop). */
+export type JsonKind = "sheet" | "system";
 /** How a shelf is ordered: by name, where the file is (Drive, OneDrive, a link), when it was added, or who sees it. */
 export type LibOrder = { by: "date" | "name" | "source" | "share"; desc: boolean };
 export const LIB_ORDERS: LibOrder["by"][] = ["date", "name", "source", "share"];
@@ -42,9 +44,9 @@ export const libOrder = (by: LibOrder["by"]): LibOrder => ({ by, desc: by === "d
 
 /**
  * Your own files, what your friends share, or everything made public, one page; `name` narrows it to titles holding it.
- * `kind` "sheet": only JSON files the sheet workshop saved (the public list only: its shelf).
+ * `kind` "sheet" or "system": only JSON files that workshop saved (the public list only: its shelf).
  */
-export const libraryPage = (which: Shelf, page: number, limit: number, name = "", order?: LibOrder, kind?: "sheet") =>
+export const libraryPage = (which: Shelf, page: number, limit: number, name = "", order?: LibOrder, kind?: JsonKind) =>
   api.get<LibPage>(`/api/media/${which}?page=${page}&limit=${limit}${name.trim() ? `&name=${encodeURIComponent(name.trim())}` : ""}`
     + (order ? `&order=${order.by}&dir=${order.desc ? "desc" : "asc"}` : "") + (kind ? `&kind=${kind}` : ""));
 

@@ -5,8 +5,9 @@
 //     browser that opens such a sheet (shared/sheet/converter.ts). Dropped, or picked from the library, Google Drive, OneDrive or
 //     a link; one of the same name as one there replaces it.
 //   - A character file dropped here is read and summed up, and tried with the converters when there are some.
-//   - The model sheet new characters start from (ModelSheet.tsx): a fillable PDF, a JSON sheet, or the file tried here, emptied.
-import { useState } from "react";
+//   - The model sheet new characters start from (`model`: a table's ModelSheet.tsx, the workshop's its own): a fillable PDF, a JSON
+//     sheet, or the file tried here, emptied.
+import { useState, type ReactNode } from "react";
 import { docUrl } from "../../../shared/docs";
 import { CONVERTER_CHARS, CONVERTERS, TOKEN_KINDS, cleanConverter, cleanConverters, type SheetConverter } from "@criticaltable/shared";
 import { KindToggles } from "../tokens/KindToggles";
@@ -14,12 +15,9 @@ import { DropZone } from "../../../ui/files/DropZone";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import type { JsonSheet } from "../../../shared/sheet/json";
-import { ModelSheet } from "./ModelSheet";
 import { Section } from "../drawer/Section";
-import { chooseSystem } from "../../store/actions";
-import { useTable } from "../../store/useTable";
-import { table } from "../../store/tableStore";
-import { convertJsonSheet } from "../sheets/sheetValues";
+import { convertWith } from "../../../shared/sheet/convert";
+import { useSystem } from "./systemSource";
 import { readScriptFromLibrary, readSheetDropped, readSheetFromLibrary, type SheetShape } from "./sheetShape";
 import { t } from "../../../i18n/i18n";
 import type { Notice } from "../../../ui/useAction";
@@ -27,19 +25,19 @@ import type { Notice } from "../../../ui/useAction";
 const ACCEPT = "application/json,.json,text/plain,.txt";
 const SCRIPT = ".js,.mjs,text/javascript,application/javascript";
 
-export function SheetStandard() {
+export function SheetStandard({ model }: { model: (sample: JsonSheet | null) => ReactNode }) {
   const [shape, setShape] = useState<SheetShape | null>(null);
   const [tried, setTried] = useState<Notice | null>(null);
   const [sample, setSample] = useState<JsonSheet | null>(null);     // what the converters made of it, for a model sheet
   const [notice, setNotice] = useState<Notice | null>(null);
-  const converters = useTable(s => s.system.converters);
+  const source = useSystem(), converters = source.system.converters;
 
   const tryOn = async (s: SheetShape) => {
     setTried(null);
     setSample(null);
-    if (!s.text || !table.getState().system.converters.length) return;
+    if (!s.text || !source.get().system.converters.length) return;
     try {
-      const { sheet, by } = await convertJsonSheet(s.text);
+      const { sheet, by } = await convertWith(source.get().system.converters, s.text);
       setSample(sheet);
       const entries = sheet.sections.reduce((n, x) => n + x.entries.length, 0);
       setTried({ kind: "ok", text: t("sheetStd.converted", { name: sheet.name, sections: sheet.sections.length, entries, by: by ?? "" }) });
@@ -55,14 +53,14 @@ export function SheetStandard() {
   };
   /** The converters as they'll be (the table takes them at once): a file tried here is tried again with them. */
   const keep = (next: SheetConverter[]) => {
-    chooseSystem({ ...table.getState().system, converters: next });
+    source.setSystem({ ...source.get().system, converters: next });
     if (shape) void tryOn(shape); else { setTried(null); setSample(null); }
   };
   const takeScript = (name: string, code: string) => {
     setNotice(null);
     const got = cleanConverter({ name, code });
     if (!got) return setNotice({ kind: "err", text: t("sheetStd.scriptTooBig") });
-    const list = table.getState().system.converters, at = list.findIndex(c => c.name.toLowerCase() === got.name.toLowerCase());
+    const list = source.get().system.converters, at = list.findIndex(c => c.name.toLowerCase() === got.name.toLowerCase());
     const next = at >= 0 ? list.map((c, i) => (i === at ? { ...got, for: c.for } : c)) : [...list, got];
     if (cleanConverters(next).length < next.length) {
       return setNotice({ kind: "err", text: t("sheetStd.scriptsFull", { n: CONVERTERS.count, chars: CONVERTERS.chars.toLocaleString() }) });
@@ -122,7 +120,7 @@ export function SheetStandard() {
         )}
         <InlineNotice notice={tried} />
 
-        <ModelSheet sample={sample} />
+        {model(sample)}
       </div>
     </Section>
   );

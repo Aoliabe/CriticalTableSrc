@@ -35,7 +35,7 @@ export function CreatePanel() {
         <h2>{t("create.workshops")}</h2>
         <div className="dice-skin-cards">
           <CreateCard icon={sheetWorkshopIcon} title={t("create.sheetWorkshop")} hint={t("create.sheetWorkshopHint")} href="sheet-workshop.html" />
-          <CreateCard icon={systemWorkshopIcon} title={t("create.systemWorkshop")} hint={t("create.soon")} />
+          <CreateCard icon={systemWorkshopIcon} title={t("create.systemWorkshop")} hint={t("create.systemWorkshopHint")} href="system-workshop.html" />
         </div>
       </section>
       <section className="account-section">

@@ -4,15 +4,14 @@
 import { MAX_TURN_PARTS, TURN_MODES, UNLIMITED, cleanSystem, type TurnEconomy } from "@criticaltable/shared";
 import type { ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
-import { chooseSystem } from "../../store/actions";
-import { useTable } from "../../store/useTable";
+import { useSystem } from "./systemSource";
 import { Section } from "../drawer/Section";
 import { t } from "../../../i18n/i18n";
 
 export function TurnsSection() {
-  const system = useTable(s => s.system), resources = useTable(s => s.resources);
+  const { system, resources, setSystem } = useSystem();
   const e = system.turns;
-  const set = (patch: Partial<TurnEconomy>) => chooseSystem(cleanSystem({ ...system, turns: { ...e, ...patch } }));
+  const set = (patch: Partial<TurnEconomy>) => setSystem(cleanSystem({ ...system, turns: { ...e, ...patch } }));
   const part = (key: "moves" | "actions" | "bonus" | "reactions", label: string, more?: ReactNode) => (
     <div className="turns-part">
       <label className="turns-count">

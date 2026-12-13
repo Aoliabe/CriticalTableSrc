@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { LIMITS, canAddEffects, canRemoveEffect, effectText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
 import deleteIcon from "../../../../assets/deleteIcon.png";
 import { effectLook, picturedEffects } from "../../../shared/effectLook";
+import { lastsText } from "../../../shared/effectText";
 import { IconButton } from "../../../ui/IconButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction } from "../../../ui/useAction";
@@ -48,8 +49,6 @@ function Chip({ effect: e, tied, onRemove }: { effect: Effect; tied?: string; on
 
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** One of the master's effects, as the drop-down shows it: its name, and what it changes. */
-/** How long the master's effect lasts: "3 turns", "until the fight ends"… */
-export const lastsText = (d: string) => (d === "fight" ? tr("effects.untilFight") : d === "scene" ? tr("effects.untilScene") : tr("effects.lasts", { n: d }));
 export const effectOption = (e: TableEffect) => {
   const mods = [e.duration && lastsText(e.duration), ...e.mods.slice(0, 3).map(m => `${m.rollable} ${signed(m.value)}`)].filter(Boolean).join(", ");
   return mods ? `${e.name} (${mods}${e.mods.length > 3 ? ", …" : ""})` : e.name;

@@ -36,7 +36,7 @@ function Files() {
   const offer = (file: ReadSystem) => { setNotice(null); setAsked(file); };
   const load = (file: ReadSystem, replace: boolean) => run(async () => {
     setAsked(null);
-    await applySystem(file, replace);
+    if (!await applySystem(file, replace)) return t("systems.loadedNoModels");
     return file.name ? t("systems.loadedNamed", { name: file.name }) : t("systems.loaded");
   });
 
@@ -57,7 +57,7 @@ function Files() {
       <LibraryRow kinds={["json"]} onPick={async (id, title) => offer(await readFromLibrary(id, title))} />
       {asked && <LoadDialog file={asked} busy={busy} onCancel={() => setAsked(null)} onLoad={(parts, replace) => void load(onlyParts(asked, parts), replace)} />}
       <InlineNotice notice={notice} />
-      <button type="button" className="grey-button system-files-export" onClick={() => exportSystem(name)}>{t("systems.export")}</button>
+      <button type="button" className="grey-button system-files-export" onClick={() => void exportSystem(name)}>{t("systems.export")}</button>
     </div>
   );
 }
@@ -67,12 +67,13 @@ function LoadDialog({ file, busy, onCancel, onLoad }: { file: ReadSystem; busy: 
   const has = partsOf(file);
   const [ticked, setTicked] = useState<Set<SystemPart>>(() => new Set(has));
   const [replace, setReplace] = useState(true);
-  const lists = (["resources", "effects", "converters"] as const).some(p => ticked.has(p));
+  const lists = (["resources", "effects", "converters", "models"] as const).some(p => ticked.has(p));
   const flip = (p: SystemPart) => setTicked(s => { const n = new Set(s); if (n.has(p)) n.delete(p); else n.add(p); return n; });
   const detail = (p: SystemPart) =>
     p === "resources" ? file.resources.map(r => r.name).join(", ")
     : p === "effects" ? file.effects.map(e => e.name).join(", ")
     : p === "converters" ? (file.converters ?? []).map(c => c.name).join(", ")
+    : p === "models" ? (file.models ?? []).map(m => m.title).join(", ")
     : "";
   return (
     <Modal label={t("systems.load")} onClose={onCancel} className="modal-content system-load-dialog">

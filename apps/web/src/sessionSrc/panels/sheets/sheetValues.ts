@@ -1,6 +1,6 @@
 // sheetValues.ts — a token's resources, from its character's sheet. Read once: from then on the token's own numbers count, until
 // someone asks for the sheet's again.
-import { convertersFor, mainDice, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
+import { mainDice, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { libFile, libText } from "../../../shared/libCache";
 import { openPdf } from "../../../shared/pdf";
@@ -9,8 +9,8 @@ import { readSheet } from "../../../shared/sheet/read";
 import { fieldOf, valuesOf } from "../../../shared/sheet/values";
 import { detect } from "../../../shared/sheet/detect";
 import { detectPrinted } from "../../../shared/sheet/printed";
-import { SHEET_FORMAT, jsonRollables, jsonValues, numberOnSheet, parseSheetJson, plainNumber, resourceEntry, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
-import { ConverterError, runConverter } from "../../../shared/sheet/converter";
+import { jsonRollables, jsonValues, numberOnSheet, plainNumber, resourceEntry, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
+import { convertWith, numbersOfSheet } from "../../../shared/sheet/convert";
 import { withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
 import { t as tr } from "../../../i18n/i18n";
 import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
@@ -29,27 +29,8 @@ type Values = Record<string, ResourceValue>;
  * the converter scripts the master set (System → Sheets), run sealed off (shared/sheet/converter.ts). They're tried in order: one
  * whose `accepts(data)` says no is passed over, one that fails lets the next try; the first that gives a sheet reads it (`by`).
  */
-export async function convertJsonSheet(text: string, kind?: TokenKind): Promise<{ sheet: JsonSheet; by?: string }> {
-  let raw: any;
-  try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error(tr("sheets.notJson")); }
-  if (raw?.format === SHEET_FORMAT) return { sheet: parseSheetJson(text) };
-  const converters = table.getState().system.converters;
-  if (!converters.length) throw new Error(tr("sheets.noConverter"));
-  const failed: string[] = [];
-  for (const c of convertersFor(converters, kind)) {            // those meant for this kind of token first
-    let out: string;
-    try { out = await runConverter(c.code, raw); }
-    catch (err) {
-      if (err instanceof ConverterError && err.skipped) continue;
-      const why = err instanceof ConverterError ? (err.message === "timeout" ? tr("sheets.converterSlow") : err.message) : String(err);
-      failed.push(tr("sheets.converterFailed", { name: c.name, why }));
-      continue;
-    }
-    try { return { sheet: parseSheetJson(out), by: c.name }; }
-    catch (err) { failed.push(tr("sheets.converterFailed", { name: c.name, why: (err as Error).message })); }
-  }
-  throw new Error(failed.length ? failed.join(" ") : tr("sheets.noConverterTook"));
-}
+export const convertJsonSheet = (text: string, kind?: TokenKind): Promise<{ sheet: JsonSheet; by?: string }> =>
+  convertWith(table.getState().system.converters, text, kind);
 export const readJsonSheet = async (text: string, kind?: TokenKind): Promise<JsonSheet> => (await convertJsonSheet(text, kind)).sheet;
 /** What a character's token on this table is (its sheet is read with the converters for it). */
 export const kindOfCharacter = (character: number): TokenKind =>
@@ -196,14 +177,7 @@ export const rollablesOnTable = async (name: (r: Rollable[]) => string[]): Promi
 
 /** The names of the numbers on the JSON sheets here that aren't rolls (attributes, defenses): the System may add them to a roll. */
 export const numbersOnTable = async (): Promise<string[]> =>
-  (await pagesOnTable()).flatMap(p => {
-    if (!p.json) return [];
-    const sheet = liveOf(p.json, undefined).sheet;
-    return sheet.sections.flatMap(s => s.entries)
-      .filter(e => !e.roll && e.kind !== "attack" && (e.value !== undefined && e.value !== "" || !!e.parts?.length || !!e.formulas)
-                   && numberOnSheet(sheet, e.label) !== undefined)
-      .map(e => e.label.trim());
-  });
+  (await pagesOnTable()).flatMap(p => (p.json ? numbersOfSheet(liveOf(p.json, undefined).sheet) : []));
 
 /** The rolls on the sheets of the character behind a token: the sheet in use's, then the others' it hasn't. */
 export const rollablesOfToken = async (id: string): Promise<Rollable[]> => (await sheetOfToken(id)).rollables;

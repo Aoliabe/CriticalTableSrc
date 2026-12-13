@@ -5,7 +5,7 @@ import type { Page } from "../../core/clean";
 import type { StoredFile } from "../../core/files";
 
 /** What a JSON file is made as, when the page that saved it said so: a character sheet (the sheet workshop's shelf lists these). */
-export type JsonKind = "sheet";
+export type JsonKind = "sheet" | "system";
 export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean; jsonKind: JsonKind | null };
 export type NewItem = Omit<LibraryItem, "id" | "takenDown" | "jsonKind"> & { shareRule: string; asPicture: boolean; crop: Crop; jsonKind?: JsonKind | null };
 

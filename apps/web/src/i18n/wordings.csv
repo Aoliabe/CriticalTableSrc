@@ -51,8 +51,8 @@ involved.create,Make your own content,Crie seu próprio conteúdo
 create.workshops,Workshops,Oficinas
 create.sheetWorkshop,Sheet workshop,Oficina de fichas
 create.sheetWorkshopHint,"Build a sheet, no code","Monte uma ficha, sem código"
+create.systemWorkshopHint,"Set a game's rules, no table needed","Monte as regras de um jogo, sem mesa"
 create.systemWorkshop,System workshop,Oficina de sistemas
-create.soon,Coming soon,Em breve
 workshop.title,Sheet workshop,Oficina de fichas
 workshop.back,Profile,Perfil
 workshop.tab.builder,Builder,Montar
@@ -1048,6 +1048,7 @@ systems.askNamed,"Load {name}? The sections ticked replace this table's; the res
 systems.load,Load,Carregar
 systems.loaded,System loaded.,Sistema carregado.
 systems.loadedNamed,{name} loaded.,{name} carregado.
+systems.loadedNoModels,"Loaded, without the model sheets: link Google Drive or OneDrive to keep them.","Carregado, sem as fichas modelo: vincule o Google Drive ou o OneDrive para guardá-las."
 systems.export,Download file,Baixar arquivo
 systems.import,Import,Importar
 systems.onlyName,"This file has only a name.","Este arquivo só tem um nome."
@@ -1062,6 +1063,7 @@ systems.part.turns,Turn economy,Economia de turno
 systems.part.resources,Resources,Recursos
 systems.part.effects,Effects,Efeitos
 systems.part.converters,Sheet converters,Conversores de ficha
+systems.part.models,Model sheets,Fichas modelo
 sheetStd.title,Sheets,Fichas
 sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha
 sheetStd.drop,"Drop a .json or .txt file here, or click to choose one","Solte um arquivo .json ou .txt aqui, ou clique para escolher um"
@@ -2203,3 +2205,22 @@ table.lightNoSheet,A light table has no character sheets.,Uma mesa leve não tem
 table.lightNoMusic,A light table has no music.,Uma mesa leve não tem música.
 table.lightNoTargets,"A light table has no rolls on targets: roll the dice with /r.","Uma mesa leve não tem rolagens em alvos: role os dados com /r."
 gm.clickChooseImageOnly,"or click to choose · image or video","ou clique para escolher · imagem ou vídeo"
+systemShop.title,System workshop,Oficina de sistemas
+systemShop.tab.sheets,Sheets,Fichas
+systemShop.about,System,Sistema
+systemShop.name,Name,Nome
+systemShop.nameIt,Give the system a name first.,Dê um nome ao sistema primeiro.
+systemShop.fileName,system,sistema
+systemShop.tooBig,The file passes 2 MB: use fewer or smaller model sheets.,O arquivo passa de 2 MB: use menos fichas modelo ou menores.
+systemShop.apply,Apply,Aplicar
+systemShop.kept,Kept in this system.,Guardado neste sistema.
+systemShop.shareHint,"Others find it on the shelf, to clone.","Outros a encontram na estante, para clonar."
+systemShop.openTitle,Open a system,Abrir um sistema
+systemShop.shelfHint,Systems people shared from the workshop.,Sistemas compartilhados na oficina.
+systemShop.shelfEmpty,No systems on the shelf yet.,Nenhum sistema na estante ainda.
+systemShop.modelsHint,"Carried inside the system file. New characters start on them, emptied.","Vão dentro do arquivo do sistema. Personagens novos começam nelas, vazias."
+systemShop.fromShelf,From the sheet shelf,Da estante de fichas
+systemShop.use,Use,Usar
+systemShop.addModel,Add model sheet,Adicionar ficha modelo
+systemShop.connectCloud,Link Google Drive or OneDrive in Profile → Assets to save systems.,Vincule o Google Drive ou o OneDrive em Perfil → Arquivos para salvar sistemas.
+systemShop.modelAdded,{name} added.,{name} adicionada.

@@ -158,3 +158,24 @@ describe("importing some sections of a system", () => {
     expect(onlyParts(read, ["rolls"]).resources).toEqual([]);
   });
 });
+
+describe("model sheets in a system file", () => {
+  const sheet = { format: "criticaltable-sheet", name: "Hero", sections: [] };
+  const file = systemFile("Mine", DEFAULT_SYSTEM, [], [
+    { title: "Hero", for: ["pc", "npc"], sheet },
+    { title: "Beast", for: ["npc", "monster"], sheet: { ...sheet, name: "Beast" } },
+    { title: "Bad", for: ["monster"], sheet: { name: "not a sheet" } },
+  ]);
+  it("carries the sheets themselves, each kind of token once", () => {
+    expect(file.models?.map(m => [m.title, m.for])).toEqual([["Hero", ["pc", "npc"]], ["Beast", ["monster"]]]);
+  });
+  it("reads them back, and they're a part to tick", () => {
+    const read = readSystemFile(JSON.stringify(file))!;
+    expect(read.models?.[0]?.sheet).toEqual(sheet);
+    expect(partsOf(read)).toContain("models");
+    expect(onlyParts(read, ["rolls"]).models).toEqual([]);
+  });
+  it("leaves them out when there are none", () => {
+    expect("models" in systemFile("Mine", DEFAULT_SYSTEM, [])).toBe(false);
+  });
+});

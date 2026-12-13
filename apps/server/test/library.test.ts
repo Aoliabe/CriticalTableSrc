@@ -138,6 +138,19 @@ describe("public files", () => {
     expect((await me.http("POST", "/api/media/clone", { asset_id: sheet })).body).toEqual({ success: true });
     expect(await query("SELECT json_kind FROM user_assets WHERE user_id = ?", [me.id])).toEqual([{ json_kind: "sheet" }]);
   });
+
+  it("narrowed to systems: the system workshop's files, apart from sheets", async () => {
+    const me = await user(), stranger = await user();
+    const json = { file_type: "json", file_extension: "json", share_rule: "all" };
+    const system = await add(stranger, { ...json, json_kind: "system" });
+    const sheet = await add(stranger, { ...json, json_kind: "sheet" });
+    const list = async (kind: string) => ((await me.http("GET", `/api/media/public?kind=${kind}&limit=50`)).body.assets as any[]).map(a => a.asset_id);
+    expect(await list("system")).toContain(system);
+    expect(await list("system")).not.toContain(sheet);
+    expect(await list("sheet")).not.toContain(system);
+    expect((await stranger.http("POST", "/api/media/json-kind", { asset_id: sheet, kind: "system" })).body).toEqual({ success: true });
+    expect(await list("system")).toContain(sheet);
+  });
 });
 
 describe("ordering", () => {

@@ -4,12 +4,11 @@ import { useState } from "react";
 import { MATH, TOKEN_KINDS, MARK_LIMITS, cleanMath, type Down, type MarkStep, type TokenKind } from "@criticaltable/shared";
 import { SavedInput } from "../../../ui/SavedField";
 import { KIND_NAMES } from "../tokens/kinds";
-import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 import { useTargets } from "./TargetRulesForm";
 
 export function SoakForm() {
-  const { tg, set } = useTargets(), resources = useTable(s => s.resources);
+  const { tg, set, resources } = useTargets();
   return (
     <div className="target-rules" role="list" aria-label={t("gm.soak")}>
       {tg.soak.map((n, i) => (
@@ -59,7 +58,7 @@ export function DeathFaintForm() {
 }
 
 export function ThresholdsForm() {
-  const { tg, set } = useTargets(), resources = useTable(s => s.resources), marks = tg.marks;
+  const { tg, set, resources } = useTargets(), marks = tg.marks;
   const mark = (patch: Partial<typeof marks>) => set({ marks: { ...marks, ...patch } });
   const step = (i: number, patch: Partial<MarkStep>) => mark({ steps: marks.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   return (

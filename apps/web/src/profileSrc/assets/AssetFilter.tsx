@@ -1,12 +1,12 @@
 // AssetFilter.tsx — the bar on top of each library list (yours, friends', public): find by name, and the order.
 import { useEffect, useState } from "react";
 import { useT } from "../../i18n/i18n";
-import { LIB_ORDERS, libOrder, libraryPage, type LibItem, type LibOrder, type Shelf } from "../../shared/library";
+import { LIB_ORDERS, libOrder, libraryPage, type JsonKind, type LibItem, type LibOrder, type Shelf } from "../../shared/library";
 import { FindBox } from "../../ui/FindBox";
 import { useList, type ListPage } from "../../ui/useLoad";
 
 /** One shelf of the library, searched by name and ordered; a new search or order starts again from the first page. `kind`: see libraryPage. */
-export function useShelf(which: Shelf, kind?: "sheet") {
+export function useShelf(which: Shelf, kind?: JsonKind) {
   const [name, setName] = useState("");
   const [asked, setAsked] = useState("");                  // what the list was last loaded with
   const [order, setOrder] = useState<LibOrder>(libOrder("date"));

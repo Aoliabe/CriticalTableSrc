@@ -1,7 +1,7 @@
 // SheetNames.tsx — a list of roll names the master picks from the sheets on the table (attack rolls, damage adds, saves):
 // each with ×, and "+ Add" that lists the rolls found on the sheets behind the table's tokens, exactly as they're written there.
 import { useState } from "react";
-import { numbersOnTable, rollablesOnTable } from "../sheets/sheetValues";
+import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
 
 
@@ -9,7 +9,7 @@ const same = (a: string, b: string) => a.normalize("NFC").toLowerCase() === b.no
 
 export function SheetNames({ title, value, onChange }: { title: string; value: string[]; onChange: (next: string[]) => void }) {
   const [found, setFound] = useState<{ rolls: string[]; numbers: string[] } | null>(null), 
-  [looking, setLooking] = useState(false);
+  [looking, setLooking] = useState(false), { rollables: rollablesOnTable, numbers: numbersOnTable } = useSystem();
   const open = async () => {
     setLooking(true);
     const [rolls, numbers] = await Promise.all([

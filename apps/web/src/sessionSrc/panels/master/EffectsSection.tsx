@@ -1,7 +1,6 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { useTable } from "../../store/useTable";
 import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart, withEffects, TABLE_EFFECTS, type TableEffect } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -9,23 +8,20 @@ import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
-import { numbersOnTable, rollablesOnTable } from "../sheets/sheetValues";
-import { WARM } from "../scene/Lights";
+import { WARM, lastsText } from "../../../shared/effectText";
 import { readBook } from "./effectsFile";
-import { readFromLibrary } from "./savedSystems";
+import { readFromLibrary } from "./systemRead";
 import { t } from "../../../i18n/i18n";
-import { lastsText } from "../adventure/Effects";
-import { chooseSystem, setEffects } from "../../store/actions";
-import { table } from "../../store/tableStore";
+import { useSystem, type SystemSource } from "./systemSource";
 import { RuleCard } from "./TargetRulesForm";
 
 const same = (a: string, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
 /** An effect's damage rules (System -> Damage) are kept with the table's, by its name: saved, they take the place of those of its old name. */
-function saveRules(was: string, now: string, rules: TargetRule[]) {
-  const system = table.getState().system, tg = system.targets;
+function saveRules(source: SystemSource, was: string, now: string, rules: TargetRule[]) {
+  const system = source.get().system, tg = system.targets;
   const kept = tg.rules.filter(r => !same(r.name, was)), mine = rules.map(r => ({ ...r, name: now }));
   if (!was && !mine.length) return;
-  chooseSystem(cleanSystem({ ...system, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
+  source.setSystem(cleanSystem({ ...system, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
 }
 
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
@@ -60,15 +56,15 @@ const withIds = (list: TableEffect[]): Effect[] => list.map((e, i) => ({ id: `e$
 const plainOf = ({ id: _id, ...e }: Effect): TableEffect => e;
 
 function Effects() {
-  const list = useTable(s => s.system.effects), rules = useTable(s => s.system.targets.rules);
+  const source = useSystem(), { setEffects } = source, list = source.system.effects, rules = source.system.targets.rules;
   const all = useMemo(() => withIds(list), [list]);
   const [editing, setEditing] = useState<Effect | null>(null);
   const [find, setFind] = useState(""), [sure, setSure] = useState(false);
   const [rollables, setRollables] = useState<string[]>([]);
   useEffect(() => {
-    Promise.all([rollablesOnTable(r => rollableNames(r, name => t("effects.damageOf", { name }))), numbersOnTable()])
+    Promise.all([source.rollables(r => rollableNames(r, name => t("effects.damageOf", { name }))), source.numbers()])
       .then(([rolls, numbers]) => setRollables([...rolls, ...numbers]), err => console.warn("The table's sheets:", err));
-  }, []);
+  }, [source.rollables, source.numbers]);
   const known = useMemo(() => [...new Set([...rollables, ...list.flatMap(e => e.mods.map(m => m.rollable))])].sort((a, b) => a.localeCompare(b)), [rollables, list]);
   const { run, busy, notice } = useAction(async (work: () => Promise<string | void>) => {
     const said = await work();
@@ -80,9 +76,9 @@ function Effects() {
     <EffectForm effect={editing} rollables={known} others={all.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
                 onCancel={() => setEditing(null)}
                 onSave={(e, rules) => run(async () => {
-                  const now = withIds(table.getState().system.effects), at = now.findIndex(x => x.id === e.id && x.name.toLowerCase() === editing.name.toLowerCase());
+                  const now = withIds(source.get().system.effects), at = now.findIndex(x => x.id === e.id && x.name.toLowerCase() === editing.name.toLowerCase());
                   await put(at < 0 ? [...now, e] : now.map((x, i) => (i === at ? e : x)));
-                  saveRules(editing.name, e.name, rules);
+                  saveRules(source, editing.name, e.name, rules);
                   setEditing(null);
                 })} />
   );
@@ -93,7 +89,7 @@ function Effects() {
         await run(async () => {
           const from = (await readBook(id).catch(() => null))?.effects ?? (await readFromLibrary(id, title)).effects;
           if (!from.length) throw new Error(t("effects.notEffectsFile"));
-          const now = table.getState().system.effects, had = new Set(now.map(e => e.name.toLowerCase()));
+          const now = source.get().system.effects, had = new Set(now.map(e => e.name.toLowerCase()));
           await setEffects(withEffects(now, from.map(e => plainOf({ ...e, id: "" }))));
           return t("effects.broughtIn", { n: from.filter(e => !had.has(e.name.toLowerCase())).length });
         });
@@ -143,8 +139,9 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   effect: Effect; rollables: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect, rules: TargetRule[]) => void; onCancel: () => void;
 }) {
   // the damage rules a token follows while it has this effect (System -> Damage), and the group of effects it doesn't stack with
-  const [rules, setRules] = useState<TargetRule[]>(() => table.getState().system.targets.rules.filter(r => same(r.name, effect.name)));
-  const [group, setGroup] = useState(effect.group ?? ""), groups = useTable(s => [...new Set(s.system.effects.flatMap(e => (e.group ? [e.group] : [])))].join("\n"));
+  const { system, resources, unit } = useSystem();
+  const [rules, setRules] = useState<TargetRule[]>(() => system.targets.rules.filter(r => same(r.name, effect.name)));
+  const [group, setGroup] = useState(effect.group ?? ""), groups = [...new Set(system.effects.flatMap(e => (e.group ? [e.group] : [])))].join("\n");
   const [name, setName] = useState(effect.name), [search, setSearch] = useState("");
   // what it brings along, what it turns into when put on again, its roll each turn, its miss chances
   const [includes, setIncludes] = useState((effect.includes ?? []).join(", ")), [repeat, setRepeat] = useState(effect.repeat ?? "");
@@ -155,10 +152,9 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   const [wrong, setWrong] = useState<string | null>(null);
   const [until, setUntil] = useState(isUntil(effect.duration) ? effect.duration : "");
   const [duration, setDuration] = useState(isUntil(effect.duration) ? "" : effect.duration ?? ""), [save, setSave] = useState(effect.save ?? ""), [onSave_, setOnSave] = useState(effect.onSave ?? "");
-  const saves = useTable(s => s.system.targets.saveFrom);                // System → Rolls: "Saving throws with"
+  const saves = system.targets.saveFrom;                // System → Rolls: "Saving throws with"
   // the system's resources (HP, Defense…): each on or off, with its value and when it acts; a bar is two of them, what it has now and its most
   type ResRow = { value: string; when: EffectResWhen };
-  const resources = useTable(s => s.resources);
   const isBar = (name: string) => resources.find(r => r.name.toLowerCase() === name.toLowerCase())?.kind === "bar";
   const [res, setRes] = useState<Record<string, ResRow>>(() => {
     const out: Record<string, ResRow> = {};
@@ -172,7 +168,6 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   // the light it gives its bearer, around them (a torch, a light spell)
   const [lightLevel, setLightLevel] = useState<"" | "normal" | "twilight" | "dark">(effect.light?.level ?? ""), [lightRange, setLightRange] = useState(String(effect.light?.range ?? ""));
   const [lightColor, setLightColor] = useState(effect.light?.color ?? "");
-  const unit = useTable(s => s.grid.unit);
   // its "each turn" changes: at the end of its bearer's turn, or at the start
   const [start, setStart] = useState(!!effect.start), eachTurn = Object.values(res).some(r => r.when === "turn");
   // what it costs its caster (once, or each of their turns while it lasts), and an effect it puts on them too (a trade-off)

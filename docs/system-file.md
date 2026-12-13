@@ -1,8 +1,8 @@
 # System files
 
-A system file holds a table's rules: how its dice are rolled, what a critical does, how distances are measured, its resources and its effects. Save one from **Game master panel → System → Saved systems**, or write your own and load it on any table: drop it there, or pick it from your library, Google Drive, OneDrive or a link.
+A system file holds a table's rules: how its dice are rolled, what a critical does, how distances are measured, its resources and its effects. Save one from **Game master panel → System → Saved systems**, build one with no table at all in the **System workshop** (Profile → Create), or write your own, and load it on any table: drop it there, or pick it from your library, Google Drive, OneDrive or a link. The workshop's shelf lists the systems people shared, to clone.
 
-It is JSON. The file may end in `.json` or `.txt`.
+It is JSON. The file may end in `.json` or `.txt`, up to 2 MB (its converters and model sheets are inside it).
 
 ## A whole file
 
@@ -28,7 +28,7 @@ It is JSON. The file may end in `.json` or `.txt`.
 }
 ```
 
-A file holds every rule the System tab edits: Rolls (with players on targets, defense and saving throws), Damage, Criticals, Measuring, Resources and Effects. **Export** (or Save) writes all of them.
+A file holds every rule the System tab edits: Rolls (with players on targets, defense and saving throws), Damage, Criticals, Measuring, Turns, Resources and Effects, and the sheets' converters and model sheets. **Export** (or Save) writes all of them.
 
 ## Loading a file: only what it has changes
 
@@ -119,3 +119,11 @@ How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players
 `types` limits a rule to some damage types and elements: it applies when the damage is any of them (`[]` = all damage, e.g. a flat Damage Reduction). An older `"type": "fire"` is read as `["fire"]`. `by` (a resource's name) takes the value from that resource on the target instead of `value`, e.g. `{ "name": "", "kind": "reduce", "types": ["fire"], "by": "Fire soak" }`; a target without it (or at 0) isn't changed. `order`: `flat` takes reductions off before the percentages, `percent` after. Before rolling, the roller may also multiply each target's share by ×0, ×½, ×1 or ×2, and mark the targets that made their saving throw. `save` is what a saving throw leaves of the damage: `half` (default), `quarter`, `none` or `full`. `saveEffects` is what it does to the effects the roll puts: `none` (default: none put), `all` (put as they are) or `half` (put for half their turns, rounded up; effects without turns stay so). `attackFrom` names the sheet rolls an attack test may be rolled with (the pop-up offers those on the roller's sheet), `damageFrom` those whose bonus may be added to the damage, `stacking` how an attack's damage type and element (rolled apart) meet reductions: `stack` (default: one attack, each flat reduction and armor once), `apart` (two attacks, each with its own reductions, armor and marks; armor spent once) or `ask` (the roller ticks "Damage rolls stack"), `saveFrom` those a saving throw (`/r save`) may be rolled with. The master adds them from a list of the rolls on the sheets behind the table's tokens.
 
 `soak` lists resources by name in the order damage goes through them, when a roll picks more than one: each takes what it has left, the last takes the rest (no floor); healing fills only the last. A shield is a resource put first. `marks` turns damage into marks before it's taken: `steps` (up to 6) are "damage of at least `at` makes `n` marks", `at` a number or the name of one of the target's resources (its value); `below` is the marks under the first step (0 damage makes none), `every` adds one mark for each that many over the highest step reached (0 = off). Daggerheart: Major → 2, Severe → 3, below 1. Savage Worlds: Toughness → 0, every 4. No steps = damage as it is. `armorDoes` is what armor does: `"off"`, `"step"` (drops the marks one step; below the first step: none; no `every` extras), `"flat"` or `"percent"` (takes `armorBy` off the damage, or that percentage, before the marks). `armorBy` is numbers and the target's resources added up, like `"DR + Power + 2"` (a resource it lacks counts 0), so armor, powers and the like can each be a resource. `armor` names the resource one point of which is spent each time armor helps (`""`: nothing spent, always on); `armorPc` (players' tokens) and `armorNpc` (the rest) say who spends it: `"auto"` whenever it lowers the marks, `"ask"` when the target's controller clicks "Use armor" on the roll. Undoing the roll gives the slot back.
+
+## converters
+
+The scripts that read other sheet formats (see [the converter script](sheet-converter-script.md)), in the order they're tried: a list of `{ "name", "code" }`. They merge by name with the table's: one of the same name takes the file's code, new ones are added after.
+
+## models
+
+The model sheets new characters start on (`+ Empty sheet` when adding a token): a list of `{ "title", "for", "sheet" }`. `sheet` is a whole JSON sheet (`"format": "criticaltable-sheet"`, see [character sheet JSON](character-sheet-json.md)), already emptied; `for` lists the kinds of token it's for (`"pc"`, `"npc"`, `"monster"`), each kind taken by the first model that names it. A table that loads them keeps them in its master's cloud.

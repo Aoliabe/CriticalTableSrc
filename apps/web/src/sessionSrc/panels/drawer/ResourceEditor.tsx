@@ -8,11 +8,8 @@ import targetIcon from "../../../../assets/targetIcon.png";
 import { ActionButton } from "../../../ui/ActionButton";
 import { FindBox, nameHas } from "../../../ui/FindBox";
 import { IconButton } from "../../../ui/IconButton";
-import { changeToken, saveResources } from "../../store/actions";
-import { useLight, useTable } from "../../store/useTable";
-import { table } from "../../store/tableStore";
-import { fillTokens } from "../sheets/sheetValues";
-import { t, tn } from "../../../i18n/i18n";
+import { useSystem } from "../master/systemSource";
+import { t } from "../../../i18n/i18n";
 
 const PALETTE = ["#e53935", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00", "#00acc1", "#9e9e9e"];
 /** `key`: to tell rows apart that have no id yet */
@@ -21,20 +18,8 @@ let keys = 0;
 /** a new resource starts pinned while fewer than this are */
 const PINNED_START = 4;
 
-/** Tokens on the map drop the max of resources that are single values now. */
-async function dropMax() {
-  const s = table.getState(), single = s.resources.filter(r => r.kind === "value").map(r => String(r.id));
-  for (const tk of Object.values(s.tokens)) {
-    const stale = single.filter(id => tk.res?.[id] && tk.res[id]!.m !== null);
-    if (!stale.length) continue;
-    const res = { ...tk.res };
-    for (const id of stale) res[id] = { ...res[id]!, m: null };
-    await changeToken(tk.id, { res }, true).catch(() => {});
-  }
-}
-
 export function ResourceEditor() {
-  const resources = useTable(s => s.resources), light = useLight();      // light: no rolls on targets, no sheets
+  const { resources, light, atTable, setResources } = useSystem();      // light: no rolls on targets, no sheets
   const [draft, setDraft] = useState<Draft[]>([]);
   const [dirty, setDirty] = useState(false);
   const [find, setFind] = useState("");
@@ -92,12 +77,10 @@ export function ResourceEditor() {
         }}>{t("drawer.addResource")}</button>
         <ActionButton className="gold-button" act={async () => {
           if (draft.some(d => !d.name.trim())) return { kind: "info", text: t("drawer.giveEveryResourceName") };
-          await saveResources(draft.map(({ key: _, ...d }) => ({ ...d, name: d.name.trim() })));
+          const said = await setResources(draft.map(({ key: _, ...d }) => ({ ...d, name: d.name.trim() })));
           setDirty(false);
-          await dropMax();                                       // a bar that became a single value has no max any more
-          const n = await fillTokens();                          // what the sheets know about the new ones
-          return { kind: "ok", text: n ? tn("drawer.savedTokensGot", n) : t("drawer.savedForEveryone"), ms: 5000 };
-        }}>{t("drawer.saveEveryone")}</ActionButton>
+          return { kind: "ok", text: said, ms: 5000 };
+        }}>{t(atTable ? "drawer.saveEveryone" : "systemShop.apply")}</ActionButton>
       </div>
     </>
   );

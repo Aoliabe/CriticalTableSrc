@@ -1,0 +1,12 @@
+/* systemWorkshop.css — the system workshop page (on top of profile.css, system.css and sheetWorkshop.css): the System tab's
+   sections, one tab at a time, at a width that reads well. */
+.system-workshop .profile-tabs.system-shop-tabs { flex-wrap: wrap; }
+.system-workshop .workshop-toolbar { margin: 0 0 12px; }
+.system-workshop .profile-panel.system { max-width: 760px; color: #ddd; display: flex; flex-direction: column; gap: 8px; }
+.system-workshop .profile-panel[hidden] { display: none; }
+.system-workshop .shop-name { flex: 1; max-width: 320px; }
+.system-workshop .shelf-sheets { display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 640px) {
+  .system-workshop .profile-tabs.system-shop-tabs { grid-template-columns: repeat(4, 1fr); }
+}

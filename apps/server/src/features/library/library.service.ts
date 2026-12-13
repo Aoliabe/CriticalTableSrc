@@ -7,7 +7,7 @@ import { ORDERS, type JsonKind, type LibraryRepository, type Order } from "./lib
 
 const TYPES = ["image", "video", "pdf", "audio", "json", "other"];
 const SHARE = ["all", "private", "friends"];
-const JSON_KINDS: JsonKind[] = ["sheet"];
+const JSON_KINDS: JsonKind[] = ["sheet", "system"];
 const kindOf = (raw: unknown): JsonKind | null => JSON_KINDS.find(k => k === raw) ?? null;
 const MAX_LINK = 512;                // as long as the database keeps
 
@@ -81,7 +81,7 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
       if (!id || !(await repo.remove(id, userId))) throw notFound("Asset not found");
     },
 
-    /** Says what one of your JSON files is made as ("sheet": the sheet workshop saved it, and its shelf lists it once public). */
+    /** Says what one of your JSON files is made as ("sheet", "system": a workshop saved it, and its shelf lists it once public). */
     async markKind(userId: number, assetId: unknown, raw: unknown) {
       const id = idOf(assetId), kind = kindOf(raw);
       if (!id || !kind) throw invalid("Invalid parameters");

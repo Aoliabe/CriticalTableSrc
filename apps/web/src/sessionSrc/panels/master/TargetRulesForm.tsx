@@ -6,8 +6,7 @@ import { ARMOR_DOES, DAMAGE_STACKING, ARMOR_WAYS, type ArmorDoes, type ArmorWay,
 import { useId, type ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
 import { SheetNames } from "./SheetNames";
-import { chooseSystem } from "../../store/actions";
-import { useTable } from "../../store/useTable";
+import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
 
 const valued = (k: RuleKind) => k !== "immune" && k !== "max";
@@ -15,9 +14,9 @@ const list = (v: string) => v.split(",").map(x => x.trim()).filter(Boolean);
 
 /** The table's rules for targets, and a way to change some of them. */
 export function useTargets() {
-  const system = useTable(s => s.system), tg = system.targets;
-  const set = (patch: Partial<TargetRules>) => chooseSystem(cleanSystem({ ...system, targets: { ...tg, ...patch } }));
-  return { system, tg, set };
+  const { system, resources, setSystem } = useSystem(), tg = system.targets;
+  const set = (patch: Partial<TargetRules>) => setSystem(cleanSystem({ ...system, targets: { ...tg, ...patch } }));
+  return { system, tg, set, resources };
 }
 
 export function DamageForm() {
@@ -46,7 +45,7 @@ export function DamageForm() {
 
 /** One rule's card: its kind, amount (a number, or the token's resources and numbers: "DR + 2"), what damage it's about, and what goes past it. */
 export function RuleCard({ rule: r, onChange, onRemove, head }: { rule: TargetRule; onChange: (r: TargetRule) => void; onRemove: () => void; head?: ReactNode }) {
-  const tg = useTable(s => s.system.targets), resources = useTable(s => s.resources), id = useId();
+  const { system: { targets: tg }, resources } = useSystem(), id = useId();
   const known = [...tg.types, ...tg.elements, ...tg.tags], except = r.except ?? [];
   const amount = (v: string) => {
     const text = v.trim(), { by: _b, ...rest } = r;
@@ -111,7 +110,7 @@ export function TokenRulesForm() {
 }
 
 export function ArmorForm() {
-  const { tg, set } = useTargets(), resources = useTable(s => s.resources);
+  const { tg, set, resources } = useTargets();
   return (
     <div className="target-rules" role="group" aria-label={t("gm.armor")}>
       <datalist id="armor-resources">{resources.map(x => <option key={x.id} value={x.name} />)}</datalist>

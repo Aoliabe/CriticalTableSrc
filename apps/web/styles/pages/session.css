@@ -397,26 +397,6 @@
   color: #a67c00;
 }
 
-.drawer-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.drawer-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 4px;
-  font-size: 0.9em;
-}
-
 .request-row {
   flex-wrap: wrap;
 }
@@ -429,25 +409,6 @@
   white-space: nowrap;
 }
 
-.drawer-row .select-dropdown {
-  margin-left: 0;
-  padding: 4px 6px;
-}
-
-.drawer-row button { padding-inline: 10px; }
-
-.drawer-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.drawer-form input {
-  flex: 1;
-  min-width: 140px;
-}
-
-.drawer-hint,
 .drawer-msg {
   margin: 0;
   font-size: 0.85em;
@@ -926,7 +887,6 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
   font-size: 0.9em;
 }
 .grid-panel label { display: flex; flex-direction: column; gap: 4px; color: #ccc; }
-.grid-panel .gp-check { flex-direction: row; align-items: center; gap: 8px; color: #fff; }
 .grid-panel .select-dropdown { margin-left: 0; }
 .gp-row { display: flex; align-items: center; gap: 8px; }
 .gp-row input[type="range"] { flex: 1; accent-color: #a67c00; }
@@ -936,22 +896,7 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 .gp-row input[type="color"] { width: 40px; height: 28px; padding: 0; border: 1px solid #555; background: none; }
 
 #viewport.dragover { outline: 3px dashed #a67c00; outline-offset: -6px; }
-
-/* resource editor (Game master → Tokens) */
-.res-editor .drawer-row { gap: 6px; flex-direction: column; align-items: stretch; }
-.res-edit-top { display: flex; align-items: center; gap: 6px; }
-.res-kind { margin-left: 0; padding: 4px 6px; font-size: 0.9em; }
-.res-edit-bottom { display: flex; align-items: center; gap: 6px; }
-.res-target img { width: 20px; height: 20px; }
-.res-target:not(.on) img { opacity: 0.6; }
-.res-pin img { width: 20px; height: 20px; }
-.res-pin:not(.on) img { opacity: 0.35; }
-.res-sheet img { width: 20px; height: 20px; }
-.res-sheet:not(.on) img { opacity: 0.35; filter: grayscale(1); }
 .res-more { align-self: flex-start; max-width: 100%; }
-.res-color { width: 32px; height: 28px; padding: 0; border: 1px solid #555; background: none; flex-shrink: 0; }
-.res-name-input { flex: 1; min-width: 0; }
-.res-editor button { padding-inline: 9px; }
 
 /* dialogs size to their content instead of stretching to the window height */
 .token-dialog { align-items: center; justify-content: center; }
@@ -971,21 +916,7 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 .drawer-pane-title { margin: 0; color: #a67c00; font-size: 1em; }
 .drawer-head h3 { font-size: 1.05em; }
 .drawer-next { font-size: 0.8em; }
-
-/* lighter rows in the Assets list */
-.drawer-asset-section .drawer-row { padding: 4px 6px; }
 .asset-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.asset-type {
-  font-size: 0.7em;
-  font-weight: bold;
-  letter-spacing: 0.04em;
-  color: #999;
-  border: 1px solid #444;
-  border-radius: 3px;
-  padding: 1px 5px;
-}
-.drawer-form:has(> .asset-import-buttons) { align-items: center; }
-.drawer-form .asset-import-buttons { margin-left: auto; }
 
 /* ===== VIEWS INSIDE THE SESSION PANEL (panelHost.ts): Grid, New token, token details ===== */
 .drawer-session { display: flex; flex-direction: column; gap: 10px; }
@@ -1018,9 +949,6 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 .token-view .select-dropdown { margin-left: 0; }
 .token-view .token-picture { flex: none; }
 .td-sheet { display: flex; flex-direction: column; gap: 6px; }
-.td-sheet-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.td-sheet-file > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.td-sheet-file.new { color: #ffd54f; }
 .token-view .modal-actions { margin-top: 4px; }
 .tv-frame-actions { display: flex; justify-content: center; }
 .token-view .res-row input { width: 72px; }
@@ -1116,34 +1044,6 @@ body.drawer-open .menu-open-button, body.drawer-open .adventure-open-button, bod
 .ruler.ruler-other .ruler-turn { stroke: #64b5f6; }
 .ruler-label.ruler-other { border-color: #64b5f6; }
 .ruler-label.ruler-other strong { color: #64b5f6; }
-
-/* collapsible sections (Tokens tab, Grid tab) */
-.drawer-section { border-top: 1px solid #333; padding-top: 8px; }
-.drawer-section:first-of-type { border-top: none; padding-top: 0; }
-.drawer-section-head {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #a67c00;
-  font-weight: bold;
-  padding: 4px 0;
-  user-select: none;
-}
-.drawer-section-head::-webkit-details-marker { display: none; }
-.drawer-section-head::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 10px;
-  background: currentColor;                        /* the title's gold */
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  transition: transform 0.15s ease;
-}
-.drawer-section[open] > .drawer-section-head::before { transform: rotate(90deg); }
-.drawer-section-head:hover { color: #d4a017; }
-.drawer-section-body { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 
 /* Grid tab → Map drop zone */
 .map-drop {
@@ -1408,8 +1308,6 @@ body.fog-tool #viewport { cursor: crosshair; }
 .scene-light-remove { margin-left: auto; flex: none; }
 .scene-light-reach { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 auto; color: #ccc; font-size: 0.92em; }
 .scene-light-range { width: 4.5em; flex: 0 0 4.5em; }
-.scene-light-check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #ccc; font-size: 0.92em; cursor: pointer; }
-.scene-light-color { width: 36px; height: 24px; padding: 0; border: 1px solid #555; border-radius: 4px; background: none; cursor: pointer; }
 #sceneOverlay .walls line.door.open { stroke-dasharray: calc(var(--line, 2px) * 2) calc(var(--line, 2px) * 2); opacity: 0.6; }
 #doorOverlay { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 82; pointer-events: none; }
 #doorOverlay .door-mark { pointer-events: auto; cursor: pointer; }
@@ -1504,7 +1402,6 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .handout-title { align-self: stretch; padding: 0; background: none; border: none; color: #fff; font: inherit; font-weight: bold; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .handout-title:hover, .handout-title:focus-visible { color: #ffd54f; outline: none; }
 .handout-who { color: #999; font-size: 0.8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.map-thumb .asset-type { border: none; }
 .handout-file img, .handout-file video { max-width: 100%; max-height: 160px; object-fit: contain; }
 .handout-text { margin: 0; padding: 16px; flex: 1; overflow-y: auto; overflow-wrap: anywhere; line-height: 1.6; }
 .handout-text > :first-child { margin-top: 0; }
@@ -1553,8 +1450,6 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .tc-condition { margin: 0; font-weight: bold; }
 .tc-blur-bar { flex: 1; height: 10px; border: 1px solid #555; border-radius: 4px; overflow: hidden; background: #000; }
 .tc-blur-bar i { display: block; height: 100%; }
-
-.effects { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.85rem; }
 .effect-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid #999; border-radius: 10px; color: #ddd; background: #111; }
 .effect-chip.tied { border-style: dashed; }
 .effect-chip img { width: 16px; height: 16px; object-fit: contain; }
@@ -1623,8 +1518,6 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .chat-status:empty { display: none; }
 .chat-status[data-kind="info"] { color: #ccc; }
 
-.drawer-section-icon { width: 18px; height: 18px; }
-
 /* ===== PANEL BUTTONS: same behaviour for the gear and the swords (right) and the chat (left) =====
    They slide with their panel, open and close it, and on hover nudge the way the
    panel would move: toward the middle to open, toward the edge to close. */
@@ -1651,53 +1544,11 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 
 /* ===== KINDS OF TOKENS, AND THE GAME'S RULES ===== */
 .kind-field { display: flex; flex-direction: column; gap: 8px; }
-.kind-choice { display: flex; border: 1px solid #555; border-radius: 6px; overflow: hidden; }
-.kind-choice button { flex: 1 1 auto; min-height: 34px; padding: 4px 8px; border: none; border-left: 1px solid #555; background: #222; color: #ddd; font-size: 0.85em; font-weight: bold; cursor: pointer; }
-.kind-choice button:first-child { border-left: none; }
-.kind-choice button:hover { background: #333; }
-.kind-choice button.on { background: #a67c00; color: #000; }
-.kind-choice button:focus-visible { outline: 2px solid #ffd54f; outline-offset: -2px; }
 .token-whose { color: #999; font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .monsters section + section, .monsters section { margin-top: 4px; }
-.system { display: flex; flex-direction: column; gap: 10px; }
-.system[hidden] { display: none; }
-/* System tab parts: one shown at a time */
-.system-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #333; }
-.system-tab { padding: 4px 6px; border: 1px solid #444; border-radius: 12px; background: none; color: #ccc; font-size: 0.85em; cursor: pointer; }
-.system-tab:hover { color: #e0b84a; border-color: #a67c00; }
-.system-tab.active { color: #111; background: #a67c00; border-color: #a67c00; font-weight: bold; }
-.system-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.system-row > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.system-form { display: flex; flex-direction: column; gap: 10px; }
-.system-form > label:not(.gp-check):not(.system-row) { display: flex; flex-direction: column; gap: 4px; }
-.system-form .select-dropdown { width: 100%; margin-left: 0; }
-.system-form .system-row .select-dropdown { width: auto; flex: 0 1 auto; max-width: 10em; }
-.system-row .session-input-text { width: 58px; padding: 6px 8px; text-align: center; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; }
-.system-form .gp-check { display: flex; align-items: center; gap: 8px; color: #ccc; font-size: 0.92em; cursor: pointer; }
-.system-form input[type="checkbox"] { accent-color: #a67c00; }
-.turns-modes { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.system-form input[type="radio"] { accent-color: #a67c00; }
-.turns-parts { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.turns-parts:disabled { opacity: 0.45; }
-.turns-part { display: flex; flex-direction: column; gap: 6px; }
-.turns-count { display: flex; align-items: center; gap: 10px; }
-.turns-count .session-input-text { width: 58px; padding: 6px 8px; text-align: center; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; }
-.turns-more { display: flex; flex-direction: column; gap: 6px; }
-.turns-speed { display: flex; flex-direction: column; gap: 4px; color: #ccc; font-size: 0.92em; }
-.turns-speed .select-dropdown { width: 100%; max-width: 100%; box-sizing: border-box; }
-.system-example { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0; padding: 8px; border: 1px solid #3a2f10; border-radius: 8px; background: #1a1608; font-variant-numeric: tabular-nums; }
-.system-example i { width: 22px; height: 2px; background: #a67c00; position: relative; }
-.system-example i::after { content: ""; position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border: solid #a67c00; border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.system-example strong { color: #ffd54f; }
 /* Saved systems (SystemFiles.tsx): a name and Save, a drop box, the library row, the "load it?" box */
 .system-files-save { display: flex; gap: 8px; }
 .system-files-save .session-input-text { flex: 1; min-width: 0; padding: 6px 8px; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; }
-.system-drop { min-height: 64px; padding: 10px; text-align: center; color: #888; font-size: 0.85em; border: 2px dashed #555; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #1a1a1a; }
-.system-drop.dragover { border-color: #a67c00; background: rgba(166,124,0,0.1); }
-.system-files .library-row { width: 100%; }
-.system-files-ask { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #3a2f10; border-radius: 8px; background: #1a1608; }
-.system-files-ask p { margin: 0; color: #eee; }
-.system-files-ask small { color: #aaa; }
 .system-load-dialog { max-width: 440px; gap: 10px; }
 .system-load-dialog .modal-title { margin: 0; font-size: 1em; font-weight: normal; color: #eee; }
 .system-load-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1706,15 +1557,7 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 .system-load-how { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid #333; }
 .system-load-how label { display: flex; align-items: center; gap: 6px; color: #eee; cursor: pointer; }
 .system-load-parts small { flex-basis: 100%; padding-left: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the table's model sheet (System → Sheets) and the token form's "+ Empty sheet" */
-.model-sheet { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #333; }
-.model-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.model-sections label { display: flex; align-items: baseline; gap: 6px; color: #eee; }
-.model-sections small { color: #aaa; }
 .token-view .td-empty-sheet { width: 100%; padding: 10px; font-size: 1.05em; }
-.converter-list .drawer-row { gap: 6px; }
-.converter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #eee; }
-.converter-list small { color: #aaa; white-space: nowrap; }
 .system-files-export { align-self: flex-end; }
 
 /* ===== TOOLS (engine/tools) ===== */
@@ -2034,43 +1877,10 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .quick-now { color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .quick-row input.quick-in { width: 64px; }
 .quick-row input.quick-in.wrong { border-color: #ef5350; }
-
-/* Game master panel → System → Effects */
-.effects .library-row { width: 100%; }
-.effect-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
-.effect-row > button { flex: none; }
 .list-find { width: 100%; }
-.drawer-row[hidden] { display: none; }
-.effects-foot { display: flex; gap: 6px; width: 100%; justify-content: space-between; }
-.effect-name { flex: 1; min-width: 0; display: flex; flex-direction: column; color: #fff; }
-.effect-name small { color: #aaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.effect-options > * { min-width: 0; width: 100%; box-sizing: border-box; }
-.effect-options input:disabled { opacity: .5; }
-.effect-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
-.effect-mod { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; align-items: center; gap: 8px; color: #ddd; }
-.effect-mod-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.effect-mod input.session-input-text { width: 72px; box-sizing: border-box; }
-.effect-mod-res { grid-template-columns: minmax(0, 1fr) auto 64px 92px; }
-.effect-mod-res input.session-input-text { width: 64px; }
-.effect-mod-res select { min-width: 0; width: 92px; box-sizing: border-box; }
-.effect-list-head { color: #e8c766; font-size: 12px; margin-top: 4px; }
-.effect-options:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .effect-res { display: grid; gap: 6px; color: #ddd; }
 .effect-res-row { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .effect-res-row > * { min-width: 0; box-sizing: border-box; }
-.effect-spent { display: flex; align-items: center; gap: 6px; }
-/* what an effect costs its caster: rows of amount, resource and when; then the trade-off put on the caster */
-.effect-costs { display: flex; flex-direction: column; gap: 6px; }
-.effect-cost { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.effect-cost > * { min-width: 0; box-sizing: border-box; }
-.effect-turn { display: grid; grid-template-columns: 1fr; gap: 4px; }
-.effect-turn .effect-list-head { grid-column: 1 / -1; }
-.effect-turn-part { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; gap: 4px; align-items: center; }
-.effect-turn-part > * { min-width: 0; box-sizing: border-box; }
-.effect-turn-part > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.effect-wrong { color: #ef9a9a; }
-.effect-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 
 /* the scene panel */
@@ -2122,7 +1932,6 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-roll-line > .target-roll-turns { flex: 0 0 3.5em; }
 .target-roll-field > .select-dropdown { flex: 1 1 auto; min-width: 0; }
 .target-roll-list { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.target-chip { background: #333; color: #eee; border: 1px solid #555; border-radius: 12px; padding: 2px 8px; cursor: pointer; }
 /* a critical's numbers are one or two digits: narrow, so the row fits the pop-up */
 .target-roll-turns { width: 3.5em; box-sizing: border-box; }
 .target-roll-formula { flex-basis: 100%; color: #aaa; }
@@ -2140,23 +1949,6 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .chat-hits li[data-outcome="miss"] { opacity: 0.6; }
 .target-chip-row { display: flex; align-items: center; gap: 2px; }
 .target-factor { width: auto; padding-inline: 4px; }
-.target-rules { display: flex; flex-direction: column; gap: 6px; }
-.target-rule { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.target-rule > input:first-child { flex: 1 1 8em; min-width: 0; }
-.target-rule-value { width: 5em; }
-/* System → Damage → Rules for tokens: each rule a card, as a map in Scene → Maps */
-.target-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; }
-.target-card-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.target-card-line > .select-dropdown { flex: 1 1 7em; min-width: 0; width: auto; margin: 0; }
-/* its amount: a number, or resources and numbers ("DR + 2") */
-.target-card .target-rule-value { flex: 0 1 5.5em; width: 5.5em; min-width: 3.5em; }
-/* System → Health: when a kind of token faints and dies, a formula each */
-.down-line { display: flex; align-items: center; gap: 6px; }
-.down-line > span { flex: 0 0 6.5em; }
-.down-line > input { flex: 1 1 auto; min-width: 0; }
-.down-line > input[aria-invalid="true"] { outline: 1px solid #e66; }
-.sheet-pick { flex-wrap: nowrap; }
-.system-form .sheet-pick > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; }
 
 /* attack and healing: the roll on the left, its targets on the right; wider than the chat, and never taller than the screen */
 .target-roll-cols { display: flex; gap: 14px; align-items: flex-start; }
@@ -2177,9 +1969,6 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-roll-effect { justify-content: flex-start; }
 .target-roll-effect > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
 .target-roll-effect > .target-roll-turns, .target-roll-effect > .grey-button { flex: none; }
-.kind-toggles { flex: none; }
-.kind-toggles button { min-height: 22px; padding: 2px 6px; font-size: 0.72em; }
-.kind-toggles button:disabled { cursor: default; }
 .model-sheet .td-sheet-file, .sheet-scripts-row { gap: 6px; }
 
 /* the guided tour (panels/tour/Tour.tsx): above everything, clicks stay on it */
@@ -2213,10 +2002,3 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .tour-bubble p { margin: 0 0 12px; line-height: 1.4; }
 .tour-buttons { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; color: #888; font-size: 0.85em; }
-/* Effects → an effect's card: includes, on repeat, roll each turn, miss chances */
-.effect-life { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.effect-life > * { min-width: 0; width: 100%; box-sizing: border-box; }
-.effect-life input:disabled { opacity: .5; }
-.effect-light { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
-.effect-light .select-dropdown { flex: 1 1 8em; min-width: 0; }
-.effect-light input { width: 5em; flex: 0 0 5em; }
