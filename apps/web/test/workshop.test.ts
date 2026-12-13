@@ -114,4 +114,27 @@ describe("sheet workshop draft", () => {
     expect(s.entries[0]!.cells).toEqual({ T: "5" });
     expect(s.entries[1]!.cellWrong).toEqual({ N: { why: "name", ref: "Nope" } });
   });
+
+  it("names usual columns its own way, removes them, and says entries in the chat instead of rolling them", () => {
+    const d = draft(), attrs = d.sections[0]!;
+    attrs.labels = { roll: "Bonus" };
+    attrs.entries[1]!.say = true;
+    attrs.entries[1]!.roll = "+2";
+    const sheet = parseSheetJson(JSON.stringify(toRaw(d)));
+    expect(sheet.sections[0]!.labels).toEqual({ roll: "Bonus" });
+    expect(sheet.sections[0]!.entries[1]).toMatchObject({ label: "Dexterity", roll: "+2", say: true });
+    expect(jsonRollables(sheet).map(r => r.label)).not.toContain("Dexterity");
+    expect(jsonRollables(sheet).map(r => r.label)).toContain("Strength");
+    const back = fromSheet(sheet).sections[0]!;
+    expect(back.labels).toEqual({ roll: "Bonus" });
+    expect(back.entries[1]!.say).toBe(true);
+
+    attrs.hidden = ["roll"];
+    attrs.fields = [newField({ name: "Score", type: "number" })];
+    attrs.entries[0]!.cells = { [attrs.fields[0]!.key]: "14" };
+    const cut = parseSheetJson(JSON.stringify(toRaw(d))).sections[0]!;
+    expect(cut.labels).toBeUndefined();
+    expect(cut.entries[0]).toEqual({ label: "Strength", cells: { Score: 14 } });
+    expect(fromSheet({ name: "x", sections: [cut] }).sections[0]!.hidden).toEqual(["value"]);
+  });
 });

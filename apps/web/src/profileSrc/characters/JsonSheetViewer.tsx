@@ -11,7 +11,7 @@ import { SHEET_FORMAT, isOff, parseSheetJson, type JsonSheet } from "../../share
 import { withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../../ui/Modal";
 import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, moreCells, type TableRow } from "../../ui/sheets/SheetTable";
+import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../ui/sheets/SheetTable";
 import { DocWindow } from "../assets/DocWindow";
 
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
@@ -112,9 +112,9 @@ function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change)
             bodyProps: { className: [e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
               title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined },
             body: <>
-              {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
-              {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{e.roll}</span>}
-              {e.kind === "attack" && e.damage && <span className="json-roll">⚔ {e.damage}</span>}
+              {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+              {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
+              {e.kind === "attack" && e.damage && <span className="json-roll">{fieldTag(s, "damage")}⚔ {e.damage}</span>}
             </> };
         });
         return (

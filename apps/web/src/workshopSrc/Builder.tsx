@@ -11,7 +11,7 @@ import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
 import { FIELD_TYPES, type JsonSheet } from "../shared/sheet/json";
 import {
-  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, sectionBlock, shows, skillEntry,
+  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
   startEntry, type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftField, type DraftPart, type DraftSection, type EntryType, type Field,
   type SectionBlock,
 } from "./draft";
@@ -157,9 +157,9 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
         </select></label>}
         <Arrange first={first} last={last} move={move} remove={remove} what={what} />
       </legend>
-      <Fields fields={s.fields} set={fields => set(x => ({ ...x, fields }))} />
+      <Fields section={s} set={set} />
       {s.entries.map((e, j) => (
-        <EntryCard key={e.key} entry={e} fields={s.fields} first={j === 0} last={j === s.entries.length - 1} set={f => setEntry(j, f)}
+        <EntryCard key={e.key} entry={e} section={s} first={j === 0} last={j === s.entries.length - 1} set={f => setEntry(j, f)}
                    move={by => set(x => ({ ...x, entries: moved(x.entries, j, by) }))}
                    remove={() => set(x => ({ ...x, entries: x.entries.filter((_, k) => k !== j) }))} />
       ))}
@@ -173,14 +173,15 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
   );
 }
 
-type EntryProps = { entry: DraftEntry; fields: DraftField[]; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
-function EntryCard({ entry: e, fields, first, last, set, move, remove }: EntryProps) {
+type EntryProps = { entry: DraftEntry; section: DraftSection; first: boolean; last: boolean; set: (f: (e: DraftEntry) => DraftEntry) => void; move: (by: -1 | 1) => void; remove: () => void };
+function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last, set, move, remove }: EntryProps) {
   const t = useT();
   // an attack that doesn't roll to hit asks for no roll or critical; one that doesn't roll damage, for no damage or its type
   const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
-  const asked = (f: Field) => shows(e, f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : true);
+  const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : true);
+  const name = (f: Field) => (isLabeled(f) && labels[f]?.trim()) || t(`workshop.field.${f}`);
   const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn">, size = 10): ReactNode => asked(f) && (
-    <label key={f} title={f === "dtype" ? t("workshop.dtypeHint") : undefined}>{t(`workshop.field.${f}`)}
+    <label key={f} title={f === "dtype" ? t("workshop.dtypeHint") : undefined}>{name(f)}
       <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
              onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
     </label>
@@ -203,7 +204,15 @@ function EntryCard({ entry: e, fields, first, last, set, move, remove }: EntryPr
       )}
       <div className="workshop-fields">
         {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("use", 24)}
-        {shows(e, "turn") && (
+        {!attack && asked("roll") && (
+          <label title={t("workshop.clickHint")}>{t("workshop.click")}
+            <select className="select-dropdown" value={e.say ? "say" : "roll"} onChange={ev => set(x => ({ ...x, say: ev.target.value === "say" }))}>
+              <option value="roll">{t("workshop.click.roll")}</option>
+              <option value="say">{t("workshop.click.say")}</option>
+            </select>
+          </label>
+        )}
+        {asked("turn") && (
           <label title={t("workshop.turnHint")}>{t("workshop.field.turn")}
             <select className="select-dropdown" value={e.turn} onChange={ev => set(x => ({ ...x, turn: ev.target.value as DraftEntry["turn"] }))}>
               {TURNS.map(c => <option key={c} value={c}>{c ? t(`chat.cost.${c}`) : "—"}</option>)}
@@ -212,9 +221,9 @@ function EntryCard({ entry: e, fields, first, last, set, move, remove }: EntryPr
         )}
       </div>
       {fields.some(f => f.name.trim()) && <Cells fields={fields} cells={e.cells} set={(k, v) => set(x => ({ ...x, cells: { ...x.cells, [k]: v } }))} />}
-      {shows(e, "parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
-      {shows(e, "cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
-      {shows(e, "effects") && <Effects effects={e.effects} set={effects => set(x => ({ ...x, effects }))} />}
+      {asked("parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
+      {asked("cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
+      {asked("effects") && <Effects effects={e.effects} set={effects => set(x => ({ ...x, effects }))} />}
       <div className="workshop-fields">
         <label title={t("workshop.switchHint")}><input type="checkbox" checked={e.check} onChange={ev => set(x => ({ ...x, check: ev.target.checked, on: ev.target.checked }))} /> {t("workshop.switch")}</label>
         {e.check && <label><input type="checkbox" checked={e.on} onChange={ev => set(x => ({ ...x, on: ev.target.checked }))} /> {t("workshop.on")}</label>}
@@ -227,13 +236,37 @@ function EntryCard({ entry: e, fields, first, last, set, move, remove }: EntryPr
   );
 }
 
-/** The section's columns (Item | Weight | Cost): each a name and a type; a choice's options; a number column may be added up. */
-function Fields({ fields, set }: { fields: DraftField[]; set: (f: DraftField[]) => void }) {
+/**
+ * The section's columns: first the usual ones its entries' kinds ask for (Roll, Value…), each renamed as the sheet shows it or taken
+ * out of the section (and put back); then its own (Item | Weight | Cost): each a name and a type; a choice's options; a number column may be added up.
+ */
+function Fields({ section: sec, set: setSection }: { section: DraftSection; set: (f: (s: DraftSection) => DraftSection) => void }) {
   const t = useT();
+  const fields = sec.fields, used = usedFields(sec), shown = used.filter(f => !sec.hidden.includes(f)), gone = sec.hidden.filter(f => used.includes(f));
+  const set = (fields: DraftField[]) => setSection(x => ({ ...x, fields }));
   const put = (i: number, f: Partial<DraftField>) => set(fields.map((x, k) => (k === i ? { ...x, ...f } : x)));
+  const count = shown.length + fields.length;
   return (
-    <details className="workshop-about workshop-columns" open={fields.length > 0 || undefined}>
-      <summary title={t("workshop.fieldsHint")}>{t("workshop.fields")}{fields.length > 0 && ` (${fields.length})`}</summary>
+    <details className="workshop-about workshop-columns" open={fields.length > 0 || sec.hidden.length > 0 || Object.keys(sec.labels).length > 0 || undefined}>
+      <summary title={t("workshop.fieldsHint")}>{t("workshop.fields")}{count > 0 && ` (${count})`}</summary>
+      {(shown.length > 0 || gone.length > 0) && <p className="workshop-small">{t("workshop.builtIn")}</p>}
+      {shown.map(f => (
+        <div key={f} className="workshop-part">
+          <span className="workshop-builtin">{t(`workshop.field.${f}`)}</span>
+          {isLabeled(f) && <input className="session-input-text" size={10} maxLength={24} placeholder={t("workshop.builtInLabel")} aria-label={`${t(`workshop.field.${f}`)}: ${t("workshop.builtInLabel")}`}
+                                  value={sec.labels[f] ?? ""} onChange={e => setSection(x => ({ ...x, labels: { ...x.labels, [f]: e.target.value } }))} />}
+          <button type="button" className="red-button" title={t("workshop.remove", { what: t(`workshop.field.${f}`) })} aria-label={t("workshop.remove", { what: t(`workshop.field.${f}`) })}
+                  onClick={() => setSection(x => ({ ...x, hidden: [...x.hidden, f] }))}>✕</button>
+        </div>
+      ))}
+      {gone.length > 0 && (
+        <div className="workshop-part">
+          {gone.map(f => (
+            <button key={f} type="button" className="grey-button" title={t("workshop.builtInBack")}
+                    onClick={() => setSection(x => ({ ...x, hidden: x.hidden.filter(h => h !== f) }))}>↺ {t(`workshop.field.${f}`)}</button>
+          ))}
+        </div>
+      )}
       {fields.map((f, i) => (
         <div key={f.key} className="workshop-part">
           <input className="session-input-text" size={10} maxLength={24} placeholder={t("workshop.fieldName")} aria-label={t("workshop.fieldName")}

@@ -8,7 +8,7 @@ import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues }
 import { isOff, jsonRollables, signed, type Felt, type JsonEntry } from "../../../shared/sheet/json";
 import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
+import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
@@ -156,7 +156,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                 head: <>
                   {may && drag.handle(i, k)}
                   {may && e.kind === "attack" && rolls.length > 0 && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.attackWithIt")} onClick={() => attackWith(e)} />}
-                  {may && e.kind !== "attack" && (e.text || felt || e.formulas?.use || e.use) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
+                  {may && e.kind !== "attack" && (e.say || e.text || felt || e.formulas?.use || e.use) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
                   {e.check && (may
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>
                     : <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>)}
@@ -170,14 +170,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                 bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
                     title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined },
                 body: <>
-                  {!e.parts && e.value !== undefined && <span>{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+                  {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+                  {e.say && e.roll && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
                   {may && rolls.filter(r => r.roll).map(r => (
-                    <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)}
+                    <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)} aria-label={s.labels?.[r.kind === "damage" ? "damage" : "roll"]}
                       title={[e.parts && r.kind !== "damage" && partsText(view, e.parts), diceOnSheet(withEffects(r, token).rollable, system, luck)].filter(Boolean).join("\r\n")}>
-                      {r.kind === "damage" ? `⚔ ${r.roll}` : r.roll.replace(new RegExp(`^${mainDice(system.rolls)}(?=[+-])`), "")}
+                      {fieldTag(s, r.kind === "damage" ? "damage" : "roll")}{r.kind === "damage" ? `⚔ ${r.roll}` : r.roll.replace(new RegExp(`^${mainDice(system.rolls)}(?=[+-])`), "")}
                     </button>
                   ))}
-                  {!may && rolls.filter(r => r.roll).map(r => <span key={r.kind} className="json-roll">{r.roll}</span>)}
+                  {!may && rolls.filter(r => r.roll).map(r => <span key={r.kind} className="json-roll">{fieldTag(s, r.kind === "damage" ? "damage" : "roll")}{r.roll}</span>)}
                   {e.kind === "attack" && <AttackNotes entry={e} />}
                 </> };
             });
@@ -199,7 +200,8 @@ async function shareEntry(character: string, e: EditedEntry, felt?: Felt) {
   const name = `${character}: ${e.label}`;
   const inline = /\[\[([^\]]+)\]\]/g, text = e.text ?? "";
   const value = e.value !== undefined && e.value !== "" ? `${e.value}${felt ? ` (${feltText(felt)})` : ""}` : felt ? feltText(felt) : "";
-  const body = [name, value, text.replace(inline, "$1")].filter(Boolean).join("\n");
+  const roll = e.say && e.roll ? e.roll : "";                                  // a roll the sheet says rather than rolls
+  const body = [name, [value, roll].filter(Boolean).join(" · "), text.replace(inline, "$1")].filter(Boolean).join("\n");
   const cut = LIMITS.chatText;
   await say(body.length > cut ? body.slice(0, cut - 1) + "…" : body);
   for (const m of [...text.matchAll(inline)].slice(0, 3)) {                      // the chat takes 6 messages in 4 s

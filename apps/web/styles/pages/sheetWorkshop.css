@@ -46,3 +46,4 @@
   .workshop-page.page-container { padding: 0 12px; }
   .workshop-page .profile-tabs { grid-template-columns: repeat(2, 1fr); }
 }
+.workshop-builtin { min-width: 6em; color: #bbb; }

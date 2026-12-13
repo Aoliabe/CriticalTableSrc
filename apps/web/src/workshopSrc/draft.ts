@@ -2,7 +2,7 @@
 // resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
 import { TURN_COSTS, type TurnCost } from "@criticaltable/shared";
-import { SHEET_FORMAT, type FieldType, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
+import { LABELED, SHEET_FORMAT, type FieldType, type Labeled, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
 export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
@@ -23,6 +23,8 @@ export type DraftEntry = {
   key: string; type: EntryType; label: string;
   value: string; max: string; roll: string; damage: string; threat: string; times: string; use: string; text: string;
   check: boolean; on: boolean; parts: DraftPart[]; cost: DraftCost[];
+  /** clicked at the table: said in the chat instead of rolled */
+  say: boolean;
   /** an attack's: rolls to hit, rolls damage, its damage type or element, the effects it puts on, what it costs the turn */
   tests: boolean; hurts: boolean; dtype: string; effects: DraftEffect[]; turn: "" | TurnCost;
   /** its section's columns, by the column's key: typed text (a number or formula too), or a box */
@@ -30,32 +32,51 @@ export type DraftEntry = {
 };
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
 export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean };
-export type DraftSection = { key: string; title: string; columns: number; fields: DraftField[]; entries: DraftEntry[] };
+/** `labels`: how the section names its usual fields (the field stays, only its words change); `hidden`: usual fields it doesn't ask for. */
+export type DraftSection = { key: string; title: string; columns: number; fields: DraftField[]; labels: Partial<Record<Labeled, string>>; hidden: Field[]; entries: DraftEntry[] };
+export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
 export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
 
 let next = 0;
 export const newKey = () => `k${++next}`;
 
 const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
-  value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [],
+  value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [], say: false,
   tests: true, hurts: true, dtype: "", effects: [], turn: "", cells: {},
 };
 export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
 export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
 export const newEffect = (e: Partial<DraftEffect> = {}): DraftEffect => ({ key: newKey(), name: "", turns: "", ...e });
 export const newEntry = (type: EntryType, e: Partial<DraftEntry> = {}): DraftEntry => ({ key: newKey(), type, label: "", ...EMPTY, ...e });
-export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2, fields: DraftField[] = []): DraftSection => ({ key: newKey(), title, columns, fields, entries });
+export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2, fields: DraftField[] = [], labels: DraftSection["labels"] = {}, hidden: Field[] = []): DraftSection =>
+  ({ key: newKey(), title, columns, fields, labels, hidden, entries });
 export const newField = (f: Partial<DraftField> = {}): DraftField => ({ key: newKey(), name: "", type: "text", options: "", total: false, ...f });
 /** A choice's options as the sheet keeps them. */
 export const optionsOf = (f: DraftField) => [...new Set(f.options.split(",").map(o => o.trim()).filter(Boolean))];
 export const emptyDraft = (): Draft => ({ name: "", system: "", notes: "", sections: [newSection()] });
 /** A draft kept by an older workshop, its entries given the fields added since. */
-export const filled = (d: Draft): Draft => ({ ...d, sections: d.sections.map(s => ({ ...s, fields: s.fields ?? [], entries: s.entries.map(e => ({ ...EMPTY, ...e })) })) });
+export const filled = (d: Draft): Draft => ({ ...d, sections: d.sections.map(s => ({ ...s, fields: s.fields ?? [], labels: s.labels ?? {}, hidden: s.hidden ?? [], entries: s.entries.map(e => ({ ...EMPTY, ...e })) })) });
 
 /** Whether a field is asked for on this entry: by its kind, or because it holds something. */
 export function shows(e: DraftEntry, f: Field): boolean {
   if (FIELDS_OF[e.type].includes(f)) return true;
   return f === "parts" ? e.parts.length > 0 : f === "cost" ? e.cost.length > 0 : f === "effects" ? e.effects.length > 0 : e[f] !== "";
+}
+
+/** The usual fields a section's entries ask for (by their kinds, or because they hold them), in the order the kinds list them. */
+export function usedFields(s: DraftSection): Field[] {
+  const order: Field[] = ["value", "max", "roll", "damage", "threat", "times", "dtype", "turn", "use", "parts", "cost", "effects"];
+  return order.filter(f => s.entries.some(e => shows(e, f)));
+}
+/** What an entry keeps when its section doesn't ask for some usual fields. */
+function without(e: DraftEntry, hidden: Field[]): DraftEntry {
+  const out = { ...e };
+  for (const f of hidden) {
+    if (f === "parts" || f === "cost" || f === "effects") out[f] = [];
+    else if (f === "turn") out.turn = "";
+    else out[f] = "";
+  }
+  return out;
 }
 
 /** The entry as another kind: what the new kind doesn't ask for goes; an attack starts with its usual numbers. */
@@ -93,10 +114,17 @@ export function toRaw(d: Draft): Record<string, unknown> {
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
+      ...labelsOf(s),
       ...(s.fields.some(f => f.name.trim()) ? { fields: s.fields.filter(f => f.name.trim()).map(fieldOf) } : {}),
-      entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(e), ...cellsOf(e, s.fields) })),
+      entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(without(e, s.hidden ?? [])), ...cellsOf(e, s.fields) })),
     })).filter(s => s.title || s.entries.length),
   };
+}
+
+function labelsOf(s: DraftSection): { labels?: Partial<Record<Labeled, string>> } {
+  const labels: Partial<Record<Labeled, string>> = {};
+  for (const k of LABELED) { const l = s.labels?.[k]?.trim(); if (l && !s.hidden?.includes(k)) labels[k] = l; }
+  return Object.keys(labels).length ? { labels } : {};
 }
 
 function fieldOf(f: DraftField): JsonField {
@@ -145,6 +173,7 @@ function entryOf(e: DraftEntry): Record<string, unknown> {
   const cost = e.cost.filter(c => c.resource.trim() && Number(c.value) > 0).map(c => ({ resource: c.resource.trim(), value: Math.round(Number(c.value)) }));
   if (cost.length) out.cost = cost;
   if (e.check) { out.check = true; out.on = e.on; }
+  if (e.say && !attack) out.say = true;
   return out;
 }
 
@@ -163,7 +192,11 @@ export function fromSheet(sheet: JsonSheet): Draft {
           return v === undefined ? [] : [[f.key, f.type === "check" ? v === true : String(v)]];
         })),
       }));
-      return newSection(s.title, entries, s.columns ?? 2, fields);
+      // a table's section that holds none of a usual field its kinds would ask for had it removed
+      const held = (f: Field) => entries.some(e => (Array.isArray(e[f as keyof DraftEntry]) ? (e[f as keyof DraftEntry] as unknown[]).length > 0 : e[f as keyof DraftEntry] !== ""));
+      const hidden = fields.length && !entries.some(e => e.type === "attack")
+        ? (["value", "max", "roll", "use"] as Field[]).filter(f => !held(f) && entries.some(e => FIELDS_OF[e.type].includes(f))) : [];
+      return newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden);
     }),
   };
 }
@@ -173,7 +206,7 @@ function draftOf(e: JsonEntry): DraftEntry {
   return newEntry(typeOf(e), {
     label: e.label, value: text(f.value ?? e.value), max: text(f.max ?? e.max), roll: e.parts?.length ? "" : text(f.roll ?? e.roll),
     damage: text(f.damage ?? e.damage), threat: text(e.threat), times: text(e.times), use: text(f.use ?? e.use), text: e.text ?? "",
-    check: !!e.check, on: !!e.on,
+    check: !!e.check, on: !!e.on, say: !!e.say,
     parts: (e.parts ?? []).map(p => newPart({ label: p.label, of: p.of ?? "", value: p.of ? "" : text(p.formula ?? p.value), check: !!p.check, on: !!p.on })),
     cost: (e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value) })),
     tests: e.test !== false, hurts: e.hurts !== false, dtype: e.type ?? "", turn: e.turn ?? "",

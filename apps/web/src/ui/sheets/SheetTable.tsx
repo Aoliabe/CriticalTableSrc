@@ -2,7 +2,7 @@
 // usual value and rolls in the second column when the section has any, its first INLINE cells after them; the other cells and
 // its description open under the row. A total column is added up at the bottom. Used at the tables and in the workshop.
 import type { HTMLAttributes, ReactNode } from "react";
-import type { JsonEntry, JsonField, JsonSection } from "../../shared/sheet/json";
+import { LABELED, type JsonEntry, type JsonField, type JsonSection, type Labeled } from "../../shared/sheet/json";
 import { t as tr } from "../../i18n/i18n";
 import { wrongText } from "./JsonSheetForm";
 
@@ -21,6 +21,14 @@ export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
   (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
 /** The section's entries show a value or rolls besides their columns. */
 const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || e.formulas);
+
+/** A field's own name in this section ("Bônus" for the roll), before its value; in a table it heads the column instead. */
+export function fieldTag(s: Pick<JsonSection, "labels" | "fields">, k: Labeled): ReactNode {
+  const l = s.labels?.[k];
+  return l && !s.fields?.length ? <small className="json-field-label">{l} </small> : null;
+}
+/** The names a table's value column goes by. */
+const mainHead = (s: JsonSection) => LABELED.map(k => s.labels?.[k]).filter(Boolean).join(" · ");
 
 type Attrs = HTMLAttributes<HTMLTableCellElement>;
 export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean };
@@ -53,7 +61,7 @@ export function SheetTable({ section: s, rows }: { section: JsonSection; rows: T
     <div className="json-table-wrap">
       <table className="json-table">
         <thead>
-          <tr><th />{main && <th />}{inline.map(f => <th key={f.name} className={f.type === "number" || f.type === "check" ? "json-num" : undefined}>{f.name}</th>)}</tr>
+          <tr><th />{main && <th>{mainHead(s)}</th>}{inline.map(f => <th key={f.name} className={f.type === "number" || f.type === "check" ? "json-num" : undefined}>{f.name}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map(r => {

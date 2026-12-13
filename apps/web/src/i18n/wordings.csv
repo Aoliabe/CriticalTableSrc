@@ -93,6 +93,13 @@ workshop.sectionTitle,Section title,Título da seção
 workshop.columns,Per row,Por linha
 workshop.fields,Table columns,Colunas da tabela
 workshop.fieldsHint,Every entry of the section fills them in. The section shows as a table.,Toda entrada da seção as preenche. A seção aparece como tabela.
+workshop.builtIn,Usual columns: rename how the sheet shows them (the table still knows them) or remove them from the section.,Colunas usuais: renomeie como a ficha as mostra (a mesa ainda as reconhece) ou tire-as da seção.
+workshop.builtInLabel,Shown as,Mostrar como
+workshop.builtInBack,Put back,Devolver
+workshop.click,On click,Ao clicar
+workshop.click.roll,Roll,Rolar
+workshop.click.say,Show in chat,Mostrar no chat
+workshop.clickHint,Roll its dice, or say it in the chat (value and roll as text).,"Rolar os dados, ou dizê-la no chat (valor e rolagem como texto)."
 workshop.field,column,coluna
 workshop.fieldName,Column name,Nome da coluna
 workshop.fieldType,Column type,Tipo da coluna

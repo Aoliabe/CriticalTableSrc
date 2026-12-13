@@ -13,6 +13,8 @@ export type JsonEntry = AttackSetup & {
   value?: string | number;
   /** something to roll when it's clicked: "1d20+5", "+5" (the table's main dice), "2d6+1" */
   roll?: string;
+  /** clicked, it's said in the chat (its value, roll and text) instead of rolled: the sheet's choice, not the table's guess */
+  say?: boolean;
   /** "initiative" puts its token in the turn order; "attack" rolls to hit, then `damage` */
   kind?: "roll" | "initiative" | "attack";
   damage?: string;
@@ -71,7 +73,10 @@ export type JsonPart = {
 /** A part's number written as a formula: "=…", or one naming an entry ("+%Nível"). */
 const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"));
 /** `totals`: worked out, each total column's sum. */
-export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; totals?: Record<string, number> };
+/** The usual fields a section may name its own way ("roll" shown as "Bônus"): only the words change, the field (and `/r atk`) stays. */
+export const LABELED = ["value", "max", "roll", "damage", "use"] as const;
+export type Labeled = (typeof LABELED)[number];
+export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; totals?: Record<string, number> };
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; sections: JsonSection[] };
 
 const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
@@ -151,13 +156,16 @@ export function cleanSheet(raw: any): JsonSheet {
       if (cost.length) out.cost = cost;
       if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
+      if (e.say === true && out.kind !== "attack") out.say = true;
       Object.assign(out, cleanCells(e, fields));
       list.push(out);
       entries++;
     }
     const columns = num(s.columns);
+    const labels: Partial<Record<Labeled, string>> = {};
+    for (const k of LABELED) { const l = str(s.labels?.[k], LIMIT.field); if (l) labels[k] = l; }
     sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
-      ...(fields.length ? { fields } : {}) });
+      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
@@ -447,7 +455,7 @@ export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
         out.push({ field: field(e.label), label: e.label, kind: "attack", roll: e.roll && setup.test !== false ? full(e.roll) : "", ...(damage ? { damage } : {}),
           threat: e.threat ?? 20, times: e.times ?? 2, ...(e.cost?.length ? { cost: e.cost } : {}), ...(Object.keys(setup).length ? { setup } : {}) });
         if (damage) out.push({ field: field(e.label), label: e.label, kind: "damage", roll: damage, of: e.label });
-      } else if (e.roll) out.push({ field: field(e.label), label: e.label, ...akaOf(e.label), kind: initiative ? "initiative" : "roll", roll: full(e.roll) });
+      } else if (e.roll && !e.say) out.push({ field: field(e.label), label: e.label, ...akaOf(e.label), kind: initiative ? "initiative" : "roll", roll: full(e.roll) });
     }
   return out;
 }

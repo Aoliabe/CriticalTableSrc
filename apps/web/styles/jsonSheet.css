@@ -8,6 +8,8 @@
 .json-section dt { color: #bbb; }
 .json-section dd { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .json-roll { color: #aaa; font-family: monospace; }
+.json-field-label { color: #888; font-family: inherit; font-size: 0.85em; }
+.json-say { font-size: 0.8em; margin-right: 0.2em; }
 .json-attack-notes { display: block; color: #aaa; font-size: 0.8em; }
 .json-fx > span { color: #7fb3ff; text-decoration: underline dotted; cursor: help; }
 .json-notes { white-space: pre-wrap; margin: 0; }
