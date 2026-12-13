@@ -50,6 +50,9 @@ involved.pixQr,Pix QR code to donate,QR code Pix para doar
 involved.create,Make your own content,Crie seu próprio conteúdo
 create.workshops,Workshops,Oficinas
 create.sheetWorkshop,Sheet workshop,Oficina de fichas
+create.sheetWorkshopHint,"Build a sheet, no code","Monte uma ficha, sem código"
+create.systemWorkshop,System workshop,Oficina de sistemas
+create.soon,Coming soon,Em breve
 workshop.title,Sheet workshop,Oficina de fichas
 workshop.back,Profile,Perfil
 workshop.tab.builder,Builder,Montar
