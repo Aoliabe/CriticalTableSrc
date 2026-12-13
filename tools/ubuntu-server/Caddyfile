@@ -1,0 +1,56 @@
+# CriticalTable on the Ubuntu server (copied to /etc/caddy/Caddyfile by 3-apps.sh; after editing: sudo systemctl reload caddy).
+# Only reachable from this machine; the Cloudflare Tunnel brings visitors here and does the HTTPS.
+# Same as C:\CriticalTableServer\Caddyfile on the old Windows server.
+{
+	auto_https off
+	admin localhost:2019
+}
+
+# Production: criticaltable.com.br → pages of /srv/CriticalTable, app service "ct" on port 3100
+:8080 {
+	bind 127.0.0.1
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle /socket.io/* {
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle {
+		root * /srv/CriticalTable/apps/web/dist
+		try_files {path} {path}.html
+		file_server
+	}
+	log {
+		output file /var/log/caddy/ct-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}
+
+# Homolog (testers): homolog.criticaltable.com.br, gated by Cloudflare Access → pages of /srv/CriticalTableHomolog,
+# app service "ct-homolog" on port 3200
+:8081 {
+	bind 127.0.0.1
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	handle /socket.io/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	handle {
+		root * /srv/CriticalTableHomolog/apps/web/dist
+		try_files {path} {path}.html
+		file_server
+	}
+	log {
+		output file /var/log/caddy/ct-homolog-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}
