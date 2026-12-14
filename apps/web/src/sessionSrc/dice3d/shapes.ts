@@ -133,6 +133,71 @@ function label(kind: DieKind, v: number): string {
   return String(v + 1);
 }
 
+/** one face as it is painted: in a square cell, "up" pointing at its first corner */
+export interface FaceLayout {
+  /** the face's place in the solid's face list */
+  face: number;
+  /** its cell, counted from 0: faces in order of what they read (d4: the corner not on the face; d10 1…10, 0 last;
+   *  d100 10…90, 00 last) */
+  cell: number;
+  /** what the face reads (d4: the corner not on it) */
+  label: string;
+  /** corners in the cell, 0–1 (x right, y down), going round the face */
+  corners: [number, number][];
+  /** d4: the number at each corner (same order as corners) */
+  cornerLabels?: string[];
+  /** for the edge from corner k to corner k+1: the cell of the face across it */
+  neighbours: number[];
+}
+
+/** how far a face reaches in its cell: corners at 0.5 ± 0.48 */
+const REACH = 0.48;
+
+interface Built { verts: V[]; faces: number[][]; normals: V[]; values: number[]; layout: FaceLayout[] }
+const built = new Map<DieKind, Built>();
+
+/** the die's corners, faces and values, and each face's cell (pure geometry: no canvas) */
+function build(kind: DieKind): Built {
+  const hit = built.get(kind);
+  if (hit) return hit;
+  const raw = orient(SOLID[kind]());
+  const maxR = Math.max(...raw.verts.map(len));
+  const verts = raw.verts.map((v) => scale(v, SIZE[kind] / maxR));
+  const faces = raw.faces;
+  const normals = faces.map((f) => { const p = f.map((i) => verts[i]); return unit(cross(sub(p[1], p[0]), sub(p[2], p[0]))); });
+  const values = faceValues(normals);
+  // d4: the corner missing from the face; d10/d100: value 0 last
+  const missing = (fi: number) => verts.findIndex((_, vi) => !faces[fi].includes(vi));
+  const rank = (fi: number) => kind === "d4" ? missing(fi) : (kind === "d10" || kind === "d100") && values[fi] === 0 ? 10 : values[fi];
+  const order = faces.map((_, fi) => fi).sort((a, b) => rank(a) - rank(b));
+  const cellOf = new Array<number>(faces.length);
+  order.forEach((fi, cell) => { cellOf[fi] = cell; });
+  const layout = order.map((fi, cell): FaceLayout => {
+    const f = faces[fi], p = f.map((i) => verts[i]);
+    const c = centroid(p), n = normals[fi];
+    const toFirst = sub(p[0], c);
+    const up = unit(sub(toFirst, scale(n, dot(toFirst, n))));
+    const right = cross(up, n);
+    const r = Math.max(...p.map((q) => len(sub(q, c))));
+    const corners = p.map((q): [number, number] => { const d = sub(q, c); return [0.5 + (dot(d, right) / r) * REACH, 0.5 - (dot(d, up) / r) * REACH]; });
+    const neighbours = f.map((a, k) => {
+      const b = f[(k + 1) % f.length];
+      return cellOf[faces.findIndex((g, gi) => gi !== fi && g.includes(a) && g.includes(b))];
+    });
+    return {
+      face: fi, cell, corners, neighbours,
+      label: kind === "d4" ? String(missing(fi) + 1) : label(kind, values[fi]),
+      ...(kind === "d4" ? { cornerLabels: f.map((vi) => String(vi + 1)) } : {}),
+    };
+  });
+  const out = { verts, faces, normals, values, layout };
+  built.set(kind, out);
+  return out;
+}
+
+/** each face of the die in cell order: where it sits in a painted sheet, its corners and its neighbours */
+export function faceLayout(kind: DieKind): FaceLayout[] { return build(kind).layout; }
+
 const CELL = 192;
 const cache = new Map<string, DieDef>();
 
@@ -141,12 +206,7 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const raw = orient(SOLID[kind]());
-  const maxR = Math.max(...raw.verts.map(len));
-  const verts = raw.verts.map((v) => scale(v, SIZE[kind] / maxR));
-  const faces = raw.faces;
-  const normals = faces.map((f) => { const p = f.map((i) => verts[i]); return unit(cross(sub(p[1], p[0]), sub(p[2], p[0]))); });
-  const values = faceValues(normals);
+  const { verts, faces, normals, values, layout } = build(kind);
   const ambiguous = (s: string) => (s === "6" || s === "9") && kind !== "d6" && kind !== "d8" && kind !== "d4";
 
   const cols = Math.ceil(Math.sqrt(faces.length)), rows = Math.ceil(faces.length / cols);
@@ -158,19 +218,12 @@ export function dieDef(kind: DieKind, theme: DieTheme = DEFAULT_THEME): DieDef {
   g.textAlign = "center"; g.textBaseline = "middle";
 
   const pos: number[] = [], uv: number[] = [];
-  faces.forEach((f, fi) => {
+  layout.forEach(({ face: fi, cell, corners }) => {
+    const f = faces[fi];
     const p = f.map((i) => verts[i]);
-    const c = centroid(p), n = normals[fi];
-    const toFirst = sub(p[0], c);
-    const up = unit(sub(toFirst, scale(n, dot(toFirst, n))));
-    const right = cross(up, n);
-    const r = Math.max(...p.map((q) => len(sub(q, c))));
-    const col = fi % cols, row = Math.floor(fi / cols);
+    const col = cell % cols, row = Math.floor(cell / cols);
     // corner positions in canvas pixels
-    const px = p.map((q) => {
-      const d = sub(q, c);
-      return [col * CELL + (0.5 + (dot(d, right) / r) * 0.48) * CELL, row * CELL + (0.5 - (dot(d, up) / r) * 0.48) * CELL] as const;
-    });
+    const px = corners.map(([x, y]) => [(col + x) * CELL, (row + y) * CELL] as const);
     g.beginPath(); px.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
     // soft rounded-edge look: a light band fading inward, then a thin dark rim
     g.save(); g.clip();
