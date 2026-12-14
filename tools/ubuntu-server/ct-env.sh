@@ -31,7 +31,7 @@ need_root() { [ "$(id -u)" -eq 0 ] || die "Run it with sudo: sudo $0 $*"; }
 # Reads KEY from an .env file (no quotes handling beyond stripping surrounding ones)
 env_value() {
   local v
-  v="$(grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2-)"
+  v="$(grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2- | tr -d '\r')"
   v="${v%\"}"; v="${v#\"}"; v="${v%\'}"; v="${v#\'}"
   printf '%s' "$v"
 }

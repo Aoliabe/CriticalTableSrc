@@ -1,7 +1,7 @@
 // SheetTable.tsx — a JSON sheet's section with columns (`fields`: Item | Peso | Custo), shown as a table: each entry a row, its
 // usual value and rolls in the second column when the section has any, its first INLINE cells after them; the other cells and
 // its description open under the row. A total column is added up at the bottom. Used at the tables and in the workshop.
-import type { HTMLAttributes, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { LABELED, type JsonEntry, type JsonField, type JsonSection, type Labeled } from "../../shared/sheet/json";
 import { t as tr } from "../../i18n/i18n";
 import { wrongText } from "./JsonSheetForm";
@@ -33,10 +33,12 @@ const mainHead = (s: JsonSection) => LABELED.map(k => s.labels?.[k]).filter(Bool
 type Attrs = HTMLAttributes<HTMLTableCellElement>;
 export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean };
 
-/** A section without columns: label and value side by side, `columns` pairs a row. */
+/** A section without columns: label and value side by side, up to `columns` pairs a row; fewer when the section is narrow
+ *  (a small float window: jsonSheet.css asks the section's own width, not the screen's). */
 export function SheetList({ section: s, rows }: { section: JsonSection; rows: TableRow[] }) {
+  const cols = Math.max(1, Math.min(6, s.columns ?? 2));
   return (
-    <dl style={{ gridTemplateColumns: `repeat(${s.columns ?? 2}, auto 1fr)` }}>
+    <dl className={cols > 2 ? "json-wide" : undefined} style={{ "--cols": cols } as CSSProperties}>
       {rows.map(r => [
         <dt key={`t${r.key}`} {...r.headProps}>{r.head}</dt>,
         <dd key={`d${r.key}`} {...r.bodyProps}>{r.body}</dd>,

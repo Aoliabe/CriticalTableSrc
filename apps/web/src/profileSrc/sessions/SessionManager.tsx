@@ -14,6 +14,7 @@ import { useLoad } from "../../ui/useLoad";
 import { ControlSheets, MemberCharacters, tableCharacters } from "./TableSheets";
 import { PublicTable } from "../finder/TableCardEditor";
 import { JoinRequests, TableSlots } from "./JoinRequests";
+import { TableSystem } from "./TableSystem";
 import { MEMBERS_PAGE, changeRole, deleteSession, inviteMember, makeFull, removeMember, scheduleSession, sessionDetails } from "./sessionApi";
 
 const label = (role: Role) => t(`role.${role}.title`);
@@ -69,6 +70,7 @@ export function SessionManager({ session, changed, onClose }: Props) {
       {isManager(session.role) && <PublicTable sessionId={id} />}
       {isManager(session.role) && <TableSlots sessionId={id} />}
       {isManager(session.role) && <JoinRequests sessionId={id} changed={refresh} />}
+      {runsTable(session.role) && session.mode !== "light" && <TableSystem sessionId={id} />}
       <h3>{t("manage.members")}</h3>
       {error && <p role="alert">{error.message}</p>}
       <ul id="memberList" className="profile-list">

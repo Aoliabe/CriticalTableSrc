@@ -29,6 +29,8 @@ export type Criticals = {
   confirm: boolean;
   /** a 1 misses: no damage is rolled */
   missOn1: boolean;
+  /** the best the main dice can show (a natural 20) hits a target whatever its defense */
+  hitOnBest: boolean;
 };
 
 /** How a check is rolled: the higher the better; under a number; or as many dice as the number says, counting those that succeed. */
@@ -241,7 +243,7 @@ const D20: Rolls = { count: 1, die: 20, way: "total", success: 10, advantage: tr
 export const DEFAULT_SYSTEM: System = {
   name: "",
   rolls: D20,
-  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false },
+  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false },
   measures: { unit: "ft", diagonals: "one" },
   effects: [],
   converters: [],
@@ -373,7 +375,7 @@ export function cleanSystem(raw: any): System {
       threat: whole(c.threat, from, to, bestOf(rolls)), sheetThreat: bool(c.sheetThreat, d.sheetThreat),
       effect: CRIT_EFFECTS.includes(c.effect) ? c.effect : d.effect,
       times: Math.round(clampNumber(c.times, 2, 10, d.times)), sheetTimes: bool(c.sheetTimes, d.sheetTimes),
-      confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1),
+      confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1), hitOnBest: bool(c.hitOnBest, d.hitOnBest),
     },
   };
 }

@@ -1,6 +1,6 @@
 // SessionDrawer.tsx — the settings panel on the right, opened by the gear in the top-right corner.
 // Tabs: Members (players and spectators; those who run the table have them in the Game master panel) · Assets (anyone who may add
-// tokens). After them, the way out of the session.
+// tokens) · Dice (3D dice and their look, everyone). After them, the way out of the session.
 import { useEffect, useRef } from "react";
 import assetsIcon from "../../../../assets/assetsIcon.png";
 import leaveIcon from "../../../../assets/logoff.png";
@@ -15,12 +15,14 @@ import { Members } from "./Members";
 import { Section } from "./Section";
 import { t as tr } from "../../../i18n/i18n";
 import { startTour } from "../tour/Tour";
-import { setDicePrefs, useDicePrefs } from "../../dice3d/prefs";
+import { DiceLook } from "../../dice3d/SkinParts";
+import diceIcon from "../../../../assets/diceIcon.png";
 
 /** Icon tabs: the label is the tooltip and the screen-reader name. */
 const TABS: Record<TabName, { icon: string; label: string }> = {
   members: { icon: membersIcon, label: tr("manage.members") },
   assets: { icon: assetsIcon, label: tr("profile.tab.assets") },
+  dice: { icon: diceIcon, label: tr("drawer.dice") },
 };
 
 export function SessionDrawer() {
@@ -75,7 +77,7 @@ export function SessionDrawer() {
           {names.includes("assets") && (
             <div {...pane("assets")}><h4 className="drawer-pane-title">{tr("profile.tab.assets")}</h4><AssetsTab active={shows("assets")} /></div>
           )}
-          <Section id="options" title={tr("drawer.options")}><Options /></Section>
+          {names.includes("dice") && <div {...pane("dice")}><h4 className="drawer-pane-title">{tr("drawer.dice")}</h4><DiceLook /></div>}
         </div>
       </aside>
     </>
@@ -84,16 +86,6 @@ export function SessionDrawer() {
 
 export const pretty = (v: string | null) =>
   v ? new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : tr("drawer.notScheduled");
-
-/** This person's own choices, kept in their browser. */
-function Options() {
-  const prefs = useDicePrefs();
-  return (
-    <label className="drawer-option" title={tr("drawer.see3dHint")}>
-      <input type="checkbox" checked={prefs.see} onChange={e => setDicePrefs({ see: e.target.checked })} /> {tr("drawer.see3d")}
-    </label>
-  );
-}
 
 /** Only goes elsewhere: you stay a member, and a guest can come back. */
 function Leave() {

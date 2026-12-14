@@ -9,7 +9,6 @@ import { openSide, table, type AdventureTab } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { NewToken } from "../tokens/NewToken";
 import { TokenDetails } from "../tokens/TokenDetails";
-import { SkinPicker } from "../../dice3d/SkinParts";
 import { Tools } from "./Tools";
 import { TurnOrder } from "./TurnOrder";
 import { t } from "../../../i18n/i18n";
@@ -40,7 +39,7 @@ export function AdventurePanel() {
           )}
           <h4 className="drawer-pane-title">{TABS.find(([id]) => id === tab)![2]}</h4>
           <div className="drawer-pane" hidden={tab !== "turns"}><TurnOrder /></div>
-          {plays && open && tab === "tools" && <div className="drawer-pane"><Tools /><SkinPicker /></div>}
+          {plays && open && tab === "tools" && <div className="drawer-pane"><Tools /></div>}
           {/* players' stays, with what they've begun; those who run the table have theirs in their own panel */}
           {plays && (!runs || (open && tab === "characters")) && <div className="drawer-pane" hidden={tab !== "characters"}><NewToken seeded={!runs} /></div>}
         </div>

@@ -15,6 +15,7 @@ SERVER_ENV="$CT_HOME/env/$KEY-server.env"
 WEB_ENV="$CT_HOME/env/$KEY-web.env"
 [ -f "$SERVER_ENV" ] || die "Missing $SERVER_ENV (copy it from the Windows server, README step 4)."
 [ -f "$WEB_ENV" ]    || die "Missing $WEB_ENV (copy it from the Windows server, README step 4)."
+sed -i 's/\r$//' "$SERVER_ENV" "$WEB_ENV"   # files copied from Windows end lines with \r
 
 step "Check $SERVER_ENV"
 DB_HOST="$(env_value "$SERVER_ENV" DB_HOST)"; DB_PORT="$(env_value "$SERVER_ENV" DB_PORT)"

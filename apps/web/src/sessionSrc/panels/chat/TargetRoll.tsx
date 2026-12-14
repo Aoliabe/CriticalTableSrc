@@ -19,6 +19,7 @@ import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
 import { changeToken, diceOnSheet, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
 import { sheetOfToken } from "../sheets/sheetValues";
+import { socket } from "../../network/sockets";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
@@ -61,7 +62,14 @@ export function TargetRoll({ at }: { at: Aim }) {
   useEffect(() => {
     setSheet([]);
     setNumberOf(() => () => undefined);
-    if (roller) sheetOfToken(roller).then(r => { setSheet(r.rollables); setNumberOf(() => r.numberOf); }, () => setSheet([]));
+    if (!roller) return;
+    let gone = false;
+    const load = () => sheetOfToken(roller).then(r => { if (!gone) { setSheet(r.rollables); setNumberOf(() => r.numberOf); } }, () => !gone && setSheet([]));
+    // read again when the roller's sheet changes while this is open (an attack added during play)
+    const changed = (d: { character: number }) => { if (d.character === table.getState().tokens[roller]?.character) void load(); };
+    void load();
+    socket.on("sheet:values", changed);
+    return () => { gone = true; socket.off("sheet:values", changed); };
   }, [roller]);
   const same = (a: string, b: string) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
   /** A sheet roll goes by the name the System gives, or by its short name on the sheet ("FOR" for "Força"). */

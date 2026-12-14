@@ -11,7 +11,7 @@ import type { AttackSetup } from "../../shared/sheet/types";
 /** The panel open on the right. */
 export type { Area };
 export type Side = "settings" | "adventure" | "notes" | "master" | "scene";
-export type TabName = "members" | "assets";
+export type TabName = "members" | "assets" | "dice";
 export type MasterTab = "social" | "tokens" | "map" | "handouts" | "system";
 export type SceneTab = "scenes" | "maps" | "objects" | "perception" | "music";
 /** What the mouse does to walls; null, with the Perception tab open: a click on a wall deletes it. */
@@ -247,7 +247,7 @@ export function dropToken(id: string) {
 // ------------------------------------------------------------------ what's open
 /** The tabs this role has. */
 export const tabsOf = (role: Role): TabName[] =>
-  [...(seesHidden(role) ? [] : ["members"] as const), ...(canAddTokens(role) ? ["assets"] as const : [])];
+  [...(seesHidden(role) ? [] : ["members"] as const), ...(canAddTokens(role) ? ["assets"] as const : []), "dice"];
 
 export const openChat = (open: boolean) => set(s => ({ chatOpen: open, unread: open ? 0 : s.unread }));
 /** Where tokens are added and their details shown: the Game master panel for those who run the table, Adventure for others. */

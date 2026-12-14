@@ -12,7 +12,7 @@ It is JSON. The file may end in `.json` or `.txt`, up to 2 MB (its converters an
   "version": 1,
   "name": "My rules",
   "rolls": { "count": 1, "die": 20, "way": "total", "success": 10, "advantage": true, "explode": false },
-  "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": true, "confirm": false, "missOn1": false },
+  "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": true, "confirm": false, "missOn1": false, "hitOnBest": false },
   "measures": { "unit": "m", "diagonals": "alternate" },
   "resources": [
     { "name": "Life", "color": "#e53935", "kind": "bar", "target": true },
@@ -67,7 +67,8 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `times` | how many times, 2 to 10 | `2` |
 | `sheetTimes` | a sheet's own (`x3`) counts instead | `true` |
 | `confirm` | a critical is rolled again to confirm it | `false` |
-| `missOn1` | a 1 misses: no damage is rolled | `false` |
+| `missOn1` | a 1 misses: no damage is rolled (against a defense too) | `false` |
+| `hitOnBest` | the best the main dice can show (a natural 20) hits a target whatever its defense | `false` |
 
 ## measures
 

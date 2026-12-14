@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Die, RollPart } from "@criticaltable/shared";
 import { roll } from "../src/features/chat/dice";
+import { natural20 } from "../src/features/chat/targets.service";
+import { DEFAULT_SYSTEM } from "@criticaltable/shared";
 
 type Dice = Extract<RollPart, { kind: "dice" }>;
 const dice = (expr: string) => roll(expr).parts[0] as Dice;
@@ -108,5 +110,17 @@ describe("math", () => {
   it("plain rolls and bracketed labels stay as before", () => {
     expect(roll("1d20+5 attack (stealth)").math).toBeUndefined();
     expect(roll("1d20 (stealth)").label).toBe("(stealth)");
+  });
+});
+
+
+describe("natural rolls against a defense", () => {
+  const sys = (c: object) => ({ rolls: DEFAULT_SYSTEM.rolls, criticals: { ...DEFAULT_SYSTEM.criticals, ...c } });
+  it("a natural 20 hits only when the system says so; a 1 misses when it says so", () => {
+    expect(natural20("miss", 20, sys({}))).toBe("miss");
+    expect(natural20("miss", 20, sys({ hitOnBest: true }))).toBe("hit");
+    expect(natural20("miss", 19, sys({ hitOnBest: true }))).toBe("miss");
+    expect(natural20("crit", 1, sys({ missOn1: true }))).toBe("miss");
+    expect(natural20("hit", null, sys({ missOn1: true, hitOnBest: true }))).toBe("hit");
   });
 });

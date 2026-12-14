@@ -94,6 +94,20 @@ function Effects() {
           return t("effects.broughtIn", { n: from.filter(e => !had.has(e.name.toLowerCase())).length });
         });
       }} />
+      {/* on top: some systems bring hundreds of effects */}
+      <div className="effects-foot">
+        <button type="button" className="gold-button" disabled={busy || all.length >= TABLE_EFFECTS.effects} onClick={() => setEditing({ id: newId(), name: "", mods: [] })}>{t("effects.new")}</button>
+        {all.length > 1 && !sure && <button type="button" className="grey-button" disabled={busy} onClick={() => setSure(true)}>{t("effects.removeAll")}</button>}
+      </div>
+      {sure && (
+        <div className="effects-foot">
+          <span>{t("effects.removeAllAsk", { n: all.length })}</span>
+          <span>
+            <button type="button" className="grey-button" onClick={() => setSure(false)}>{t("common.cancel")}</button>{" "}
+            <button type="button" className="red-button" disabled={busy} onClick={() => run(async () => { setSure(false); await put([]); })}>{t("effects.removeAll")}</button>
+          </span>
+        </div>
+      )}
       {all.length > 5 && <FindBox value={find} onChange={setFind} />}
       {!all.length && <p className="drawer-hint">{t("effects.none")}</p>}
       {all.length > 0 && !shown.length && <p className="drawer-hint">{t("lists.noneFound")}</p>}
@@ -117,19 +131,6 @@ function Effects() {
           <button type="button" className="grey-button" disabled={busy} onClick={() => run(async () => { await put(all.filter(x => x !== e)); })}>{t("common.remove")}</button>
         </div>
       ))}
-      <div className="effects-foot">
-        <button type="button" className="gold-button" disabled={busy || all.length >= TABLE_EFFECTS.effects} onClick={() => setEditing({ id: newId(), name: "", mods: [] })}>{t("effects.new")}</button>
-        {all.length > 1 && !sure && <button type="button" className="grey-button" disabled={busy} onClick={() => setSure(true)}>{t("effects.removeAll")}</button>}
-      </div>
-      {sure && (
-        <div className="effects-foot">
-          <span>{t("effects.removeAllAsk", { n: all.length })}</span>
-          <span>
-            <button type="button" className="grey-button" onClick={() => setSure(false)}>{t("common.cancel")}</button>{" "}
-            <button type="button" className="red-button" disabled={busy} onClick={() => run(async () => { setSure(false); await put([]); })}>{t("effects.removeAll")}</button>
-          </span>
-        </div>
-      )}
       <InlineNotice notice={notice} />
     </div>
   );

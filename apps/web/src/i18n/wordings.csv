@@ -238,6 +238,17 @@ manage.typeName,Type a name first.,Digite um nome primeiro.
 manage.invited,Invite sent to {name}.,Convite enviado para {name}.
 manage.inviteButton,Invite,Convidar
 manage.members,Members,Membros
+manage.system,System,Sistema
+manage.systemNow,System:,Sistema:
+manage.sheetNow,Standard sheet:,Ficha padrão:
+manage.chooseSystem,Choose system,Escolher sistema
+manage.chooseSheet,Choose sheet,Escolher ficha
+manage.public,Public,Públicos
+manage.mine,My files,Meus arquivos
+manage.use,Use,Usar
+manage.systemSet,The table now plays {name}.,A mesa agora joga {name}.
+manage.sheetSet,New characters start from {name}.,Personagens novos começam de {name}.
+manage.noJson,No JSON files in your library.,Nenhum arquivo JSON na sua biblioteca.
 manage.requests,Asking to join,Pedindo para entrar
 manage.guest,guest,convidado
 manage.accept.player,Accept player,Aceitar jogador
@@ -681,11 +692,9 @@ dice.modifier,Modifier,Modificador
 dice.label,Label (optional),Rótulo (opcional)
 dice.secret,Secret,Secreto
 dice.roll,Roll,Rolar
-dice.threeD,3D,3D
-dice.threeDHint,Throw 3D dice (shown to those who turned on 3D dice),Jogar dados 3D (vistos por quem ligou os dados 3D)
 dice.color,Dice color,Cor dos dados
-dice.skin,Skin,Skin
-dice.skinHint,Pick a skin in your profile,Escolha uma skin no seu perfil
+dice.skinHint,Get skins in your profile (Account),Obtenha skins no seu perfil (Conta)
+dice.plain,Plain,Simples
 chat.openChat,Open the chat,Abrir o chat
 chat.chat,Chat,Chat
 chat.noRollsYet,No rolls yet.,Nenhuma rolagem ainda.
@@ -764,9 +773,9 @@ drawer.giveEveryResourceName,Give every resource a name.,Dê um nome a cada recu
 drawer.saveEveryone,Save for everyone,Salvar para todos
 drawer.closeSettings,Close the settings,Fechar as configurações
 drawer.settings,Settings,Configurações
-drawer.options,Options,Opções
+drawer.dice,Dice,Dados
 drawer.see3d,See 3D dice,Ver dados 3D
-drawer.see3dHint,Others' 3D rolls are thrown on your screen,As rolagens 3D dos outros aparecem na sua tela
+drawer.see3dHint,"Rolls are thrown in 3D on your screen: yours in your look, others' in theirs","As rolagens aparecem em 3D na sua tela: as suas no seu visual, as dos outros no deles"
 drawer.session,Table,Mesa
 drawer.notScheduled,Not scheduled,Sem data marcada
 drawer.exitProfile,Exit to your profile,Sair para o seu perfil
@@ -1136,6 +1145,7 @@ gm.until,until {when},até {when}
 gm.showHandout,Show {title},Mostrar {title}
 gm.theHandout,the handout,o material
 gm.naturalMisses,A natural {n} misses,Um {n} natural erra
+gm.naturalHits,"A natural {n} hits, whatever the defense","Um {n} natural acerta, qualquer que seja a defesa"
 gm.howFarSees,"{light}: how far {name} sees, in {unit}. Empty: the standard","{light}: até onde {name} enxerga, em {unit}. Vazio: o padrão"
 gm.visionStandard,Standard,Padrão
 gm.visionStandardHint,What a character with an empty box sees,O que um personagem com a caixa vazia enxerga

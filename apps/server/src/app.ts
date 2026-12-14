@@ -129,6 +129,7 @@ export function createServerApp({
 
   app.use(cors({ origin: PAGES, credentials: true }));
   app.use("/api/admin/newsletter", express.json({ limit: "5mb" }));     // it may carry attachments
+  app.use("/api/session-system", express.json({ limit: "3mb" }));        // a system file (up to 2 MB)
   app.use(express.json());
   app.use(cookieParser());
 
@@ -268,7 +269,7 @@ export function createServerApp({
   app.use("/api", libraryRoutes({ library, sendFile }));
   app.use("/api", characterRoutes({ characters, sendFile }));
   app.use("/api", joiningRoutes({ joining }));
-  app.use("/api", sceneRoutes({ scene, sendFile }));
+  app.use("/api", sceneRoutes({ scene, sendFile, access, resources }));
   app.use("/api", noteRoutes({ notes }));
   app.use("/api", handoutRoutes({ handouts }));
   app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }));

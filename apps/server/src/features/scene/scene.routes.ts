@@ -1,13 +1,56 @@
-// scene.routes.ts — a file that's on a table, fetched from its owner's library (Google Drive, OneDrive or a link).
+// scene.routes.ts — a file that's on a table, fetched from its owner's library (Google Drive, OneDrive or a link); and the table's
+// system and standard sheet, chosen from the session's Manage window (away from the table).
 import { Router } from "express";
+import { LIMITS, TOKEN_KINDS, cleanSheetModel, matchResources, readSystemFile, seesHidden, systemOf, type SheetModels } from "@criticaltable/shared";
+import { forbidden, invalid } from "../../core/errors";
 import type { SendFile } from "../../core/files";
-import { fileRoute, identify, paramOf } from "../../core/http";
+import { bodyOf, fileRoute, identify, paramOf, requireAuth, route } from "../../core/http";
+import type { Access } from "../sessions/access";
+import type { ResourceService } from "../resources/resources.service";
 import type { SceneService } from "./scene.service";
 
-export function sceneRoutes({ scene, sendFile }: { scene: SceneService; sendFile: SendFile }) {
+type Needs = { scene: SceneService; sendFile: SendFile; access: Access; resources: ResourceService };
+
+export function sceneRoutes({ scene, sendFile, access, resources }: Needs) {
   const r = Router();
   r.get("/session-asset/:sessionId/:assetId", fileRoute(async (req, res) => {
     await sendFile(res, await scene.fileOf(paramOf(req, "sessionId"), identify(req), paramOf(req, "assetId")), { allowPdf: true });
   }, "Could not fetch the file"));
+
+  /** The table's system name and standard sheet; only for those who run it. */
+  r.get("/session-system/:sessionId", requireAuth, route(async (req, res) => {
+    const sessionId = paramOf(req, "sessionId"), who = identify(req);
+    if (!seesHidden(await access.belongs(sessionId, who))) throw forbidden("Not allowed");
+    const { name, models } = await scene.system(sessionId);
+    res.json({ name, sheet: models.pc?.title ?? null });
+  }));
+
+  /**
+   * `text`: a system file the table plays by from now on (as the System tab loads one: its rules, effects, converters and
+   * resources take the table's place). `model` ({asset, title}): a JSON sheet every kind of token starts from.
+   */
+  r.post("/session-system/:sessionId", requireAuth, route(async (req, res) => {
+    const sessionId = paramOf(req, "sessionId"), who = identify(req), { text, title, model } = bodyOf(req);
+    const role = await access.belongs(sessionId, who);
+    if (!seesHidden(role)) throw forbidden("Only the owner, an admin or the master can do that");
+    const seat = { sessionId, role, who, mapId: "" };
+    const sheet = model === undefined ? null : cleanSheetModel({ ...model, type: "json" });
+    if (model !== undefined && !sheet) throw invalid("That isn't a sheet");
+    const file = typeof text === "string" ? readSystemFile(text, typeof title === "string" ? title : "") : null;
+    if (text !== undefined && !file) throw invalid("That isn't a system file");
+    if (!file && !sheet) throw invalid("Choose a system or a sheet");
+    const now = await scene.system(sessionId);
+    const models: SheetModels = sheet ? Object.fromEntries(TOKEN_KINDS.map(k => [k, sheet])) : now.models;
+    if (file) {
+      const base = { ...now, effects: [], converters: file.converters?.length ? [] : now.converters };
+      await scene.choose(seat, { system: { ...systemOf(file, base), models }, effects: { set: file.effects.length ? file.effects : now.effects } });
+      if (file.resources.length) {
+        const list = await resources.list(sessionId, who);
+        await resources.save(sessionId, who, matchResources(list, file.resources, file.given.resources).slice(0, LIMITS.resources));
+      }
+    } else await scene.choose(seat, { system: { ...now, models } });
+    const after = await scene.system(sessionId);
+    res.json({ name: after.name, sheet: after.models.pc?.title ?? null });
+  }));
   return r;
 }

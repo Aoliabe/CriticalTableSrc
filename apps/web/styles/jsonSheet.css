@@ -2,10 +2,11 @@
 .json-sheet { padding: 12px 16px; color: #eee; overflow: auto; }
 .json-sheet h2 { margin: 0 0 8px; }
 .json-sheet h2 small { color: #aaa; font-weight: normal; font-size: 0.7em; }
-.json-section { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #444; border-radius: 6px; }
+.json-section { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #444; border-radius: 6px; container-type: inline-size; }
 .json-section h3 { margin: 0 0 6px; font-size: 1em; color: #e0b84c; }
-.json-section dl { display: grid; gap: 4px 10px; margin: 0; align-items: center; }
-.json-section dt { color: #bbb; }
+/* label | value pairs, `--cols` a row; a long label wraps (fit-content) instead of squeezing the values */
+.json-section dl { display: grid; gap: 4px 10px; margin: 0; align-items: center; grid-template-columns: repeat(var(--cols, 2), fit-content(14em) minmax(0, 1fr)); }
+.json-section dt { color: #bbb; overflow-wrap: anywhere; }
 .json-section dd { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .json-roll { color: #aaa; font-family: monospace; }
 .json-field-label { color: #888; font-family: inherit; font-size: 0.85em; }
@@ -16,7 +17,8 @@
 .json-about-toggle { all: unset; cursor: pointer; color: inherit; }
 .json-about-toggle:hover, .json-about-toggle:focus-visible { color: #e0b84c; }
 .json-section dd.json-about { grid-column: 1 / -1; display: block; white-space: pre-wrap; margin: 0 0 6px 14px; padding: 6px 8px; border-left: 2px solid #e0b84c55; color: #ddd; font-size: 0.92em; }
-@media (max-width: 600px) { .json-section dl { grid-template-columns: auto 1fr !important; } }
+@container (max-width: 46em) { .json-section dl.json-wide { grid-template-columns: repeat(2, fit-content(14em) minmax(0, 1fr)); } }
+@container (max-width: 30em) { .json-section dl { grid-template-columns: fit-content(60%) minmax(0, 1fr); } }
 .json-icon { all: unset; cursor: pointer; display: inline-flex; vertical-align: middle; margin-right: 4px; padding: 1px; border-radius: 3px; opacity: 0.75; }
 .json-icon img { width: 16px; height: 16px; object-fit: contain; }
 .json-icon:hover, .json-icon:focus-visible { opacity: 1; background: #333; }

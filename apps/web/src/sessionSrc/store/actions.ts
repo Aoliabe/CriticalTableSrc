@@ -1,4 +1,5 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
+import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
 import { drawFog, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
@@ -262,8 +263,13 @@ export function restoreGrid() {
 
 // ------------------------------------------------------------------ chat
 /** `secret`: if it's a roll, only for those who run the table. */
-export const say = (text: string, secret = false, dice3d?: { color: string; skin?: boolean }) =>
+export const say = (text: string, secret = false, dice3d = myDiceLook()) =>
   ask("chat:send", { text, ...(secret ? { secret } : {}), ...(dice3d ? { dice3d } : {}) });
+/** The look my rolls are thrown with in 3D (color, or my account's skin), when I see 3D dice; the server keeps it on rolls only. */
+function myDiceLook() {
+  const p = dicePrefs();
+  return p.see ? { color: p.color, ...(p.useSkin ? { skin: true } : {}) } : undefined;
+}
 /** A roll on targets: damage or healing on the picked tokens. */
 export const rollOnTargets = (d: TargetRoll) => ask("chat:target", d);
 /** Applies a roll on targets that waits, or undoes it (owner, admin, master). */

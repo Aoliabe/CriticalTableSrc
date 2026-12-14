@@ -43,7 +43,7 @@ export function MeasuresSection({ more }: { more?: ReactNode }) {
 export function RollsPart() {
   const { system, resources, setSystem } = useSystem();
   const c = system.criticals, set = (patch: Partial<Criticals>) => setSystem({ ...system, criticals: { ...c, ...patch } });
-  const check = (name: "sheetThreat" | "sheetTimes" | "confirm" | "missOn1", label: string) => (
+  const check = (name: "sheetThreat" | "sheetTimes" | "confirm" | "missOn1" | "hitOnBest", label: string) => (
     <label className="gp-check"><input type="checkbox" checked={c[name]} onChange={e => set({ [name]: e.target.checked })} /> {label}</label>
   );
   const r = system.rolls, pool = r.way === "pool", [from, to] = threats(r);
@@ -94,6 +94,7 @@ export function RollsPart() {
           <label className="system-row">{t("gm.critMargin")}
             <span><SavedInput type="number" className="session-input-text" min={0} max={99} aria-label={t("gm.critMargin")} value={String(tg.margin)} onSave={v => aiming({ margin: Number(v) })} /></span>
           </label>
+          {!pool && check("hitOnBest", t("gm.naturalHits", { n: bestOf(r) }))}
         </>)}
         <SheetNames title={t("gm.saveFrom")} value={tg.saveFrom} onChange={saveFrom => aiming({ saveFrom })} />
         <label>{t("gm.saveLeaves")} <select className="select-dropdown" aria-label={t("gm.saveLeaves")} value={tg.save} onChange={e => aiming({ save: e.target.value as SaveRule })}>

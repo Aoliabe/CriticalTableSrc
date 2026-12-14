@@ -820,3 +820,8 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .create-card b { color: #fcbf47; }
 a.create-card:hover, a.create-card:focus-visible { border-color: #c9a227; background: #242424; }
 .create-card-off { cursor: default; opacity: 0.55; }
+
+/* Manage → System: the table's system and standard sheet, picked from the shelf or your files */
+.table-system-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.table-system-picker { margin-top: 8px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; }
+.table-system-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
