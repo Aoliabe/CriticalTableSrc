@@ -1,7 +1,7 @@
 // map.ts — the maps of the scene, under everything: pictures laid on the table, each moved, turned, mirrored and resized.
 // Shared peer-to-peer: only their hashes go through the server. The last in the list lies on top. Objects are pictures too:
 // those "below" lie over the maps, those "above" over the tokens (#objects), see-through around them (seeThrough.ts).
-import { DEFAULT_GRID, LIGHT_LIMITS, LIMITS, canManageMaps, cleanGrid, extentOf, isObject, runsTable, type Background, type MapSummary, type ObjectLayer, type Picture, type Point } from "@criticaltable/shared";
+import { DEFAULT_GRID, LIGHT_LIMITS, LIMITS, canManageMaps, cleanGrid, extentOf, isBackdrop, isObject, runsTable, type Background, type MapSummary, type ObjectLayer, type Picture, type Point } from "@criticaltable/shared";
 import { toast } from "../../shared/notice";
 import { keepAvailable, repairSource } from "../files/availability";
 import { mediaUrl } from "../files/mediaUrls";
@@ -9,7 +9,7 @@ import { ensureAsset, registerLocalAsset } from "../files/transfer";
 import { addPicture, addWalls, changeGrid, changePicture, createMap, removePicture, sendGrid, setLights } from "../store/actions";
 import { mayEdit, openGrid, openSceneTab, table } from "../store/tableStore";
 import { isPicture } from "../../shared/filetype";
-import { resetView } from "./camera";
+import { onView, resetView } from "./camera";
 import { circleOf, fades, maskOf } from "./seeThrough";
 import { UvttError, isUvtt, readUvtt as readUvttFile, type UvttLight, type UvttWall } from "./uvtt";
 import { t } from "../../i18n/i18n";
@@ -63,6 +63,23 @@ function aboveLayer(): HTMLElement {
   return el;
 }
 
+/** The backdrop: behind the whole table, as big as the screen, drifting a little as the table moves (not on phones nor with reduced motion). */
+function backLayer(): HTMLElement {
+  let el = document.getElementById("backdrop");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "backdrop";
+    document.getElementById("viewport")!.prepend(el);
+    const still = matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)");
+    onView(v => {
+      if (still.matches) { el!.style.transform = ""; return; }
+      const most = 0.03, dx = Math.max(-most, Math.min(most, v.x * 0.0001)), dy = Math.max(-most, Math.min(most, v.y * 0.0001));
+      el!.style.transform = `translate(${dx * 100}%, ${dy * 100}%) scale(${1 + most * 2})`;
+    });
+  }
+  return el;
+}
+
 function drop(id: string) {
   const s = shown.get(id);
   if (!s) return;
@@ -74,6 +91,9 @@ function drop(id: string) {
 /** Where and how the picture lies; its file fills the box, turned and mirrored inside it. */
 function place(p: Picture, s: Shown) {
   const b = boxOf(p), { box, media } = s;
+  box.classList.toggle("backdrop-picture", isBackdrop(p));
+  box.classList.toggle("hidden-picture", p.hidden);
+  if (isBackdrop(p)) { box.hidden = false; box.removeAttribute("style"); media.removeAttribute("style"); return; }   // CSS fills the screen
   box.hidden = !b;
   if (!b) return;
   Object.assign(box.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${b.w}px`, height: `${b.h}px` });
@@ -126,7 +146,7 @@ function render() {
       void load(p, s);
     }
     place(p, s);
-    (p.layer === "above" ? above : root).append(s.box);       // in the list's order: the last on top
+    (isBackdrop(p) ? backLayer() : p.layer === "above" ? above : root).append(s.box);       // in the list's order: the last on top
     // made before maps had a size: the first who can, sizes it for everyone
     const b = boxOf(p);
     if (b && (!p.w || !p.h) && canManageMaps(role) && !asked.has(p.id)) { asked.add(p.id); void changePicture(p.id, b).catch(() => {}); }

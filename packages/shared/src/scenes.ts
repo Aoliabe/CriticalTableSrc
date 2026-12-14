@@ -22,16 +22,20 @@ export type Picture = {
   layer?: ObjectLayer;
   /** an object over the tokens is see-through around them (the default); false: it hides them */
   seeThrough?: boolean;
+  /** behind the whole table, screen-sized (a sky, a tabletop): not part of the map; one per scene */
+  backdrop?: boolean;
 };
 export const OBJECT_LAYERS = ["below", "above"] as const;
 export type ObjectLayer = (typeof OBJECT_LAYERS)[number];
 /** null `layer`: back to being a map */
-export type PicturePatch = Partial<Pick<Picture, "name" | "x" | "y" | "w" | "h" | "turn" | "flipX" | "flipY" | "hidden" | "seeThrough">> & { layer?: ObjectLayer | null };
+export type PicturePatch = Partial<Pick<Picture, "name" | "x" | "y" | "w" | "h" | "turn" | "flipX" | "flipY" | "hidden" | "seeThrough" | "backdrop">> & { layer?: ObjectLayer | null };
 export const isObject = (p: Pick<Picture, "layer">) => !!p.layer;
+export const isBackdrop = (p: Pick<Picture, "backdrop">) => !!p.backdrop;
 /** The picture with a patch on it (a null layer: back to a map). */
 export function patched(p: Picture, patch: PicturePatch): Picture {
   const { layer, ...rest } = patch, now: Picture = { ...p, ...rest, ...(layer ? { layer } : {}) };
-  if (layer === null) delete now.layer;
+  if (layer === null || now.backdrop) delete now.layer;      // a backdrop is neither map nor object
+  if (!now.backdrop) delete now.backdrop;
   return now;
 }
 
@@ -47,7 +51,7 @@ export function cleanPicturePatch(raw: any): PicturePatch {
   for (const k of ["x", "y"] as const) if (raw[k] !== undefined) p[k] = Math.round(place(raw[k]));
   for (const k of ["w", "h"] as const) if (raw[k] !== undefined) p[k] = Math.round(side(raw[k]));
   if (isTurn(raw.turn)) p.turn = raw.turn;
-  for (const k of ["flipX", "flipY", "hidden", "seeThrough"] as const) if (typeof raw[k] === "boolean") p[k] = raw[k];
+  for (const k of ["flipX", "flipY", "hidden", "seeThrough", "backdrop"] as const) if (typeof raw[k] === "boolean") p[k] = raw[k];
   if (raw.layer === null || (OBJECT_LAYERS as readonly unknown[]).includes(raw.layer)) p.layer = raw.layer;
   return p;
 }
@@ -62,6 +66,7 @@ export const coverOf = (pictures: readonly Picture[]): Background | null => (pic
 export function extentOf(pictures: readonly Picture[], size: (p: Picture) => { w: number; h: number } | null = () => null): Area {
   let x = 0, y = 0, right = 0, bottom = 0, any = false;
   for (const p of pictures) {
+    if (p.backdrop) continue;                               // behind the table, not on it
     const own = p.w && p.h ? { w: p.w, h: p.h } : size(p);
     if (!own) continue;
     any = true;
@@ -107,13 +112,13 @@ function onTable(p: Picture, f: Point): Point {
 export function pictureAt(pictures: readonly Picture[], q: Point): Picture | null {
   for (let i = pictures.length - 1; i >= 0; i--) {
     const p = pictures[i]!;
-    if (sized(p) && q.x >= p.x && q.x <= p.x + p.w && q.y >= p.y && q.y <= p.y + p.h) return p;
+    if (sized(p) && !p.backdrop && q.x >= p.x && q.x <= p.x + p.w && q.y >= p.y && q.y <= p.y + p.h) return p;
   }
   return null;
 }
 /** The map a new wall is drawn on (objects don't take walls): under its middle; "" none; undefined while a map has no size yet (decided later). */
 export function pictureUnder(pictures: readonly Picture[], w: Pick<Wall, "a" | "b">): string | undefined {
-  const maps = pictures.filter(p => !isObject(p));
+  const maps = pictures.filter(p => !isObject(p) && !p.backdrop);
   if (!maps.every(sized)) return undefined;
   return pictureAt(maps, { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 })?.id ?? "";
 }

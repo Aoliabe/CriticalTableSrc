@@ -89,7 +89,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, clea
     return {
       id: crypto.randomUUID(), name: at.name || nameLine(asset.name.replace(/\.[^.]+$/, ""), LIMITS.mapName) || "Map", type: raw?.type === "video" ? "video" : "image", asset,
       x: at.x ?? 0, y: at.y ?? 0, w: at.w ?? 0, h: at.h ?? 0, turn: at.turn ?? 0, flipX: at.flipX ?? false, flipY: at.flipY ?? false, hidden: at.hidden ?? false,
-      ...(at.layer ? { layer: at.layer } : {}), ...(at.seeThrough === false ? { seeThrough: false } : {}),
+      ...(at.layer ? { layer: at.layer } : {}), ...(at.seeThrough === false ? { seeThrough: false } : {}), ...(at.backdrop ? { backdrop: true } : {}),
     };
   }
   /** A door's picture, from someone's file. */
@@ -298,7 +298,8 @@ export function createMapService({ scenes, access, live, sight, fight, fog, clea
       const seat = runner(from), { m, p } = await pictureOf(seat, id, map), changes = cleanPicturePatch(patch);
       if (changes.name === "") delete changes.name;
       const now = patched(p, changes), walls = followPicture(m.walls, m.pictures, p, now);      // its walls go with it
-      m.pictures = m.pictures.map(x => (x === p ? now : x));
+      // one backdrop per scene: the new one takes the old one's place
+      m.pictures = m.pictures.map(x => (x === p ? now : now.backdrop && x.backdrop ? patched(x, { backdrop: false }) : x));
       scenes.saveSoon(seat.sessionId, m);
       tellPictures(seat.sessionId, m);
       if (walls !== m.walls) { m.walls = walls; await tellWalls(seat.sessionId, m); }

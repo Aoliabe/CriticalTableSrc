@@ -208,12 +208,18 @@
   #pictures { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; user-select: none; }
   .object-options { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
   .object-options .note-eye { padding: 2px 8px; font-size: 0.85em; }
+  .map-actions .note-eye { padding: 2px 8px; font-size: 0.85em; color: #ddd; }
   #objects { position: absolute; left: 0; top: 0; z-index: 75; pointer-events: none; user-select: none; }   /* over the tokens (70), under the overlays (80+) */
   #pictures .picture, #objects .picture { position: absolute; overflow: visible; }
   #objects .picture { mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-repeat: no-repeat; -webkit-mask-composite: source-in; }
   #pictures .picture > img, #pictures .picture > video, #objects .picture > img, #objects .picture > video {
     position: absolute; display: block; max-width: none; max-height: none; object-fit: fill; pointer-events: none; user-select: none;
   }
+  /* the scene's backdrop: behind the table, screen-sized (engine/map.ts backLayer) */
+  #backdrop { position: absolute; inset: 0; pointer-events: none; user-select: none; transition: transform 0.2s ease-out; }
+  #backdrop .picture { position: absolute; inset: 0; }
+  #backdrop .picture img, #backdrop .picture video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #backdrop .picture.hidden-picture { opacity: 0.45; }
   #pictures .picture.hidden-picture, #objects .picture.hidden-picture { opacity: 0.45; }  
   
   #assetPreview.dragover {

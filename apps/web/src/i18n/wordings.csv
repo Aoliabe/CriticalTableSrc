@@ -1706,6 +1706,8 @@ scene.noObjects,This scene has no objects yet.,Esta cena ainda não tem objetos.
 scene.pickObjectHint,"Pick an object in the list, or click it on the table.","Escolha um objeto na lista, ou clique nele na mesa."
 scene.toObject,→ Object,→ Objeto
 scene.toObjectHint,Make it an object (Objects tab),Torná-lo um objeto (aba Objetos)
+scene.backdrop,Backdrop,Fundo
+scene.backdropHint,"Behind the whole table, screen-sized (sky, tabletop…). One per scene.","Atrás de toda a mesa, do tamanho da tela (céu, mesa…). Um por cena."
 scene.toMap,→ Map,→ Mapa
 scene.toMapHint,Make it a map again (Maps tab),Torná-lo um mapa de novo (aba Mapas)
 scene.objectLayer,Under or over the tokens,Sob ou sobre os tokens

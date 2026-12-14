@@ -9,7 +9,7 @@ import rotateRightIcon from "../../../../assets/rotateRightIcon.png";
 import verticalMirrorIcon from "../../../../assets/verticalMirrorIcon.png";
 import horizontalMirrorIcon from "../../../../assets/horizontalMirrorIcon.png";
 import { useEffect } from "react";
-import { LIMITS, isObject, type ObjectLayer, type Picture } from "@criticaltable/shared";
+import { LIMITS, isBackdrop, isObject, type ObjectLayer, type Picture } from "@criticaltable/shared";
 import { libFile } from "../../../shared/libCache";
 import { isPicture } from "../../../shared/filetype";
 import { ActionButton } from "../../../ui/ActionButton";
@@ -111,7 +111,9 @@ function PictureRow({ picture: p, picked, grip, here, drag }: RowProps) {
               <IconButton className={p.hidden ? "icon-button picture-eye off" : "icon-button picture-eye"} icon={p.hidden ? closedEyeIcon : openedEyeIcon}
                           title={p.hidden ? t("scene.hidden") : t("scene.shown")} aria-pressed={!p.hidden}
                           onClick={() => void run(() => changePicture(p.id, { hidden: !p.hidden }))} />
-              {!light && <button type="button" className="grey-button btn-compact" title={t(isObject(p) ? "scene.toMapHint" : "scene.toObjectHint")}
+              {!light && !isObject(p) && <button type="button" className={isBackdrop(p) ? "note-eye on" : "note-eye"}
+                      onClick={() => void run(() => changePicture(p.id, { backdrop: !isBackdrop(p) }))}>{t("scene.backdrop")}</button>}
+              {!light && !isBackdrop(p) && <button type="button" className="grey-button btn-compact" title={t(isObject(p) ? "scene.toMapHint" : "scene.toObjectHint")}
                       onClick={() => void run(() => changePicture(p.id, { layer: isObject(p) ? null : "above" }))}>{t(isObject(p) ? "scene.toMap" : "scene.toObject")}</button>}
               <ActionButton className="red-button btn-compact" aria-label={t("gm.delete", { name: p.name })}
                             confirm={{ question: t("scene.deleteMap"), yes: t("common.delete") }} act={() => removePicture(p.id)}>{t("common.delete")}</ActionButton>
