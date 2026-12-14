@@ -14,6 +14,7 @@ It is JSON. The file may end in `.json` or `.txt`, up to 2 MB (its converters an
   "rolls": { "count": 1, "die": 20, "way": "total", "success": 10, "advantage": true, "explode": false },
   "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": true, "confirm": false, "missOn1": false, "hitOnBest": false },
   "measures": { "unit": "m", "diagonals": "alternate" },
+  "turns": { "mode": "warn", "moves": 1, "actions": 1, "bonus": 1, "reactions": 1, "speed": "Speed" },
   "resources": [
     { "name": "Life", "color": "#e53935", "kind": "bar", "target": true },
     { "name": "Luck", "color": "#1e88e5", "kind": "value" }
@@ -37,6 +38,8 @@ Every part, and every field in a part, is optional. Loading a file changes only 
 - **An older file** (written before some rules existed) loads fine: the newer rules stay as the table has them.
 - **A newer file** (with rules this version doesn't know yet) loads fine too: the fields it knows are taken, the others are ignored. `version` isn't checked.
 - **A small file** written by hand can change one thing only, like `{ "targets": { "save": "none" } }` or a list of effects.
+
+When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models); the parts left unticked stay as they are.
 
 A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources` or `effects`; one with another `format` (an effects file, say) isn't a system file.
 
@@ -77,20 +80,33 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `unit` | `ft` or `m` | `ft` |
 | `diagonals` | `one`: a diagonal counts as one square. `alternate`: one, then two. `double`: two squares. `exact`: its real length | `one` |
 
+## turns
+
+The turn economy: what a token in the turn order may do on its turn.
+
+| Field | Values | Default |
+|---|---|---|
+| `mode` | `off`: nothing counted. `count`: shown only. `warn`: the chat says when a token goes over. `block`: players can't go over | `off` |
+| `moves`, `actions`, `bonus`, `reactions` | how many each turn, 0 to 9; `-1` = as many as wanted | `1`, `1`, `0`, `1` |
+| `movesAsActions` | with no action left, an action may spend a move | `false` |
+| `actionsAsMoves` | with no move left, a move may spend an action | `true` |
+| `splitMoves` | acting doesn't end a move: the token may go on moving after it | `false` |
+| `speed` | the resource (by name) that says how far one move goes, in the grid's unit; `""` counts moves, not distance | `""` |
+
 ## resources
 
 Up to 50 bars or numbers shown on tokens. Each has a `name` (up to 20 characters, each name once), a `color` (`#rrggbb`) and a `kind`: `bar` or `value`. `target: true` lets rolls with targets change it (damage or healing); without it, they don't. `pinned: true` shows it always on the token's card and quick change; the others are picked from a drop-down there. `sheet` says whether what happens to it on a character's token is written into the character's sheet too (the entry or PDF field of the same name): damage, heals, costs, each-turn changes and an effect's once-only heals. What an effect gives only while it lasts never is. Left out, a `bar` does and a `value` doesn't; a file writes it only when it differs. When the file has resources, they become the table's resources: a resource of the same name (any case) is kept, so tokens keep its values, and takes what the file says of it; a `color`, `kind`, `target` or `sheet` the file leaves out stays as it was. Resources the file doesn't list are taken off; a file with no resources (or an empty list) leaves them all.
 
 ## effects
 
-What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, or dice added to the roll (`"1d4"`, `"-1d6"`). Up to 100 on one token. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`), a `save` (the sheet roll its targets are asked to roll against it, like `"Fortitude"`, in a pop-up) and an `onSave` (the name of the effect put instead on those who make it; none: nothing put). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
+What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`), worked out once, when it's put on. Up to 200 effects, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`), a `save` (the sheet roll its targets are asked to roll against it, like `"Fortitude"`, in a pop-up) and an `onSave` (the name of the effect put instead on those who make it; none: nothing put). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
 
 An effect may also change its bearer's resources through `res`, a list of up to 8 changes. Each change has a `resource` (the name of a table resource), a `value` (a whole number, not 0, up to ±9999, or dice like `"1d4"`: rolled when it's put on, or each turn) and a `when`:
 
 - `"while"`: the value is given when the effect is put on and taken back when it ends. A bar grows in both its maximum and its current value, so a shield of 10 on an empty "Temp HP" bar becomes 10/10. A value goes up or down.
 - `"turn"`: the value is added at the end of each of its bearer's turns. A bar stays between 0 and its maximum. Use it for healing or mana auras, or with a minus for poison.
 
-`A bar's change may have a `part`: `"now"` (what it has; on a `"while"` effect, given once and not taken back, like a heal), `"max"` (its maximum) or `"both"` (the default for `"while"`; `"turn"` defaults to `"now"`). In the editor a bar shows as two rows, "HP (Now)" and "HP (Max)"; the same value on both is saved as `"both"`.
+A bar's change may have a `part`: `"now"` (what it has; on a `"while"` effect, given once and not taken back, like a heal), `"max"` (its maximum) or `"both"` (the default for `"while"`; `"turn"` defaults to `"now"`). In the editor a bar shows as two rows, "HP (Now)" and "HP (Max)"; the same value on both is saved as `"both"`.
 
 `spent: true` makes the effect end once the bars it gave are emptied, which is how a shield works. List the shield's resource first in the damage order (`targets.soak`) so that damage goes through it first.
 
@@ -98,7 +114,30 @@ An effect may also change its bearer's resources through `res`, a list of up to 
 
 ```json
 { "name": "Shield", "mods": [], "duration": "fight", "spent": true, "res": [{ "resource": "Temp HP", "value": 10, "when": "while" }] }
-``` Effects merge by name with the table's: one with the same name takes the file's mods, new ones are added, and the table's others stay. They also go into the master's effects file, when they have a cloud.
+```
+
+More an effect may have:
+
+| Field | Does |
+|---|---|
+| `start` | `true`: its `"turn"` changes come at the start of its bearer's turn, not the end |
+| `cost` | what it costs whoever puts it on: up to 4 `{ "resource", "value", "each" }`; `value` 1–999, taken once, or with `each: true` at each of their turns while it lasts (a kept area, a channelled heal) |
+| `self` | another effect (by name) put on whoever puts this one on, for as long (a trade-off: −Defense for +Attack) |
+| `light` | a light around its bearer while it lasts: `{ "level": "normal" \| "twilight" \| "dark", "range": 1–1000 (grid unit), "color": "#rrggbb" }` (no color on `dark`) |
+| `group` | effects of the same group don't add up: on each roll only the biggest bonus and the biggest penalty count, and of their damage rules only the biggest of each kind (two blessings) |
+| `includes` | up to 6 other effects (by name) it brings along, which end with it (Stunned → Flat-footed) |
+| `repeat` | put on a token that has it already, it becomes this other effect instead (Shaken twice → Frightened) |
+| `turnRoll` | `{ "dice", "ends" }`: dice rolled at the start of its bearer's turn, said in the chat (may use the bearer's values: `"1d20+%Fort"`); a total at or over `ends` ends it |
+| `miss` | `{ "by", "at" }`: the % chance an attack misses anyway, for attacks its bearer makes (`by`) or attacks made at it (`at`); the biggest counts |
+
+```json
+[
+  { "name": "Torch", "mods": [], "duration": "scene", "light": { "level": "normal", "range": 6, "color": "#ffb74d" } },
+  { "name": "Poisoned", "mods": [{ "rollable": "Attack rolls", "value": -2 }], "res": [{ "resource": "HP", "value": "-1d4", "when": "turn" }], "turnRoll": { "dice": "1d20+%Fort", "ends": 15 } }
+]
+```
+
+Effects merge by name with the table's: one with the same name takes the file's mods, new ones are added, and the table's others stay. They also go into the master's effects file, when they have a cloud.
 
 ## targets
 
@@ -117,13 +156,15 @@ How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players
 | `heal` | 0–100 | that % less healing (100 = none) |
 | `max` | — | the dice give their most |
 
-`types` limits a rule to some damage types and elements: it applies when the damage is any of them (`[]` = all damage, e.g. a flat Damage Reduction). An older `"type": "fire"` is read as `["fire"]`. `by` (a resource's name) takes the value from that resource on the target instead of `value`, e.g. `{ "name": "", "kind": "reduce", "types": ["fire"], "by": "Fire soak" }`; a target without it (or at 0) isn't changed. `order`: `flat` takes reductions off before the percentages, `percent` after. Before rolling, the roller may also multiply each target's share by ×0, ×½, ×1 or ×2, and mark the targets that made their saving throw. `save` is what a saving throw leaves of the damage: `half` (default), `quarter`, `none` or `full`. `saveEffects` is what it does to the effects the roll puts: `none` (default: none put), `all` (put as they are) or `half` (put for half their turns, rounded up; effects without turns stay so). `attackFrom` names the sheet rolls an attack test may be rolled with (the pop-up offers those on the roller's sheet), `damageFrom` those whose bonus may be added to the damage, `stacking` how an attack's damage type and element (rolled apart) meet reductions: `stack` (default: one attack, each flat reduction and armor once), `apart` (two attacks, each with its own reductions, armor and marks; armor spent once) or `ask` (the roller ticks "Damage rolls stack"), `saveFrom` those a saving throw (`/r save`) may be rolled with. The master adds them from a list of the rolls on the sheets behind the table's tokens.
+`tags` are attack tags (melee, ranged, magic…, up to 20): a roll may have any of them. `types` limits a rule to some damage types, elements and tags: it applies when the damage is any of them (`[]` = all damage, e.g. a flat Damage Reduction). `except` lets some of them past the rule: `{ "name": "", "kind": "reduce", "types": [], "value": 5, "except": ["magic"] }` is DR 5/magic. An older `"type": "fire"` is read as `["fire"]`. `by` (a resource's name) takes the value from that resource on the target instead of `value`, e.g. `{ "name": "", "kind": "reduce", "types": ["fire"], "by": "Fire soak" }`; a target without it (or at 0) isn't changed. `order`: `flat` takes reductions off before the percentages, `percent` after. Before rolling, the roller may also multiply each target's share by ×0, ×½, ×1 or ×2, and mark the targets that made their saving throw. `save` is what a saving throw leaves of the damage: `half` (default), `quarter`, `none` or `full`. `saveEffects` is what it does to the effects the roll puts: `none` (default: none put), `all` (put as they are) or `half` (put for half their turns, rounded up; effects without turns stay so). `attackFrom` names the sheet rolls an attack test may be rolled with (the pop-up offers those on the roller's sheet), `damageFrom` those whose bonus may be added to the damage, `stacking` how an attack's damage type and element (rolled apart) meet reductions: `stack` (default: one attack, each flat reduction and armor once), `apart` (two attacks, each with its own reductions, armor and marks; armor spent once) or `ask` (the roller ticks "Damage rolls stack"), `saveFrom` those a saving throw (`/r save`) may be rolled with. The master adds them from a list of the rolls on the sheets behind the table's tokens.
 
 `soak` lists resources by name in the order damage goes through them, when a roll picks more than one: each takes what it has left, the last takes the rest (no floor); healing fills only the last. A shield is a resource put first. `marks` turns damage into marks before it's taken: `steps` (up to 6) are "damage of at least `at` makes `n` marks", `at` a number or the name of one of the target's resources (its value); `below` is the marks under the first step (0 damage makes none), `every` adds one mark for each that many over the highest step reached (0 = off). Daggerheart: Major → 2, Severe → 3, below 1. Savage Worlds: Toughness → 0, every 4. No steps = damage as it is. `armorDoes` is what armor does: `"off"`, `"step"` (drops the marks one step; below the first step: none; no `every` extras), `"flat"` or `"percent"` (takes `armorBy` off the damage, or that percentage, before the marks). `armorBy` is numbers and the target's resources added up, like `"DR + Power + 2"` (a resource it lacks counts 0), so armor, powers and the like can each be a resource. `armor` names the resource one point of which is spent each time armor helps (`""`: nothing spent, always on); `armorPc` (players' tokens) and `armorNpc` (the rest) say who spends it: `"auto"` whenever it lowers the marks, `"ask"` when the target's controller clicks "Use armor" on the roll. Undoing the roll gives the slot back.
 
+`down` says when each kind of token (`pc`, `npc`, `monster`) faints or dies: `{ "faint": "…", "dead": "…" }`, each a formula of the token's own values (`""`: never). When the last resource of `soak` is at or under it, the token is down; dying is checked first. Tormenta20: `{ "pc": { "faint": "0", "dead": "-max(10, %PV.max / 2)" } }`.
+
 ## converters
 
-The scripts that read other sheet formats (see [the converter script](sheet-converter-script.md)), in the order they're tried: a list of `{ "name", "code" }`. They merge by name with the table's: one of the same name takes the file's code, new ones are added after.
+The scripts that read other sheet formats (see [the converter script](sheet-converter-script.md)), in the order they're tried: a list of `{ "name", "code", "for" }`. `for` (optional) lists the kinds of token whose sheets it reads first (`"pc"`, `"npc"`, `"monster"`); none: all. They merge by name with the table's: one of the same name takes the file's code, new ones are added after.
 
 ## models
 
