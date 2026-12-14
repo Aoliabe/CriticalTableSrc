@@ -2,7 +2,7 @@
 // has which file, and passes their signals on, always inside the same table.
 import { ASSET_ID } from "@criticaltable/shared";
 import type { AppServer, AppSocket } from "../../core/socket";
-import { iceServers } from "./ice";
+import { iceFor } from "./ice";
 
 export function transferSockets({ io }: { io: AppServer }) {
   // room -> assetId -> ids of the sockets that have the file
@@ -11,7 +11,8 @@ export function transferSockets({ io }: { io: AppServer }) {
   return (socket: AppSocket) => {
     socket.on("asset:ice", answer => {
       if (typeof answer !== "function") return;
-      answer({ iceServers: socket.data.room ? iceServers(socket.id) : [] });
+      if (!socket.data.room) return answer({ iceServers: [] });
+      void iceFor(socket.id).then(iceServers => answer({ iceServers }));
     });
 
     socket.on("asset:have", ({ assetId }) => {

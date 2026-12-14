@@ -1,7 +1,7 @@
 // The STUN/TURN servers handed to browsers for file transfers: coturn's short-lived credentials, or a fixed user.
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { iceServers } from "../src/features/transfers/ice";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetCloudflare, iceFor, iceServers } from "../src/features/transfers/ice";
 
 describe("ice servers", () => {
   it("is Google's STUN alone without TURN settings", () => {
@@ -21,5 +21,33 @@ describe("ice servers", () => {
     expect(iceServers("a", { TURN_URLS: "turn:t:3478", TURN_USERNAME: "u", TURN_CREDENTIAL: "p" })[1])
       .toEqual({ urls: ["turn:t:3478"], username: "u", credential: "p" });
     expect(iceServers("a", { TURN_URLS: "turn:t:3478" })).toHaveLength(1);
+  });
+});
+
+describe("Cloudflare TURN", () => {
+  const env = { CF_TURN_KEY_ID: "k1", CF_TURN_KEY_TOKEN: "tok" };
+  const answer = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }, { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "u", credential: "c" }] };
+  beforeEach(() => forgetCloudflare());
+
+  it("asks Cloudflare once and keeps the credentials for half their life", async () => {
+    const fetcher = vi.fn(async () => ({ ok: true, status: 201, json: async () => answer }));
+    expect(await iceFor("a", env, 0, fetcher)).toEqual(answer.iceServers);
+    await iceFor("b", env, 1000, fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, { headers: Record<string, string>; body: string }];
+    expect(url).toBe("https://rtc.live.cloudflare.com/v1/turn/keys/k1/credentials/generate-ice-servers");
+    expect(init.headers.Authorization).toBe("Bearer tok");
+    expect(JSON.parse(init.body)).toEqual({ ttl: 86400 });
+    await iceFor("c", env, 43_200_001, fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back on STUN when Cloudflare fails, and asks again next time", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const bad = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }));
+    expect(await iceFor("a", env, 0, bad)).toEqual([{ urls: ["stun:stun.l.google.com:19302"] }]);
+    await iceFor("a", env, 1, bad);
+    expect(bad).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
   });
 });

@@ -111,6 +111,9 @@ in between stay there.
 - **SSH with keys** instead of the password, then turn password login off.
 - **Public docs** (`CriticalTableFiles`): update.sh mirrors docs/ there when /srv/CriticalTableFiles exists with push
   access (a deploy key with write access). Until then UpdateProd on Windows, or nothing.
+- **TURN**: Claro uses CGNAT here (checked 2026-12-14), so no coturn at home. Use Cloudflare's TURN: Dashboard →
+  Realtime → TURN Server → create a key, then put `CF_TURN_KEY_ID` and `CF_TURN_KEY_TOKEN` in the server's .env and
+  restart. (Old note, only if a public IPv4 ever comes:)
 - **coturn** (TURN server): first check the internet connection is not CGNAT (the router's WAN address must match
   https://ifconfig.me). Then `apt install coturn`, router forwards for UDP/TCP 3478, 5349 and the relay range, and
   TURN_URLS / TURN_SECRET in the server's .env.
