@@ -85,3 +85,5 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 /* the bookmark: kept on the token card */
 .json-pin { opacity: 0.25; }
 .json-pin.on { opacity: 1; }
+/* a description written in place: reads like the text until hovered or focused */
+.json-in-place-text { display: block; width: 100%; box-sizing: border-box; resize: vertical; white-space: pre-wrap; padding: 2px 4px; line-height: inherit; }

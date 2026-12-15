@@ -57,7 +57,7 @@ export function ActionsSection() {
 
 function Lists({ lists, set }: { lists: ActionList[]; set: (l: ActionList[]) => void }) {
   return (
-    <fieldset className="actions-list">
+    <fieldset className="actions-list actions-lists">
       <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
       {lists.map((l, i) => (
         <div key={i} className="actions-kind">

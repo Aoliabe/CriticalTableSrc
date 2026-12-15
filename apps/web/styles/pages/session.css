@@ -1976,7 +1976,7 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-roll-effects > .grey-button { width: 100%; }
 /* an effect picked: its name as wide as the row lets it, turns and × as they are */
 .target-roll-effect { justify-content: flex-start; }
-.target-roll-effect > .select-dropdown { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.target-roll-effect > .select-dropdown { flex: 1 1 0; min-width: 0; width: auto; margin: 0; }
 .target-roll-effect > .target-roll-turns, .target-roll-effect > .grey-button { flex: none; }
 .model-sheet .td-sheet-file, .sheet-scripts-row { gap: 6px; }
 

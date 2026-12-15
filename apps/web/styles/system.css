@@ -237,6 +237,12 @@
 .action-preview > p:first-child { font-weight: bold; color: #e0c060; }
 .system-form .actions-row > .select-dropdown { width: auto; flex: 0 1 auto; max-width: 12em; }
 .actions-sub { padding-left: 1.2em; }
+/* a list and its options: name, number and × on one row however narrow */
+.actions-lists { min-width: 0; }
+.actions-lists .actions-row { flex-wrap: nowrap; }
+.actions-lists .actions-row > .session-input-text:not(.actions-num) { flex: 1 1 0; }
+.actions-lists .actions-row > .actions-num { flex: 0 0 4.5em; width: 4.5em; box-sizing: border-box; }
+.actions-lists .actions-row > .grey-button { flex: none; }
 .actions-label { font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
 .actions-kind-name { font-weight: 600; }
 /* the kept actions under the builder (ActionsSection.tsx): one row each, the one being edited marked */

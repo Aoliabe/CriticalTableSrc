@@ -18,7 +18,7 @@ import { libText } from "../../../shared/libCache";
 import { socket } from "../../network/sockets";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
 import { aim, noteSheetInit, openChat, table } from "../../store/tableStore";
-import { LIMITS } from "@criticaltable/shared";
+import { LIMITS, SHEET_VALUES } from "@criticaltable/shared";
 import { IconButton } from "../../../ui/IconButton";
 import chatIcon from "../../../../assets/chatIcon.png";
 import diceIcon from "../../../../assets/diceIcon.png";
@@ -130,6 +130,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const view = live.sheet;
   /** A value written in place: a plain one (not a formula's, not changed by an effect now), by whoever may write on the sheet. */
   const typed = (e: EditedEntry) => may && !e.formulas?.value && !live.felt.get(e) && !e.wrong;
+  /** Its description written in place, the same way (one an effect is changing now is shown as it is). */
+  const typedText = (e: EditedEntry) => may && !live.felt.get(e);
   /** Its label rolls it: an attack opens the pop-up, a roll is rolled (not one the sheet says, nor an action's: the chat icon has those). */
   const labelRoll = (e: EditedEntry): (() => void) | null => {
     if (!may) return null;
@@ -149,6 +151,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
               return { key: k, e, open: shown,
+                about: e.text && typedText(e) ? <InPlaceText value={e.text} label={e.label} put={v => void save({ [`${e.id}|text`]: v || null })} /> : undefined,
                 headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
                 head: <>
                   {may && drag.handle(i, k)}
@@ -206,6 +209,19 @@ function InPlace({ value, label, put }: { value: string; label: string; put: (v:
   return <input className="json-in-place" aria-label={label} value={text} size={Math.max(2, Math.min(text.length, 24))} maxLength={LIMITS.chatText}
                 onChange={e => setText(e.target.value)} onBlur={keep}
                 onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setText(value); requestAnimationFrame(() => (e.target as HTMLInputElement).blur()); } }} />;
+}
+
+/** A description changed where it's shown: grows with its lines, kept on leaving it or Ctrl+Enter, put back on Escape. */
+function InPlaceText({ value, label, put }: { value: string; label: string; put: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const keep = () => { if (text.trim() !== value.trim()) put(text.trim()); };
+  return <textarea className="json-in-place json-in-place-text" aria-label={label} value={text} maxLength={SHEET_VALUES.text}
+                   rows={Math.max(2, text.split("\n").length)} onChange={e => setText(e.target.value)} onBlur={keep}
+                   onKeyDown={e => {
+                     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.blur();
+                     if (e.key === "Escape") { setText(value); requestAnimationFrame(() => (e.target as HTMLTextAreaElement).blur()); }
+                   }} />;
 }
 
 /** "=5+%Agilidade+%Armadura = 29 · Enfraquecido −5 → 24": the base, the effects, what it is now. */

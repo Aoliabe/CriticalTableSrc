@@ -31,7 +31,8 @@ export function fieldTag(s: Pick<JsonSection, "labels" | "fields">, k: Labeled):
 const mainHead = (s: JsonSection) => LABELED.map(k => s.labels?.[k]).filter(Boolean).join(" · ");
 
 type Attrs = HTMLAttributes<HTMLTableCellElement>;
-export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean };
+/** `about`: what shows for the description when open, in place of its text (the sheet's own editor for it). */
+export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean; about?: ReactNode };
 
 /** A section without columns: label and value side by side, up to `columns` pairs a row; fewer when the section is narrow
  *  (a small float window: jsonSheet.css asks the section's own width, not the screen's). */
@@ -42,7 +43,7 @@ export function SheetList({ section: s, rows }: { section: JsonSection; rows: Ta
       {rows.map(r => [
         <dt key={`t${r.key}`} {...r.headProps}>{r.head}</dt>,
         <dd key={`d${r.key}`} {...r.bodyProps}>{r.body}</dd>,
-        r.open && r.e.text ? <dd key={`x${r.key}`} className="json-about">{r.e.text}</dd> : null,
+        r.open && r.e.text ? <dd key={`x${r.key}`} className="json-about">{r.about ?? r.e.text}</dd> : null,
       ])}
     </dl>
   );
@@ -78,7 +79,7 @@ export function SheetTable({ section: s, rows }: { section: JsonSection; rows: T
                 <tr key={`${r.key}+`} className="json-about-row">
                   <td colSpan={width}>
                     {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {cellText(r.e, f)}</span>)}</div>}
-                    {r.e.text && <div className="json-about">{r.e.text}</div>}
+                    {r.e.text && <div className="json-about">{r.about ?? r.e.text}</div>}
                   </td>
                 </tr>
               ) : null,
