@@ -1,11 +1,12 @@
 // ActionsSection.tsx — System -> Actions: what actions (spells, powers, skills' uses) are in this game (the system file's
 // `actions`): lists of words (activations, ranges…), and kinds, each with the fields its actions fill in and what using one
 // costs, all written by the maker. Then a builder that makes one action of a kind, shows it as rule text and copies it as a
-// sheet entry. On the table's System tab and in the workshop.
+// sheet entry, and keeps it in the game's list (`actions.library`), where it can be found, loaded back to edit, copied or
+// taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
   FIELD_ROLES, FIELD_TYPES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionRules,
+  type ActionList, type ActionRules, type LibraryAction, ACTION_RULES,
 } from "@criticaltable/shared";
 import { RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, workCosts, type Action, type ActionStep } from "../../../shared/sheet/action";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
@@ -43,7 +44,7 @@ export function ActionsSection() {
         <Kinds kinds={a.kinds} lists={a.lists} set={kinds => set({ kinds })} />
       </div>
     </Section>
-    <ActionBuilder rules={a} saves={system.targets.saveFrom} unit={system.measures.unit} />
+    <ActionBuilder rules={a} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
 
@@ -153,8 +154,19 @@ function keptBuilt(): Built {
   return emptyBuilt();
 }
 
-function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: string[]; unit: string }) {
+function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves: string[]; unit: string; keep: (l: LibraryAction[]) => void }) {
   const [b, setB] = useState<Built>(keptBuilt);
+  const library = rules.library, same = (x: LibraryAction) => x.label.toLowerCase() === b.label.trim().toLowerCase();
+  const kept = library.some(same);
+  const save = () => {
+    const label = b.label.trim();
+    if (!label) return toast(t("gm.actions.nameIt"), "err");
+    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown> };
+    if (JSON.stringify(item.action).length > ACTION_RULES.action) return toast(t("gm.actions.tooBig"), "err");
+    if (!kept && library.length >= ACTION_RULES.library) return toast(t("gm.actions.listFull", { n: ACTION_RULES.library }), "err");
+    keep(kept ? library.map(x => (same(x) ? item : x)) : [...library, item]);
+    toast(t(kept ? "gm.actions.updated" : "gm.actions.saved"), "ok");
+  };
   useEffect(() => { try { localStorage.setItem(BUILT, JSON.stringify(b)); } catch { /* it stays until the page closes */ } }, [b]);
   const a = b.action, kind = actionKind(rules, a.kind);
   const put = (patch: Partial<Action>) => setB(x => ({ ...x, action: { ...x.action, ...patch } }));
@@ -237,12 +249,56 @@ function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: stri
           {actionLines(b.label, a, rules, unit).map((l, i) => <p key={i}>{l}</p>)}
         </div>
         <div className="actions-row">
-          <button type="button" className="gold-button" onClick={() => void copy().catch(e => toast((e as Error).message, "err"))}>{t("gm.actions.copy")}</button>
+          <button type="button" className="gold-button" onClick={save}>{t(kept ? "gm.actions.update" : "gm.actions.save")}</button>
+          <button type="button" className="grey-button" onClick={() => void copy().catch(e => toast((e as Error).message, "err"))}>{t("gm.actions.copy")}</button>
           <button type="button" className="grey-button" onClick={() => setB(emptyBuilt())}>{t("gm.actions.clear")}</button>
         </div>
-        <p className="drawer-hint">{t("gm.actions.copyHint")}</p>
+        <Library rules={rules} editing={b.label} keep={keep}
+                 load={x => setB({ label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? emptyBuilt().action })} />
       </div>
     </Section>
+  );
+}
+
+/** The game's kept actions: found by name or kind, loaded into the builder, copied as sheet entries, taken out. */
+function Library({ rules, editing, keep, load }: { rules: ActionRules; editing: string; keep: (l: LibraryAction[]) => void; load: (x: LibraryAction) => void }) {
+  const [find, setFind] = useState(""), [kind, setKind] = useState("");
+  const all = rules.library, kindOfItem = (x: LibraryAction) => (typeof x.action.kind === "string" ? x.action.kind : "");
+  const kinds = [...new Set(all.map(kindOfItem).filter(Boolean))];
+  const words = find.trim().toLowerCase();
+  const shown = all.filter(x => (!kind || kindOfItem(x) === kind) && (!words || x.label.toLowerCase().includes(words) || (x.text ?? "").toLowerCase().includes(words)));
+  const copy = async (x: LibraryAction) => {
+    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(x.label, cleanAction(x.action) ?? { steps: [] }, rules, x.text), null, 2));
+    toast(t("gm.actions.copied"), "ok");
+  };
+  return (
+    <fieldset className="actions-list action-library">
+      <legend>{t("gm.actions.library")} ({all.length})</legend>
+      {!all.length ? <p className="drawer-hint">{t("gm.actions.library.empty")}</p> : (<>
+        <div className="actions-row">
+          <input className="session-input-text" type="search" placeholder={t("gm.actions.library.find")} aria-label={t("gm.actions.library.find")}
+                 value={find} onChange={e => setFind(e.target.value)} />
+          {kinds.length > 1 && (
+            <select className="select-dropdown" aria-label={t("gm.actions.kind")} value={kind} onChange={e => setKind(e.target.value)}>
+              <option value="">{t("gm.actions.library.allKinds")}</option>
+              {kinds.map(k => <option key={k} value={k}>{k}</option>)}
+            </select>
+          )}
+        </div>
+        <ul className="action-library-items">
+          {shown.map(x => (
+            <li key={x.label} className={x.label.toLowerCase() === editing.trim().toLowerCase() ? "actions-row editing" : "actions-row"}>
+              <button type="button" className="action-library-name" title={t("gm.actions.library.edit")} onClick={() => load(x)}>
+                {x.label}{kindOfItem(x) && <small> {kindOfItem(x)}</small>}
+              </button>
+              <button type="button" className="grey-button btn-compact" title={t("gm.actions.copy")} aria-label={t("gm.actions.copy")}
+                      onClick={() => void copy(x).catch(e => toast((e as Error).message, "err"))}>⧉</button>
+              <Remove onClick={() => { if (confirm(t("gm.actions.library.remove", { name: x.label }))) keep(all.filter(y => y !== x)); }} />
+            </li>
+          ))}
+        </ul>
+      </>)}
+    </fieldset>
   );
 }
 

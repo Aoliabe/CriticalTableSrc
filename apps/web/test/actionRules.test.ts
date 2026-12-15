@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SYSTEM, cleanActionRules, cleanSystem, onlyParts, partsOf, readSystemFile, systemFile, systemOf } from "@criticaltable/shared";
+import { DEFAULT_SYSTEM, cleanActionRules, cleanSystem, hasActionRules, onlyParts, partsOf, readSystemFile, systemFile, systemOf } from "@criticaltable/shared";
 
 const t20 = readFileSync(new URL("../../../docs/examples/tormenta20-actions.json", import.meta.url), "utf8");
 
@@ -19,7 +19,7 @@ describe("action rules", () => {
     expect(a.kinds[0]!.fields.map(f => f.name)).toEqual(["Círculo", "Alcance", "CD", "Outra", "X"]);
     expect(a.kinds[0]!.fields[3]!.role).toBeUndefined();
     expect(a.kinds[0]!.costs).toEqual([{ resource: "PM", formula: "%Círculo" }]);
-    expect(cleanSystem({}).actions).toEqual({ lists: [], kinds: [] });
+    expect(cleanSystem({}).actions).toEqual({ lists: [], kinds: [], library: [] });
   });
 
   it("reads the older shape", () => {
@@ -47,6 +47,15 @@ describe("action rules", () => {
   it("a saved file carries the block only when there is one", () => {
     expect(systemFile("x", DEFAULT_SYSTEM, []).actions).toBeUndefined();
     const sys = cleanSystem({ actions: { lists: [{ name: "Ação", options: [] }] } });
-    expect(systemFile("x", sys, []).actions).toEqual({ lists: [{ name: "Ação", options: [] }], kinds: [] });
+    expect(systemFile("x", sys, []).actions).toEqual({ lists: [{ name: "Ação", options: [] }], kinds: [], library: [] });
+  });
+  it("keeps the list of actions: each name once, a bounded action, a rule text", () => {
+    const big = { steps: [{ do: "say", label: "x".repeat(5000) }] };
+    const got = cleanActionRules({ library: [
+      { label: " Bola de Fogo ", text: "Uma explosão.", action: { kind: "Magia", steps: [{ do: "atk", dice: "6d6" }] } },
+      { label: "bola de fogo", action: { steps: [] } }, { label: "Sem ação" }, { label: "Lista", action: [] }, { label: "Grande", action: big },
+    ] }).library;
+    expect(got).toEqual([{ label: "Bola de Fogo", text: "Uma explosão.", action: { kind: "Magia", steps: [{ do: "atk", dice: "6d6" }] } }]);
+    expect(hasActionRules(cleanActionRules({ library: got }))).toBe(true);
   });
 });

@@ -239,3 +239,9 @@
 .actions-sub { padding-left: 1.2em; }
 .actions-label { font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
 .actions-kind-name { font-weight: 600; }
+/* the kept actions under the builder (ActionsSection.tsx): one row each, the one being edited marked */
+.action-library-items { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
+.action-library-items li.editing { outline: 1px solid #a67c00; border-radius: 4px; }
+.action-library-name { flex: 1; min-width: 0; text-align: left; padding: 3px 6px; background: none; border: none; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action-library-name:hover { text-decoration: underline; }
+.action-library-name small { color: #aaa; }

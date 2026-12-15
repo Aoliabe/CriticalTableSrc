@@ -1063,7 +1063,19 @@ gm.actions.noName,(no name),(sem nome)
 gm.actions.cost,Cost,Custo
 gm.actions.copy,Copy as sheet entry,Copiar como entrada de ficha
 gm.actions.copied,Copied. Paste it into a sheet's entries.,Copiado. Cole nas entradas de uma ficha.
-gm.actions.copyHint,The builder isn't saved with the system yet.,O construtor ainda não é salvo com o sistema.
+gm.actions.save,Save to list,Salvar na lista
+gm.actions.update,Update in list,Atualizar na lista
+gm.actions.saved,Saved to the list.,Salva na lista.
+gm.actions.updated,Updated in the list.,Atualizada na lista.
+gm.actions.nameIt,Name it first.,Dê um nome primeiro.
+gm.actions.tooBig,This action is too big to keep.,Esta ação é grande demais para guardar.
+gm.actions.listFull,The list holds {n} actions.,A lista guarda {n} ações.
+gm.actions.library,Actions,Ações
+gm.actions.library.empty,"Saved actions show here, with the system.","As ações salvas aparecem aqui, com o sistema."
+gm.actions.library.find,Find,Buscar
+gm.actions.library.allKinds,All kinds,Todos os tipos
+gm.actions.library.edit,Load to edit,Carregar para editar
+gm.actions.library.remove,Remove {name} from the list?,Tirar {name} da lista?
 gm.actions.clear,Clear,Limpar
 effects.new,New effect,Novo efeito
 effects.none,No effects yet.,Nenhum efeito ainda.

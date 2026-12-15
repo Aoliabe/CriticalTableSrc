@@ -27,9 +27,12 @@ export type ActionFieldDef = {
  *  and the most one may spend at once ("%Nível"). */
 export type ActionCostRule = { resource: string; formula: string; most?: string };
 export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[] };
-export type ActionRules = { lists: ActionList[]; kinds: ActionKind[] };
-export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [] };
-export const ACTION_RULES = { lists: 16, options: 24, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999 } as const;
+/** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
+export type LibraryAction = { label: string; text?: string; action: Record<string, unknown> };
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[] };
+export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
+export const ACTION_RULES = { lists: 16, options: 24, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999,
+  library: 300, label: 80, ruleText: 1500, action: 4000 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 /** The named things of a list, each once (any case), within a count; `make` leaves one out by giving nothing. */
@@ -62,7 +65,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
       const type: FieldType = FIELD_TYPES.includes(f.type) ? f.type : "text";
       const def: ActionFieldDef = { name: fname, type };
       if (type === "choice") {
-        const list = actionList({ lists, kinds: [] }, word(f.list));
+        const list = actionList({ lists, kinds: [], library: [] }, word(f.list));
         if (!list) return undefined;
         def.list = list.name;
       }
@@ -82,7 +85,25 @@ export function cleanActionRules(raw: unknown): ActionRules {
     }
     return { name, fields, costs };
   });
-  return { lists, kinds };
+  return { lists, kinds, library: cleanLibrary(r.library) };
+}
+
+/** The kept actions, each name once (any case), within limits; an action is kept as plain JSON of a bounded size (its own
+ *  cleaning is the web's `cleanAction`, when it's read). */
+function cleanLibrary(raw: unknown): LibraryAction[] {
+  const out: LibraryAction[] = [], seen = new Set<string>();
+  for (const x of Array.isArray(raw) ? raw : []) {
+    if (out.length >= ACTION_RULES.library) break;
+    const label = word(x?.label, ACTION_RULES.label);
+    if (!label || seen.has(label.toLowerCase()) || !x.action || typeof x.action !== "object" || Array.isArray(x.action)) continue;
+    let json: string;
+    try { json = JSON.stringify(x.action); } catch { continue; }
+    if (json.length > ACTION_RULES.action) continue;
+    const text = typeof x.text === "string" ? x.text.trim().slice(0, ACTION_RULES.ruleText) : "";
+    seen.add(label.toLowerCase());
+    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json) });
+  }
+  return out;
 }
 
 // The first form of the block (2026-12-15): fixed fields a kind turned on, a table of costs by circle.
@@ -109,7 +130,7 @@ function oldCost(k: Record<string, any>): ActionCostRule[] {
 }
 
 /** Whether a game says anything about actions. */
-export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length);
+export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length || a.library.length);
 /** A kind by name, any case. */
 export const actionKind = (rules: ActionRules, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
 /** A list by name, any case. */
