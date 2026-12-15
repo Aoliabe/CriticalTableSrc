@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FACTORS, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, TURN_COSTS, cleanCost, refsOf, runsTable, threats, varKey, type TurnCost, type Vars } from "@criticaltable/shared";
+import { FACTORS, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -26,6 +26,7 @@ import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
 import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
+import { costName } from "../../../shared/turnWords";
 
 export function TargetRoll({ at }: { at: Aim }) {
   const [way, setWay] = useState(at.way);
@@ -50,9 +51,19 @@ export function TargetRoll({ at }: { at: Aim }) {
   });
   // what the roll costs the roller's turn (System -> Turn economy), remembered for this roll's name
   const turns = useTable(s => s.system.turns), costKey = `ct-turn-cost:${at.label || way}`;
-  const offered = TURN_COSTS.filter(c => (c === "action2" ? turns.actions >= 2 || turns.actions < 0 || turns.movesAsActions : c === "action3" ? turns.actions >= 3 || turns.actions < 0 || turns.movesAsActions : c === "bonus" ? turns.bonus !== 0 : true));
-  // a sheet attack's turn cost comes first; else the one last used for this roll's name
-  const [turnCost, setTurnCost] = useState<TurnCost>(() => (at.setup?.turn && offered.includes(at.setup.turn) ? at.setup.turn : cleanCost(localStorage.getItem(costKey))));
+  const actionRules = useTable(s => s.system.actions), plan = useMemo(() => turnPlan(turns, actionRules), [turns, actionRules]);
+  const offered = useMemo(() => costsOf(plan).map(p => p.id), [plan]);
+  const offer = (c: string | null | undefined) => (c ? offered.find(x => x.toLowerCase() === c.toLowerCase()) : undefined);
+  // the lists pinned to the pop-up (System -> Actions), each picked or not; the action cast picks some. The turn list's pick is the turn cost.
+  const pinned = actionRules.lists.filter(l => l.pin), [picks, setPicks] = useState<Record<string, string>>(() => at.picks ?? {});
+  const turnPick = turns.list ? Object.entries(at.picks ?? {}).find(([l]) => l.toLowerCase() === turns.list.toLowerCase())?.[1] : undefined;
+  // the action's turn cost comes first; else the one last used for this roll's name
+  const [turnCost, setTurnCost] = useState<string>(() => offer(turnPick) ?? offer(at.setup?.turn) ?? offer(localStorage.getItem(costKey)) ?? offered[0] ?? "action");
+  const pick = (list: string, option: string) => {
+    setPicks(all => { const { [list]: _, ...rest } = all; return option ? { ...rest, [list]: option } : rest; });
+    if (turns.list && list.toLowerCase() === turns.list.toLowerCase() && offer(option)) setTurnCost(offer(option)!);
+  };
+  const pickedOptions = Object.values(picks).filter(Boolean);
   // only players' turns are counted: the master's monsters and NPCs aren't
   const counted = turns.mode !== "off" && !!roller && !runsTable(role);
   const costsTurn = counted && way !== "save";
@@ -273,7 +284,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
     setEffects(effectsOf(setup.effects));
-    if (setup.turn && offered.includes(setup.turn)) setTurnCost(setup.turn);
+    if (offer(setup.turn)) setTurnCost(offer(setup.turn)!);
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
   };
   const [noTest, setNoTest] = useState(at.setup?.test === false);
@@ -305,7 +316,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   }, []);
 
   const { run, busy, notice } = useAction(async (withTargets: boolean) => {
-    const spent = withTargets && way !== "save" ? "" : await spend(), told = (name: string) => [name, spent].filter(Boolean).join(" · ");
+    const spent = withTargets && way !== "save" ? "" : await spend(), told = (name: string) => [name, pickedOptions.join(", "), spent].filter(Boolean).join(" · ");
     if (way === "save") {
       if (counted && turns.reactions !== 0) {
         localStorage.setItem(reactKey(at.label || withSave), reacts ? "1" : "0");
@@ -326,7 +337,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
       await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
-      ...(hurts && head && tagged.length ? { tags: tagged.filter(x => tags.includes(x)) } : {}),
+      ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: saved.filter(id => table.getState().targets.includes(id)), targets: table.getState().targets.slice(0, MAX_TARGETS), resources: picked,
       effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)), ...(at.secret ? { secret: true } : {}),
@@ -524,8 +535,8 @@ export function TargetRoll({ at }: { at: Aim }) {
         })()}
         {costsTurn && big && (
           <label className="target-roll-field">{tr("chat.turnCost")}
-            <select className="select-dropdown" aria-label={tr("chat.turnCost")} value={turnCost} onChange={e => setTurnCost(cleanCost(e.target.value))}>
-              {offered.map(c => <option key={c} value={c}>{tr(`chat.cost.${c}`)}</option>)}
+            <select className="select-dropdown" aria-label={tr("chat.turnCost")} value={turnCost} onChange={e => setTurnCost(e.target.value)}>
+              {offered.map(c => <option key={c} value={c}>{costName(plan, c)}</option>)}
             </select>
           </label>
         )}
@@ -551,6 +562,21 @@ export function TargetRoll({ at }: { at: Aim }) {
             {costs.length < MAX_COSTS && (
               <button type="button" className="grey-button" onClick={() => setCosts(all => [...all, { n: 0, res: resources[0]!.id, each: false }])}>+ {tr("chat.cost")}</button>
             )}
+          </div>
+        )}
+        {way !== "save" && pinned.length > 0 && (
+          <div className="target-roll-row target-roll-picks">
+            {pinned.map(l => {
+              const own = Object.keys(picks).find(k => k.toLowerCase() === l.name.toLowerCase()) ?? l.name;
+              return (
+                <label key={l.name} className="target-roll-field">{l.name}
+                  <select className="select-dropdown" aria-label={l.name} value={picks[own] ?? ""} onChange={e => pick(own, e.target.value)}>
+                    <option value="">{tr("chat.pickNone")}</option>
+                    {l.options.map(o => <option key={o.name} value={o.name}>{o.name}</option>)}
+                  </select>
+                </label>
+              );
+            })}
           </div>
         )}
       </div>

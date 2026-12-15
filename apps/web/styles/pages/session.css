@@ -1972,6 +1972,7 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 }
 .target-roll-caption { min-width: 5.5em; color: var(--muted, #a89c7c); font-size: 0.85em; }
 .target-roll-field { display: flex; align-items: center; gap: 0.5em; color: var(--muted, #a89c7c); font-size: 0.85em; }
+.target-roll-picks { flex-wrap: wrap; gap: 0.5em 1em; }
 .target-roll-effects { display: flex; flex-direction: column; gap: 8px; }
 .target-roll-effects > .grey-button { width: 100%; }
 /* an effect picked: its name as wide as the row lets it, turns and × as they are */

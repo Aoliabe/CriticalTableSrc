@@ -11,9 +11,17 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 /** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty. */
 export const FIELD_ROLES = ["range", "dc"] as const;
 export type FieldRole = (typeof FIELD_ROLES)[number];
-/** A list's option, with a number when it stands for one (a range's distance in the table's unit). */
-export type ActionOption = { name: string; value?: number };
-export type ActionList = { name: string; options: ActionOption[] };
+/** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
+ *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
+ *  of itself (a full action: a standard one and a move). */
+export const OPTION_ROLES = ["move", "reaction"] as const;
+export type OptionRole = (typeof OPTION_ROLES)[number];
+export type OptionTurn = { role?: OptionRole; or?: string; takes?: { name: string; n: number }[] };
+/** A list's option, with a number when it stands for one (a range's distance in the table's unit; of the turn list, how many a
+ *  turn has, none for as many as wanted). */
+export type ActionOption = { name: string; value?: number; turn?: OptionTurn };
+/** `pin`: shown in the roll pop-up, to pick one of its options for the roll (they go with it as tags the targets' rules may name). */
+export type ActionList = { name: string; options: ActionOption[]; pin?: boolean };
 export type ActionFieldDef = {
   name: string;
   type: FieldType;
@@ -48,8 +56,20 @@ function named<T extends { name: string }>(raw: unknown, count: number, make: (x
 }
 const option = (x: any, name: string): ActionOption => {
   const n = Number(x.value), has = x.value !== undefined && x.value !== null && x.value !== "" && isFinite(n);
-  return { name, ...(has ? { value: Math.max(-ACTION_RULES.value, Math.min(Math.round(n * 10) / 10, ACTION_RULES.value)) } : {}) };
+  const turn = optionTurn(x.turn);
+  return { name, ...(has ? { value: Math.max(-ACTION_RULES.value, Math.min(Math.round(n * 10) / 10, ACTION_RULES.value)) } : {}), ...(turn ? { turn } : {}) };
 };
+function optionTurn(raw: any): OptionTurn | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: OptionTurn = {}, or = word(raw.or);
+  if (OPTION_ROLES.includes(raw.role)) out.role = raw.role;
+  if (or) out.or = or;
+  const takes = named(raw.takes, 3, (t, name) => { const n = Math.round(Number(t.n ?? 1)); return { name, n: Number.isFinite(n) ? Math.min(9, Math.max(1, n)) : 1 }; });
+  if (Array.isArray(raw.takes)) out.takes = takes;                       // [] is kept: it takes nothing (a free action)
+  return Object.keys(out).length ? out : undefined;
+}
+/** The options of the lists pinned to the roll pop-up: a roll may carry them, as tags the targets' rules may name. */
+export const pinnedPicks = (r: Pick<ActionRules, "lists">) => r.lists.filter(l => l.pin).flatMap(l => l.options.map(o => o.name));
 const isOldKind = (k: Record<string, any>) => Array.isArray(k.costByCircle) || "limit" in k || "dc" in k || "resource" in k
   || (Array.isArray(k.fields) && typeof k.fields[0] === "string");
 
@@ -58,7 +78,7 @@ const isOldKind = (k: Record<string, any>) => Array.isArray(k.costByCircle) || "
 export function cleanActionRules(raw: unknown): ActionRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
   const old = !Array.isArray(r.lists) && (Array.isArray(r.activations) || Array.isArray(r.ranges)) ? oldLists(r) : null;
-  const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => ({ name, options: named(x.options, ACTION_RULES.options, option) }));
+  const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => ({ name, options: named(x.options, ACTION_RULES.options, option), ...(x.pin === true ? { pin: true } : {}) }));
   const kinds = named<ActionKind>(r.kinds, ACTION_RULES.kinds, (k, name) => {
     const roles = new Set<FieldRole>(), was = isOldKind(k);
     const fields = named<ActionFieldDef>(was ? oldFields(k, lists) : k.fields, ACTION_RULES.fields, (f, fname) => {

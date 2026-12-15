@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, TURN_PARTS, cleanTurnChanges, type TurnChange, type TurnPart, withEffects, TABLE_EFFECTS, type TableEffect } from "@criticaltable/shared";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, type TableEffect } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { FindBox, nameHas } from "../../../ui/FindBox";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
@@ -13,6 +13,7 @@ import { readBook } from "./effectsFile";
 import { readFromLibrary } from "./systemRead";
 import { t } from "../../../i18n/i18n";
 import { useSystem, type SystemSource } from "./systemSource";
+import { partName } from "../../../shared/turnWords";
 import { RuleCard } from "./TargetRulesForm";
 
 const same = (a: string, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
@@ -26,7 +27,7 @@ function saveRules(source: SystemSource, was: string, now: string, rules: Target
 
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** "+1 Actions", "Moves = 0" */
-const turnText = (c: TurnChange) => c.set ? t("effects.turnSetShort", { part: t(`effects.turnPart.${c.part}`), n: c.value < 0 ? "∞" : c.value }) : `${c.value > 0 ? "+" : "−"}${Math.abs(c.value)} ${t(`effects.turnPart.${c.part}`)}`;
+const turnText = (plan: TurnPlan) => (c: TurnChange) => c.set ? t("effects.turnSetShort", { part: partName(plan, c.part), n: c.value < 0 ? "∞" : c.value }) : `${c.value > 0 ? "+" : "−"}${Math.abs(c.value)} ${partName(plan, c.part)}`;
 /** A resource's row in the form: a bar has one for what it has now and one for its most; anything else, one. */
 type Part = "now" | "max" | "";
 const resKey = (name: string, part: Part) => `${part}:${name}`;
@@ -57,6 +58,7 @@ const plainOf = ({ id: _id, ...e }: Effect): TableEffect => e;
 
 function Effects() {
   const source = useSystem(), { setEffects } = source, list = source.system.effects, rules = source.system.targets.rules;
+  const plan = useMemo(() => turnPlan(source.system.turns, source.system.actions), [source.system.turns, source.system.actions]);
   const all = useMemo(() => withIds(list), [list]);
   const [editing, setEditing] = useState<Effect | null>(null);
   const [find, setFind] = useState(""), [sure, setSure] = useState(false);
@@ -119,7 +121,7 @@ function Effects() {
               e.duration && lastsText(e.duration), e.save && t("effects.saveShort", { name: e.save }), e.onSave && t("effects.onSaveShort", { name: e.onSave }),
               e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
               ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource })),
-              e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText),
+              e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText(plan)),
               ...(e.cost ?? []).map(c => `-${c.value} ${c.resource}${c.each ? " ⟳" : ""}`), e.self && t("effects.selfShort", { name: e.self }),
               rules.some(r => same(r.name, e.name)) && t("effects.rulesShort", { n: rules.filter(r => same(r.name, e.name)).length }), e.group && t("effects.groupShort", { name: e.group }),
               e.includes?.length && t("effects.includesShort", { names: e.includes.join(", ") }), e.repeat && t("effects.repeatShort", { name: e.repeat }),
@@ -175,11 +177,12 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
   const [costs, setCosts] = useState<EffectCost[]>(() => effect.cost ?? []), [self, setSelf] = useState(effect.self ?? "");
   // what it changes in its bearer's turn: each part added to (±n) or set (= n)
   type TurnRow = { how: "" | "add" | "set"; value: string };
-  const [turn, setTurn] = useState<Record<TurnPart, TurnRow>>(() => Object.fromEntries(TURN_PARTS.map(p => {
-    const c = effect.turn?.find(x => x.part === p);
-    return [p, c ? { how: c.set ? "set" : "add", value: String(c.value) } : { how: "", value: "" }];
-  })) as Record<TurnPart, TurnRow>);
-  const turnRow = (p: TurnPart, patch: Partial<TurnRow>) => setTurn(s => ({ ...s, [p]: { ...s[p], ...patch } }));
+  // the turn's parts (the built-in ones, or the turn list's options), and any other the effect already changes
+  const plan = useMemo(() => turnPlan(system.turns, system.actions), [system.turns, system.actions]);
+  const parts = useMemo(() => [...new Set([...countedParts(plan).map(p => p.id), ...(effect.turn ?? []).map(c => c.part)])], [plan, effect]);
+  const [turn, setTurn] = useState<Record<string, TurnRow>>(() => Object.fromEntries((effect.turn ?? []).map(c => [c.part, { how: c.set ? "set" : "add", value: String(c.value) }])));
+  const rowOf = (p: string): TurnRow => turn[p] ?? { how: "", value: "" };
+  const turnRow = (p: string, patch: Partial<TurnRow>) => setTurn(s => ({ ...s, [p]: { ...rowOf(p), ...patch } }));
   const cost = (i: number, patch: Partial<EffectCost>) => setCosts(all => all.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const resNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...(effect.res ?? []).map(r => r.resource)])], [resources, effect]);
   // a bar's rows: "HP (Now)" and "HP (Max)"
@@ -211,7 +214,7 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
       return a && b && a.value === b.value && a.when === b.when ? [{ ...a, part: "both" as const }] : rows;
     });
     const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
-    const turned = cleanTurnChanges(TURN_PARTS.flatMap(part => { const r = turn[part]; return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
+    const turned = cleanTurnChanges(parts.flatMap(part => { const r = rowOf(part); return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
     const dice = rollDice.replace(/\s/g, "");
     if (dice && !TURN_DICE.test(dice)) return setWrong(t("effects.badRoll"));
     const brings = [...new Set(includes.split(",").map(x => x.trim().slice(0, LIMITS.effectName)).filter(x => x && !same(x, name.trim())))].slice(0, EFFECT_LIFE.includes);
@@ -325,8 +328,8 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
       )}
       <div className="effect-turn" title={t("effects.turnHint")}>
         <span className="effect-list-head">{t("effects.turn")}</span>
-        {TURN_PARTS.map(p => {
-          const r = turn[p], label = t(`effects.turnPart.${p}`);
+        {parts.map(p => {
+          const r = rowOf(p), label = partName(plan, p);
           return (
             <span key={p} className="effect-turn-part">
               <span>{label}</span>

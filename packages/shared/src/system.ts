@@ -5,7 +5,7 @@ import { LIMITS, clampNumber } from "./limits";
 import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
 import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
-import { DEFAULT_ACTIONS, cleanActionRules, type ActionRules } from "./actionRules";
+import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
@@ -275,7 +275,7 @@ export function cleanTableEffects(raw: unknown): TableEffect[] {
 }
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -284,7 +284,7 @@ function cleanRules(raw: any): Pick<TargetRules, "types" | "rules" | "order" | "
     }
     return out;
   };
-  const types = names(raw?.types), elements = names(raw?.elements), tags = names(raw?.tags), known = [...types, ...elements, ...tags];
+  const types = names(raw?.types), elements = names(raw?.elements), tags = names(raw?.tags), known = [...types, ...elements, ...tags, ...picks];
   const kinds = (asked: unknown[]) => [...new Set(asked.map(a => known.find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
   const rules: TargetRule[] = [];
   for (const r of Array.isArray(raw?.rules) ? raw.rules : []) {
@@ -360,7 +360,7 @@ export function cleanSystem(raw: any): System {
     count: whole(r.count, 1, 5, D20.count), die, way: ROLL_WAYS.includes(r.way) ? r.way : D20.way,
     success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), explode: bool(r.explode, D20.explode),
   };
-  const [from, to] = threats(rolls), m = raw?.measures ?? {};
+  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions);
   return {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },
@@ -369,11 +369,11 @@ export function cleanSystem(raw: any): System {
     models: cleanSheetModels(raw?.models, raw?.model),
     turns: cleanTurns(raw?.turns),
     vision: cleanVision(raw?.vision),
-    actions: cleanActionRules(raw?.actions),
+    actions,
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
       defense: line(raw?.targets?.defense, 20), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),
-      ...cleanRules(raw?.targets),
+      ...cleanRules(raw?.targets, pinnedPicks(actions)),
     },
     criticals: {
       threat: whole(c.threat, from, to, bestOf(rolls)), sheetThreat: bool(c.sheetThreat, d.sheetThreat),

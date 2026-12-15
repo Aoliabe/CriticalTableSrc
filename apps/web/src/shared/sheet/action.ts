@@ -259,6 +259,19 @@ export const optionNumber = (rules: ActionRules, a: Action) => (field: string, o
   return actionList(rules, def?.list)?.options.find(o => o.name.toLowerCase() === option.toLowerCase())?.value;
 };
 
+/** The action's picks of the lists the roll pop-up shows (pinned ones, and the turn list `turnList`), by list name:
+ *  "Execução" -> "Padrão", from its choice fields. */
+export function actionPicks(rules: ActionRules, a: Action | undefined, turnList = ""): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of (a && actionKind(rules, a.kind)?.fields) ?? []) {
+    const list = actionList(rules, f.list), v = a?.fields?.[f.name];
+    if (!list || typeof v !== "string" || !(list.pin || list.name.toLowerCase() === turnList.toLowerCase())) continue;
+    const o = list.options.find(x => x.name.toLowerCase() === v.trim().toLowerCase());
+    if (o) out[list.name] = o.name;
+  }
+  return out;
+}
+
 /** An action as the builder makes it for a kind: the kind's defaults where the action says nothing, its costs. */
 export function filledAction(a: Action, rules: ActionRules): Action {
   const kind = actionKind(rules, a.kind);

@@ -1,7 +1,13 @@
 // The turn economy (System -> Turn economy): what a token may do each turn, counted, warned about or stopped.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TURNS, DEFAULT_GRID, cellsBetween, cleanTurnChanges, cleanTurns, economyOf, leftOf, spend, type TurnEconomy } from "@criticaltable/shared";
+import { DEFAULT_TURNS, DEFAULT_GRID, cellsBetween, cleanActionRules, cleanTurnChanges, cleanTurns, countedParts, costsOf, economyOf, leftOf, spend as spendPlan, turnPlan, type Spent, type TurnEconomy, type TurnPlan, type TurnUse, type MoveStep } from "@criticaltable/shared";
 import { Person, member, pause, table, useServer, user } from "./support/server";
+
+/** Spending by an economy's built-in plan, or by a plan already made. */
+const spend = (e: TurnEconomy | TurnPlan, s: Spent | undefined, use: TurnUse, own: boolean, step?: MoveStep) => spendPlan("parts" in e ? e : turnPlan(e), s, use, own, step);
+/** Each counted part's number, by id. */
+const counts = (p: TurnPlan) => Object.fromEntries(countedParts(p).map(x => [x.id, x.n]));
+const left = (e: TurnEconomy, s: Spent | undefined) => Object.fromEntries(leftOf(turnPlan(e), s).map(x => [x.id, x.left]));
 
 describe("spending", () => {
   const e: TurnEconomy = { ...DEFAULT_TURNS, mode: "count" };
@@ -14,7 +20,7 @@ describe("spending", () => {
     s = spend(e, s.spent, "action", true);
     expect(s).toEqual({ spent: { m: 1, a: 1, r: 0 }, over: null });
     expect(spend(e, s.spent, "move", true).over).toBe("move");
-    expect(spend(e, s.spent, "action", true).over).toBe("act");
+    expect(spend(e, s.spent, "action", true).over).toBe("action");
   });
 
   it("converts what's left when the master allows it", () => {
@@ -32,7 +38,7 @@ describe("spending", () => {
     expect(s).toEqual({ spent: { m: 0, a: 0, r: 1 }, over: null });
     expect(spend(e, s.spent, "action", false).over).toBe("reaction");
     expect(spend(e, undefined, "move", false).over).toBe("turn");
-    expect(leftOf(e, s.spent)).toEqual({ moves: 1, actions: 1, bonus: 0, reactions: 0 });
+    expect(left(e, s.spent)).toEqual({ move: 1, action: 1, bonus: 0, reaction: 0 });
   });
 
   it("a bonus action, a reaction on its own turn, and a free one", () => {
@@ -79,12 +85,12 @@ describe("spending", () => {
     const pf = { ...e, moves: 0, actions: 3, actionsAsMoves: true };
     let s = spend(pf, undefined, "action2", true);
     expect(s).toEqual({ spent: { m: 0, a: 2, r: 0 }, over: null });
-    expect(spend(pf, s.spent, "action2", true).over).toBe("act");
+    expect(spend(pf, s.spent, "action2", true).over).toBe("action");
     s = spend(pf, s.spent, "move", true);                                      // a move, from the last action
     expect(s.spent.a).toBe(3);
     const mb = { ...e, movesAsActions: true };                                  // 1 move + 1 action: a full-round action
     expect(spend(mb, undefined, "action2", true)).toEqual({ spent: { m: 1, a: 1, r: 0 }, over: null });
-    expect(spend(mb, undefined, "action3", true).over).toBe("act");
+    expect(spend(mb, undefined, "action3", true).over).toBe("action");
   });
 
   it("is cleaned", () => {
@@ -103,20 +109,21 @@ describe("effects on the turn", () => {
     { name: "Dazed", turn: [{ part: "actions" as const, value: 1, set: true }] },
   ];
   it("adds, then sets (the lowest), within 0 and 9", () => {
-    expect(economyOf(e, [{ name: "hasted" }], book)).toMatchObject({ moves: 2, actions: 2, reactions: 1 });
-    expect(economyOf(e, [{ name: "Slowed" }], book)).toMatchObject({ actions: 0, reactions: 0 });
-    expect(economyOf(e, [{ name: "Hasted" }, { name: "Paralyzed" }], book)).toMatchObject({ moves: 0, actions: 0 });
-    expect(economyOf(e, [{ name: "Dazed" }, { name: "Paralyzed" }], book).actions).toBe(0);
-    expect(economyOf(e, [{ name: "Blind" }], book)).toBe(e);
-    const hasted = economyOf(e, [{ name: "Hasted" }], book);
+    expect(counts(economyOf(turnPlan(e), [{ name: "hasted" }], book))).toMatchObject({ move: 2, action: 2, reaction: 1 });
+    expect(counts(economyOf(turnPlan(e), [{ name: "Slowed" }], book))).toMatchObject({ action: 0, reaction: 0 });
+    expect(counts(economyOf(turnPlan(e), [{ name: "Hasted" }, { name: "Paralyzed" }], book))).toMatchObject({ move: 0, action: 0 });
+    expect(counts(economyOf(turnPlan(e), [{ name: "Dazed" }, { name: "Paralyzed" }], book)).action).toBe(0);
+    const plain = turnPlan(e);
+    expect(economyOf(plain, [{ name: "Blind" }], book)).toBe(plain);
+    const hasted = economyOf(turnPlan(e), [{ name: "Hasted" }], book);
     let s = spend(hasted, undefined, "action", true);
     expect(spend(hasted, s.spent, "action", true).over).toBeNull();          // the extra action
   });
   it("is cleaned", () => {
-    expect(cleanTurnChanges([{ part: "actions", value: 3 }, { part: "actions", value: 1 }, { part: "moves", value: 0 }, { part: "x", value: 1 },
-      { part: "bonus", value: -40 }, { part: "reactions", value: -2, set: true }]))
-      .toEqual([{ part: "actions", value: 3 }, { part: "bonus", value: -9 }, { part: "reactions", value: -1, set: true }]);
-    expect(cleanTurnChanges([{ part: "moves", value: 0, set: true }])).toEqual([{ part: "moves", value: 0, set: true }]);
+    expect(cleanTurnChanges([{ part: "actions", value: 3 }, { part: "action", value: 1 }, { part: "moves", value: 0 }, { part: "", value: 1 },
+      { part: "bonus", value: -40 }, { part: "reactions", value: -2, set: true }, { part: "Padrão", value: 1 }]))
+      .toEqual([{ part: "action", value: 3 }, { part: "bonus", value: -9 }, { part: "reaction", value: -1, set: true }, { part: "Padrão", value: 1 }]);
+    expect(cleanTurnChanges([{ part: "moves", value: 0, set: true }])).toEqual([{ part: "move", value: 0, set: true }]);
   });
 });
 
@@ -127,15 +134,50 @@ describe("unlimited (−1)", () => {
     let s = spend(e, undefined, "reaction", false).spent;
     for (let i = 0; i < 20; i++) { const r = spend(e, s, "reaction", false); expect(r.over).toBeNull(); s = r.spent; }
     expect(spend(e, s, "action3", true).over).toBeNull();
-    expect(leftOf(e, s)).toMatchObject({ reactions: -1, actions: -1, moves: 1 });
+    expect(left(e, s)).toMatchObject({ reaction: -1, action: -1, move: 1 });
   });
   it("stays unlimited with effects, unless one sets a number", () => {
     const book = [{ name: "Slowed", turn: [{ part: "reactions" as const, value: -3 }] }, { name: "Frozen", turn: [{ part: "reactions" as const, value: 0, set: true }] },
       { name: "Alert", turn: [{ part: "moves" as const, value: -1, set: true }] }];
-    expect(economyOf(e, [{ name: "Slowed" }], book).reactions).toBe(-1);
-    expect(economyOf(e, [{ name: "Frozen" }], book).reactions).toBe(0);
-    expect(economyOf(e, [{ name: "Alert" }], book).moves).toBe(-1);
-    expect(economyOf(e, [{ name: "Alert" }, { name: "Frozen" }], book)).toMatchObject({ moves: -1, reactions: 0 });
+    expect(counts(economyOf(turnPlan(e), [{ name: "Slowed" }], book)).reaction).toBe(-1);
+    expect(counts(economyOf(turnPlan(e), [{ name: "Frozen" }], book)).reaction).toBe(0);
+    expect(counts(economyOf(turnPlan(e), [{ name: "Alert" }], book)).move).toBe(-1);
+    expect(counts(economyOf(turnPlan(e), [{ name: "Alert" }, { name: "Frozen" }], book))).toMatchObject({ move: -1, reaction: 0 });
+  });
+});
+
+describe("a turn list (Tormenta20's)", () => {
+  const actions = cleanActionRules({ lists: [{ name: "Execução", options: [
+    { name: "Padrão", value: 1 },
+    { name: "Movimento", value: 1, turn: { role: "move", or: "Padrão" } },
+    { name: "Completa", turn: { takes: [{ name: "Padrão" }, { name: "Movimento" }] } },
+    { name: "Livre" },
+    { name: "Reação", turn: { role: "reaction" } },
+  ] }] });
+  const e: TurnEconomy = { ...DEFAULT_TURNS, mode: "count", list: "execução" };
+  const plan = turnPlan(e, actions);
+  it("its options are the parts", () => {
+    expect(plan.custom).toBe(true);
+    expect(counts(plan)).toEqual({ Padrão: 1, Movimento: 1, Livre: -1, Reação: -1 });
+    expect(costsOf(plan).map(p => p.id)).toEqual(["Padrão", "Completa", "Livre", "Reação", "free"]);
+    expect(turnPlan({ ...e, list: "nenhuma" }, actions).custom).toBe(false);
+  });
+  it("spends them by name, falls back, takes others", () => {
+    let s = spend(plan, undefined, "Padrão", true);
+    expect(s).toEqual({ spent: { m: 0, a: 0, r: 0, u: { Padrão: 1 } }, over: null });
+    expect(spend(plan, s.spent, "padrão", true).over).toBe("Padrão");
+    s = spend(plan, undefined, "move", true);
+    s = spend(plan, s.spent, "move", true, { cells: 99, speed: 1 });         // past its movement: the standard action becomes a move
+    expect(s.spent.u).toEqual({ Movimento: 1, Padrão: 1 });
+    expect(spend(plan, undefined, "Completa", true)).toEqual({ spent: { m: 0, a: 0, r: 0, u: { Padrão: 1, Movimento: 1 } }, over: null });
+    expect(spend(plan, { m: 0, a: 0, r: 0, u: { Padrão: 1 } }, "Completa", true).over).toBe("Padrão");
+    expect(spend(plan, { m: 0, a: 0, r: 0, u: { Movimento: 1 } }, "Completa", true).over).toBe("Movimento");
+    expect(spend(plan, undefined, "Livre", true).over).toBeNull();
+    expect(spend(plan, undefined, "Padrão", false).spent.u).toEqual({ Reação: 1 });      // out of turn: a reaction
+  });
+  it("effects change its options", () => {
+    const book = [{ name: "Lento", turn: [{ part: "padrão", value: 0, set: true }] }];
+    expect(counts(economyOf(plan, [{ name: "Lento" }], book)).Padrão).toBe(0);
   });
 });
 

@@ -1,7 +1,7 @@
 // json.ts — a character sheet written as JSON (format "criticaltable-sheet"), in place of a PDF. Made of sections of entries;
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
-import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
+import { cleanEffectCosts, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
 import { actionLookup, cleanAction, cleanPassive, workCosts, workFields, workPassives, type Action, type Passive } from "./action";
@@ -236,7 +236,7 @@ export function cleanSetup(e: any): AttackSetup {
     if (name && effects.length < 5) effects.push({ name, ...(TURNS.test(turns) ? { turns } : {}) });
   }
   if (effects.length) out.effects = effects;
-  if (TURN_COSTS.includes(e.turn)) out.turn = e.turn as TurnCost;
+  if (typeof e.turn === "string" && e.turn.trim()) out.turn = e.turn.trim().slice(0, 30);
   return out;
 }
 

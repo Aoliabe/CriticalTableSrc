@@ -281,6 +281,8 @@ export type Aim = {
   costs?: EffectCost[];
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
   setup?: AttackSetup;
+  /** an action's picks of the lists pinned to the pop-up (System -> Actions), by list name: "Execução" -> "Padrão" */
+  picks?: Record<string, string>;
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };

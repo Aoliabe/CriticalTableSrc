@@ -23,7 +23,6 @@ import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
 import { readDropped } from "../sessionSrc/panels/master/systemRead";
 import { SystemProvider } from "../sessionSrc/panels/master/systemSource";
-import { TurnsSection } from "../sessionSrc/panels/master/TurnsSection";
 import { LIMITS } from "@criticaltable/shared";
 import { NO_ORIGIN, emptyDraft, fromFile, keptDraft, type Draft, type Origin } from "./draft";
 import { useDraftSystem } from "./draftSystem";
@@ -122,7 +121,6 @@ function Workshop({ me }: { me: Me }) {
             </div>
           </Section>
           <MeasuresSection />
-          <TurnsSection />
         </section>
         <section {...pane("sheets")}>
           <SheetStandard model={sample => (

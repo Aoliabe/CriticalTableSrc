@@ -6,8 +6,8 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
-  FIELD_ROLES, FIELD_TYPES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionRules, type LibraryAction, ACTION_RULES,
+  FIELD_ROLES, FIELD_TYPES, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  type ActionList, type ActionOption, type ActionRules, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
 } from "@criticaltable/shared";
 import { RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, workCosts, type Action, type ActionStep } from "../../../shared/sheet/action";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
@@ -21,6 +21,7 @@ import { InlineNotice } from "../../../ui/InlineNotice";
 import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { useSystem } from "./systemSource";
+import { TurnsSection } from "./TurnsSection";
 import { t } from "../../../i18n/i18n";
 
 type Resist = NonNullable<Action["resist"]>;
@@ -42,42 +43,91 @@ const Add = ({ label, onClick }: { label: string; onClick: () => void }) => (
 export function ActionsSection() {
   const { system, setSystem } = useSystem();
   const a = system.actions;
-  const set = (patch: Partial<ActionRules>) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, ...patch }) }));
+  const set = (patch: Partial<ActionRules>, turns?: Partial<TurnEconomy>) =>
+    setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, ...patch }), ...(turns ? { turns: { ...system.turns, ...turns } } : {}) }));
   return (<>
     <Section id="system-actions" title={t("gm.actions")}>
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.hint")}</p>
-        <Lists lists={a.lists} set={lists => set({ lists })} />
+        <Lists lists={a.lists} turnList={system.turns.list} set={(lists, turnList) => set({ lists }, turnList === undefined ? undefined : { list: turnList })} />
         <Kinds kinds={a.kinds} lists={a.lists} set={kinds => set({ kinds })} />
       </div>
     </Section>
+    <TurnsSection />
     <ActionBuilder rules={a} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
 
-function Lists({ lists, set }: { lists: ActionList[]; set: (l: ActionList[]) => void }) {
+const same = (x: string, y: string) => x.toLowerCase() === y.toLowerCase();
+/** "Padrão + Movimento", "Ação x2": what an option of the turn list takes, as typed. */
+const takesText = (tk: OptionTurn["takes"]) => (tk ?? []).map(x => (x.n > 1 ? `${x.name} x${x.n}` : x.name)).join(" + ");
+const readTakes = (v: string): OptionTurn["takes"] => {
+  const out = v.split("+").map(x => x.trim()).filter(Boolean).map(x => { const m = /^(.*?)\s*[x×]\s*(\d)$/i.exec(x); return m ? { name: m[1]!, n: Number(m[2]) } : { name: x, n: 1 }; });
+  return out.length ? out : undefined;
+};
+/** An option renamed in the turn list: the others' fallbacks and takes follow it. */
+const renamed = (options: ActionOption[], j: number, name: string): ActionOption[] => {
+  const was = options[j]!.name, to = (x: string) => (same(x, was) ? name : x);
+  return options.map((o, k) => (k === j ? { ...o, name } : !o.turn ? o
+    : { ...o, turn: { ...o.turn, ...(o.turn.or ? { or: to(o.turn.or) } : {}), ...(o.turn.takes ? { takes: o.turn.takes.map(x => ({ ...x, name: to(x.name) })) } : {}) } }));
+};
+
+/** `turnList`: the list System -> Turn economy counts the turn by; renaming it renames that too (`set`'s second argument). */
+function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string; set: (l: ActionList[], turnList?: string) => void }) {
   return (
     <fieldset className="actions-list actions-lists">
       <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
-      {lists.map((l, i) => (
+      {lists.map((l, i) => {
+        const turns = !!turnList && same(l.name, turnList);
+        const putTurn = (j: number, patch: Partial<OptionTurn>) => {
+          const turn = { ...l.options[j]!.turn, ...patch };
+          set(at(lists, i, { options: at(l.options, j, { turn: Object.values(turn).some(v => v !== undefined) ? turn : undefined }) }));
+        };
+        return (
         <div key={i} className="actions-kind">
           <div className="actions-row">
-            <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={l.name} onSave={v => set(at(lists, i, { name: v }))} />
+            <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={l.name}
+                        onSave={v => set(at(lists, i, { name: v }), turns ? v : undefined)} />
+            <label className="gp-check actions-pin" title={t("gm.actions.pin.hint")}>
+              <input type="checkbox" checked={!!l.pin} onChange={e => set(at(lists, i, { pin: e.target.checked || undefined }))} /> {t("gm.actions.pin")}
+            </label>
             <Remove onClick={() => set(without(lists, i))} />
           </div>
+          {turns && <span className="actions-label">{t("gm.actions.turnList")}</span>}
           {l.options.map((o, j) => (
-            <div key={j} className="actions-row actions-sub">
+            <div key={j} className={turns ? "actions-turn-option" : undefined}>
+            <div className="actions-row actions-sub">
               <SavedInput className="session-input-text" aria-label={t("gm.actions.option")} value={o.name}
-                          onSave={v => set(at(lists, i, { options: at(l.options, j, { name: v }) }))} />
-              <SavedInput className="session-input-text actions-num" type="number" step="any" aria-label={t("gm.actions.number")} title={t("gm.actions.number.hint")}
+                          onSave={v => set(at(lists, i, { options: turns ? renamed(l.options, j, v) : at(l.options, j, { name: v }) }))} />
+              <SavedInput className="session-input-text actions-num" type="number" step="any" aria-label={t("gm.actions.number")}
+                          title={t(turns ? "gm.turnListParts" : "gm.actions.number.hint")} placeholder={turns ? "∞" : undefined}
                           value={o.value === undefined ? "" : String(o.value)}
                           onSave={v => set(at(lists, i, { options: at(l.options, j, { value: v === "" ? undefined : Number(v) }) }))} />
               <Remove onClick={() => set(at(lists, i, { options: without(l.options, j) }))} />
             </div>
+            {turns && (
+              <div className="actions-row actions-sub actions-turn-row">
+                <select className="select-dropdown" aria-label={t("gm.turnRole")} title={t("gm.turnRole.hint")} value={o.turn?.role ?? ""}
+                        onChange={e => putTurn(j, { role: (e.target.value || undefined) as OptionTurn["role"] })}>
+                  <option value="">{t("gm.turnRole.none")}</option>
+                  {OPTION_ROLES.map(r => <option key={r} value={r}>{t(`gm.turnRole.${r}`)}</option>)}
+                </select>
+                <label className="actions-turn-or" title={t("gm.turnOr.hint")}>{t("gm.turnOr")}
+                  <select className="select-dropdown" aria-label={t("gm.turnOr")} value={o.turn?.or ?? ""} onChange={e => putTurn(j, { or: e.target.value || undefined })}>
+                    <option value="">—</option>
+                    {l.options.filter((_, k) => k !== j).map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
+                  </select>
+                </label>
+                <SavedInput className="session-input-text" aria-label={t("gm.turnTakes")} title={t("gm.turnTakes.hint")} placeholder={t("gm.turnTakes")}
+                            value={takesText(o.turn?.takes)} onSave={v => putTurn(j, { takes: readTakes(v) })} />
+              </div>
+            )}
+            </div>
           ))}
           <div className="actions-sub"><Add label={t("gm.actions.option")} onClick={() => set(at(lists, i, { options: [...l.options, { name: newName(t("gm.actions.option"), l.options) }] }))} /></div>
         </div>
-      ))}
+        );
+      })}
       <Add label={t("gm.actions.list")} onClick={() => set([...lists, { name: newName(t("gm.actions.list"), lists), options: [] }])} />
     </fieldset>
   );

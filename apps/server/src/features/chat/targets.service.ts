@@ -3,7 +3,7 @@
 // the table says so (System -> Rolls). Those who run the table apply a waiting one, or undo one, from its chat message.
 import crypto from "crypto";
 import {
-  FACTORS, LIMITS, cleanCost, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
+  FACTORS, LIMITS, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, type Outcome, type System,
@@ -286,8 +286,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const factorOf = (t: Token) => { const f = Number(factors[t.id]); return (FACTORS as readonly number[]).includes(f) && f !== 1 ? { factor: f } : {}; };
       const named = (list: string[], v: unknown) => (way === "hurt" ? list.find(x => x.toLowerCase() === textOf(v).trim().toLowerCase()) ?? "" : "");
       const type = noDamage ? "" : named(rules.types, raw.type), element = noDamage ? "" : named(rules.elements, raw.element);
-      // attack tags (melee, magic…): each one the master named, once
-      const tags = noDamage ? [] : rules.tags.filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
+      // attack tags (melee, magic…): each one the master named, once; and the picks of the lists pinned to the pop-up (System -> Actions)
+      const tags = noDamage ? [] : [...rules.tags, ...pinnedPicks(system.actions).filter(x => !rules.tags.some(y => y.toLowerCase() === x.toLowerCase()))].filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
       const secondText = way === "hurt" && !noDamage ? textOf(raw.second).trim().replace(/^[+-]\s*/, "") : "", second = secondText ? roll(secondText, true) : null;
       if (second?.goal) throw invalid("That's not damage or healing");
       // more damage parts, each with its damage type or element

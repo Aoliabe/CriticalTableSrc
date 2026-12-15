@@ -2,7 +2,7 @@
 import crypto from "crypto";
 import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
-  noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, cellsBetween, cleanGrid,
+  noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
@@ -45,8 +45,11 @@ export type FightNeeds = {
 
 const MAX_STEPS = 50;
 /** Why a player can't (System -> Turn economy: Block), and what the chat says when they did anyway (Warn). */
-const REFUSED: Record<TurnOver, string> = { turn: "It isn't this token's turn", move: "No movement left this turn", act: "No action left this turn", bonus: "No bonus action left this turn", reaction: "No reaction left this round" };
-const WENT_OVER: Record<TurnOver, string> = { turn: "moved out of turn", move: "moved with no movement left", act: "acted with no action left", bonus: "took a bonus action with none left", reaction: "reacted with no reaction left" };
+const REFUSED: Record<string, string> = { turn: "It isn't this token's turn", move: "No movement left this turn", action: "No action left this turn", bonus: "No bonus action left this turn", reaction: "No reaction left this round" };
+const WENT_OVER: Record<string, string> = { turn: "moved out of turn", move: "moved with no movement left", action: "acted with no action left", bonus: "took a bonus action with none left", reaction: "reacted with no reaction left" };
+/** Why it couldn't, said: a turn list's part by its name. */
+const refused = (over: TurnOver, custom: boolean) => (!custom || over === "turn" ? REFUSED[over] : undefined) ?? `No ${over} left this turn`;
+const wentOver = (over: TurnOver, custom: boolean) => (!custom || over === "turn" ? WENT_OVER[over] : undefined) ?? `used ${over} with none left`;
 const nameOf = (t: Token) => t.name.trim() || "Token";
 
 export function createFightService({ scenes, access, live, roll, views, sight, announce, hooks, resources, dropArea }: FightNeeds) {
@@ -251,21 +254,21 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     async take(seat: Seat, scene: Scene, t: Token, use: TurnUse, to?: Point): Promise<() => Promise<void>> {
       const nothing = async () => {};
       const { system } = await scenes.table(seat.sessionId), runs = runsTable(seat.role);
-      const turns = economyOf(system.turns, t.effects, system.effects);      // its effects may change it: Hasted +1 action…
+      const turns = system.turns, plan = economyOf(turnPlan(turns, system.actions), t.effects, system.effects);      // its effects may change it: Hasted +1 action…
       const counts = () => turns.mode !== "off" && scene.fight.turn !== null && scene.fight.order.some(f => f.id === t.id);
       if (!counts() || runs || !(await playersOwn(seat.sessionId, t))) return nothing;
       const was = () => scene.fight.spent?.[t.id];
       const step = to && turns.speed ? await stepOf(seat.sessionId, scene, t, to, turns.speed) : undefined;
       const still = (over: TurnOver | null, before: Spent | undefined) => use === "move" && over === "turn" && before?.run;      // its own move, going on
-      const { over } = spend(turns, was(), use, scene.fight.turn === t.id, step);
-      if (over && turns.mode === "block" && !still(over, was())) throw invalid(REFUSED[over]);
+      const { over } = spend(plan, was(), use, scene.fight.turn === t.id, step);
+      if (over && turns.mode === "block" && !still(over, was())) throw invalid(refused(over, plan.custom));
       return async () => {
         if (!counts()) return;                                            // the fight ended meanwhile
-        const before = was(), { spent, over } = spend(turns, before, use, scene.fight.turn === t.id, step);
+        const before = was(), { spent, over } = spend(plan, before, use, scene.fight.turn === t.id, step);
         const kept = over && use === "move" ? { ...spent, run: true } : spent;      // over: said once per move, not at each step
         if (JSON.stringify(kept) !== JSON.stringify(before ?? null)) set(seat.sessionId, scene, { ...scene.fight, spent: { ...scene.fight.spent, [t.id]: kept } });
         if (over && turns.mode === "warn" && !still(over, before)) {
-          const said = await event(seat.sessionId, scene, t, `${nameOf(t)} ${WENT_OVER[over]}`);
+          const said = await event(seat.sessionId, scene, t, `${nameOf(t)} ${wentOver(over, plan.custom)}`);
           await announce(seat.sessionId, said.body, { private: said.private });
         }
       };

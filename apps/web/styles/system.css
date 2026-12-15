@@ -243,6 +243,12 @@
 .actions-lists .actions-row > .session-input-text:not(.actions-num) { flex: 1 1 0; }
 .actions-lists .actions-row > .actions-num { flex: 0 0 4.5em; width: 4.5em; box-sizing: border-box; }
 .actions-lists .actions-row > .grey-button { flex: none; }
+.actions-pin { flex: none; white-space: nowrap; }
+.actions-lists .actions-turn-row { flex-wrap: wrap; padding-left: 2.4em; gap: 4px; }
+.actions-turn-row > select { flex: 1 1 0; min-width: 0; }
+.actions-turn-or { display: flex; flex: 1 1 0; min-width: 0; align-items: center; gap: 4px; font-size: 0.85em; color: var(--muted, #a89c7c); }
+.actions-turn-or > select { flex: 1 1 0; min-width: 0; }
+.actions-lists .actions-row.actions-turn-row > .session-input-text:not(.actions-num) { flex: 1 1 100%; min-width: 0; }
 .actions-label { font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
 .actions-kind-name { font-weight: 600; }
 /* the kept actions under the builder (ActionsSection.tsx): one row each, the one being edited marked */

@@ -5,11 +5,11 @@
 import { useEffect, useRef, useState } from "react";
 import { LIMITS } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { castFacts, stepAim, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, castFacts, stepAim, type ActionStep } from "../../../shared/sheet/action";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { say } from "../../store/actions";
-import { aim, cast, type Cast } from "../../store/tableStore";
+import { aim, cast, table, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
@@ -38,8 +38,8 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
-    const a = stepAim(s)!;
-    aim({ ...a, label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
+    const a = stepAim(s)!, { system } = table.getState(), picks = actionPicks(system.actions, at.action, system.turns.list);
+    aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
       ...(!paid.current && at.costs ? { costs: at.costs } : {}) });
     open.current = i;
     return true;

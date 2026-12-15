@@ -1,7 +1,7 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, type Luck } from "@criticaltable/shared";
 import { signed, type Felt } from "../../../shared/sheet/json";
-import { actionOf, castable, rolledSteps, stepAim } from "../../../shared/sheet/action";
+import { actionOf, actionPicks, castable, rolledSteps, stepAim } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
@@ -42,7 +42,9 @@ export function shareAndUse(character: string, token: string, live: Live, e: Edi
   if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
   const a = step ? stepAim(step) : null;
   if (!a) return;
-  aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
+  const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list);
+  aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
+    ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }
 

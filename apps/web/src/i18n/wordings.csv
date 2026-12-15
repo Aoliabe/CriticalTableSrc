@@ -1006,6 +1006,22 @@ gm.turnSpeed,Movement from,Deslocamento vem de
 gm.turnSpeed.hint,"The token resource that says how far one move goes. Going farther spends the next move or action.","O recurso do token que diz até onde vai um movimento. Ir além gasta o próximo movimento ou ação."
 gm.turnSpeedNone,"Count moves, not distance","Contar movimentos, não distância"
 gm.turnBonus,Bonus action,Ação bônus
+gm.turnList,Turn list,Lista de turno
+gm.turnList.hint,"An action list whose options are the turn's parts (Actions → Lists). Built-in: movement, action, bonus, reaction.","Uma lista de ações cujas opções são as partes do turno (Ações → Listas). Embutida: movimento, ação, bônus, reação."
+gm.turnListNone,Built-in,Embutida
+gm.turnListParts,"Each option is a part: its number is how many per turn (empty: unlimited).","Cada opção é uma parte: o número é quantas por turno (vazio: ilimitado)."
+gm.turnRole,Is,É
+gm.turnRole.hint,"Movement: what moving spends. Reaction: what acting out of turn spends.","Movimento: o que mover gasta. Reação: o que agir fora do turno gasta."
+gm.turnRole.none,Action,Ação
+gm.turnRole.move,Movement,Movimento
+gm.turnRole.reaction,Reaction,Reação
+gm.turnOr,Else,Senão
+gm.turnOr.hint,Spent instead when none of it is left,Gasto no lugar quando não sobra nenhuma
+gm.turnTakes,Takes,Gasta
+gm.turnTakes.hint,"Spends these instead of itself, e.g. Padrão + Movimento, or Ação x2","Gasta estas no lugar de si, ex.: Padrão + Movimento, ou Ação x2"
+gm.actions.pin,Pop-up,Pop-up
+gm.actions.pin.hint,"Pick one of its options in the roll pop-up; the targets' rules can name them","Escolher uma opção no pop-up de rolagem; as regras dos alvos podem citá-las"
+gm.actions.turnList,Turn list,Lista de turno
 turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
 gm.effects,Effects,Efeitos
 gm.actions,Actions,Ações
@@ -2199,6 +2215,7 @@ effects.turnPart.moves,Moves,Movimentos
 effects.turnPart.actions,Actions,Ações
 effects.turnPart.bonus,Bonus,Bônus
 effects.turnPart.reactions,Reactions,Reações
+chat.pickNone,—,—
 effects.turnValue,{part}: how many,{part}: quantos
 effects.turnSetShort,{part} = {n},{part} = {n}
 

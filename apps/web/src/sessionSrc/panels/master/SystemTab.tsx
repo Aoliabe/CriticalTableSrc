@@ -12,7 +12,6 @@ import { SystemFiles } from "./SystemFiles";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "./systemParts";
 import { SystemProvider } from "./systemSource";
 import { useTableSystem } from "./tableSystem";
-import { TurnsSection } from "./TurnsSection";
 import { t } from "../../../i18n/i18n";
 
 /** The System tab's parts, one shown at a time; each person's last one is remembered in their browser. */
@@ -54,7 +53,6 @@ function Parts() {
       <SystemFiles />
       <SheetStandard model={sample => <ModelSheet sample={sample} />} />
       <MeasuresSection more={<CellDistance row />} />
-      <TurnsSection />
     </div>
     <div {...pane("rolls")}><RollsPart /></div>
     <div {...pane("damage")}><DamagePart /></div>
