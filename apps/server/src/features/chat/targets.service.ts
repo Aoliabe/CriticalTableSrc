@@ -117,19 +117,21 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       for (const id of new Set(t.hits.map(h => h.token))) {
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id && h.outcome !== "miss");
         if (!token || !mine.length) continue;
-        const h = mine[0]!, by = (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[rules.save] : 1);
+        const h = mine[0]!, rest = (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[rules.save] : 1), by = (h.times ?? 1) * rest;
+        // a critical with its own damage: that, not multiplied, stands for the first part
+        const critical = h.outcome === "crit" && t.critical ? t.critical : null;
         const look = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
         const kindsOf = (kinds: string[]) => rulesFor(rules.rules, token.effects, kinds, look, groupOf);
-        const part = (amount: number, max: number | undefined, kinds: string[]) =>
-          ruled(Math.floor(amount * by), max === undefined ? undefined : Math.floor(max * by), t.way, kindsOf(kinds), rules.order);
-        const scaled = (amount: number, max: number | undefined, kinds: string[]) =>
-          ({ amount: Math.floor(amount * by), ...(max === undefined ? {} : { max: Math.floor(max * by) }), rules: kindsOf(kinds) });
+        const part = (amount: number, max: number | undefined, kinds: string[], k = by) =>
+          ruled(Math.floor(amount * k), max === undefined ? undefined : Math.floor(max * k), t.way, kindsOf(kinds), rules.order);
+        const scaled = (amount: number, max: number | undefined, kinds: string[], k = by) =>
+          ({ amount: Math.floor(amount * k), ...(max === undefined ? {} : { max: Math.floor(max * k) }), rules: kindsOf(kinds) });
         // damage in parts (types and elements rolled apart): attacks of their own (each its own reductions, armor and marks),
         // or one whose flat reductions count once
-        const parts = damageParts(t);
-        const pieces = parts.length === 1 ? [part(parts[0]!.amount, parts[0]!.max, parts[0]!.kinds)]
-          : t.apart ? parts.map(p => part(p.amount, p.max, p.kinds))
-          : [ruledStack(parts.map(p => scaled(p.amount, p.max, p.kinds)), t.way, rules.order)];
+        const parts = damageParts(critical ? { ...t, amount: critical.total, max: critical.max } : t), kOf = (i: number) => (critical && i === 0 ? rest : by);
+        const pieces = parts.length === 1 ? [part(parts[0]!.amount, parts[0]!.max, parts[0]!.kinds, kOf(0))]
+          : t.apart ? parts.map((p, i) => part(p.amount, p.max, p.kinds, kOf(i)))
+          : [ruledStack(parts.map((p, i) => scaled(p.amount, p.max, p.kinds, kOf(i))), t.way, rules.order)];
         let share = pieces.reduce((n, p) => n + p, 0);
         if (t.way === "hurt") {
           const marked = (n: number, drop = 0) => (rules.marks.steps.length ? marksOf(n, rules.marks, look, drop) : n);
@@ -299,11 +301,16 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       });
       const saved = new Set((Array.isArray(raw.saved) ? raw.saved : []).map((x: unknown) => textOf(x)));
       const outcomes = new Map(tokens.map(t => [t.id, outcome(t)]));
+      // the critical's own damage (the pop-up fills it by the system's rule): rolled once, only when some target took a critical;
+      // it stands for the first part on those targets, not multiplied
+      const critRoll = crit?.dice && !noDamage && [...outcomes.values()].some(o => o.outcome === "crit") ? roll(crit.dice, true) : null;
+      if (critRoll?.goal) throw invalid("That's not damage or healing");
       const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),
         ...(attack ? { attack: { expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}) } } : {}),
+        ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
         ...(second ? { second: { expression: second.expression, total: second.total, ...(rules.rules.some(r => r.kind === "max") ? { max: Math.max(0, maxOf(second)) } : {}) } } : {}),
         ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}), ...(tags.length ? { tags } : {}),
@@ -312,7 +319,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!waits) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const label = nameLine(raw.label, 90);
       const body = noDamage ? label || "—"
-        : `${way === "hurt" ? "-" : "+"}${[result.expression, ...(second ? [second.expression] : []), ...more.map(m => m.expression)].join(" + ")}${label ? ` ${label}` : ""}`;
+        : `${way === "hurt" ? "-" : "+"}${[result.expression, ...(second ? [second.expression] : []), ...more.map(m => m.expression)].join(" + ")}${critRoll ? ` (crit: ${critRoll.expression})` : ""}${label ? ` ${label}` : ""}`;
       const name = (await nameOf()) || "Someone";
       const paid = costs.map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("");
       const m = await board.post(seat.sessionId, { author: key, name, kind: "roll", body: body + paid, result: { ...result, label, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
@@ -430,9 +437,9 @@ export function natural20(o: Outcome, shown: number | null, { rolls, criticals: 
   return c.hitOnBest && o === "miss" && shown === bestOf(rolls) ? "hit" : o;
 }
 /** The critical a roll asks for, kept within what the main dice can show; null: none asked. */
-function critAsked(raw: unknown, rolls: Rolls): { threat: number; times: number } | null {
+function critAsked(raw: unknown, rolls: Rolls): { threat: number; times: number; dice?: string } | null {
   const c = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
   if (!c || rolls.way === "pool") return null;
-  const [low, high] = threats(rolls);
-  return { threat: Math.round(clampNumber(c.threat, low, high, high)), times: Math.round(clampNumber(c.times, 1, 10, 2)) };
+  const [low, high] = threats(rolls), dice = textOf(c.dice).trim().replace(/^[+-]\s*/, "").slice(0, LIMITS.chatText);
+  return { threat: Math.round(clampNumber(c.threat, low, high, high)), times: Math.round(clampNumber(c.times, 1, 10, 2)), ...(dice ? { dice } : {}) };
 }

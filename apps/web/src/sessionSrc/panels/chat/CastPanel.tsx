@@ -18,7 +18,7 @@ export const resistText = (r: NonNullable<ReturnType<typeof castFacts>["resist"]
   `${r.save}${r.dc ? ` ${t("gm.actions.dc")} ${r.dc}` : ""}${r.onSuccess ? `, ${t(`gm.actions.onSuccess.${r.onSuccess}`)}` : ""}`;
 
 const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
-  : [s.hit && `${s.hit} →`, s.dice ?? s.formula, s.label].filter(Boolean).join(" ");
+  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.label].filter(Boolean).join(" ");
 
 export function CastPanel({ at }: { at: Cast }) {
   const steps = at.action.steps, facts = castFacts(at.action);
@@ -81,6 +81,7 @@ export function CastPanel({ at }: { at: Cast }) {
         </p>
       )}
       {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}</p>}
+      {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}
       <ol className="cast-panel-steps">
         {steps.map((s, i) => (
           <li key={i}>

@@ -52,6 +52,8 @@ export type Targeted = {
   within?: string;
   /** the attack roll, when there was one */
   attack?: { expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number };
+  /** a critical's own damage, rolled once: on a target the attack crits, it stands for the first part (`amount`), not multiplied */
+  critical?: { expression: string; total: number; max?: number };
   /** the damage type, one the master named; and the most the dice could give (for "max roll" rules) */
   type?: string; element?: string; max?: number;
   /** the element's own damage, rolled apart: then `type` goes with `amount` and `element` with this */
@@ -76,7 +78,7 @@ export type Targeted = {
 /** What the pop-up sends: the dice without their sign, the tokens and resources it hits, and effects to put on them. */
 export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
   /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
-  crit?: { threat: number; times: number };
+  crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string };
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */

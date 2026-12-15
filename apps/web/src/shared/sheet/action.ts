@@ -2,9 +2,9 @@
 // `actions`: "Círculo": 2, "Execução": "Padrão", "CD": "10+%Sab"), its resistance, what it costs, and the steps it takes when
 // used, in order (roll to hit, damage, a save, an effect, words in the chat). An entry's `use` string ("/r heal 2d8+3") is an
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
-// Options (enhancements), triggers and the cast panel come later. Nothing here knows of the table.
+// Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements) come later. Nothing here knows of the table.
 import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
-import { FormulaError, calc, sumHasDice, type FormulaWhy } from "./formula";
+import { FormulaError, calc, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** What a step does: the chat pop-up's ways (atk = hurt), or words said in the chat. */
 export const STEP_KINDS = ["atk", "heal", "save", "effect", "say"] as const;
@@ -21,6 +21,8 @@ export type ActionStep = {
   label?: string;
   /** its formula can't be worked out: why */
   wrong?: Wrong;
+  /** worked out: what the sheet's passives add to its dice ("+1d4", "+5"), rolled with them */
+  boost?: string;
 };
 /** On a resistance roll that succeeds: nothing happens, half, or the action's lesser part. */
 export const RESIST_OUTCOMES = ["none", "half", "partial"] as const;
@@ -37,6 +39,21 @@ export type Action = {
   steps: ActionStep[];
   /** its formula fields worked out on the sheet (filled by `settle`) */
   worked?: Record<string, number>;
+  /** worked out: the sheet's passives that change it (their DC, dice and cost are in), and what each says when it's used */
+  passives?: { label: string; say?: string }[];
+};
+
+/**
+ * A sheet entry that changes the actions it fits while it counts (no box, or its box ticked): a class power ("+2 to the DC of
+ * enchantments"), a blessing ("+1d4 to attacks"). It fits by the action's kind, one of its fields' value, a word in its name;
+ * every action when none is given. Its numbers are formulas of the action's fields and the sheet ("2+%Círculo").
+ * `say`: said in the chat whenever a fitting action is used (a trigger the table doesn't play: the players do).
+ */
+export type Passive = {
+  kind?: string; field?: string; is?: string; label?: string;
+  /** the steps it adds `dice` to: attacks' damage or healing (both when not given) */
+  step?: "atk" | "heal";
+  dice?: string; dc?: string; cost?: string; say?: string;
 };
 
 const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4 };
@@ -45,6 +62,59 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 const isFormula = (v: string) => /^\s*=/.test(v) || v.includes("%");
 /** The first form's fixed header (step 1), read into fields by the names an older system block becomes (actionRules.ts). */
 const OLD_FIELDS: Record<string, string> = { circle: "Circle", tags: "Tags", activation: "Activation", range: "Range", target: "Target", area: "Area", duration: "Duration" };
+
+/** A passive as written; one that changes nothing is nothing. */
+export function cleanPassive(raw: unknown): Passive | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>, out: Passive = {};
+  for (const k of ["kind", "field", "is", "label"] as const) { const v = str(r[k], LIMIT.word); if (v) out[k] = v; }
+  if (r.step === "atk" || r.step === "heal") out.step = r.step;
+  for (const k of ["dice", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(/\s+/g, ""); if (v) out[k] = v; }
+  const say = str(r.say, LIMIT.label);
+  if (say) out.say = say;
+  return out.dice || out.dc || out.cost || out.say ? out : undefined;
+}
+
+const same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.trim().toLowerCase();
+/** Whether a passive changes this action (named `label` on the sheet). */
+export function passiveFits(p: Passive, a: Action, label: string): boolean {
+  if (p.kind && !(a.kind && same(a.kind, p.kind))) return false;
+  if (p.field) {
+    const k = Object.keys(a.fields ?? {}).find(f => same(f, p.field!));
+    if (k === undefined || (p.is && !String(a.fields![k]).split(",").some(v => same(v, p.is!)))) return false;
+  }
+  return !p.label || label.toLowerCase().includes(p.label.toLowerCase());
+}
+
+const signedDice = (d: string) => (/^[+-]/.test(d) ? d : `+${d}`);
+/** The sheet's passives (those that count) on an action: its DC, its costs' values and its steps' `boost` changed, what changed it
+ *  kept in `passives`. Worked out after its fields and costs; a passive whose formula can't be worked out is left out. */
+export function workPassives(a: Action, label: string, all: { label: string; passive: Passive }[], look: (ref: string) => number) {
+  delete a.passives;
+  for (const s of a.steps) delete s.boost;
+  const used: NonNullable<Action["passives"]> = [], boosts = new Map<ActionStep, string[]>();
+  const n = (f?: string) => {
+    if (!f) return 0;
+    const s = calc(f.replace(/^\s*=/, ""), look);
+    if (sumHasDice(s)) throw new FormulaError("dice");
+    return Math.round(s.k);
+  };
+  for (const { label: from, passive: p } of all) {
+    if (!passiveFits(p, a, label)) continue;
+    let dc: number, cost: number, dice: string;
+    try { dc = n(p.dc); cost = n(p.cost); dice = p.dice ? sumText(calc(p.dice.replace(/^\s*=/, ""), look)) : ""; }
+    catch { continue; }
+    const steps = dice && dice !== "0" ? a.steps.filter(s => (s.do === "atk" || s.do === "heal") && (!p.step || s.do === p.step)) : [];
+    const dcs = dc && a.resist?.n !== undefined, costs = cost && a.cost?.some(c => c.value !== undefined);
+    if (!dcs && !costs && !steps.length && !p.say) continue;
+    if (dcs) a.resist!.n! += dc;
+    if (costs) for (const c of a.cost!) if (c.value !== undefined) c.value = Math.max(0, c.value + cost);
+    for (const s of steps) boosts.set(s, [...(boosts.get(s) ?? []), signedDice(dice)]);
+    used.push({ label: from, ...(p.say ? { say: p.say } : {}) });
+  }
+  for (const [s, b] of boosts) s.boost = b.join("");
+  if (used.length) a.passives = used;
+}
 
 /** An action as written: what doesn't fit is left out; one with no steps and no facts is nothing (undefined). */
 export function cleanAction(raw: unknown): Action | undefined {
@@ -135,7 +205,7 @@ export function castFacts(a: Action) {
   const fields = Object.entries(a.fields ?? {}).map(([name, v]) => ({ name, value: String(a.worked?.[name] ?? v) }));
   const costs = (a.cost ?? []).map(c => ({ resource: c.resource, value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
-  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined };
+  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }
 
 export function workCosts(a: Action, look: (ref: string) => number) {
@@ -172,7 +242,8 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled). */
 export function stepAim(s: ActionStep): { way: AimWay; dice: string; label: string; hit?: string } | null {
   if (s.do === "say") return null;
-  return { way: s.do === "atk" ? "hurt" : s.do, dice: s.dice ?? "", label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}) };
+  const dice = s.dice ?? "";
+  return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}) };
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */

@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FACTORS, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, TURN_COSTS, cleanCost, refsOf, runsTable, threats, varKey, type TurnCost, type Vars } from "@criticaltable/shared";
+import { FACTORS, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, TURN_COSTS, cleanCost, refsOf, runsTable, threats, varKey, type TurnCost, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -136,7 +136,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const n = Number(/^[+-]?\d+$/.test(roll) ? roll : /[+-]\d+$/.exec(roll)?.[0] ?? 0);
     return n ? (n > 0 ? `+${n}` : `${n}`) : "";
   };
-  const who = (id: string) => { setRoller(id); setFromSheet(""); setWithAttack(""); setWithDamage(""); setWithSave(""); setAttack(mainDice(rolls)); setTest(mainDice(rolls)); };
+  const who = (id: string) => { setCritTyped(null); setRoller(id); setFromSheet(""); setWithAttack(""); setWithDamage(""); setWithSave(""); setAttack(mainDice(rolls)); setTest(mainDice(rolls)); };
   const types = useTable(s => s.system.targets.types);
   const [factors, setFactors] = useState<Record<string, number>>({});
   const elements = useTable(s => s.system.targets.elements), known = useTable(s => s.system.effects);
@@ -269,7 +269,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     setNoTest(!hit.roll || setup.test === false);
     setThreat(c.threat);
     setTimes(c.times);
-    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setMore([]);
+    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setMore([]); setCritTyped(null);
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
     setEffects(effectsOf(setup.effects));
@@ -277,6 +277,14 @@ export function TargetRoll({ at }: { at: Aim }) {
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
   };
   const [noTest, setNoTest] = useState(at.setup?.test === false);
+  // the damage of a critical (the first part's): filled by the system's rule (System -> Criticals) until the user types one; empty: the damage times the multiplier
+  const [critTyped, setCritTyped] = useState<string | null>(null);
+  const critAuto = (() => {
+    if (criticals.effect === "total" || noDamage || !base.trim()) return "";
+    try { return criticalDamage(`${solve(base.trim())}${bonusOf(adds.find(x => x.label === withDamage))}`, criticals.effect, times).roll; }
+    catch { return ""; }
+  })();
+  const critDice = critTyped ?? critAuto;
   // advantage or disadvantage on the attack's or the save's test (when the system allows it): its main dice, rolled one more, keep the best or the worst
   const mayLuck = useTable(s => s.system.rolls.advantage) && !pool, [asked, setLuck] = useState<Luck>(null), luck = mayLuck ? asked : null;
   const withLuck = (dice: string) => (luck ? sheetRoll(rolls, dice.trim(), luck) : dice.trim());
@@ -316,7 +324,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     if (!withTargets) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
-      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times } }) } : {}), ...(none ? { noDamage: true } : {}),
+      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
       ...(hurts && head && tagged.length ? { tags: tagged.filter(x => tags.includes(x)) } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
@@ -449,6 +457,15 @@ export function TargetRoll({ at }: { at: Aim }) {
                  value={base} maxLength={LIMITS.chatText} onChange={e => setDice(e.target.value)} />
           {came(base)}
         </div>
+        {way === "hurt" && defends && !noTest && !pool && big && (
+          <div className="target-roll-row target-roll-line">
+            <span className="target-roll-caption">{tr("chat.criticalDamage")}</span>
+            <input className="session-input-text" aria-label={tr("chat.criticalDamage")} title={tr("chat.criticalDamageHint")} placeholder={`×${times}`}
+                   value={critDice} maxLength={LIMITS.chatText} onChange={e => setCritTyped(e.target.value)} />
+            {critTyped !== null && critTyped !== critAuto && <button type="button" className="grey-button" title={tr("chat.criticalDamageAuto")} aria-label={tr("chat.criticalDamageAuto")} onClick={() => setCritTyped(null)}>↺</button>}
+            {came(critDice)}
+          </div>
+        )}
         {way === "hurt" && big && more.map((p, i) => (
           <div key={i} className="target-roll-row target-roll-line">
             {pickKind(p.kind, k => part(i, { kind: k }))}
@@ -505,6 +522,13 @@ export function TargetRoll({ at }: { at: Aim }) {
             </button>
           );
         })()}
+        {costsTurn && big && (
+          <label className="target-roll-field">{tr("chat.turnCost")}
+            <select className="select-dropdown" aria-label={tr("chat.turnCost")} value={turnCost} onChange={e => setTurnCost(cleanCost(e.target.value))}>
+              {offered.map(c => <option key={c} value={c}>{tr(`chat.cost.${c}`)}</option>)}
+            </select>
+          </label>
+        )}
         {big && roller && resources.length > 0 && (
           <div className="target-roll-effects">
             {costs.length > 0 && <span className="target-roll-caption">{tr("chat.spends")}</span>}

@@ -30,6 +30,8 @@ export function shareAndUse(character: string, token: string, live: Live, e: Edi
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
   // an action with more to it than one roll (steps, a resistance, its fields): the cast panel, which rolls its steps in turn
   const action = actionOf(e), name = `${character}: ${e.label}`.slice(0, 90);
+  // the sheet's passives that change it, with words to say (a trigger the players play)
+  for (const p of action?.passives ?? []) if (p.say) void say(`${name} · ${p.label}: ${p.say}`.slice(0, LIMITS.chatText)).catch(() => {});
   if (action && castable(action)) {
     cast({ label: name, roller: token, action, ...(e.cost ? { costs: e.cost } : {}) });
     openChat(true);

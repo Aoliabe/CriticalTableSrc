@@ -80,3 +80,34 @@ describe("actions", () => {
       .toEqual({ Circle: 2, Range: "Curto", Tags: "Fogo, Evocação" });
   });
 });
+
+describe("passives", () => {
+  const sheet = (on: boolean) => cleanSheet({ name: "Bardo", sections: [{ title: "", entries: [
+    { label: "Nível", value: 6 },
+    { label: "Arte mágica", check: true, on, passive: { kind: "Magia", dc: "+2" } },
+    { label: "Médico", passive: { kind: "Magia", step: "heal", dice: "2+%Círculo", say: "cura extra" } },
+    { label: "Econômico", passive: { field: "Escola", is: "Encantamento", cost: "-1" } },
+    { label: "Curar", action: { kind: "Magia", fields: { Círculo: 2, Escola: "Evocação" }, resist: { save: "Vontade", dc: "10+%Nível" },
+      cost: [{ resource: "PM", formula: "3" }], steps: [{ do: "heal", dice: "2d8" }] } },
+    { label: "Enfeitiçar", action: { kind: "Magia", fields: { Escola: "Encantamento" }, cost: [{ resource: "PM", formula: "3" }], steps: [{ do: "save", label: "Vontade" }] } },
+  ] }] });
+  const entry = (s: ReturnType<typeof cleanSheet>, label: string) => s.sections[0]!.entries.find(e => e.label === label)!;
+
+  it("change the actions they fit, while their box is ticked", () => {
+    const s = sheet(true), cure = entry(s, "Curar").action!;
+    expect(cure.resist!.n).toBe(18);                                                    // 10+6, +2
+    expect(stepAim(cure.steps[0]!)!.dice).toBe("2d8+4");                                 // 2+%Círculo
+    expect(cure.passives).toEqual([{ label: "Arte mágica" }, { label: "Médico", say: "cura extra" }]);
+    expect(castFacts(cure).passives).toEqual(["Arte mágica", "Médico"]);
+    expect(entry(s, "Curar").cost).toEqual([{ resource: "PM", value: 3 }]);
+    expect(entry(s, "Enfeitiçar").cost).toEqual([{ resource: "PM", value: 2 }]);         // only enchantments
+    expect(entry(sheet(false), "Curar").action!.resist!.n).toBe(16);                     // unticked: off
+  });
+
+  it("worked out again, they don't add twice; one that changes nothing is nothing", () => {
+    const again = cleanSheet(sheet(true));
+    expect(entry(again, "Curar").action!.resist!.n).toBe(18);
+    expect(stepAim(entry(again, "Curar").action!.steps[0]!)!.dice).toBe("2d8+4");
+    expect(cleanSheet({ name: "x", sections: [{ title: "", entries: [{ label: "a", passive: { kind: "Magia" } }] }] }).sections[0]!.entries[0]!.passive).toBeUndefined();
+  });
+});

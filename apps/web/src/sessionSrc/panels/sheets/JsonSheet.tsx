@@ -1,6 +1,7 @@
 // JsonSheet.tsx — a character sheet written as JSON (shared/sheet/json.ts, docs/character-sheet-json.md): its sections, with
 // what can be rolled as buttons. Like a PDF sheet, it fills the token's empty resources and offers its initiative in the turn order.
-// With ✎ on (whoever may write on the sheet) it's a form: every entry's label, value, roll, description; parts of a total (a
+// Whoever may write on it changes plain values in place (a resource's now, an attribute) and rolls from the labels; with ✎ on it's
+// a form for the rest: every entry's label, value, roll, description; parts of a total (a
 // skill's attribute, its training box…); entries added and taken out; the notes. Changes are the character's, kept apart from
 // the file (shared/sheet/jsonEdits.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -127,6 +128,16 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
     void say(tr(on ? "sheets.turnedOn" : "sheets.turnedOff", { name: c.name, entry: e.label })).catch(err => toast((err as Error).message, "err"));
   };
   const view = live.sheet;
+  /** A value written in place: a plain one (not a formula's, not changed by an effect now), by whoever may write on the sheet. */
+  const typed = (e: EditedEntry) => may && !e.formulas?.value && !live.felt.get(e) && !e.wrong;
+  /** Its label rolls it: an attack opens the pop-up, a roll is rolled (not one the sheet says, nor an action's: the chat icon has those). */
+  const labelRoll = (e: EditedEntry): (() => void) | null => {
+    if (!may) return null;
+    const rs = of(e);
+    if (e.kind === "attack") return rs.length ? () => attackWith(e) : null;
+    const r = !e.say && rs.find(x => x.roll && x.kind !== "damage");
+    return r ? () => roll(r) : null;
+  };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
   if (editing) return <SheetForm sheet={sheet} name={name} save={save} />;
@@ -149,16 +160,21 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>
                     : <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>)}
                   {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-                  {e.text || moreCells(s, e).length ? (
+                  {(e.text || moreCells(s, e).length > 0) && (
                     <button type="button" className="json-about-toggle" aria-expanded={shown} title={tr(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
-                      {shown ? "▾" : "▸"} {e.label}
+                      {shown ? "▾" : "▸"}{labelRoll(e) ? "" : ` ${e.label}`}
                     </button>
-                  ) : e.label}
+                  )}
+                  {labelRoll(e)
+                    ? <button type="button" className="json-about-toggle json-label-roll" title={tr("sheets.rollThis")} onClick={labelRoll(e)!}> {e.label}</button>
+                    : !(e.text || moreCells(s, e).length) && e.label}
                 </>,
                 bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
                     title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined },
                 body: <>
-                  {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+                  {!e.parts && e.value !== undefined && (typed(e)
+                    ? <span>{fieldTag(s, "value")}<InPlace value={String(e.value)} label={e.label} put={v => void save({ [`${e.id}|value`]: v })} />{e.max !== undefined && ` / ${e.max}`}</span>
+                    : <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>)}
                   {e.say && e.roll && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
                   {may && rolls.filter(r => r.roll).map(r => (
                     <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)} aria-label={s.labels?.[r.kind === "damage" ? "damage" : "roll"]}
@@ -180,6 +196,16 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
       {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
     </div>
   );
+}
+
+/** A value changed where it's shown: kept on Enter or leaving it, put back on Escape. */
+function InPlace({ value, label, put }: { value: string; label: string; put: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const keep = () => { if (text.trim() !== value) put(text.trim()); };
+  return <input className="json-in-place" aria-label={label} value={text} size={Math.max(2, Math.min(text.length, 24))} maxLength={LIMITS.chatText}
+                onChange={e => setText(e.target.value)} onBlur={keep}
+                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setText(value); requestAnimationFrame(() => (e.target as HTMLInputElement).blur()); } }} />;
 }
 
 /** "=5+%Agilidade+%Armadura = 29 · Enfraquecido −5 → 24": the base, the effects, what it is now. */

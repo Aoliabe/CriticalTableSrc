@@ -4,7 +4,7 @@
 import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, workCosts, workFields, type Action } from "./action";
+import { actionLookup, cleanAction, cleanPassive, workCosts, workFields, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -32,6 +32,8 @@ export type JsonEntry = AttackSetup & {
   use?: string;
   /** what using it does, step by step (action.ts): takes the place of `use` when both are written */
   action?: Action;
+  /** what it changes in the sheet's actions while it counts (no box, or ticked): `{ "kind": "Magia", "dc": "+2" }` (action.ts) */
+  passive?: Passive;
   /** what its roll adds up from (a skill: attribute, training, others…); when given, `roll` is their sum */
   parts?: JsonPart[];
   /**
@@ -147,6 +149,8 @@ export function cleanSheet(raw: any): JsonSheet {
       if (useParts(use)) { if (use.includes("%")) out.formulas = { ...out.formulas, use }; else out.use = use; }
       const action = cleanAction(e.action);
       if (action) out.action = action;
+      const passive = cleanPassive(e.passive);
+      if (passive) out.passive = passive;
       const parts: JsonPart[] = [];
       for (const p of Array.isArray(e.parts) ? e.parts.slice(0, LIMIT.parts) : []) {
         if (!p || typeof p !== "object") continue;
@@ -289,6 +293,7 @@ export function numberOnSheet(sheet: JsonSheet, ref: string): number | undefined
  */
 function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>) {
   const names = namesOf(sheet), state = new Map<JsonEntry, "busy" | "done">();
+  const passives = sheet.sections.flatMap(s => s.entries.filter(e => e.passive));
   // the effects on each entry, and those that reach it through the entries its formulas name
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
   for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
@@ -377,10 +382,12 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         delete step.dice;
       }
     }
-    if (e.action) workFields(e.action, look);
-    if (e.action?.cost) {
-      workCosts(e.action, look);
-      if (e.action.cost.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));
+    if (e.action) {
+      workFields(e.action, look);
+      if (e.action.cost) workCosts(e.action, look);
+      // the passives that count now (a box unticked turns one off)
+      workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map(p => ({ label: p.label, passive: p.passive! })), look);
+      if (e.action.cost?.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));
     }
     for (const p of e.parts ?? []) {
       if (!p.formula) continue;

@@ -1258,6 +1258,7 @@ sheets.couldNotOpen,Could not open the sheet.,Não foi possível abrir a ficha.
 sheets.total,Total,Total
 sheets.showText,Show what it says,Mostrar a descrição
 sheets.sendToChat,Send to the chat,Enviar ao chat
+sheets.rollThis,Roll it,Rolar
 sheets.usePinned,"Use it: roll, attack or send to the chat","Usar: rolar, atacar ou enviar ao chat"
 sheets.pin,Keep on the token card,Fixar no card do token
 sheets.unpin,Take off the token card,Tirar do card do token
@@ -1936,6 +1937,7 @@ chat.spendResource,Resource spent,Recurso gasto
 chat.spent,{n} {res} spent,{n} {res} gastos
 chat.notEnough,{name} has only {n} {res},{name} só tem {n} {res}
 chat.cast.over,over the limit,acima do limite
+chat.cast.passives,Changed by,Alterado por
 chat.attackTest,Attack roll,Teste de ataque
 chat.luck,Advantage or disadvantage,Vantagem ou desvantagem
 chat.luckNormal,Normal,Normal
@@ -1976,6 +1978,9 @@ chat.critical,Critical,Crítico
 chat.criticalFrom,"A critical when the dice show this, or more","Crítico quando os dados mostram isto, ou mais"
 chat.criticalUpTo,"A critical when the dice show this, or less","Crítico quando os dados mostram isto, ou menos"
 chat.criticalTimes,What a critical multiplies the damage by,Por quanto um crítico multiplica o dano
+chat.criticalDamage,Critical damage,Dano crítico
+chat.criticalDamageHint,"Rolled instead of the damage on a critical; empty: the damage × the multiplier","Rolado no lugar do dano num crítico; vazio: o dano × o multiplicador"
+chat.criticalDamageAuto,As the system says,Como o sistema diz
 chat.naturalCritical,"natural {n}: critical","natural {n}: crítico"
 chat.keepArea,Keep area,Manter área
 chat.minimize,Minimize (keeps what you typed),Minimizar (mantém o que digitou)

@@ -104,6 +104,18 @@ describe("rolls on targets", () => {
     expect((await said).result.targeted.hits[0].outcome).toBe("hit");
   });
 
+  it("a critical with its own damage takes that, not the damage multiplied; a hit takes the damage", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 10 } } })).toEqual({ ok: true });
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "1d2+20", crit: { threat: 20, times: 3, dice: "5" }, targets: [orc.id, ghost.id], resources: [res] })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.hits.map((h: any) => h.outcome)).toEqual(["hit", "crit"]);    // the ghost is beaten by 10
+    expect(m.result.targeted.critical).toMatchObject({ total: 5 });
+    expect(await hp(gm, t, orc.id, res)).toBe(19);
+    expect(await hp(gm, t, ghost.id, res)).toBe(5);                                     // 5, not 1 × 3
+  });
+
   it("tokens follow the rules of the effects they have; the roller may multiply a target's share", async () => {
     const { gm, t, res, orc, ghost } = await party();
     const rules = [{ name: "Fire ward", kind: "resist", types: ["cold", "fire"], value: 50 }, { name: "Stone", kind: "reduce", types: [], value: 3 }];
