@@ -7,6 +7,10 @@
 import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
 import { FormulaError, calc, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
+/** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
+export const TIGHT = /(%\{[^}]*\})|\s+/g;
+export const tight = (m: string, ref?: string) => (ref ? ref.replace(/\s+/g, " ") : "");
+
 /** What a step does: the chat pop-up's ways (atk = hurt), or words said in the chat. */
 export const STEP_KINDS = ["atk", "heal", "save", "effect", "say"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
@@ -99,7 +103,7 @@ export function cleanPassive(raw: unknown): Passive | undefined {
   const r = raw as Record<string, unknown>, out: Passive = {};
   for (const k of ["kind", "field", "is", "label"] as const) { const v = str(r[k], LIMIT.word); if (v) out[k] = v; }
   if (r.step === "atk" || r.step === "heal") out.step = r.step;
-  for (const k of ["dice", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(/\s+/g, ""); if (v) out[k] = v; }
+  for (const k of ["dice", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
   const say = str(r.say, LIMIT.label);
   if (say) out.say = say;
   return out.dice || out.dc || out.cost || out.say ? out : undefined;
@@ -176,11 +180,11 @@ export function cleanAction(raw: unknown): Action | undefined {
   for (const s of Array.isArray(r.steps) ? r.steps.slice(0, LIMIT.steps) : []) {
     if (!s || !STEP_KINDS.includes(s.do)) continue;
     const step: ActionStep = { do: s.do };
-    const dice = str(s.formula ?? s.dice, LIMIT.formula).replace(/\s+/g, "");
+    const dice = str(s.formula ?? s.dice, LIMIT.formula).replace(TIGHT, tight);
     if (dice && (s.do === "atk" || s.do === "heal")) {
       if (isFormula(dice)) step.formula = dice; else if (DICE.test(dice)) step.dice = dice;
     }
-    const hit = str(s.hitFormula ?? s.hit, LIMIT.formula).replace(/\s+/g, "");
+    const hit = str(s.hitFormula ?? s.hit, LIMIT.formula).replace(TIGHT, tight);
     if (hit && s.do === "atk") { if (isFormula(hit)) step.hitFormula = hit; else if (DICE.test(hit)) step.hit = hit; }
     const type = str(s.type, LIMIT.word);
     if (type && s.do === "atk") step.type = type;
@@ -204,7 +208,7 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
   const r = raw as Record<string, unknown>, name = str(r.name, LIMIT.word);
   if (!name) return undefined;
   const out: ActionOption = { name };
-  for (const k of ["cost", "dice", "dc"] as const) { const v = str(r[k], LIMIT.formula).replace(/\s+/g, ""); if (v) out[k] = v; }
+  for (const k of ["cost", "dice", "dc"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
   if (r.step === "atk" || r.step === "heal") out.step = r.step;
   if (r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)) {
     const fields: Record<string, string | number> = {};
@@ -301,7 +305,8 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
     if (/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
     const n = a.picked?.[name] ?? options?.(name, v);
     if (n !== undefined) return n;
-    if (!isFormula(v) && !/[\d(]/.test(v)) throw new FormulaError("number", ref);
+    // a name with no number of its own (Luta, Força from a choice) is that sheet entry
+    if (!isFormula(v) && !/[\d(]/.test(v)) { try { return sheet(v.trim()); } catch { throw new FormulaError("number", ref); } }
     if (busy.has(name)) throw new FormulaError("loop", ref);
     busy.add(name);
     try {
@@ -327,7 +332,10 @@ export function workFields(a: Action, look: (ref: string) => number) {
   for (const [k, v] of Object.entries(a.fields ?? {})) {
     if (typeof v !== "string" || !isFormula(v)) continue;
     try { worked[k] = Math.round(look(k)); }
-    catch (err) { wrong[k] = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) }; }
+    catch (err) {
+      if (err instanceof FormulaError && err.why === "dice" && err.ref?.toLowerCase() === k.toLowerCase()) continue; // a dice field (Dano: 1d8+%Força), rolled by its step
+      wrong[k] = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+    }
   }
   if (Object.keys(worked).length) a.worked = worked;
   if (Object.keys(wrong).length) a.fieldWrong = wrong;

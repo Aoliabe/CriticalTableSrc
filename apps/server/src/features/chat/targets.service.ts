@@ -267,7 +267,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const attack = attackText ? roll(attackText) : null;
       if (attack?.goal) throw invalid("An attack is dice and numbers, without a target number");
       // the attack's own critical (the pop-up fills it from the system, or the sheet's attack): its main dice, and how much it multiplies
-      const crit = attack ? critAsked(raw.crit, system.rolls) : null, shown = attack && defense ? naturalOf(attack, system.rolls) : null, natural = crit ? shown : null;
+      const crit = attack ? critAsked(raw.crit, system.rolls) : null, shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && defense ? shown : null;
       const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
       const times = crit?.times ?? system.criticals.times;
       // a miss chance (its effects: Blinded, Concealed): rolled once per target the attack would hit; the biggest of the roller's and the target's counts
@@ -275,8 +275,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance"> => {
         if (!attack) return {};
         const def = defense ? t.res[defense.id] : undefined, value = def?.v ?? def?.m;
-        const o = !defense || value == null ? "hit" : natural20(outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
-        const was: Pick<Hit, "outcome" | "times"> = o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense ? { outcome: o } : {};
+        // a natural 1 misses even a token with no defense
+        const o = natural20(!defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
+        const was: Pick<Hit, "outcome" | "times"> = o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense || o === "miss" ? { outcome: o } : {};
         const of = Math.max(missBy, missOf(t.effects, system.effects, "at"));
         if (!of || o === "miss") return was;
         const rolled = 1 + crypto.randomInt(100);
@@ -346,7 +347,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const outcome = (): Pick<Hit, "outcome" | "times"> => {
         if (!was.attack || !defense) return {};
         const def = t.res[defense.id], value = def?.v ?? def?.m;
-        const o = value == null ? "hit" : natural20(outcomeOf(was.attack.total, value, rules.beats, rules.margin), was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null, table.system);
+        const o = natural20(value == null ? "hit" : outcomeOf(was.attack.total, value, rules.beats, rules.margin), was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null, table.system);
         return o === "crit" || (o === "hit" && was.attack.natural !== undefined) ? { outcome: "crit", times: aim.times ?? table.system.criticals.times } : { outcome: o };
       };
       const hits: Hit[] = aim.res.filter(r => usable.has(r)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));

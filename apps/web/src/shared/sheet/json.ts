@@ -4,7 +4,7 @@
 import { actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { TIGHT, tight, actionLookup, cleanAction, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -158,10 +158,10 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       if (Object.keys(formulas).length) out.formulas = formulas;
       const value = typeof e.value === "number" && isFinite(e.value) ? e.value : str(e.value, LIMIT.text);
       if (value !== "" && !formulas.value) out.value = value;
-      const roll = str(e.roll, LIMIT.roll).replace(/\s+/g, "");
+      const roll = str(e.roll, LIMIT.roll).replace(TIGHT, tight);
       if (roll && DICE.test(roll) && !formulas.roll) out.roll = roll;
       if (e.kind === "initiative" || e.kind === "attack") out.kind = e.kind;
-      const damage = str(e.damage, LIMIT.roll).replace(/\s+/g, "");
+      const damage = str(e.damage, LIMIT.roll).replace(TIGHT, tight);
       if (damage && DICE.test(damage) && !formulas.damage) out.damage = damage;
       const threat = num(e.threat), times = num(e.times), max = num(e.max);
       if (threat !== undefined && threat >= 2 && threat <= 100) out.threat = Math.round(threat);

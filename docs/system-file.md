@@ -70,7 +70,7 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `times` | how many times, 2 to 10 | `2` |
 | `sheetTimes` | a sheet's own (`x3`) counts instead | `true` |
 | `confirm` | a critical is rolled again to confirm it | `false` |
-| `missOn1` | a 1 misses: no damage is rolled (against a defense too) | `false` |
+| `missOn1` | the worst the main dice can show (a natural 1) always misses: no critical, no damage, whatever the defense (and with none) | `false` |
 | `hitOnBest` | the best the main dice can show (a natural 20) hits a target whatever its defense | `false` |
 
 ## measures
@@ -184,7 +184,7 @@ A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`
 
 A kind's `steps` (up to 6) are what its actions do when they give no steps of their own: `{ "do", "hit", "dice", "label" }`, `do` one of `atk`, `heal`, `save`, `effect`, `say`. `hit` and `dice` may name the kind's fields: `{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }` rolls to hit with the Bônus field (`+12` with the table's dice) and the damage in the Dano field, even when it holds dice (`2d6+%Força`). An attack step takes its damage type from the `type` field, and its critical from `threat`/`times`.
 
-A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number.
+A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number, or, when the option has none, the sheet entry it names (*Luta*, *Força*: `%{Perícia utilizada}` is the sheet's Luta). A text field holding dice (`1d8+%Força`) is rolled by the step that names it.
 
 Tormenta20 ([docs/examples/tormenta20-actions.json](examples/tormenta20-actions.json), a file with only this block), shortened:
 

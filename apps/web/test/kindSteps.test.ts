@@ -61,3 +61,27 @@ describe("row formulas", () => {
     expect(s.sections[3]!.entries[0]!.value).toBe(2);
   });
 });
+
+describe("a choice naming a sheet entry", () => {
+  const daniel = withGame(cleanActionRules({
+    lists: [{ name: "Atributo", options: [{ name: "Força" }, { name: "Destreza" }] }],
+    kinds: [{ name: "Ataque", fields: [
+      { name: "Bônus Ataque", type: "number", default: "2" },
+      { name: "Dano", type: "text", default: "1d8+%Força" },
+      { name: "Dano Extra", type: "formula", default: "=%{Atributo no dano}" },
+      { name: "Perícia utilizada", type: "choice", list: "@attacks", default: "Luta" },
+      { name: "Atributo no dano", type: "choice", list: "Atributo", default: "Força" },
+    ], costs: [], steps: [{ do: "atk", hit: "%{Perícia utilizada}+%{Bônus Ataque}", dice: "%{Dano}+%{Dano Extra}" }] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: ["Luta", "Pontaria"] }, []));
+  const sheet = { name: "Ayla", sections: [
+    { title: "Atributos", entries: [{ label: "Luta", value: 5 }, { label: "Força", value: 3 }] },
+    { title: "Ataques", kind: "Ataque", entries: [{ label: "Espada" }] },
+  ] };
+
+  it("gives that entry's number, and a dice field isn't an error", () => {
+    const espada = cleanSheet(sheet, daniel).sections[1]!.entries[0]!;
+    expect(espada.action?.steps[0]).toMatchObject({ hit: "+7", dice: "1d8+6" });
+    expect(espada.cells?.["Dano Extra"]).toBe(3);
+    expect(espada.action?.fieldWrong).toBeUndefined();
+  });
+});

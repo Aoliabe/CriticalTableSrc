@@ -139,7 +139,7 @@ function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string
 function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]; set: (k: ActionKind[]) => void }) {
   const { resources } = useSystem();
   return (
-    <fieldset className="actions-list">
+    <fieldset className="actions-list actions-kinds">
       <legend>{t("gm.actions.kinds")}</legend>
       {kinds.map((k, i) => {
         const putField = (j: number, f: Partial<ActionFieldDef>) => set(at(kinds, i, { fields: at(k.fields, j, f) }));
@@ -154,6 +154,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             <span className="actions-label">{t("gm.actions.fields")}</span>
             {k.fields.map((f, j) => (
               <div key={j} className="actions-row actions-sub">
+                <span className="actions-cells">
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={f.name} onSave={v => putField(j, { name: v })} />
                 <select className="select-dropdown" aria-label={t("gm.actions.type")} value={f.type}
                         onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name ?? GAME_LISTS[0] : undefined }); }}>
@@ -174,6 +175,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                   <option value="">{t("gm.actions.role.none")}</option>
                   {FIELD_ROLES.map(r => <option key={r} value={r}>{t(`gm.actions.role.${r}`)}</option>)}
                 </select>
+                </span>
                 <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!j} onClick={() => set(at(kinds, i, { fields: up(k.fields, j) }))}>↑</button>
                 <Remove onClick={() => set(at(kinds, i, { fields: without(k.fields, j) }))} />
               </div>
@@ -184,6 +186,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             <span className="actions-label" title={t("gm.actions.costs.hint")}>{t("gm.actions.costs")}</span>
             {k.costs.map((c, j) => (
               <div key={j} className="actions-row actions-sub">
+                <span className="actions-cells">
                 <select className="select-dropdown" aria-label={t("gm.actions.resource")} value={c.resource} onChange={e => putCost(j, { resource: e.target.value })}>
                   {!resources.some(r => r.name === c.resource) && <option value={c.resource}>{c.resource}</option>}
                   {resources.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
@@ -192,6 +195,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                             onSave={v => putCost(j, { formula: v })} />
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.most")} title={t("gm.actions.most")} placeholder={t("gm.actions.most")}
                             value={c.most ?? ""} onSave={v => putCost(j, { most: v || undefined })} />
+                </span>
                 <Remove onClick={() => set(at(kinds, i, { costs: without(k.costs, j) }))} />
               </div>
             ))}
@@ -201,6 +205,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             <span className="actions-label" title={t("gm.actions.kindSteps.hint")}>{t("gm.actions.steps")}</span>
             {steps.map((x, j) => (
               <div key={j} className="actions-row actions-sub">
+                <span className="actions-cells">
                 <select className="select-dropdown" aria-label={t("gm.actions.step")} value={x.do} onChange={e => putStep(j, { do: e.target.value as KindStep["do"] })}>
                   {KIND_STEPS.map(d => <option key={d} value={d}>{t(`gm.actions.do.${d}`)}</option>)}
                 </select>
@@ -210,6 +215,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                                                                     onSave={v => putStep(j, { dice: v || undefined })} />}
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.label")} placeholder={t("gm.actions.label")} value={x.label ?? ""}
                             onSave={v => putStep(j, { label: v || undefined })} />
+                </span>
                 <Remove onClick={() => set(at(kinds, i, { steps: without(steps, j) }))} />
               </div>
             ))}

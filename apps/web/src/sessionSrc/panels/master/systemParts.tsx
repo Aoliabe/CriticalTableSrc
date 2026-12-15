@@ -96,6 +96,7 @@ export function RollsPart() {
           </label>
           {!pool && check("hitOnBest", t("gm.naturalHits", { n: bestOf(r) }))}
         </>)}
+        {!pool && check("missOn1", t("gm.naturalMisses", { n: worstOf(r) }))}
         <SheetNames title={t("gm.saveFrom")} value={tg.saveFrom} onChange={saveFrom => aiming({ saveFrom })} />
         <label>{t("gm.saveLeaves")} <select className="select-dropdown" aria-label={t("gm.saveLeaves")} value={tg.save} onChange={e => aiming({ save: e.target.value as SaveRule })}>
           {SAVES.map(x => <option key={x} value={x}>{t(`gm.save.${x}`)}</option>)}
@@ -124,7 +125,6 @@ export function RollsPart() {
         )}
         <p className="system-example"><span>{EXAMPLE}</span><i aria-hidden="true" /><strong>{example.times > 1 ? `(${example.roll}) × ${example.times}` : example.roll}</strong></p>
         {check("confirm", t("gm.rolledAgainConfirm"))}
-        {check("missOn1", t("gm.naturalMisses", { n: worstOf(r) }))}
       </div>
     </Section>}
   </>);

@@ -1269,7 +1269,7 @@ gm.fightAtEnds,"The fight at {name} ends, with its timed effects.","A luta em {n
 gm.until,until {when},até {when}
 gm.showHandout,Show {title},Mostrar {title}
 gm.theHandout,the handout,o material
-gm.naturalMisses,A natural {n} misses,Um {n} natural erra
+gm.naturalMisses,A natural {n} always misses,Um {n} natural sempre erra
 gm.naturalHits,"A natural {n} hits, whatever the defense","Um {n} natural acerta, qualquer que seja a defesa"
 gm.howFarSees,"{light}: how far {name} sees, in {unit}. Empty: the standard","{light}: até onde {name} enxerga, em {unit}. Vazio: o padrão"
 gm.visionStandard,Standard,Padrão
