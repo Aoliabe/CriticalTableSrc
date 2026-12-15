@@ -174,7 +174,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 |---|---|
 | `lists` | Up to 16 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs" }` |
-| `library` | Up to 300 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name); the list under it finds them by name or kind, loads one back to edit, copies it as a sheet entry, or takes it out |
+| `library` | Up to 300 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own). One of each per kind.
 

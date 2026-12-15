@@ -1071,11 +1071,17 @@ gm.actions.nameIt,Name it first.,Dê um nome primeiro.
 gm.actions.tooBig,This action is too big to keep.,Esta ação é grande demais para guardar.
 gm.actions.listFull,The list holds {n} actions.,A lista guarda {n} ações.
 gm.actions.library,Actions,Ações
-gm.actions.library.empty,"Saved actions show here, with the system.","As ações salvas aparecem aqui, com o sistema."
+gm.actions.library.empty,"No actions yet: import some, or save one from the builder below.","Nenhuma ação ainda: importe algumas, ou salve uma do construtor abaixo."
 gm.actions.library.find,Find,Buscar
 gm.actions.library.allKinds,All kinds,Todos os tipos
 gm.actions.library.edit,Load to edit,Carregar para editar
 gm.actions.library.remove,Remove {name} from the list?,Tirar {name} da lista?
+gm.actions.import.drop,"Drop a system file, a JSON sheet or copied entries here to take their actions, or click to choose it","Solte aqui um arquivo de sistema, uma ficha JSON ou entradas copiadas para pegar suas ações, ou clique para escolher"
+gm.actions.import.notJson,This file isn't JSON.,Este arquivo não é JSON.
+gm.actions.import.none,No actions in this file.,Nenhuma ação neste arquivo.
+gm.actions.import.tooBig,This file is too big.,Este arquivo é grande demais.
+gm.actions.import.done,"{added} added, {replaced} replaced.","{added} adicionadas, {replaced} substituídas."
+gm.actions.import.left,{n} left out (too big or the list is full).,{n} deixadas de fora (grandes demais ou lista cheia).
 gm.actions.clear,Clear,Limpar
 effects.new,New effect,Novo efeito
 effects.none,No effects yet.,Nenhum efeito ainda.

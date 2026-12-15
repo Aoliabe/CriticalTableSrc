@@ -1,8 +1,9 @@
 // ActionsSection.tsx — System -> Actions: what actions (spells, powers, skills' uses) are in this game (the system file's
 // `actions`): lists of words (activations, ranges…), and kinds, each with the fields its actions fill in and what using one
 // costs, all written by the maker. Then a builder that makes one action of a kind, shows it as rule text and copies it as a
-// sheet entry, and keeps it in the game's list (`actions.library`), where it can be found, loaded back to edit, copied or
-// taken out. On the table's System tab and in the workshop.
+// sheet entry, and keeps it in the game's list (`actions.library`). The list comes first, folded on its own: actions
+// imported from a file (a system file, a JSON sheet, copied entries: shared/sheet/actionLibrary.ts), found by name or kind,
+// loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
   FIELD_ROLES, FIELD_TYPES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
@@ -12,6 +13,12 @@ import { RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, 
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
 import { SavedInput } from "../../../ui/SavedField";
 import { toast } from "../../../shared/notice";
+import { actionsInJson, mergeLibrary } from "../../../shared/sheet/actionLibrary";
+import { libText } from "../../../shared/libCache";
+import { DropZone } from "../../../ui/files/DropZone";
+import { LibraryRow } from "../../../ui/files/LibraryRow";
+import { InlineNotice } from "../../../ui/InlineNotice";
+import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
@@ -190,6 +197,8 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
   return (
     <Section id="system-action-builder" title={t("gm.actions.builder")}>
       <div className="system-form action-builder">
+        <Library rules={rules} editing={b.label} keep={keep}
+                 load={x => setB({ label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? emptyBuilt().action })} />
         <label>{t("gm.actions.name")}
           <input className="session-input-text" value={b.label} maxLength={80} onChange={e => setB(x => ({ ...x, label: e.target.value }))} />
         </label>
@@ -253,8 +262,6 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
           <button type="button" className="grey-button" onClick={() => void copy().catch(e => toast((e as Error).message, "err"))}>{t("gm.actions.copy")}</button>
           <button type="button" className="grey-button" onClick={() => setB(emptyBuilt())}>{t("gm.actions.clear")}</button>
         </div>
-        <Library rules={rules} editing={b.label} keep={keep}
-                 load={x => setB({ label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? emptyBuilt().action })} />
       </div>
     </Section>
   );
@@ -267,13 +274,35 @@ function Library({ rules, editing, keep, load }: { rules: ActionRules; editing: 
   const kinds = [...new Set(all.map(kindOfItem).filter(Boolean))];
   const words = find.trim().toLowerCase();
   const shown = all.filter(x => (!kind || kindOfItem(x) === kind) && (!words || x.label.toLowerCase().includes(words) || (x.text ?? "").toLowerCase().includes(words)));
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const take = (text: string) => {
+    let found: LibraryAction[];
+    try { found = actionsInJson(text); } catch { return setNotice({ kind: "err", text: t("gm.actions.import.notJson") }); }
+    if (!found.length) return setNotice({ kind: "err", text: t("gm.actions.import.none") });
+    const got = mergeLibrary(all, found);
+    if (got.added + got.replaced) keep(got.list);
+    setNotice({ kind: got.added + got.replaced ? "ok" : "err", text: [
+      t("gm.actions.import.done", { added: got.added, replaced: got.replaced }),
+      got.left ? t("gm.actions.import.left", { n: got.left }) : "",
+    ].filter(Boolean).join(" ") });
+  };
+  const dropped = async (f: File) => {
+    if (f.size > IMPORT_BYTES) return setNotice({ kind: "err", text: t("gm.actions.import.tooBig") });
+    take(await f.text());
+  };
+  const picked = async (id: number) => take(await libText(id));
   const copy = async (x: LibraryAction) => {
     await navigator.clipboard.writeText(JSON.stringify(entryOfAction(x.label, cleanAction(x.action) ?? { steps: [] }, rules, x.text), null, 2));
     toast(t("gm.actions.copied"), "ok");
   };
   return (
-    <fieldset className="actions-list action-library">
-      <legend>{t("gm.actions.library")} ({all.length})</legend>
+    <Section id="system-action-library" title={`${t("gm.actions.library")} (${all.length})`}>
+      <div className="system-form system-files action-library">
+      <DropZone className="system-drop" accept={IMPORT} aria-label={t("gm.actions.import.drop")} onFile={f => void dropped(f)}>
+        <span>{t("gm.actions.import.drop")}</span>
+      </DropZone>
+      <LibraryRow kinds={["json"]} onPick={id => picked(id)} />
+      <InlineNotice notice={notice} />
       {!all.length ? <p className="drawer-hint">{t("gm.actions.library.empty")}</p> : (<>
         <div className="actions-row">
           <input className="session-input-text" type="search" placeholder={t("gm.actions.library.find")} aria-label={t("gm.actions.library.find")}
@@ -298,9 +327,12 @@ function Library({ rules, editing, keep, load }: { rules: ActionRules; editing: 
           ))}
         </ul>
       </>)}
-    </fieldset>
+      </div>
+    </Section>
   );
 }
+
+const IMPORT = "application/json,.json,text/plain,.txt", IMPORT_BYTES = 4 * 1024 * 1024;
 
 const noSheet = (ref: string): number => { throw new FormulaError("name", ref); };
 
