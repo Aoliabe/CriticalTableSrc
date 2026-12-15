@@ -9,7 +9,10 @@ import {
   FIELD_ROLES, FIELD_TYPES, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
 } from "@criticaltable/shared";
-import { RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, workCosts, type Action, type ActionStep } from "../../../shared/sheet/action";
+import {
+  MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
+  type ActionOption as CastOption, type ActionStep,
+} from "../../../shared/sheet/action";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
 import { SavedInput } from "../../../ui/SavedField";
 import { toast } from "../../../shared/notice";
@@ -300,6 +303,7 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
           ))}
           <Add label={t("gm.actions.step")} onClick={() => put({ steps: [...a.steps, { do: "atk" }] })} />
         </fieldset>
+        <CastOptions options={a.options ?? []} unit={filledAction(a, rules).cost?.[0]?.resource ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
         <label>{t("gm.actions.text")}
           <textarea className="session-input-text" rows={3} value={b.text} maxLength={2000} onChange={e => setB(x => ({ ...x, text: e.target.value }))} />
         </label>
@@ -314,6 +318,54 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
         </div>
       </div>
     </Section>
+  );
+}
+
+/** "Alcance: Longo; Área: 6m" ↔ the fields an option sets. */
+const fieldsText = (f?: Record<string, string | number>) => Object.entries(f ?? {}).map(([k, v]) => `${k}: ${v}`).join("; ");
+function textFields(text: string): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const part of text.split(";")) {
+    const i = part.indexOf(":"), k = part.slice(0, i).trim(), v = part.slice(i + 1).trim();
+    if (i > 0 && k && v) out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** What may be added when it's cast (aprimoramentos, upcasting): each adds cost, dice, DC or sets fields, up to `max` times. */
+function CastOptions({ options, unit, set }: { options: CastOption[]; unit: string; set: (o: CastOption[]) => void }) {
+  const put = (i: number, patch: Partial<CastOption>) => set(at(options, i, patch));
+  const [fieldDrafts, setFieldDrafts] = useState<Record<number, string>>({});
+  const text = (i: number, k: "cost" | "dice" | "dc", hint: string) => (
+    <input className="session-input-text actions-dice" placeholder={hint} title={t(`gm.actions.option.${k}`)} aria-label={t(`gm.actions.option.${k}`)}
+           value={options[i]![k] ?? ""} onChange={e => put(i, { [k]: e.target.value || undefined })} />
+  );
+  return (
+    <fieldset className="actions-list">
+      <legend>{t("chat.cast.options")}</legend>
+      {options.map((o, i) => (
+        <div key={i} className="action-option">
+          <div className="actions-row">
+            <input className="session-input-text" placeholder={t("gm.actions.name")} aria-label={t("gm.actions.name")} value={o.name} maxLength={40} onChange={e => put(i, { name: e.target.value })} />
+            {text(i, "cost", "+1")}
+            {text(i, "dice", "+1d6")}
+            <select className="select-dropdown" aria-label={t("gm.actions.option.step")} value={o.step ?? ""} onChange={e => put(i, { step: (e.target.value || undefined) as CastOption["step"] })}>
+              <option value="">{t("gm.actions.option.anyStep")}</option>
+              <option value="atk">{t("gm.actions.do.atk")}</option>
+              <option value="heal">{t("gm.actions.do.heal")}</option>
+            </select>
+            {text(i, "dc", t("gm.actions.dc"))}
+            <input className="session-input-text actions-num" type="number" min={1} max={MAX_OPTION_TIMES} title={t("gm.actions.option.max")} aria-label={t("gm.actions.option.max")}
+                   value={o.max ?? 1} onChange={e => put(i, { max: Number(e.target.value) > 1 ? Math.min(MAX_OPTION_TIMES, Math.round(Number(e.target.value))) : undefined })} />
+            <Remove onClick={() => set(without(options, i))} />
+          </div>
+          <input className="session-input-text" placeholder={t("gm.actions.option.fields")} aria-label={t("gm.actions.option.fields")}
+                 value={fieldDrafts[i] ?? fieldsText(o.fields)} onChange={e => { const v = e.target.value; setFieldDrafts(d => ({ ...d, [i]: v })); put(i, { fields: textFields(v) }); }} />
+          {(o.cost || o.dice || o.dc || o.fields) && <small className="drawer-hint">{optionText(o, unit, t("gm.actions.dc"))}{(o.max ?? 1) > 1 ? ` (x${o.max})` : ""}</small>}
+        </div>
+      ))}
+      <Add label={t("gm.actions.enhance")} onClick={() => { setFieldDrafts({}); set([...options, { name: newName(t("gm.actions.enhance"), options), cost: "1" }]); }} />
+    </fieldset>
   );
 }
 
@@ -405,5 +457,6 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, ...steps].filter(Boolean);
+  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, a.cost?.[0]?.resource ?? t("gm.actions.cost"), t("gm.actions.dc"))}${(o.max ?? 1) > 1 ? ` (x${o.max})` : ""}`);
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, ...steps, ...options].filter(Boolean);
 }

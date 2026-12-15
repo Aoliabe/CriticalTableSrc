@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim } from "../src/shared/sheet/action";
+import { actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -109,5 +109,27 @@ describe("passives", () => {
     expect(entry(again, "Curar").action!.resist!.n).toBe(18);
     expect(stepAim(entry(again, "Curar").action!.steps[0]!)!.dice).toBe("2d8+4");
     expect(cleanSheet({ name: "x", sections: [{ title: "", entries: [{ label: "a", passive: { kind: "Magia" } }] }] }).sections[0]!.entries[0]!.passive).toBeUndefined();
+  });
+
+  it("options: kept as written, worked out on the sheet, and added when cast", () => {
+    const raw = { cost: [{ resource: "PM", formula: "1" }], resist: { save: "Reflexos", dc: "10+%Sab" }, steps: [{ do: "atk", dice: "2d6" }, { do: "heal", dice: "1d4" }],
+      options: [{ name: "Aumentar dano", cost: "1", dice: "1d6", step: "atk", max: 30 }, { name: "Ampliar", fields: { Alcance: "Longo" } },
+                { name: "Penetrar", dc: "%Sab/2", n: { cost: 9, dc: 9, dice: "" } }, { name: "Nada" }, { name: "Ampliar", cost: "2" }] };
+    const a = cleanAction(raw)!;
+    expect(a.options).toEqual([{ name: "Aumentar dano", cost: "1", dice: "1d6", step: "atk", max: 9 }, { name: "Ampliar", fields: { Alcance: "Longo" } },
+                               { name: "Penetrar", dc: "%Sab/2" }]);
+    expect(castable(cleanAction({ steps: [{ do: "atk", dice: "1d6" }], options: [{ name: "x", cost: "1" }] })!)).toBe(true);
+    const sheet = cleanSheet({ name: "Mago", sections: [{ title: "", entries: [{ label: "Sab", value: 4 }, { label: "Raio", action: raw }] }] });
+    const got = sheet.sections[0]!.entries[1]!.action!;
+    expect(got.options!.map(o => o.n)).toEqual([{ cost: 1, dc: 0, dice: "1d6" }, { cost: 0, dc: 0, dice: "" }, { cost: 0, dc: 2, dice: "" }]);
+    const cast = withOptions(got, [2, 1, 1]);
+    expect(cast.chosen).toEqual(["Aumentar dano x2", "Ampliar", "Penetrar"]);
+    expect(cast.extra).toBe(2);
+    expect(cast.action.cost![0]!.value).toBe(3);
+    expect(cast.action.resist!.n).toBe(16);
+    expect(cast.action.steps.map(s => s.boost)).toEqual(["+1d6+1d6", undefined]);
+    expect(cast.action.fields).toEqual({ Alcance: "Longo" });
+    expect(got.cost![0]!.value).toBe(1);                       // the sheet's own is left as is
+    expect(withOptions(got, [99]).chosen).toEqual(["Aumentar dano x9"]);
   });
 });

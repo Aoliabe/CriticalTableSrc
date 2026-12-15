@@ -155,6 +155,7 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
         {!s.fields.length && <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
         </select></label>}
+        <label title={t("workshop.addable.hint")}><input type="checkbox" checked={!!s.addable} onChange={e => set(x => ({ ...x, addable: e.target.checked || undefined }))} /> {t("workshop.addable")}</label>
         <Arrange first={first} last={last} move={move} remove={remove} what={what} />
       </legend>
       <Fields section={s} set={set} />

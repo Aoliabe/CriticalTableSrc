@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanSheet, jsonRollables } from "../src/shared/sheet/json";
-import { entryIds, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
+import { canGrow, cleanSheet, jsonRollables } from "../src/shared/sheet/json";
+import { cellKey, entryIds, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
 
 const sheet = cleanSheet({
   name: "Adella",
@@ -53,4 +53,20 @@ it("a bookmark (|pin) survives the sheet's checks", () => {
   const s: any = { name: "A", sections: [{ title: "Habilidades", entries: [{ label: "Investida mortal", text: "x" }] }] };
   expect(withEdits(s, { "Habilidades/Investida mortal|pin": true }).sections[0]!.entries[0]!.pin).toBe(true);
   expect(withEdits(s, {}).sections[0]!.entries[0]!.pin).toBeUndefined();
+});
+
+it("table cells changed at the table: text, numbers, formulas, boxes, a choice offered", () => {
+  const s = cleanSheet({ name: "A", sections: [{ title: "Itens", addable: true, fields: [{ name: "Peso", type: "number", total: true }, { name: "Usado", type: "check" },
+    { name: "Tipo", type: "choice", options: ["Arma", "Armadura"] }], entries: [{ label: "Espada", cells: { Peso: 2, Tipo: "Arma" } }, { label: "Escudo", cells: { Peso: 3 } }] },
+    { title: "Atributos", entries: [{ label: "Força", value: 2 }] }] });
+  const id = "Itens/Espada";
+  const got = withEdits(s, { [cellKey(id, "Peso")]: "5", [cellKey(id, "Usado")]: true, [cellKey(id, "Tipo")]: "Escudo", [cellKey("Itens/Escudo", "Peso")]: "=%Força*2" });
+  expect(got.sections[0]!.entries[0]!.cells).toEqual({ Peso: 5, Usado: true });          // a choice not offered is left out
+  expect(got.sections[0]!.entries[1]!.cellFormulas).toEqual({ Peso: "=%Força*2" });
+  expect(got.sections[0]!.totals).toEqual({ Peso: 9 });
+  expect(withEdits(s, { [cellKey(id, "Peso")]: "" }).sections[0]!.entries[0]!.cells).toEqual({ Tipo: "Arma" });
+  // only the marked section takes new entries; a sheet with none marked lets every one
+  expect(s.sections.map(x => canGrow(s, x))).toEqual([true, false]);
+  const none = cleanSheet({ name: "B", sections: [{ title: "x", addable: "yes", entries: [] }, { title: "y", entries: [] }] });
+  expect(none.sections.map(x => canGrow(none, x))).toEqual([true, true]);
 });

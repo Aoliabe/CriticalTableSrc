@@ -3,8 +3,8 @@
 // (JsonSheetViewer.tsx). Changes are handed to `save` as the character's (shared/sheet/jsonEdits.ts).
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import type { SheetValue } from "@criticaltable/shared";
-import { entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonPart } from "../../shared/sheet/json";
-import { moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
+import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonField, type JsonPart } from "../../shared/sheet/json";
+import { cellKey, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
@@ -64,27 +64,41 @@ export function useEntryDrag(save: Save) {
 }
 type Drag = ReturnType<typeof useEntryDrag>;
 
+/** A new entry in that section (an attack, with a roll and damage to start from). */
+export function addedEntry(title: string, attack: boolean): Change {
+  const id = newEntryId(title);
+  return { [`${id}|new`]: attack ? "attack" : "", [`${id}|label`]: tr("sheets.newEntry"), ...(attack ? { [`${id}|roll`]: "+0", [`${id}|damage`]: "1d6" } : {}) };
+}
+
+/** × that asks once more before it takes the entry out. */
+export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: string; save: Save; className?: string }) {
+  const [arming, setArming] = useState(false);
+  useEffect(() => { if (!arming) return; const t = setTimeout(() => setArming(false), 3000); return () => clearTimeout(t); }, [arming]);
+  return (
+    <button type="button" className={arming ? `${className} armed` : className} title={tr(arming ? "sheets.removeSure" : "sheets.removeEntry")}
+            onClick={() => (arming ? void save({ [`${id}|gone`]: true }) : setArming(true))}>{arming ? tr("sheets.removeSure") : "×"}</button>
+  );
+}
+
 export function SheetForm({ sheet, name, save }: { sheet: EditedSheet; name: string; save: Save }) {
   const drag = useEntryDrag(save);
-  const add = (title: string, attack: boolean) => {
-    const id = newEntryId(title);
-    void save({ [`${id}|new`]: attack ? "attack" : "", [`${id}|label`]: tr("sheets.newEntry"), ...(attack ? { [`${id}|roll`]: "+0", [`${id}|damage`]: "1d6" } : {}) });
-  };
+  const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
       <p className="json-form-hint">{tr("sheets.formHint")}</p>
-      {sheet.sections.map((s, i) => (
-        <section key={i} className="json-section">
-          {s.title && <h3>{s.title}</h3>}
-          <ul className="json-edit-list">
-            {s.entries.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} />)}
-          </ul>
-          <button type="button" className="grey-button btn-compact json-add" onClick={() => add(s.title, s.entries.some(e => e.kind === "attack"))}>+ {tr("sheets.addEntry")}</button>
-          {/* an empty section (a model sheet's attacks…) doesn't say what it holds */}
-          {!s.entries.length && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(s.title, true)}>+ {tr("sheets.addAttack")}</button>}
-        </section>
-      ))}
+      {sheet.sections.map((s, i) => {
+        const grow = canGrow(sheet, s);
+        return (
+          <section key={i} className="json-section">
+            {s.title && <h3>{s.title}</h3>}
+            <ul className="json-edit-list">
+              {s.entries.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
+            </ul>
+            {grow && <SectionAdd title={s.title} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={add} />}
+          </section>
+        );
+      })}
       <section className="json-section">
         <h3>{tr("sheets.notes")}</h3>
         <Field area className="json-notes-edit" value={sheet.notes ?? ""} commit={v => void save(notesChange(v))} />
@@ -93,9 +107,33 @@ export function SheetForm({ sheet, name, save }: { sheet: EditedSheet; name: str
   );
 }
 
-function EntryForm({ sheet, entry: e, save, drag, section, ids }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[] }) {
-  const [about, setAbout] = useState(false), [using, setUsing] = useState(false), [arming, setArming] = useState(false);
-  useEffect(() => { if (!arming) return; const t = setTimeout(() => setArming(false), 3000); return () => clearTimeout(t); }, [arming]);
+/** + Entry (and + Attack in an empty section: it doesn't say what it holds, a model sheet's attacks…). */
+export function SectionAdd({ title, attacks, empty, add }: { title: string; attacks: boolean; empty: boolean; add: (title: string, attack: boolean) => void }) {
+  return <>
+    <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, attacks)}>+ {tr("sheets.addEntry")}</button>
+    {empty && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, true)}>+ {tr("sheets.addAttack")}</button>}
+  </>;
+}
+
+/** A table cell written where it's asked: a box, one of a choice's options, or text (a number, "=…" a formula). */
+export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField; save: Save; plain?: (v: string, put: (v: string) => void) => ReactNode }) {
+  const key = cellKey(e.id, f.name), v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+  if (f.type === "check") return (
+    <button type="button" className={v === true ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={v === true} aria-label={f.name}
+            onClick={() => void save({ [key]: v !== true })}>{v === true ? "●" : "○"}</button>
+  );
+  if (f.type === "choice") return (
+    <select className="je-of" aria-label={f.name} value={v === undefined ? "" : String(v)} onChange={ev => void save({ [key]: ev.target.value })}>
+      <option value="">—</option>
+      {f.options?.map(o => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
+  const put = (x: string) => void save({ [key]: x.trim() });
+  return <>{plain ? plain(v === undefined ? "" : String(v), put) : <Field className={f.type === "number" ? "je-num" : "je-roll"} value={v === undefined ? "" : String(v)} title={f.name} placeholder={f.name} commit={put} />}</>;
+}
+
+function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[] }) {
+  const [about, setAbout] = useState(false), [using, setUsing] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
   const now = (v: unknown) => (v === undefined ? "" : String(v));
   // a field holding a formula shows the formula, and what it came to beside it
@@ -129,10 +167,14 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids }: { sheet: Edite
                 onClick={() => void save(e.check ? { [`${e.id}|check`]: false, [`${e.id}|on`]: null } : { [`${e.id}|check`]: true, [`${e.id}|on`]: true })}>⏻</button>
         <button type="button" className={e.use || e.formulas?.use || using ? "je-tool on" : "je-tool"} aria-pressed={using} title={tr("sheets.fieldUse")} onClick={() => setUsing(!using)}>/r</button>
         <button type="button" className={e.text || about ? "je-tool on" : "je-tool"} aria-pressed={about} title={tr("sheets.fieldText")} onClick={() => setAbout(!about)}><img src={editIcon} alt="" /></button>
-        <button type="button" className={arming ? "je-tool je-gone armed" : "je-tool je-gone"} title={tr(arming ? "sheets.removeSure" : "sheets.removeEntry")}
-                onClick={() => (arming ? void save({ [`${e.id}|gone`]: true }) : setArming(true))}>{arming ? tr("sheets.removeSure") : "×"}</button>
+        {grow && <RemoveEntry id={e.id} save={save} />}
         </span>
       </div>
+      {!!fields?.length && (
+        <div className="json-edit-row je-cells">
+          {fields.map(f => <label key={f.name} className="je-part">{f.name} <CellInput e={e} f={f} save={save} /></label>)}
+        </div>
+      )}
       {(using || e.use || e.formulas?.use) && (
         <div className="json-edit-row je-use-row">
           <Field className="je-use" value={shown("use")} placeholder="/r heal 2d8+%Sabedoria" title={tr("sheets.fieldUse")} commit={v => set("use", v)} />{came("use")}

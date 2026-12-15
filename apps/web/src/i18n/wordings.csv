@@ -94,6 +94,8 @@ workshop.remove,Remove {what},Remover {what}
 workshop.section,section,seção
 workshop.sectionTitle,Section title,Título da seção
 workshop.columns,Per row,Por linha
+workshop.addable,Players add/remove,Jogadores adicionam/removem
+workshop.addable.hint,"Players may add and remove entries here (inventory, spells). With none ticked, every section allows it.","Jogadores podem adicionar e remover entradas aqui (inventário, magias). Sem nenhuma marcada, todas as seções permitem."
 workshop.fields,Table columns,Colunas da tabela
 workshop.fieldsHint,Every entry of the section fills them in. The section shows as a table.,Toda entrada da seção as preenche. A seção aparece como tabela.
 workshop.builtIn,Usual columns: rename how the sheet shows them (the table still knows them) or remove them from the section.,Colunas usuais: renomeie como a ficha as mostra (a mesa ainda as reconhece) ou tire-as da seção.
@@ -1017,8 +1019,8 @@ gm.turnRole.move,Movement,Movimento
 gm.turnRole.reaction,Reaction,Reação
 gm.turnOr,Else,Senão
 gm.turnOr.hint,Spent instead when none of it is left,Gasto no lugar quando não sobra nenhuma
-gm.turnTakes,Takes,Gasta
-gm.turnTakes.hint,"Spends these instead of itself, e.g. Padrão + Movimento, or Ação x2","Gasta estas no lugar de si, ex.: Padrão + Movimento, ou Ação x2"
+gm.turnTakes,"Takes, e.g. Action + Move","Gasta, ex.: Padrão + Movimento"
+gm.turnTakes.hint,"Filled: this option is a combination that spends these parts, not a part of its own. E.g. Padrão + Movimento, or Ação x2","Preenchida: esta opção é uma combinação que gasta estas partes, não uma parte. Ex.: Padrão + Movimento, ou Ação x2"
 gm.actions.pin,Pop-up,Pop-up
 gm.actions.pin.hint,"Pick one of its options in the roll pop-up; the targets' rules can name them","Escolher uma opção no pop-up de rolagem; as regras dos alvos podem citá-las"
 gm.actions.turnList,Turn list,Lista de turno
@@ -1071,6 +1073,14 @@ gm.actions.do.say,Say,Dizer
 gm.actions.hit,Hit,Acerto
 gm.actions.dice,Dice or formula,Dados ou fórmula
 gm.actions.label,Label,Rótulo
+gm.actions.enhance,Option,Aprimoramento
+gm.actions.option.cost,Added cost,Custo a mais
+gm.actions.option.dice,Added dice,Dados a mais
+gm.actions.option.dc,Added DC,CD a mais
+gm.actions.option.step,Dice go to,Dados vão para
+gm.actions.option.anyStep,Any roll,Qualquer rolagem
+gm.actions.option.max,Times,Vezes
+gm.actions.option.fields,"Sets, e.g. Alcance: Longo; Área: 6m","Muda, ex.: Alcance: Longo; Área: 6m"
 gm.actions.words,What it says,O que diz
 gm.actions.up,Move up,Subir
 gm.actions.text,Description,Descrição
@@ -1954,6 +1964,8 @@ chat.spent,{n} {res} spent,{n} {res} gastos
 chat.notEnough,{name} has only {n} {res},{name} só tem {n} {res}
 chat.cast.over,over the limit,acima do limite
 chat.cast.passives,Changed by,Alterado por
+chat.cast.options,Options,Aprimoramentos
+chat.cast.go,Cast,Usar
 chat.attackTest,Attack roll,Teste de ataque
 chat.luck,Advantage or disadvantage,Vantagem ou desvantagem
 chat.luckNormal,Normal,Normal

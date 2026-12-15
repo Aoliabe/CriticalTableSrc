@@ -33,7 +33,11 @@ export type DraftEntry = {
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
 export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean };
 /** `labels`: how the section names its usual fields (the field stays, only its words change); `hidden`: usual fields it doesn't ask for. */
-export type DraftSection = { key: string; title: string; columns: number; fields: DraftField[]; labels: Partial<Record<Labeled, string>>; hidden: Field[]; entries: DraftEntry[] };
+export type DraftSection = {
+  key: string; title: string; columns: number; fields: DraftField[]; labels: Partial<Record<Labeled, string>>; hidden: Field[]; entries: DraftEntry[];
+  /** players may add and remove its entries at the table */
+  addable?: boolean;
+};
 export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
 export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
 
@@ -114,7 +118,7 @@ export function toRaw(d: Draft): Record<string, unknown> {
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
-      ...labelsOf(s),
+      ...labelsOf(s), ...(s.addable ? { addable: true } : {}),
       ...(s.fields.some(f => f.name.trim()) ? { fields: s.fields.filter(f => f.name.trim()).map(fieldOf) } : {}),
       entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(without(e, s.hidden ?? [])), ...cellsOf(e, s.fields) })),
     })).filter(s => s.title || s.entries.length),
@@ -196,7 +200,7 @@ export function fromSheet(sheet: JsonSheet): Draft {
       const held = (f: Field) => entries.some(e => (Array.isArray(e[f as keyof DraftEntry]) ? (e[f as keyof DraftEntry] as unknown[]).length > 0 : e[f as keyof DraftEntry] !== ""));
       const hidden = fields.length && !entries.some(e => e.type === "attack")
         ? (["value", "max", "roll", "use"] as Field[]).filter(f => !held(f) && entries.some(e => FIELDS_OF[e.type].includes(f))) : [];
-      return newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden);
+      return { ...newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden), ...(s.addable ? { addable: true } : {}) };
     }),
   };
 }

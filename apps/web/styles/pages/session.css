@@ -2029,6 +2029,11 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .cast-panel-icon { width: 22px; height: 22px; }
 .cast-panel-facts { margin: 0; font-size: 0.85em; color: #ccc; }
 .cast-panel-over { color: #ff6b6b; }
+.cast-panel-options { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 0.9em; }
+.cast-panel-options li { display: flex; align-items: center; gap: 6px; }
+.cast-panel-options small { color: #aaa; }
+.cast-option-times { display: inline-flex; align-items: center; gap: 4px; }
+.cast-panel-go { align-self: flex-start; }
 .cast-panel-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cast-step { padding: 3px 10px; border: 1px solid #444; border-radius: 12px; background: #222; color: #ddd; font: inherit; font-size: 0.85em; cursor: pointer; }
 .cast-step span { color: #aaa; }

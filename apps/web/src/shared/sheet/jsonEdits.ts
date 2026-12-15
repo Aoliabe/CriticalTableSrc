@@ -10,6 +10,7 @@
 //   <entry>|on     its box: turned on or off
 //   <entry>|new    on an added entry: its kind ("" or "attack")
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
+//   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false)
 //   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
 import type { SheetValue, SheetValues } from "@criticaltable/shared";
@@ -40,6 +41,9 @@ export function moveChange(ids: readonly string[], from: string, to: string, aft
   return Object.fromEntries(rest.map((id, i) => [`${id}|at`, String(i)]));
 }
 
+/** A table cell's key. */
+export const cellKey = (id: string, column: string) => `${id}|c:${column}`;
+
 /** A new entry's key in that section. */
 export const newEntryId = (section: string) => `${section}/+${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -58,6 +62,13 @@ export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSe
 export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
   const ids = entryIds(sheet);
   const text = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : undefined);
+  const cellEdits = new Map<string, [string, SheetValue][]>();
+  for (const [k, v] of Object.entries(values)) {
+    const i = k.indexOf("|c:");
+    if (i < 0 || (typeof v !== "string" && typeof v !== "boolean")) continue;
+    const id = k.slice(0, i);
+    cellEdits.set(id, [...(cellEdits.get(id) ?? []), [k.slice(i + 3), v]]);
+  }
   const edit = (id: string, e: JsonEntry): (JsonEntry & { id: string }) | null => {
     if (values[`${id}|gone`] === true) return null;
     const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
@@ -73,6 +84,13 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
     if (check === false) { delete out.check; delete out.on; }
     if (out.check && typeof on === "boolean") out.on = on;
     if (values[`${id}|pin`] === true) out.pin = true;
+    for (const [name, v] of cellEdits.get(id) ?? []) {
+      out.cells = { ...out.cells }; out.cellFormulas = { ...out.cellFormulas };
+      delete out.cells[name]; delete out.cellFormulas[name];
+      if (typeof v === "boolean") out.cells[name] = v;
+      else if (/^\s*=/.test(v)) out.cellFormulas[name] = v.trim();
+      else if (v.trim()) out.cells[name] = v.trim();
+    }
     if (e.parts) out.parts = e.parts.map((p, n) => {
       const part = { ...p }, v = text(`${id}|p${n}`), of = text(`${id}|p${n}of`), on = values[`${id}|p${n}on`];
       if (v !== undefined && !part.of) {

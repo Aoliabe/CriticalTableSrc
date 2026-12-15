@@ -2,7 +2,8 @@
 // `actions`: "Círculo": 2, "Execução": "Padrão", "CD": "10+%Sab"), its resistance, what it costs, and the steps it takes when
 // used, in order (roll to hit, damage, a save, an effect, words in the chat). An entry's `use` string ("/r heal 2d8+3") is an
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
-// Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements) come later. Nothing here knows of the table.
+// Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
+// upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
 import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
 import { FormulaError, calc, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
@@ -41,7 +42,25 @@ export type Action = {
   worked?: Record<string, number>;
   /** worked out: the sheet's passives that change it (their DC, dice and cost are in), and what each says when it's used */
   passives?: { label: string; say?: string }[];
+  /** what may be added when it's cast, each up to `max` times */
+  options?: ActionOption[];
 };
+
+/**
+ * An enhancement ticked when the action is cast (T20's aprimoramentos, D&D's upcasting, metamagic): each time taken it adds `cost`
+ * to every cost line, `dice` to the rolled steps (`step`: only attacks' or only healing's), `dc` to the resistance, and sets
+ * `fields` ("Alcance": "Longo"). Numbers are formulas of the action's fields and the sheet; `n` holds them worked out.
+ */
+export type ActionOption = {
+  name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string;
+  fields?: Record<string, string | number>;
+  /** how many times it may be taken (1 when not given) */
+  max?: number;
+  text?: string;
+  n?: { cost: number; dc: number; dice: string };
+  wrong?: Wrong;
+};
+export const MAX_OPTION_TIMES = 9;
 
 /**
  * A sheet entry that changes the actions it fits while it counts (no box, or its box ticked): a class power ("+2 to the DC of
@@ -56,7 +75,7 @@ export type Passive = {
   dice?: string; dc?: string; cost?: string; say?: string;
 };
 
-const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4 };
+const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 4 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
 const isFormula = (v: string) => /^\s*=/.test(v) || v.includes("%");
@@ -157,7 +176,88 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (step.do === "say" && !label) continue;
     out.steps.push(step);
   }
+  const options: ActionOption[] = [];
+  for (const o of Array.isArray(r.options) ? r.options : []) {
+    const opt = cleanOption(o);
+    if (opt && options.length < LIMIT.options && !options.some(x => same(x.name, opt.name))) options.push(opt);
+  }
+  if (options.length) out.options = options;
   return out.steps.length || Object.keys(out).length > 1 ? out : undefined;
+}
+
+/** An option as written: it needs a name and something it does (a text counts: the table says it, the players play it). */
+export function cleanOption(raw: unknown): ActionOption | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>, name = str(r.name, LIMIT.word);
+  if (!name) return undefined;
+  const out: ActionOption = { name };
+  for (const k of ["cost", "dice", "dc"] as const) { const v = str(r[k], LIMIT.formula).replace(/\s+/g, ""); if (v) out[k] = v; }
+  if (r.step === "atk" || r.step === "heal") out.step = r.step;
+  if (r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)) {
+    const fields: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(r.fields).slice(0, LIMIT.optionFields)) {
+      const n = str(k, LIMIT.word), x = typeof v === "number" && isFinite(v) ? v : str(v, LIMIT.field);
+      if (n && x !== "") fields[n] = x;
+    }
+    if (Object.keys(fields).length) out.fields = fields;
+  }
+  const max = Math.round(Number(r.max));
+  if (Number.isFinite(max) && max > 1) out.max = Math.min(MAX_OPTION_TIMES, max);
+  const text = str(r.text, LIMIT.label);
+  if (text) out.text = text;
+  return out.cost || out.dice || out.dc || out.fields || out.text ? out : undefined;
+}
+
+/** Its options' numbers worked out with `look` (`n`), or why not (`wrong`). */
+export function workOptions(a: Action, look: (ref: string) => number) {
+  for (const o of a.options ?? []) {
+    delete o.n; delete o.wrong;
+    try {
+      const num = (f?: string) => {
+        if (!f) return 0;
+        const s = calc(f.replace(/^\s*=/, ""), look);
+        if (sumHasDice(s)) throw new FormulaError("dice");
+        return Math.round(s.k);
+      };
+      o.n = { cost: num(o.cost), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "" };
+    } catch (err) {
+      o.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+    }
+  }
+}
+
+/** What an option adds once, as the builder and the cast panel say it: "+1 PM · +1d6 · CD +2 · Alcance: Longo". */
+export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
+  const cost = o.n?.cost ?? o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice;
+  return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, dice && dice !== "0" && signedDice(dice),
+    dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`, ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(" · ");
+}
+
+/**
+ * The action as cast with these options (`times[i]`: how many times the i-th is taken): its costs, DC and steps' dice raised,
+ * its fields set. `extra`: what the options add to each cost line, for costs kept apart (the entry's). A copy: `a` is left as is.
+ */
+export function withOptions(a: Action, times: readonly number[]): { action: Action; extra: number; chosen: string[] } {
+  const out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
+    ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}) };
+  let extra = 0;
+  const chosen: string[] = [];
+  (a.options ?? []).forEach((o, i) => {
+    const k = Math.max(0, Math.min(o.max ?? 1, Math.round(times[i] ?? 0)));
+    if (!k || !o.n) return;
+    chosen.push(k > 1 ? `${o.name} x${k}` : o.name);
+    extra += o.n.cost * k;
+    if (out.resist?.n !== undefined) out.resist.n += o.n.dc * k;
+    if (o.n.dice && o.n.dice !== "0")
+      for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
+    for (const [f, v] of Object.entries(o.fields ?? {})) {
+      const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f;
+      out.fields = { ...out.fields, [name]: v };
+      if (out.worked) delete out.worked[name];
+    }
+  });
+  if (extra) for (const c of out.cost ?? []) if (c.value !== undefined) c.value = Math.max(0, c.value + extra);
+  return { action: out, extra, chosen };
 }
 
 /** A name's number in the action's formulas: its own field when it has one by that name (a number, or a formula worked out in
@@ -249,7 +349,7 @@ export function stepAim(s: ActionStep): { way: AimWay; dice: string; label: stri
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
 /** More to it than one roll: steps, a resistance or its fields, for the cast panel. */
-export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || Object.keys(a.fields ?? {}).length > 0;
+export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || Object.keys(a.fields ?? {}).length > 0 || !!a.options?.length;
 /** Words the action says in the chat when used. */
 export const saidSteps = (a: Action) => a.steps.filter(s => s.do === "say").map(s => s.label!);
 

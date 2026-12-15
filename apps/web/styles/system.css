@@ -257,3 +257,4 @@
 .action-library-name { flex: 1; min-width: 0; text-align: left; padding: 3px 6px; background: none; border: none; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .action-library-name:hover { text-decoration: underline; }
 .action-library-name small { color: #aaa; }
+.action-option { display: flex; flex-direction: column; gap: 3px; padding-bottom: 4px; border-bottom: 1px solid #333; }

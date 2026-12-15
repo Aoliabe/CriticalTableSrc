@@ -4,7 +4,7 @@
 import { cleanEffectCosts, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, cleanPassive, workCosts, workFields, workPassives, type Action, type Passive } from "./action";
+import { actionLookup, cleanAction, cleanPassive, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -83,7 +83,14 @@ const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\
 /** The usual fields a section may name its own way ("roll" shown as "Bônus"): only the words change, the field (and `/r atk`) stays. */
 export const LABELED = ["value", "max", "roll", "damage", "use"] as const;
 export type Labeled = (typeof LABELED)[number];
-export type JsonSection = { title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; totals?: Record<string, number> };
+/** `addable`: players may add and remove its entries (a list: inventory, spells). When no section of a sheet says so, all may. */
+export type JsonSection = {
+  title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; addable?: boolean;
+  totals?: Record<string, number>;
+};
+/** Whether players may add and remove entries in this section: the sheet's marked sections only, or all when none is marked. */
+export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addable?: boolean }) =>
+  sheet.sections.some(x => x.addable) ? !!s.addable : true;
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; sections: JsonSection[] };
 
 const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
@@ -177,7 +184,7 @@ export function cleanSheet(raw: any): JsonSheet {
     const labels: Partial<Record<Labeled, string>> = {};
     for (const k of LABELED) { const l = str(s.labels?.[k], LIMIT.field); if (l) labels[k] = l; }
     sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
-      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}) });
+      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
@@ -385,6 +392,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     if (e.action) {
       workFields(e.action, look);
       if (e.action.cost) workCosts(e.action, look);
+      if (e.action.options) workOptions(e.action, look);
       // the passives that count now (a box unticked turns one off)
       workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map(p => ({ label: p.label, passive: p.passive! })), look);
       if (e.action.cost?.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));

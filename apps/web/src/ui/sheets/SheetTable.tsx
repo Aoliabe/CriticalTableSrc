@@ -36,9 +36,9 @@ export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?:
 
 /** A section without columns: label and value side by side, up to `columns` pairs a row; fewer when the section is narrow
  *  (a small float window: jsonSheet.css asks the section's own width, not the screen's). */
-export function SheetList({ section: s, rows }: { section: JsonSection; rows: TableRow[] }) {
+export function SheetList({ section: s, rows, after }: { section: JsonSection; rows: TableRow[]; after?: ReactNode }) {
   const cols = Math.max(1, Math.min(6, s.columns ?? 2));
-  return (
+  return (<>
     <dl className={cols > 2 ? "json-wide" : undefined} style={{ "--cols": cols } as CSSProperties}>
       {rows.map(r => [
         <dt key={`t${r.key}`} {...r.headProps}>{r.head}</dt>,
@@ -46,10 +46,12 @@ export function SheetList({ section: s, rows }: { section: JsonSection; rows: Ta
         r.open && r.e.text ? <dd key={`x${r.key}`} className="json-about">{r.about ?? r.e.text}</dd> : null,
       ])}
     </dl>
-  );
+    {after}
+  </>);
 }
 
-export function SheetTable({ section: s, rows }: { section: JsonSection; rows: TableRow[] }) {
+/** `cell`: what's shown in a cell in place of its text (where it's written), or nothing for its text. `after`: under the rows. */
+export function SheetTable({ section: s, rows, cell: edit, after }: { section: JsonSection; rows: TableRow[]; cell?: (e: JsonEntry, f: JsonField) => ReactNode; after?: ReactNode }) {
   const fields = s.fields ?? [], inline = fields.slice(0, INLINE), main = hasMain(s);
   const width = 1 + (main ? 1 : 0) + inline.length;
   const totals = fields.filter(f => f.total), later = totals.filter(f => !inline.includes(f));
@@ -57,7 +59,7 @@ export function SheetTable({ section: s, rows }: { section: JsonSection; rows: T
     const wrong = e.cellWrong?.[f.name], formula = e.cellFormulas?.[f.name];
     return (
       <td key={f.name} className={[f.type === "number" || f.type === "check" ? "json-num" : "", wrong ? "json-wrong" : ""].filter(Boolean).join(" ") || undefined}
-          title={wrong ? wrongText(wrong) : formula}>{cellText(e, f)}</td>
+          title={wrong ? wrongText(wrong) : formula}>{edit?.(e, f) ?? cellText(e, f)}</td>
     );
   };
   return (
@@ -78,7 +80,7 @@ export function SheetTable({ section: s, rows }: { section: JsonSection; rows: T
               r.open && (more.length > 0 || r.e.text) ? (
                 <tr key={`${r.key}+`} className="json-about-row">
                   <td colSpan={width}>
-                    {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {cellText(r.e, f)}</span>)}</div>}
+                    {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {edit?.(r.e, f) ?? cellText(r.e, f)}</span>)}</div>}
                     {r.e.text && <div className="json-about">{r.about ?? r.e.text}</div>}
                   </td>
                 </tr>
@@ -96,6 +98,7 @@ export function SheetTable({ section: s, rows }: { section: JsonSection; rows: T
           </tfoot>
         )}
       </table>
+      {after}
     </div>
   );
 }

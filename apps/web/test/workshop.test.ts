@@ -74,7 +74,7 @@ describe("sheet workshop draft", () => {
     const [bite, book] = sheet.sections[0]!.entries;
     expect(bite).toMatchObject({ effects: [{ name: "Poison" }, { name: "Slow" }] });
     expect(bite!.test).toBeUndefined();
-    expect(bite!.turn).toBeUndefined();
+    expect(bite!.turn).toBe("lunch");                       // a turn option by name: the table's turn list says which it knows
     expect(book!.test).toBeUndefined();
     expect(book!.type).toBeUndefined();
   });
@@ -137,4 +137,12 @@ describe("sheet workshop draft", () => {
     expect(cut.entries[0]).toEqual({ label: "Strength", cells: { Score: 14 } });
     expect(fromSheet({ name: "x", sections: [cut] }).sections[0]!.hidden).toEqual(["value"]);
   });
+});
+
+it("a section players may add to stays marked through the file", () => {
+  const d: Draft = { name: "A", system: "", notes: "", sections: [{ ...newSection("Inventário", [startEntry("text")]), addable: true }, newSection("Atributos", [startEntry("number")])] };
+  d.sections.forEach(s => s.entries.forEach(e => { e.label = "x"; }));
+  const raw = toRaw(d) as { sections: { addable?: boolean }[] };
+  expect(raw.sections.map(s => s.addable)).toEqual([true, undefined]);
+  expect(fromSheet(parseSheetJson(JSON.stringify(raw))).sections.map(s => s.addable)).toEqual([true, undefined]);
 });

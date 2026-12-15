@@ -45,7 +45,7 @@ masters and players alike; each character writes its own values on that same fil
 | `format` | yes | Always `"criticaltable-sheet"`. |
 | `name` | yes | The character's name (also the token's name when it has none). |
 | `system` | no | The game, shown next to the name. |
-| `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4 per row, default 2) or table `fields` (below). |
+| `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4 per row, default 2) or table `fields` (below). `"addable": true` marks a section where players add and remove entries at the table: once any section is marked, only those can; with none marked, all can. |
 | `notes` | no | Free text at the end. |
 
 Each entry:
@@ -65,7 +65,7 @@ Each entry:
 | `turn` | What an attack costs the turn: `"action"`, `"action2"`, `"action3"`, `"bonus"`, `"reaction"` or `"free"`. |
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
-| `action` | What using it does, step by step, in place of `use`: `{ "kind": "Magia", "fields": { "Círculo": 1, "Alcance": "Curto" }, "resist": { "save": "Vontade", "onSuccess": "half" }, "steps": [{ "do": "heal", "dice": "2d8+%Sabedoria", "label": "Cura" }] }`. Each step's `do` is `atk` (with `dice` for damage and `hit` for the roll to hit), `heal`, `save`, `effect` or `say` (its `label` said in the chat); `dice` may use formulas, and the action's own fields (`%Círculo`). `fields` fills in the fields of its `kind` in the system file's `actions`; the kind's costs are worked out from them and the sheet into the entry's `cost`. Its chat button opens the cast panel over the chat when there's more to it than one roll (several steps, a resistance, fields): its fields and DC worked out on the sheet, its cost against the kind's limit (marked when over), and its steps in order. The words before the first roll are said and that roll's pop-up opens with the cost; when a pop-up closes, the next step is offered (any step may be clicked again). With one roll only, the pop-up opens straight away. |
+| `action` | What using it does, step by step, in place of `use`: `{ "kind": "Magia", "fields": { "Círculo": 1, "Alcance": "Curto" }, "resist": { "save": "Vontade", "onSuccess": "half" }, "steps": [{ "do": "heal", "dice": "2d8+%Sabedoria", "label": "Cura" }] }`. Each step's `do` is `atk` (with `dice` for damage and `hit` for the roll to hit), `heal`, `save`, `effect` or `say` (its `label` said in the chat); `dice` may use formulas, and the action's own fields (`%Círculo`). `fields` fills in the fields of its `kind` in the system file's `actions`; the kind's costs are worked out from them and the sheet into the entry's `cost`. Its chat button opens the cast panel over the chat when there's more to it than one roll (several steps, a resistance, fields): its fields and DC worked out on the sheet, its cost against the kind's limit (marked when over), and its steps in order. The words before the first roll are said and that roll's pop-up opens with the cost; when a pop-up closes, the next step is offered (any step may be clicked again). With one roll only, the pop-up opens straight away. `options` (up to 12) are enhancements picked in the panel before **Cast**: `{ "name": "Aumentar dano", "cost": "1", "dice": "+1d6", "step": "atk", "max": 5 }`. Each adds `cost` to the cost, `dice` to the rolls (`step`: only `atk` or only `heal` steps), `dc` to the DC, and `fields` set fields (`{ "Alcance": "Longo" }`); `max` (up to 9) lets it be taken more than once, each time adding again. Cost, dice and DC may use formulas. |
 | `cost` | What using it costs whoever rolls, written like an effect's cost: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
 | `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
 | `cells` | In a section with `fields`, what the entry has in each: `{ "Peso": 2, "Equipado": true }`. |
@@ -85,7 +85,7 @@ columns in its `cells`, by name:
 - `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`). Formulas name
   it as `%{Section.Column}`: `"=%{Equipamento.Peso}"`.
 - The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.
-- Up to 12 columns; names up to 24 characters. Cells are written in the file (or the workshop), not yet at the table.
+- Up to 12 columns; names up to 24 characters. At the table, with ✎ on, cells are typed in place (a box ticks, a choice picks); a cell with a formula is changed in the ✎ form.
 
 **Formulas:** an entry can work its numbers out from other entries. A `value` that starts with `=` is a formula
 (`"=10+floor(%Nível/2)+%Destreza+4"`); `roll`, `damage` and `max` are formulas whenever they name an entry
@@ -134,8 +134,9 @@ token's `"kind": "attack"` entries; picking one fills the pop-up as the sheet's 
 Picked at the table, not in the file: extra damage parts, the attribute the damage adds (System → "damage adds from"),
 the resource it hits, and targets and areas.
 
-**Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, add
-entries to a section (an attack in a section that has attacks), remove them, and write in the notes. The changes are kept
+**Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, fill in
+table cells, add entries to a section (an attack in a section that has attacks), remove them, and write in the notes. Labels
+and cells are also typed in place on the sheet; add and remove follow the sections' `addable`. The changes are kept
 for that character apart from the file (as typed PDF fields are), so the file stays as it came and a new export read
 again keeps them; they are matched by section title and label.
 

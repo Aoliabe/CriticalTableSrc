@@ -1,14 +1,15 @@
 // JsonSheet.tsx — a character sheet written as JSON (shared/sheet/json.ts, docs/character-sheet-json.md): its sections, with
 // what can be rolled as buttons. Like a PDF sheet, it fills the token's empty resources and offers its initiative in the turn order.
-// Whoever may write on it changes plain values in place (a resource's now, an attribute) and rolls from the labels; with ✎ on it's
-// a form for the rest: every entry's label, value, roll, description; parts of a total (a
+// Whoever may write on it changes plain values, descriptions and table cells in place (a resource's now, an attribute, an item's
+// weight) and rolls from the labels; in a section players may add to (`addable`, or every one when none is marked) they also
+// rename, add and take out entries there. With ✎ on it's a form for the rest: every entry's label, value, roll, description; parts of a total (a
 // skill's attribute, its training box…); entries added and taken out; the notes. Changes are the character's, kept apart from
 // the file (shared/sheet/jsonEdits.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
-import { isOff, jsonRollables, signed, type Felt, type JsonEntry } from "../../../shared/sheet/json";
+import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
 import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
-import { AttackNotes, SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
@@ -147,6 +148,13 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
     <div className="json-sheet">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
       {view.sections.map((s, i) => {
+        const grow = may && canGrow(view, s);
+        /** a cell written in place: not a formula's, nor one an effect is changing now */
+        const cell = may ? (x: JsonEntry, f: JsonField) => {
+          const e = x as EditedEntry;
+          if (e.cellFormulas?.[f.name] || live.felt.get(e)) return undefined;
+          return <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
+        } : undefined;
         const rows: TableRow[] = s.entries.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
@@ -165,12 +173,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                   {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
                   {(e.text || moreCells(s, e).length > 0) && (
                     <button type="button" className="json-about-toggle" aria-expanded={shown} title={tr(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
-                      {shown ? "▾" : "▸"}{labelRoll(e) ? "" : ` ${e.label}`}
+                      {shown ? "▾" : "▸"}{labelRoll(e) || grow ? "" : ` ${e.label}`}
                     </button>
                   )}
-                  {labelRoll(e)
+                  {grow
+                    ? <InPlace value={e.label} label={tr("sheets.fieldLabel")} put={v => { if (v) void save({ [`${e.id}|label`]: v }); }} />
+                    : labelRoll(e)
                     ? <button type="button" className="json-about-toggle json-label-roll" title={tr("sheets.rollThis")} onClick={labelRoll(e)!}> {e.label}</button>
                     : !(e.text || moreCells(s, e).length) && e.label}
+                  {grow && <RemoveEntry id={e.id} save={save} className="json-remove" />}
                 </>,
                 bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
                     title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined },
@@ -192,7 +203,10 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
         return (
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
-            {s.fields?.length ? <SheetTable section={s} rows={rows} /> : <SheetList section={s} rows={rows} />}
+            {(() => {
+              const after = grow && <div className="json-adds"><SectionAdd title={s.title} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={(t, a) => void save(addedEntry(t, a))} /></div>;
+              return s.fields?.length ? <SheetTable section={s} rows={rows} cell={cell} after={after} /> : <SheetList section={s} rows={rows} after={after} />;
+            })()}
           </section>
         );
       })}

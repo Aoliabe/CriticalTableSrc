@@ -1,11 +1,12 @@
 // CastPanel.tsx — a sheet entry's action, cast by a token: what it is (its fields, its cost against the limit, its resistance) and
 // its steps in order. A rolled step opens the chat's roll pop-up (TargetRoll) with its dice, this token rolling; words are said in
 // the chat. On opening, the words before the first roll are said and that roll's pop-up opens; once a pop-up closes, the next step
-// is offered. The cost goes with the first pop-up (spent there, or changed there).
-import { useEffect, useRef, useState } from "react";
+// is offered. The cost goes with the first pop-up (spent there, or changed there). An action with options (enhancements) waits
+// for them to be ticked: "Cast" (or a step) starts it, and they're said with the resistance.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, castFacts, stepAim, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, castFacts, optionText, stepAim, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { say } from "../../store/actions";
@@ -21,9 +22,15 @@ const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
   : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.label].filter(Boolean).join(" ");
 
 export function CastPanel({ at }: { at: Cast }) {
-  const steps = at.action.steps, facts = castFacts(at.action);
+  const options = at.action.options ?? [];
+  const [times, setTimes] = useState<number[]>(() => options.map(() => 0));
+  const applied = useMemo(() => withOptions(at.action, times), [at.action, times]);
+  const steps = applied.action.steps, facts = castFacts(applied.action);
+  const costs = at.costs?.map(c => ({ ...c, value: Math.max(0, c.value + applied.extra) }));
+  const unit = at.action.cost?.[0]?.resource ?? at.costs?.[0]?.resource ?? "";
+  const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
-  const paid = useRef(!at.costs?.length);
+  const paid = useRef(!costs?.length);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
   const next = steps.findIndex((_, i) => !done.includes(i));
@@ -38,22 +45,29 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
-    const a = stepAim(s)!, { system } = table.getState(), picks = actionPicks(system.actions, at.action, system.turns.list);
+    const a = stepAim(s)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
-      ...(!paid.current && at.costs ? { costs: at.costs } : {}) });
+      ...(!paid.current && costs ? { costs } : {}) });
     open.current = i;
     return true;
   };
 
-  // on opening: its resistance and the words before the first roll said, that roll's pop-up opened (once, even when mounted twice)
+  // started: the options taken and its resistance said, the words before the first roll said, that roll's pop-up opened (once)
   const started = useRef(false);
-  useEffect(() => {
+  const begin = () => {
     if (started.current) return;
     started.current = true;
-    if (facts.resist) void say(`${at.label}: ${t("gm.actions.resist")} ${resistText(facts.resist)}`.slice(0, LIMITS.chatText)).catch(() => {});
+    setBegun(true);
+    const said = [applied.chosen.length && `${t("chat.cast.options")}: ${applied.chosen.join(", ")}`, facts.resist && `${t("gm.actions.resist")} ${resistText(facts.resist)}`].filter(Boolean);
+    if (said.length) void say(`${at.label}: ${said.join(" · ")}`.slice(0, LIMITS.chatText)).catch(() => {});
     for (let i = 0; i < steps.length; i++) if (!run(i) || steps[i]!.do !== "say") break;
+  };
+  // on opening, unless there are options to tick first
+  useEffect(() => {
+    if (!options.length) begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, []);
+  const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(options[i]!.max ?? 1, n)) : x)));
   // a pop-up closed: its step is done, the cost went with it
   const wasAiming = useRef(false);
   useEffect(() => {
@@ -82,10 +96,27 @@ export function CastPanel({ at }: { at: Cast }) {
       )}
       {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}</p>}
       {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}
+      {options.length > 0 && (
+        <ul className="cast-panel-options" aria-label={t("chat.cast.options")}>
+          {options.map((o, i) => (
+            <li key={o.name} title={[o.text, o.wrong && wrongText(o.wrong)].filter(Boolean).join("\n") || undefined} className={o.wrong ? "json-wrong" : undefined}>
+              {(o.max ?? 1) > 1 ? (
+                <span className="cast-option-times">
+                  <button type="button" className="grey-button btn-compact" disabled={begun || !times[i]} aria-label={`${o.name} −`} onClick={() => take(i, times[i]! - 1)}>−</button>
+                  <b>{times[i]}</b>
+                  <button type="button" className="grey-button btn-compact" disabled={begun || !!o.wrong || times[i]! >= (o.max ?? 1)} aria-label={`${o.name} +`} onClick={() => take(i, times[i]! + 1)}>+</button>
+                </span>
+              ) : <input type="checkbox" checked={!!times[i]} disabled={begun || !!o.wrong} aria-label={o.name} onChange={e => take(i, e.target.checked ? 1 : 0)} />}
+              <span>{o.name}</span> <small>{optionText(o, unit, t("gm.actions.dc"))}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!begun && <button type="button" className="gold-button btn-compact cast-panel-go" onClick={begin}>{t("chat.cast.go")}</button>}
       <ol className="cast-panel-steps">
         {steps.map((s, i) => (
           <li key={i}>
-            <button type="button" className={done.includes(i) ? "cast-step done" : i === next ? "cast-step next" : "cast-step"} onClick={() => run(i)}
+            <button type="button" className={done.includes(i) ? "cast-step done" : i === next ? "cast-step next" : "cast-step"} onClick={() => (begun ? run(i) : begin())}
                     title={s.wrong ? wrongText(s.wrong) : undefined}>
               {done.includes(i) ? "✓ " : ""}{t(`gm.actions.do.${s.do}`)} <span>{stepText(s)}</span>
             </button>
