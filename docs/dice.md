@@ -58,6 +58,10 @@ The table's game is set in Game master panel → System. Its rolls can be writte
 - `/r effect:@name:blind:2` puts an effect on a token, for 2 rounds.
 - `/r atk 2d6+4 sword` hurts, `/r heal 2d8+2 cure` heals, `/r save Fortitude` asks for a saving throw and `/r effect Net` puts effects only (dice and label optional): a window opens to pick the targets (click tokens, or take those in an area), the resources and any effects. Targets need a resource that rolls may change (HP by default); light tables have none. When System → Rolls names a defense, an attack roll is compared to each target's: only those hit take the damage, doubled (or more) on a critical. System → Criticals may make a natural 1 always miss and the best roll (a natural 20) always hit. Each target's share can be set to ×0, ×½, ×1 or ×2 or marked as saved, and the damage type and element picked; tokens then follow the rules of their effects (resistance, immunity, reduction…), as System → Rolls sets them. The roll then changes them; the master can undo it from the chat.
 
+## Rollem (Discord) style
+
+`[2d20dl1+5 Sword] [2d6+3 Damage]` rolls each bracket on its own (`3#d20` rolls three). After `/r atk`, the first is the attack test and the second the damage; `crit 17` (or `crítico 17`) in the first sets the threat.
+
 ## Examples by game style
 
 | Style | Roll |

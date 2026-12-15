@@ -446,14 +446,36 @@ export function criticalDamage(damage: string, effect: CritEffect, times: number
   return { roll: most ? `${roll}+${most * (times - 1)}` : roll, times: 1 };
 }
 
+/** Rollem (Discord) rolls: "[2d20dl1+35 Pancada] [3d6+12 Essência]" → each group's dice and label; "3#d20" repeats a group.
+ * Null when the text isn't only such groups. */
+export function rollemGroups(text: string): { dice: string; label: string }[] | null {
+  const t = text.trim();
+  if (!/^(\[[^[\]]+\]\s*)+$/.test(t)) return null;
+  const out: { dice: string; label: string }[] = [];
+  for (const [, inner] of t.matchAll(/\[([^[\]]+)\]/g)) {
+    const g = /^\s*(?:(\d{1,2})#)?\s*([\dd+\-*/()!%FkhlrHL<>=]*\d[\dd+\-*/()!%FkhlrHL<>=]*)(?:\s+([^]*))?$/.exec(inner!);
+    if (!g || !/d/i.test(g[2]!) && !/^\d/.test(g[2]!)) return null;
+    for (let i = 0; i < Math.min(Number(g[1]) || 1, 10); i++) out.push({ dice: g[2]!, label: (g[3] ?? "").trim() });
+  }
+  return out.length ? out : null;
+}
+
 /** What the pop-up of a roll opens as: an attack, a healing (both on targets), a saving throw (a test, no targets) or effects alone (on targets, no dice). */
 export type AimWay = TargetWay | "save" | "effect";
 /** A roll that opens the pop-up: only "/r atk 2d6+4 Sword", "/r heal 2d8", "/r save Fortitude" and "/r effect Net" (dice and label optional). */
-export function aimedRoll(text: string): { way: AimWay; dice: string; label: string } | null {
+export function aimedRoll(text: string): { way: AimWay; dice: string; label: string; hit?: string; threat?: number } | null {
   const m = /^\/(?:r|roll)\s+(atk|attack|heal|save|effect)(?:\s+([^]*))?$/i.exec(text.trim());
   if (!m) return null;
   const word = m[1]!.toLowerCase(), way: AimWay = word === "heal" ? "heal" : word === "save" ? "save" : word === "effect" ? "effect" : "hurt", rest = (m[2] ?? "").trim();
   if (way === "save" || way === "effect") return { way, dice: "", label: rest };
+  const groups = rollemGroups(rest);
+  if (groups) {
+    // Rollem: "[test label] [damage label] [more…]": an attack's first is its test, the second its damage; a heal's first is its dice
+    const [first, second, ...others] = groups, test = way === "hurt" && groups.length > 1 ? first! : null, dmg = test ? second! : first!;
+    const labels = [test?.label, dmg.label, ...(test ? others : [second, ...others]).filter(Boolean).map(g => `[${g!.dice}${g!.label ? ` ${g!.label}` : ""}]`)];
+    const threat = Number(/\bcr[ií]t(?:ico|ical)?\s*(\d{1,3})\b/i.exec(test?.label ?? "")?.[1]) || undefined;
+    return { way, dice: dmg.dice, label: labels.filter(Boolean).join(" ").trim(), ...(test ? { hit: test.dice } : {}), ...(threat ? { threat } : {}) };
+  }
   const d = /^((?:max|min|avg)\s*\([\dd+\-\s]*\)|[\dd+\-*/()!]*\d)(?:\s+([^]*))?$/i.exec(rest);
   return d && /\d/.test(d[1]!) ? { way, dice: d[1]!, label: (d[2] ?? "").trim() } : { way, dice: "", label: rest };
 }

@@ -2008,3 +2008,12 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .tour-bubble p { margin: 0 0 12px; line-height: 1.4; }
 .tour-buttons { display: flex; align-items: center; gap: 6px; }
 .tour-count { margin-right: auto; color: #888; font-size: 0.85em; }
+
+/* wide screens: the roll pop-up stands to the right of the chat (320px), not over it */
+@media (min-width: 701px) and (min-height: 481px) {
+  .chat-panel .target-roll { position: fixed; left: 328px; bottom: 14px; margin: 0; max-height: calc(100dvh - 28px); overflow-y: auto; box-sizing: border-box;
+    box-shadow: 8px 0 20px rgba(0,0,0,0.6); z-index: 151; }
+  .chat-panel .target-roll:not(.target-roll-small):not(.target-roll-wide) { width: min(420px, calc(100vw - 342px)); }
+  .chat-panel .target-roll-small { width: min(360px, calc(100vw - 342px)); }
+  .chat-panel .target-roll-wide { width: min(620px, calc(100vw - 342px)); }
+}

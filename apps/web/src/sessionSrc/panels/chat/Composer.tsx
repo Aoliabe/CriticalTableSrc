@@ -1,7 +1,7 @@
 // Composer.tsx — where you write. Enter sends, Shift+Enter makes a new line. "/r 1d20+5" rolls dice (on the server); the /r button
 // starts a roll or rolls what you've typed; with the eye shut, only those who run the table see it (like "/gm"). While you write commands and @names, Tab takes the suggestion (arrows choose).
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, handlesOf, seesHidden } from "@criticaltable/shared";
+import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, rollemGroups, handlesOf, seesHidden } from "@criticaltable/shared";
 import diceIcon from "../../../../assets/diceIcon.png";
 import attackIcon from "../../../../assets/attackIcon.png";
 import attackWaitIcon from "../../../../assets/attackWaitIcon.png";
@@ -71,7 +71,10 @@ export function Composer({ open }: { open: boolean }) {
       return;
     }
     setShut(true);
-    await say(what, secret);
+    // Rollem (Discord): "[2d20dl1+5 Sword] [2d6+3 damage]", or after "/r" or "/gm": one roll each
+    const rm = /^(?:\/(r|roll|gm)\s+)?(\[[^]*)$/i.exec(what.trim()), groups = rm ? rollemGroups(rm[2]!) : null;
+    if (groups) for (const g of groups) await say(`/${rm![1]?.toLowerCase() === "gm" ? "gm" : "r"} ${g.dice}${g.label ? ` ${g.label}` : ""}`, secret);
+    else await say(what, secret);
     setText(now => (now === typed ? "" : now));           // unless you're already writing the next one
     box.current!.focus();
   }, err => err.message);
