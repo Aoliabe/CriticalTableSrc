@@ -1,13 +1,13 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, type Luck } from "@criticaltable/shared";
 import { signed, type Felt } from "../../../shared/sheet/json";
-import { actionOf, rolledSteps, stepAim } from "../../../shared/sheet/action";
+import { actionOf, castable, rolledSteps, stepAim } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
-import { aim, openChat, table } from "../../store/tableStore";
+import { aim, cast, openChat, table } from "../../store/tableStore";
 
 type Live = ReturnType<typeof liveOf<EditedSheet>>;
 
@@ -28,12 +28,19 @@ export function attackEntry(character: string, token: string, rollables: Rollabl
 export function shareAndUse(character: string, token: string, live: Live, e: EditedEntry) {
   void shareEntry(character, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
-  // its action's first rolled step (a `use` is an action of one step); the cast panel will chain the others
-  const action = actionOf(e), step = action && rolledSteps(action)[0];
+  // an action with more to it than one roll (steps, a resistance, its fields): the cast panel, which rolls its steps in turn
+  const action = actionOf(e), name = `${character}: ${e.label}`.slice(0, 90);
+  if (action && castable(action)) {
+    cast({ label: name, roller: token, action, ...(e.cost ? { costs: e.cost } : {}) });
+    openChat(true);
+    return;
+  }
+  // else its one roll (a `use` is an action of one step)
+  const step = action && rolledSteps(action)[0];
   if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
   const a = step ? stepAim(step) : null;
   if (!a) return;
-  aim({ ...a, label: (a.label || (a.way === "save" ? "" : `${character}: ${e.label}`)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
+  aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
   openChat(true);
 }
 

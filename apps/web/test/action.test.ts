@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionOf, cleanAction, entryOfAction, rolledSteps, stepAim } from "../src/shared/sheet/action";
+import { actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -58,6 +58,21 @@ describe("actions", () => {
     expect(lines).toContain("Alcance: Médio (30 m)");
     expect(lines).toContain("3 PM");
     expect(lines).toContain("10+%Sab");
+    // the cast panel: the DC and formula fields worked out on the sheet; neither is kept when saved
+    expect(got.action!.resist).toMatchObject({ dc: "%{CD}", n: 14 });
+    expect(castable(got.action!)).toBe(true);
+    const facts = castFacts(got.action!);
+    expect(facts.fields).toContainEqual({ name: "CD", value: "14" });
+    expect(facts.costs).toEqual([{ resource: "PM", value: 3, max: 5, over: false }]);
+    expect(facts.resist).toEqual({ save: "Reflexos", dc: "14", onSuccess: "half" });
+    expect(cleanAction(JSON.parse(JSON.stringify(got.action)))).not.toHaveProperty("worked");
+    expect(cleanAction(JSON.parse(JSON.stringify(got.action)))!.resist).not.toHaveProperty("n");
+  });
+
+  it("marks a cost over its limit, and leaves one roll alone", () => {
+    expect(castFacts({ cost: [{ resource: "PM", formula: "6", value: 6, max: 5 }], steps: [] }).costs[0]!.over).toBe(true);
+    expect(castable({ steps: [{ do: "heal", dice: "2d8" }] })).toBe(false);
+    expect(castable({ steps: [{ do: "say", label: "Chamas!" }, { do: "atk", dice: "6d6" }] })).toBe(true);
   });
 
   it("reads an action's older header keys as fields", () => {

@@ -4,7 +4,7 @@
 import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, workCosts, type Action } from "./action";
+import { actionLookup, cleanAction, workCosts, workFields, type Action } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -377,6 +377,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         delete step.dice;
       }
     }
+    if (e.action) workFields(e.action, look);
     if (e.action?.cost) {
       workCosts(e.action, look);
       if (e.action.cost.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));

@@ -31,9 +31,12 @@ export type Action = {
   kind?: string;
   /** its kind's fields, by name: a number, words, an option's name or a formula */
   fields?: Record<string, string | number>;
-  resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number] };
+  /** `n`: its DC worked out on the sheet (filled by `settle`) */
+  resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; n?: number };
   cost?: ActionCost[];
   steps: ActionStep[];
+  /** its formula fields worked out on the sheet (filled by `settle`) */
+  worked?: Record<string, number>;
 };
 
 const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4 };
@@ -112,6 +115,29 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
 }
 
 /** The action's costs worked out: each line's value and most (or why not). */
+/** Its formula fields and its DC, worked out with `look` (the sheet's numbers behind the action's own); those that can't be stay as written. */
+export function workFields(a: Action, look: (ref: string) => number) {
+  delete a.worked;
+  if (a.resist) delete a.resist.n;
+  const worked: Record<string, number> = {};
+  for (const [k, v] of Object.entries(a.fields ?? {})) {
+    if (typeof v !== "string" || !isFormula(v)) continue;
+    try { worked[k] = Math.round(look(k)); } catch { /* shown as written */ }
+  }
+  if (Object.keys(worked).length) a.worked = worked;
+  if (a.resist?.dc) {
+    try { const s = calc(a.resist.dc.replace(/^\s*=/, ""), look); if (!sumHasDice(s)) a.resist.n = Math.round(s.k); } catch { /* shown as written */ }
+  }
+}
+
+/** What the cast panel shows of a settled action: its fields (formulas worked out), its costs against their limits, its resistance. */
+export function castFacts(a: Action) {
+  const fields = Object.entries(a.fields ?? {}).map(([name, v]) => ({ name, value: String(a.worked?.[name] ?? v) }));
+  const costs = (a.cost ?? []).map(c => ({ resource: c.resource, value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
+  const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
+  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined };
+}
+
 export function workCosts(a: Action, look: (ref: string) => number) {
   for (const c of a.cost ?? []) {
     delete c.wrong; delete c.value; delete c.max;
@@ -151,6 +177,8 @@ export function stepAim(s: ActionStep): { way: AimWay; dice: string; label: stri
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
+/** More to it than one roll: steps, a resistance or its fields, for the cast panel. */
+export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || Object.keys(a.fields ?? {}).length > 0;
 /** Words the action says in the chat when used. */
 export const saidSteps = (a: Action) => a.steps.filter(s => s.do === "say").map(s => s.label!);
 

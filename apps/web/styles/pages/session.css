@@ -2020,3 +2020,16 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
   .chat-panel .target-roll-small { width: min(360px, calc(100vw - 342px)); }
   .chat-panel .target-roll-wide { width: min(620px, calc(100vw - 342px)); }
 }
+/* the cast panel (CastPanel.tsx): an action's facts over its steps, each a button; the next one stands out */
+.cast-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin-bottom: 8px; background: #1b1b1b; border: 1px solid #6a4fb3; border-radius: 8px; }
+.cast-panel-bar { display: flex; align-items: center; gap: 8px; }
+.cast-panel-bar small { color: #aaa; }
+.cast-panel-bar .drawer-close { margin-left: auto; }
+.cast-panel-icon { width: 22px; height: 22px; }
+.cast-panel-facts { margin: 0; font-size: 0.85em; color: #ccc; }
+.cast-panel-over { color: #ff6b6b; }
+.cast-panel-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cast-step { padding: 3px 10px; border: 1px solid #444; border-radius: 12px; background: #222; color: #ddd; font: inherit; font-size: 0.85em; cursor: pointer; }
+.cast-step span { color: #aaa; }
+.cast-step.next { border-color: #a58cf0; color: #fff; }
+.cast-step.done { opacity: 0.6; }

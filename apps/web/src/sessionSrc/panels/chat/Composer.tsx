@@ -10,6 +10,7 @@ import { useAction } from "../../../ui/useAction";
 import { say } from "../../store/actions";
 import { aim, hideAim, mayEdit, pointAt, table } from "../../store/tableStore";
 import { TargetRoll } from "./TargetRoll";
+import { CastPanel } from "./CastPanel";
 import { useLight, useTable } from "../../store/useTable";
 import { knownEffects } from "../adventure/Effects";
 import { suggest, take, type Names, type Suggestion } from "./suggest";
@@ -35,7 +36,7 @@ export function Composer({ open }: { open: boolean }) {
   const secret = runs && eyeShut;
   const box = useRef<HTMLTextAreaElement>(null);
   const moveTo = useRef<number | null>(null);
-  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), waiting = useTable(s => !!s.aiming && s.aimHidden), light = useLight();
+  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), casting = useTable(s => s.casting), waiting = useTable(s => !!s.aiming && s.aimHidden), light = useLight();
   useEffect(() => { if (open) box.current!.focus(); }, [open]);
   useLayoutEffect(() => {
     if (moveTo.current === null) return;
@@ -102,6 +103,7 @@ export function Composer({ open }: { open: boolean }) {
 
   return (
     <div className="chat-composer">
+      {casting && !light && <CastPanel key={casting.id} at={casting} />}
       {aiming && !light && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}`} at={aiming} />}
       {items.length > 0 && (
         <ul className="chat-suggest" id={listId} role="listbox" aria-label={tr("chat.suggestions")}>

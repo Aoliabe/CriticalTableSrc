@@ -7,6 +7,7 @@ import {
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
 } from "@criticaltable/shared";
 import type { AttackSetup } from "../../shared/sheet/types";
+import type { Action } from "../../shared/sheet/action";
 
 /** The panel open on the right. */
 export type { Area };
@@ -73,6 +74,8 @@ export type TableState = {
   pointed: string | null;
   /** a roll on targets being set up (the pop-up), and the tokens picked for it */
   aiming: Aim | null;
+  /** an action being cast (the cast panel over the chat): its steps rolled one after another */
+  casting: Cast | null;
   /** the roll pop-up minimized: kept as it is, out of sight */
   aimHidden: boolean;
   /** the tokens in the area the pop-up picked: no other can be targeted while it stands (null: any) */
@@ -194,7 +197,7 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, aimHidden: false, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicProblem: null, musicError: "",
@@ -279,6 +282,9 @@ export type Aim = {
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
   setup?: AttackSetup;
 };
+/** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
+export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };
+export const cast = (c: Omit<Cast, "id"> | null) => set({ casting: c ? { ...c, id: Date.now() } : null });
 export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
 export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });
 export const toggleTarget = (id: string) => set(s => (s.targets.includes(id) ? { targets: s.targets.filter(x => x !== id) }

@@ -1917,6 +1917,7 @@ chat.spendAmount,Amount spent,Quantidade gasta
 chat.spendResource,Resource spent,Recurso gasto
 chat.spent,{n} {res} spent,{n} {res} gastos
 chat.notEnough,{name} has only {n} {res},{name} só tem {n} {res}
+chat.cast.over,over the limit,acima do limite
 chat.attackTest,Attack roll,Teste de ataque
 chat.luck,Advantage or disadvantage,Vantagem ou desvantagem
 chat.luckNormal,Normal,Normal
