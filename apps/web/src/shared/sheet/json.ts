@@ -4,7 +4,7 @@
 import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { cleanAction, type Action } from "./action";
+import { actionLookup, cleanAction, workCosts, type Action } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -364,17 +364,22 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         delete e.use;
       }
     }
+    const look = e.action ? actionLookup(e.action, lookup) : lookup;
     for (const step of e.action?.steps ?? []) {
       if (!step.formula) continue;
       delete step.wrong;
       try {
-        const text = sumText(calc(step.formula.replace(/^\s*=/, ""), lookup), true);
+        const text = sumText(calc(step.formula.replace(/^\s*=/, ""), look), true);
         if (!DICE.test(text)) throw new FormulaError("dice");
         step.dice = text;
       } catch (err) {
         step.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
         delete step.dice;
       }
+    }
+    if (e.action?.cost) {
+      workCosts(e.action, look);
+      if (e.action.cost.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));
     }
     for (const p of e.parts ?? []) {
       if (!p.formula) continue;

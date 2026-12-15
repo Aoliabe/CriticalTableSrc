@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionCost, actionOf, cleanAction, entryOfAction, rolledSteps, stepAim } from "../src/shared/sheet/action";
+import { actionOf, cleanAction, entryOfAction, rolledSteps, stepAim } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -18,7 +18,7 @@ describe("actions", () => {
   it("cleans what doesn't fit", () => {
     const a = cleanAction({ kind: "spell", circle: 2, range: "medium", resist: { save: "Reflexos", onSuccess: "half", x: 1 },
       steps: [{ do: "save" }, { do: "atk", dice: "6d6", label: "fogo" }, { do: "fly" }, { do: "say" }, { do: "heal", dice: "bad!" }] });
-    expect(a).toEqual({ kind: "spell", circle: 2, range: "medium", resist: { save: "Reflexos", onSuccess: "half" },
+    expect(a).toEqual({ kind: "spell", fields: { Circle: 2, Range: "medium" }, resist: { save: "Reflexos", onSuccess: "half" },
       steps: [{ do: "save" }, { do: "atk", dice: "6d6", label: "fogo" }, { do: "heal" }] });
     expect(rolledSteps(a!).length).toBe(3);
     expect(cleanAction({ steps: [] })).toBeUndefined();
@@ -36,19 +36,32 @@ describe("actions", () => {
     expect(wrong!.action!.steps[0]!.dice).toBeUndefined();
   });
 
-  it("costs by kind and circle, and makes a sheet entry", () => {
-    const rules = cleanActionRules({ activations: ["Padrão"], ranges: [{ name: "Médio", distance: 30 }],
-      kinds: [{ name: "Magia", resource: "PM", costByCircle: [1, 3, 6], dc: "10+%Sab" }] });
-    const a = { kind: "Magia", circle: 2, range: "Médio", resist: { save: "Reflexos", onSuccess: "half" as const }, steps: [{ do: "atk" as const, dice: "6d6", label: "fogo" }] };
-    expect(actionCost(a, rules)).toEqual([{ resource: "PM", value: 3 }]);
-    expect(actionCost({ ...a, kind: "Poder" }, rules)).toEqual([]);
+  it("works out costs from the kind's fields and the sheet, and makes a sheet entry", () => {
+    const rules = cleanActionRules({
+      lists: [{ name: "Alcance", options: [{ name: "Médio", value: 30 }] }],
+      kinds: [{ name: "Magia", fields: [
+        { name: "Círculo", type: "number", default: "1" }, { name: "Alcance", type: "choice", list: "Alcance", role: "range" },
+        { name: "CD", type: "formula", default: "10+%Sab", role: "dc" },
+      ], costs: [{ resource: "PM", formula: "pick(%Círculo, 1, 3, 6)", most: "%Nível" }] }],
+    });
+    const a = { kind: "Magia", fields: { "Círculo": 2, "Alcance": "Médio" }, resist: { save: "Reflexos", onSuccess: "half" as const },
+                steps: [{ do: "atk" as const, dice: "%Círculo d6", label: "fogo" }] };
     const e = entryOfAction(" Bola de Fogo ", a, rules);
-    expect(e).toMatchObject({ label: "Bola de Fogo", cost: [{ resource: "PM", value: 3 }], action: { kind: "Magia", circle: 2 } });
-    expect(cleanSheet({ format: "criticaltable-sheet", name: "Mago", sections: [{ title: "Magias", entries: [e] }] }).sections[0]!.entries[0]!.action?.steps[0]!.dice).toBe("6d6");
-    const lines = actionLines("Bola de Fogo", a, rules, "m");
-    expect(lines[0]).toBe("Bola de Fogo");
-    expect(lines.join("\n")).toContain("Médio (30 m)");
-    expect(lines.join("\n")).toContain("3 PM");
-    expect(lines.join("\n")).toContain("10+%Sab");
+    expect(e).toMatchObject({ label: "Bola de Fogo", action: { kind: "Magia", fields: { "Círculo": 2 }, resist: { dc: "%{CD}" },
+                                                                 cost: [{ resource: "PM", formula: "pick(%Círculo, 1, 3, 6)" }] } });
+    const sheet = cleanSheet({ format: "criticaltable-sheet", name: "Mago", sections: [{ title: "Atributos", entries: [{ label: "Sab", value: 4 }, { label: "Nível", value: 5 }] },
+                                                                                   { title: "Magias", entries: [e] }] });
+    const got = sheet.sections[1]!.entries[0]!;
+    expect(got.cost).toEqual([{ resource: "PM", value: 3 }]);
+    expect(got.action!.cost![0]).toMatchObject({ value: 3, max: 5 });
+    const lines = actionLines("Bola de Fogo", a, rules, "m").join("\n");
+    expect(lines).toContain("Alcance: Médio (30 m)");
+    expect(lines).toContain("3 PM");
+    expect(lines).toContain("10+%Sab");
+  });
+
+  it("reads an action's older header keys as fields", () => {
+    expect(cleanAction({ kind: "Magia", circle: 2, range: "Curto", tags: ["Fogo", "Evocação"], steps: [] })?.fields)
+      .toEqual({ Circle: 2, Range: "Curto", Tags: "Fogo, Evocação" });
   });
 });

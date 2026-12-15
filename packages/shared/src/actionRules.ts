@@ -1,70 +1,116 @@
 // actionRules.ts — what an action (a spell, a power, a skill's use) is in a given game: the system file's `actions` block.
-// The action itself (apps/web shared/sheet/action.ts) is the same in every game; this names its words: how one is used
-// (standard, move, reaction…), the ranges and what they measure, and the kinds (spell, power…) with the fields each shows,
-// what they cost and their limit. Damage types, elements and saves are the targets' own (`targets.types`, `elements`, `saveFrom`).
+// The action itself (apps/web shared/sheet/action.ts) is the same in every game; the game names the rest: its lists of
+// words (activations, ranges…), and its kinds (spell, power…), each with the fields its actions fill in (each a text, a
+// number, a pick from a list or a formula) and what using one costs (a resource and a formula, with the most spent at once).
+// Nothing here is any one game's: Tormenta20's circles, costs and DC are fields and formulas a maker writes
+// (docs/examples/tormenta20-actions.json). Damage types, elements and saves are the targets' own (`targets.types`, `saveFrom`).
 
-/** The fields of an action's header a kind may show (all, when a kind names none). */
-export const ACTION_FIELDS = ["circle", "tags", "activation", "range", "target", "area", "duration", "resist"] as const;
-export type ActionField = (typeof ACTION_FIELDS)[number];
-/** A range by name, and how far it reaches in the table's unit (none: touch, self, sight…). */
-export type ActionRange = { name: string; distance?: number };
-export type ActionKind = {
+/** What a kind's field holds: words, a number, one of a list's options, or a formula of the sheet and the action's own fields. */
+export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
+/** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty. */
+export const FIELD_ROLES = ["range", "dc"] as const;
+export type FieldRole = (typeof FIELD_ROLES)[number];
+/** A list's option, with a number when it stands for one (a range's distance in the table's unit). */
+export type ActionOption = { name: string; value?: number };
+export type ActionList = { name: string; options: ActionOption[] };
+export type ActionFieldDef = {
   name: string;
-  fields?: ActionField[];
-  /** the resource using one spends (PM, Mana…) */
-  resource?: string;
-  /** what it costs by circle/level: the first number is circle 1 (T20 spells: 1, 3, 6, 10, 15) */
-  costByCircle?: number[];
-  /** a formula its total cost must not go past when used ("%Nível") */
-  limit?: string;
-  /** its resistance's difficulty, unless the action says otherwise ("10+floor(%Nível/2)+%{key}") */
-  dc?: string;
+  type: FieldType;
+  /** a choice's list, by name */
+  list?: string;
+  /** what a new action starts with (a formula field's formula: "10+floor(%Nível/2)+%Sabedoria") */
+  default?: string;
+  role?: FieldRole;
 };
-export type ActionRules = { activations: string[]; ranges: ActionRange[]; kinds: ActionKind[] };
-export const DEFAULT_ACTIONS: ActionRules = { activations: [], ranges: [], kinds: [] };
-export const ACTION_RULES = { activations: 16, ranges: 12, kinds: 12, word: 30, circles: 10, cost: 999, formula: 120, distance: 9999 } as const;
+/** What using one costs: the resource, a formula of the action's fields and the sheet ("pick(%Círculo, 1, 3, 6, 10, 15)"),
+ *  and the most one may spend at once ("%Nível"). */
+export type ActionCostRule = { resource: string; formula: string; most?: string };
+export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[] };
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[] };
+export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [] };
+export const ACTION_RULES = { lists: 16, options: 24, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
-/** Words, each once (any case), within a count. */
-function words(raw: unknown, count: number): string[] {
-  const out: string[] = [], seen = new Set<string>();
-  for (const v of Array.isArray(raw) ? raw : []) {
-    const w = word(v);
-    if (w && !seen.has(w.toLowerCase()) && out.length < count) { seen.add(w.toLowerCase()); out.push(w); }
+/** The named things of a list, each once (any case), within a count; `make` leaves one out by giving nothing. */
+function named<T extends { name: string }>(raw: unknown, count: number, make: (x: any, name: string) => T | undefined): T[] {
+  const out: T[] = [], seen = new Set<string>();
+  for (const x of Array.isArray(raw) ? raw : []) {
+    const name = word(typeof x === "string" ? x : x?.name);
+    if (!name || seen.has(name.toLowerCase()) || out.length >= count) continue;
+    const made = make(typeof x === "string" ? {} : x ?? {}, name);
+    if (made) { seen.add(name.toLowerCase()); out.push(made); }
   }
   return out;
 }
+const option = (x: any, name: string): ActionOption => {
+  const n = Number(x.value), has = x.value !== undefined && x.value !== null && x.value !== "" && isFinite(n);
+  return { name, ...(has ? { value: Math.max(-ACTION_RULES.value, Math.min(Math.round(n * 10) / 10, ACTION_RULES.value)) } : {}) };
+};
+const isOldKind = (k: Record<string, any>) => Array.isArray(k.costByCircle) || "limit" in k || "dc" in k || "resource" in k
+  || (Array.isArray(k.fields) && typeof k.fields[0] === "string");
 
-/** Within limits, whatever came in: named things each once, fields this version knows. */
+/** Within limits, whatever came in: named things each once, fields this version knows. A block written before kinds had
+ *  fields of their own (activations, ranges, costByCircle, limit, dc) is read into lists, fields and a cost. */
 export function cleanActionRules(raw: unknown): ActionRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
-  const ranges: ActionRange[] = [], kinds: ActionKind[] = [], seenR = new Set<string>(), seenK = new Set<string>();
-  for (const x of Array.isArray(r.ranges) ? r.ranges : []) {
-    const name = word(typeof x === "string" ? x : x?.name), d = Number(x?.distance);
-    if (!name || seenR.has(name.toLowerCase()) || ranges.length >= ACTION_RULES.ranges) continue;
-    seenR.add(name.toLowerCase());
-    ranges.push({ name, ...(isFinite(d) && d > 0 ? { distance: Math.min(Math.round(d * 10) / 10, ACTION_RULES.distance) } : {}) });
-  }
-  for (const k of Array.isArray(r.kinds) ? r.kinds : []) {
-    const name = word(k?.name);
-    if (!name || seenK.has(name.toLowerCase()) || kinds.length >= ACTION_RULES.kinds) continue;
-    seenK.add(name.toLowerCase());
-    const kind: ActionKind = { name };
-    const fields = (Array.isArray(k.fields) ? k.fields : []).filter((f: unknown): f is ActionField => ACTION_FIELDS.includes(f as ActionField));
-    if (fields.length) kind.fields = [...new Set(fields)] as ActionField[];
-    const resource = word(k.resource);
-    if (resource) kind.resource = resource;
-    const costs = (Array.isArray(k.costByCircle) ? k.costByCircle : []).slice(0, ACTION_RULES.circles).map(Number);
-    if (costs.length && costs.every((n: number) => Number.isInteger(n) && n >= 0 && n <= ACTION_RULES.cost)) kind.costByCircle = costs;
-    for (const f of ["limit", "dc"] as const) { const v = word(k[f], ACTION_RULES.formula); if (v) kind[f] = v; }
-    kinds.push(kind);
-  }
-  return { activations: words(r.activations, ACTION_RULES.activations), ranges, kinds };
+  const old = !Array.isArray(r.lists) && (Array.isArray(r.activations) || Array.isArray(r.ranges)) ? oldLists(r) : null;
+  const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => ({ name, options: named(x.options, ACTION_RULES.options, option) }));
+  const kinds = named<ActionKind>(r.kinds, ACTION_RULES.kinds, (k, name) => {
+    const roles = new Set<FieldRole>(), was = isOldKind(k);
+    const fields = named<ActionFieldDef>(was ? oldFields(k, lists) : k.fields, ACTION_RULES.fields, (f, fname) => {
+      const type: FieldType = FIELD_TYPES.includes(f.type) ? f.type : "text";
+      const def: ActionFieldDef = { name: fname, type };
+      if (type === "choice") {
+        const list = actionList({ lists, kinds: [] }, word(f.list));
+        if (!list) return undefined;
+        def.list = list.name;
+      }
+      const d = word(typeof f.default === "number" ? String(f.default) : f.default, type === "formula" ? ACTION_RULES.formula : ACTION_RULES.text);
+      if (d) def.default = d;
+      const role = f.role as FieldRole;
+      const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number" : false;
+      if (fits && !roles.has(role)) { roles.add(role); def.role = role; }
+      return def;
+    });
+    const costs: ActionCostRule[] = [];
+    for (const c of was ? oldCost(k) : Array.isArray(k.costs) ? k.costs : []) {
+      const resource = word(c?.resource), formula = word(typeof c?.formula === "number" ? String(c.formula) : c?.formula, ACTION_RULES.formula);
+      if (!resource || !formula || costs.length >= ACTION_RULES.costs) continue;
+      const most = word(c.most, ACTION_RULES.formula);
+      costs.push({ resource, formula, ...(most ? { most } : {}) });
+    }
+    return { name, fields, costs };
+  });
+  return { lists, kinds };
 }
+
+// The first form of the block (2026-12-15): fixed fields a kind turned on, a table of costs by circle.
+const OLD_NAMES: Record<string, string> = { circle: "Circle", tags: "Tags", activation: "Activation", range: "Range", target: "Target", area: "Area", duration: "Duration" };
+function oldLists(r: Record<string, any>): ActionList[] {
+  const out: ActionList[] = [];
+  if (Array.isArray(r.activations) && r.activations.length) out.push({ name: "Activation", options: r.activations.filter((x: unknown) => typeof x === "string").map((name: string) => ({ name })) });
+  if (Array.isArray(r.ranges) && r.ranges.length) out.push({ name: "Range", options: r.ranges.map((x: any) => (typeof x === "string" ? { name: x } : { name: x?.name, value: x?.distance })) });
+  return out;
+}
+function oldFields(k: Record<string, any>, lists: ActionList[]): ActionFieldDef[] {
+  const on: string[] = Array.isArray(k.fields) && k.fields.length ? k.fields : Object.keys(OLD_NAMES);
+  const has = (l: string) => lists.some(x => x.name === l);
+  const out = on.filter(f => OLD_NAMES[f]).map((f): ActionFieldDef => (
+    f === "circle" ? { name: "Circle", type: "number" }
+      : f === "activation" && has("Activation") ? { name: "Activation", type: "choice", list: "Activation" }
+        : f === "range" && has("Range") ? { name: "Range", type: "choice", list: "Range", role: "range" } : { name: OLD_NAMES[f]!, type: "text" }));
+  if (typeof k.dc === "string" && k.dc) out.push({ name: "DC", type: "formula", default: k.dc, role: "dc" });
+  return out;
+}
+function oldCost(k: Record<string, any>): ActionCostRule[] {
+  if (typeof k.resource !== "string" || !Array.isArray(k.costByCircle) || !k.costByCircle.length) return [];
+  return [{ resource: k.resource, formula: `pick(%Circle, ${k.costByCircle.join(", ")})`, ...(typeof k.limit === "string" && k.limit ? { most: k.limit } : {}) }];
+}
+
 /** Whether a game says anything about actions. */
-export const hasActionRules = (a: ActionRules) => !!(a.activations.length || a.ranges.length || a.kinds.length);
-/** What an action of that kind and circle costs by its kind's table (undefined: the kind has none, or not that far). */
-export function circleCost(rules: ActionRules, kind: string | undefined, circle: number | undefined) {
-  const k = kind ? rules.kinds.find(x => x.name.toLowerCase() === kind.toLowerCase()) : undefined;
-  return k?.costByCircle && circle ? k.costByCircle[circle - 1] : undefined;
-}
+export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length);
+/** A kind by name, any case. */
+export const actionKind = (rules: ActionRules, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
+/** A list by name, any case. */
+export const actionList = (rules: ActionRules, name: string | undefined) => (name ? rules.lists.find(l => l.name.toLowerCase() === name.toLowerCase()) : undefined);

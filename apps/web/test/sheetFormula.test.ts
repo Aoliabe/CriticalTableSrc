@@ -16,6 +16,13 @@ describe("sheet formulas", () => {
     expect(run("%{Ataque corpo a corpo}+2", true)).toBe("+9");
     expect(run("-%Destreza", true)).toBe("-3");
   });
+  it("picks the n-th of a list", () => {
+    expect(run("pick(2, 1, 3, 6)")).toBe("3");
+    expect(run("pick(%Destreza, 1, 3, 6)")).toBe("6");
+    expect(() => run("pick(4, 1, 3, 6)")).toThrow(FormulaError);
+    expect(() => run("pick(1)")).toThrow(FormulaError);
+  });
+
   it("keeps dice, added and multiplied by numbers", () => {
     expect(run("1d20+%Luta")).toBe("1d20+12");
     expect(run("2*(1d6+1)+d6")).toBe("3d6+2");

@@ -168,32 +168,40 @@ The scripts that read other sheet formats (see [the converter script](sheet-conv
 
 ## actions
 
-What actions (spells, powers, skills' uses) are in this game: the words the sheets' actions use (see [character sheet JSON](character-sheet-json.md), an entry's `action`). The action itself is the same in every game; this block names its words. Taken whole: a file with an `actions` block replaces the table's; one without leaves it. Damage types, elements and saves aren't here: they're the targets' `types`, `elements` and `saveFrom`.
+What actions (spells, powers, skills' uses) are in this game: the kinds of action, the fields each kind's actions fill in, and what using one costs, all named by the file (see [character sheet JSON](character-sheet-json.md), an entry's `action`). The action's steps are the same in every game. Taken whole: a file with an `actions` block replaces the table's; one without leaves it. Damage types, elements and saves aren't here: they're the targets' `types`, `elements` and `saveFrom`.
 
 | Field | What it is |
 |---|---|
-| `activations` | How an action is used, up to 16 words: `["Padrão", "Movimento", "Reação", "Passiva"]` |
-| `ranges` | Up to 12, `{ "name", "distance" }`; `distance` in the table's unit, none for touch, self or sight |
-| `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "resource", "costByCircle", "limit", "dc" }`, all but `name` optional |
+| `lists` | Up to 16 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
+| `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs" }` |
 
-A kind's `fields` are the header fields its actions show: `circle`, `tags`, `activation`, `range`, `target`, `area`, `duration`, `resist` (none: all). `resource` is what using one spends (PM, Mana); `costByCircle` what it costs by circle, the first number circle 1; `limit` a formula its total cost may not pass (`"%Nível"`); `dc` its resistance's difficulty, a formula of the user's sheet, unless the action gives its own.
+A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own). One of each per kind.
 
-Tormenta20 (also in [docs/examples/tormenta20-actions.json](examples/tormenta20-actions.json), a file with only this block):
+A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number.
+
+Tormenta20 ([docs/examples/tormenta20-actions.json](examples/tormenta20-actions.json), a file with only this block), shortened:
 
 ```json
 "actions": {
-  "activations": ["Padrão", "Movimento", "Completa", "Livre", "Reação", "Passiva"],
-  "ranges": [{ "name": "Pessoal" }, { "name": "Toque", "distance": 1.5 }, { "name": "Curto", "distance": 9 }, { "name": "Médio", "distance": 30 }, { "name": "Longo", "distance": 90 }, { "name": "Ilimitado" }],
+  "lists": [
+    { "name": "Execução", "options": [{ "name": "Padrão" }, { "name": "Movimento" }, { "name": "Completa" }, { "name": "Livre" }, { "name": "Reação" }] },
+    { "name": "Alcance", "options": [{ "name": "Pessoal" }, { "name": "Toque", "value": 1.5 }, { "name": "Curto", "value": 9 }, { "name": "Médio", "value": 30 }, { "name": "Longo", "value": 90 }] }
+  ],
   "kinds": [
-    { "name": "Magia", "fields": ["circle", "tags", "activation", "range", "target", "area", "duration", "resist"],
-      "resource": "PM", "costByCircle": [1, 3, 6, 10, 15], "limit": "%Nível", "dc": "10+floor(%Nível/2)+%{Atributo-chave}" },
-    { "name": "Poder", "fields": ["tags", "activation", "range", "target", "duration", "resist"], "resource": "PM" },
-    { "name": "Perícia", "fields": ["activation"] }
+    { "name": "Magia",
+      "fields": [
+        { "name": "Círculo", "type": "number", "default": "1" },
+        { "name": "Execução", "type": "choice", "list": "Execução", "default": "Padrão" },
+        { "name": "Alcance", "type": "choice", "list": "Alcance", "role": "range" },
+        { "name": "Duração", "type": "text" },
+        { "name": "CD", "type": "formula", "default": "10+floor(%Nível/2)+%{Atributo-chave}", "role": "dc" }
+      ],
+      "costs": [{ "resource": "PM", "formula": "pick(%Círculo, 1, 3, 6, 10, 15)", "most": "%Nível" }] }
   ]
 }
 ```
 
-`%{Atributo-chave}` is an entry the sheet has (the class's spell attribute: Inteligência, Sabedoria, Carisma). D&D 5e would name slots as resources and leave `costByCircle` out; a game with no costs leaves `resource` out. For now the table keeps the block and loads it; the action builder and the cast panel will use it.
+`%{Atributo-chave}` is an entry the sheet has (the class's spell attribute). D&D 5e would cost a slot (`{ "resource": "Slots", "formula": "1" }`, or one resource per level); a game with no costs leaves `costs` empty. A file in the older shape (`activations`, `ranges`, kinds with `costByCircle`, `limit`, `dc`) is read into this one.
 
 ## models
 

@@ -1,13 +1,15 @@
-// action.ts — an action (a spell, a power, a skill's use…) as data: a header of optional facts (how it's used, its range,
-// its resistance…) and the steps it takes when used, in order (roll to hit, damage, a save, an effect, words in the chat).
-// Step 1 of the action builder: types, checking, and the bridge from an entry's `use` string ("/r heal 2d8+3"), which is
-// an action of one step. Options (enhancements), triggers and the system's own vocabulary come later. Nothing here knows of the table.
-import { aimedRoll, circleCost, type ActionRules, type AimWay, type EffectCost } from "@criticaltable/shared";
-import type { FormulaWhy } from "./formula";
+// action.ts — an action (a spell, a power, a skill's use…) as data: its kind, the values of its kind's fields (the system's
+// `actions`: "Círculo": 2, "Execução": "Padrão", "CD": "10+%Sab"), its resistance, what it costs, and the steps it takes when
+// used, in order (roll to hit, damage, a save, an effect, words in the chat). An entry's `use` string ("/r heal 2d8+3") is an
+// action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
+// Options (enhancements), triggers and the cast panel come later. Nothing here knows of the table.
+import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
+import { FormulaError, calc, sumHasDice, type FormulaWhy } from "./formula";
 
 /** What a step does: the chat pop-up's ways (atk = hurt), or words said in the chat. */
 export const STEP_KINDS = ["atk", "heal", "save", "effect", "say"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
+type Wrong = { why: FormulaWhy; ref?: string };
 export type ActionStep = {
   do: StepKind;
   /** its dice ("6d6", "2d8+3"); worked out from `formula` when written with names ("2d8+%Sabedoria") */
@@ -18,44 +20,56 @@ export type ActionStep = {
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
-  wrong?: { why: FormulaWhy; ref?: string };
+  wrong?: Wrong;
 };
 /** On a resistance roll that succeeds: nothing happens, half, or the action's lesser part. */
 export const RESIST_OUTCOMES = ["none", "half", "partial"] as const;
+/** What using it costs: a resource and a formula; `value` and `most` worked out against the sheet. */
+export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; wrong?: Wrong };
 export type Action = {
-  /** what sort it is, in the system's words: "spell", "power", "skill"… */
+  /** what sort it is, in the system's words: "Magia", "Poder"… */
   kind?: string;
-  tags?: string[];
-  circle?: number;
-  /** how it's used: "standard", "move", "reaction", "passive"… (free words until the system file names them) */
-  activation?: string;
-  range?: string;
-  target?: string;
-  area?: string;
-  duration?: string;
+  /** its kind's fields, by name: a number, words, an option's name or a formula */
+  fields?: Record<string, string | number>;
   resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number] };
+  cost?: ActionCost[];
   steps: ActionStep[];
 };
 
-const LIMIT = { steps: 12, word: 40, label: 120, tags: 8, formula: 300, roll: 60 };
+const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
 const isFormula = (v: string) => /^\s*=/.test(v) || v.includes("%");
+/** The first form's fixed header (step 1), read into fields by the names an older system block becomes (actionRules.ts). */
+const OLD_FIELDS: Record<string, string> = { circle: "Circle", tags: "Tags", activation: "Activation", range: "Range", target: "Target", area: "Area", duration: "Duration" };
 
 /** An action as written: what doesn't fit is left out; one with no steps and no facts is nothing (undefined). */
 export function cleanAction(raw: unknown): Action | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, any>, out: Action = { steps: [] };
-  for (const k of ["kind", "activation", "range", "target", "area", "duration"] as const) { const v = str(r[k], LIMIT.word); if (v) out[k] = v; }
-  const tags = (Array.isArray(r.tags) ? r.tags : []).map((t: unknown) => str(t, LIMIT.word)).filter(Boolean).slice(0, LIMIT.tags);
-  if (tags.length) out.tags = tags;
-  const circle = Number(r.circle);
-  if (Number.isInteger(circle) && circle >= 0 && circle <= 20) out.circle = circle;
+  const kind = str(r.kind, LIMIT.word);
+  if (kind) out.kind = kind;
+  const fields: Record<string, string | number> = {};
+  const put = (name: unknown, v: unknown) => {
+    const n = str(name, LIMIT.word).replace(/\s+/g, " ");
+    if (!n || Object.keys(fields).length >= LIMIT.fields || Object.keys(fields).some(k => k.toLowerCase() === n.toLowerCase())) return;
+    if (typeof v === "number" && isFinite(v)) fields[n] = v;
+    else { const s = Array.isArray(v) ? v.map(x => str(x, LIMIT.word)).filter(Boolean).join(", ") : str(v, LIMIT.field); if (s) fields[n] = s; }
+  };
+  if (r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)) for (const [k, v] of Object.entries(r.fields)) put(k, v);
+  for (const [k, name] of Object.entries(OLD_FIELDS)) if (r[k] !== undefined) put(name, r[k]);
+  if (Object.keys(fields).length) out.fields = fields;
   const save = str(r.resist?.save, LIMIT.word);
   if (save) {
     const dc = str(r.resist.dc, LIMIT.formula), on = r.resist.onSuccess;
     out.resist = { save, ...(dc ? { dc } : {}), ...(RESIST_OUTCOMES.includes(on) ? { onSuccess: on } : {}) };
   }
+  const cost: ActionCost[] = [];
+  for (const c of Array.isArray(r.cost) ? r.cost : []) {
+    const resource = str(c?.resource, LIMIT.word), formula = str(c?.formula ?? c?.value, LIMIT.formula), most = str(c?.most, LIMIT.formula);
+    if (resource && formula && cost.length < LIMIT.costs) cost.push({ resource, formula, ...(most ? { most } : {}) });
+  }
+  if (cost.length) out.cost = cost;
   for (const s of Array.isArray(r.steps) ? r.steps.slice(0, LIMIT.steps) : []) {
     if (!s || !STEP_KINDS.includes(s.do)) continue;
     const step: ActionStep = { do: s.do };
@@ -71,6 +85,48 @@ export function cleanAction(raw: unknown): Action | undefined {
     out.steps.push(step);
   }
   return out.steps.length || Object.keys(out).length > 1 ? out : undefined;
+}
+
+/** A name's number in the action's formulas: its own field when it has one by that name (a number, or a formula worked out in
+ *  turn), else `sheet`'s. `options` gives a choice's number (a range's distance), when the system is at hand. */
+export function actionLookup(a: Action, sheet: (ref: string) => number, options?: (field: string, option: string) => number | undefined) {
+  const busy = new Set<string>();
+  const look = (ref: string): number => {
+    const name = Object.keys(a.fields ?? {}).find(k => k.toLowerCase() === ref.toLowerCase());
+    if (name === undefined) return sheet(ref);
+    const v = a.fields![name]!;
+    if (typeof v === "number") return v;
+    if (/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
+    const n = options?.(name, v);
+    if (n !== undefined) return n;
+    if (!isFormula(v) && !/[\d(]/.test(v)) throw new FormulaError("number", ref);
+    if (busy.has(name)) throw new FormulaError("loop", ref);
+    busy.add(name);
+    try {
+      const s = calc(v, look);
+      if (sumHasDice(s)) throw new FormulaError("dice", ref);
+      return s.k;
+    } finally { busy.delete(name); }
+  };
+  return look;
+}
+
+/** The action's costs worked out: each line's value and most (or why not). */
+export function workCosts(a: Action, look: (ref: string) => number) {
+  for (const c of a.cost ?? []) {
+    delete c.wrong; delete c.value; delete c.max;
+    try {
+      for (const [f, to] of [["formula", "value"], ["most", "max"]] as const) {
+        const text = c[f];
+        if (!text) continue;
+        const s = calc(text, look);
+        if (sumHasDice(s)) throw new FormulaError("dice");
+        c[to] = Math.round(s.k);
+      }
+    } catch (err) {
+      c.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+    }
+  }
 }
 
 /** A `use` command ("/r heal 2d8+3 Cura") as an action of one step. */
@@ -98,15 +154,29 @@ export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
 /** Words the action says in the chat when used. */
 export const saidSteps = (a: Action) => a.steps.filter(s => s.do === "say").map(s => s.label!);
 
-/** What an action costs by its kind (the system's `actions`): its kind's resource, by its circle; none when the kind says no price. */
-export function actionCost(a: Action, rules: ActionRules): EffectCost[] {
-  const kind = a.kind ? rules.kinds.find(k => k.name.toLowerCase() === a.kind!.toLowerCase()) : undefined;
-  const n = circleCost(rules, a.kind, a.circle);
-  return kind?.resource && n !== undefined ? [{ resource: kind.resource, value: n }] : [];
+/** A choice field's option number in the system (a range's distance), for `actionLookup`. */
+export const optionNumber = (rules: ActionRules, a: Action) => (field: string, option: string) => {
+  const def = actionKind(rules, a.kind)?.fields.find(f => f.name.toLowerCase() === field.toLowerCase());
+  return actionList(rules, def?.list)?.options.find(o => o.name.toLowerCase() === option.toLowerCase())?.value;
+};
+
+/** An action as the builder makes it for a kind: the kind's defaults where the action says nothing, its costs. */
+export function filledAction(a: Action, rules: ActionRules): Action {
+  const kind = actionKind(rules, a.kind);
+  if (!kind) return a;
+  const fields: Record<string, string | number> = {};
+  for (const f of kind.fields) {
+    const v = a.fields?.[f.name] ?? f.default;
+    if (v !== undefined && v !== "") fields[f.name] = f.type === "number" && v !== "" && isFinite(Number(v)) ? Number(v) : v;
+  }
+  const dc = kind.fields.find(f => f.role === "dc");
+  const resist = a.resist && !a.resist.dc && dc && fields[dc.name] !== undefined ? { ...a.resist, dc: `%{${dc.name}}` } : a.resist;
+  return { ...a, kind: kind.name, ...(Object.keys(fields).length ? { fields } : { fields: undefined }), ...(resist ? { resist } : {}),
+    ...(kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}) };
 }
 
-/** An action as a JSON sheet's entry (docs/character-sheet-json.md), its cost from its kind: to paste into a sheet. */
+/** An action as a JSON sheet's entry (docs/character-sheet-json.md), filled from its kind: to paste into a sheet. */
 export function entryOfAction(label: string, a: Action, rules: ActionRules, text = "") {
-  const cost = actionCost(a, rules), action = cleanAction(a);
-  return { label: label.trim() || "?", ...(text.trim() ? { text: text.trim() } : {}), ...(cost.length ? { cost } : {}), ...(action ? { action } : {}) };
+  const action = cleanAction(filledAction(a, rules));
+  return { label: label.trim() || "?", ...(text.trim() ? { text: text.trim() } : {}), ...(action ? { action } : {}) };
 }

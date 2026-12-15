@@ -236,3 +236,6 @@
 .action-preview > p { margin: 2px 0; }
 .action-preview > p:first-child { font-weight: bold; color: #e0c060; }
 .system-form .actions-row > .select-dropdown { width: auto; flex: 0 1 auto; max-width: 12em; }
+.actions-sub { padding-left: 1.2em; }
+.actions-label { font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
+.actions-kind-name { font-weight: 600; }

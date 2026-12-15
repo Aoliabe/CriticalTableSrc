@@ -1,9 +1,14 @@
 // ActionsSection.tsx — System -> Actions: what actions (spells, powers, skills' uses) are in this game (the system file's
-// `actions`: how they're used, ranges, kinds with their fields, cost by circle, limit and DC), and a builder that makes one
-// action (header, steps), shows it as rule text and copies it as a sheet entry. On the table's System tab and in the workshop.
+// `actions`): lists of words (activations, ranges…), and kinds, each with the fields its actions fill in and what using one
+// costs, all written by the maker. Then a builder that makes one action of a kind, shows it as rule text and copies it as a
+// sheet entry. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
-import { ACTION_FIELDS, cleanActionRules, cleanSystem, type ActionField, type ActionKind, type ActionRange, type ActionRules } from "@criticaltable/shared";
-import { RESIST_OUTCOMES, STEP_KINDS, actionCost, entryOfAction, type Action, type ActionStep } from "../../../shared/sheet/action";
+import {
+  FIELD_ROLES, FIELD_TYPES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  type ActionList, type ActionRules,
+} from "@criticaltable/shared";
+import { RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, workCosts, type Action, type ActionStep } from "../../../shared/sheet/action";
+import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
 import { SavedInput } from "../../../ui/SavedField";
 import { toast } from "../../../shared/notice";
 import { Section } from "../drawer/Section";
@@ -11,7 +16,20 @@ import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
 
 type Resist = NonNullable<Action["resist"]>;
-const list = (v: string) => v.split(",").map(x => x.trim()).filter(Boolean);
+const at = <T,>(all: T[], i: number, patch: Partial<T>) => all.map((x, j) => (j === i ? { ...x, ...patch } : x));
+const without = <T,>(all: T[], i: number) => all.filter((_, j) => j !== i);
+const up = <T,>(all: T[], i: number) => { if (!i) return all; const out = [...all]; [out[i - 1], out[i]] = [out[i]!, out[i - 1]!]; return out; };
+const newName = (base: string, had: { name: string }[]) => {
+  let n = had.length + 1;
+  while (had.some(x => x.name.toLowerCase() === `${base} ${n}`.toLowerCase())) n++;
+  return `${base} ${n}`;
+};
+const Remove = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" className="grey-button btn-compact" aria-label={t("common.remove")} onClick={onClick}>×</button>
+);
+const Add = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" className="grey-button btn-compact" onClick={onClick}>+ {label}</button>
+);
 
 export function ActionsSection() {
   const { system, setSystem } = useSystem();
@@ -21,83 +39,104 @@ export function ActionsSection() {
     <Section id="system-actions" title={t("gm.actions")}>
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.hint")}</p>
-        <label>{t("gm.actions.activations")}
-          <SavedInput className="session-input-text" value={a.activations.join(", ")} placeholder="Padrão, Movimento, Reação"
-                      onSave={v => set({ activations: list(v) })} />
-        </label>
-        <Ranges ranges={a.ranges} set={ranges => set({ ranges })} />
-        <Kinds kinds={a.kinds} set={kinds => set({ kinds })} />
+        <Lists lists={a.lists} set={lists => set({ lists })} />
+        <Kinds kinds={a.kinds} lists={a.lists} set={kinds => set({ kinds })} />
       </div>
     </Section>
     <ActionBuilder rules={a} saves={system.targets.saveFrom} unit={system.measures.unit} />
   </>);
 }
 
-function Ranges({ ranges, set }: { ranges: ActionRange[]; set: (r: ActionRange[]) => void }) {
-  const put = (i: number, r: Partial<ActionRange>) => set(ranges.map((x, j) => (j === i ? { ...x, ...r } : x)));
+function Lists({ lists, set }: { lists: ActionList[]; set: (l: ActionList[]) => void }) {
   return (
     <fieldset className="actions-list">
-      <legend>{t("gm.actions.ranges")}</legend>
-      {ranges.map((r, i) => (
-        <div key={i} className="actions-row">
-          <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={r.name} onSave={v => put(i, { name: v })} />
-          <SavedInput className="session-input-text actions-num" type="number" min={0} step="any" aria-label={t("gm.actions.distance")} title={t("gm.actions.distance")}
-                      value={r.distance === undefined ? "" : String(r.distance)} onSave={v => put(i, { distance: v === "" ? undefined : Number(v) })} />
-          <button type="button" className="grey-button btn-compact" aria-label={t("common.remove")} onClick={() => set(ranges.filter((_, j) => j !== i))}>×</button>
+      <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
+      {lists.map((l, i) => (
+        <div key={i} className="actions-kind">
+          <div className="actions-row">
+            <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={l.name} onSave={v => set(at(lists, i, { name: v }))} />
+            <Remove onClick={() => set(without(lists, i))} />
+          </div>
+          {l.options.map((o, j) => (
+            <div key={j} className="actions-row actions-sub">
+              <SavedInput className="session-input-text" aria-label={t("gm.actions.option")} value={o.name}
+                          onSave={v => set(at(lists, i, { options: at(l.options, j, { name: v }) }))} />
+              <SavedInput className="session-input-text actions-num" type="number" step="any" aria-label={t("gm.actions.number")} title={t("gm.actions.number.hint")}
+                          value={o.value === undefined ? "" : String(o.value)}
+                          onSave={v => set(at(lists, i, { options: at(l.options, j, { value: v === "" ? undefined : Number(v) }) }))} />
+              <Remove onClick={() => set(at(lists, i, { options: without(l.options, j) }))} />
+            </div>
+          ))}
+          <div className="actions-sub"><Add label={t("gm.actions.option")} onClick={() => set(at(lists, i, { options: [...l.options, { name: newName(t("gm.actions.option"), l.options) }] }))} /></div>
         </div>
       ))}
-      <button type="button" className="grey-button btn-compact" onClick={() => set([...ranges, { name: newName(t("gm.actions.range"), ranges) }])}>+ {t("gm.actions.range")}</button>
+      <Add label={t("gm.actions.list")} onClick={() => set([...lists, { name: newName(t("gm.actions.list"), lists), options: [] }])} />
     </fieldset>
   );
 }
 
-const newName = (base: string, had: { name: string }[]) => {
-  let n = had.length + 1;
-  while (had.some(x => x.name.toLowerCase() === `${base} ${n}`.toLowerCase())) n++;
-  return `${base} ${n}`;
-};
-
-function Kinds({ kinds, set }: { kinds: ActionKind[]; set: (k: ActionKind[]) => void }) {
+function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]; set: (k: ActionKind[]) => void }) {
   const { resources } = useSystem();
-  const put = (i: number, k: Partial<ActionKind>) => set(kinds.map((x, j) => (j === i ? { ...x, ...k } : x)));
   return (
     <fieldset className="actions-list">
       <legend>{t("gm.actions.kinds")}</legend>
       {kinds.map((k, i) => {
-        const fields = k.fields ?? [...ACTION_FIELDS];
-        const flip = (f: ActionField) => put(i, { fields: fields.includes(f) ? fields.filter(x => x !== f) : ACTION_FIELDS.filter(x => x === f || fields.includes(x)) });
+        const putField = (j: number, f: Partial<ActionFieldDef>) => set(at(kinds, i, { fields: at(k.fields, j, f) }));
+        const putCost = (j: number, c: Partial<ActionCostRule>) => set(at(kinds, i, { costs: at(k.costs, j, c) }));
         return (
           <div key={i} className="actions-kind">
             <div className="actions-row">
-              <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={k.name} onSave={v => put(i, { name: v })} />
-              <button type="button" className="grey-button btn-compact" aria-label={t("common.remove")} onClick={() => set(kinds.filter((_, j) => j !== i))}>×</button>
+              <SavedInput className="session-input-text actions-kind-name" aria-label={t("gm.actions.name")} value={k.name} onSave={v => set(at(kinds, i, { name: v }))} />
+              <Remove onClick={() => set(without(kinds, i))} />
             </div>
-            <div className="actions-fields">
-              {ACTION_FIELDS.map(f => (
-                <label key={f} className="gp-check"><input type="checkbox" checked={fields.includes(f)} onChange={() => flip(f)} /> {t(`gm.actions.field.${f}`)}</label>
-              ))}
+            <span className="actions-label">{t("gm.actions.fields")}</span>
+            {k.fields.map((f, j) => (
+              <div key={j} className="actions-row actions-sub">
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={f.name} onSave={v => putField(j, { name: v })} />
+                <select className="select-dropdown" aria-label={t("gm.actions.type")} value={f.type}
+                        onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name : undefined }); }}>
+                  {FIELD_TYPES.map(x => <option key={x} value={x} disabled={x === "choice" && !lists.length}>{t(`gm.actions.type.${x}`)}</option>)}
+                </select>
+                {f.type === "choice" && (
+                  <select className="select-dropdown" aria-label={t("gm.actions.list")} value={f.list} onChange={e => putField(j, { list: e.target.value })}>
+                    {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+                  </select>
+                )}
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.default")} placeholder={t(f.type === "formula" ? "gm.actions.formula" : "gm.actions.default")}
+                            value={f.default ?? ""} onSave={v => putField(j, { default: v || undefined })} />
+                <select className="select-dropdown" aria-label={t("gm.actions.role")} title={t("gm.actions.role.hint")} value={f.role ?? ""}
+                        onChange={e => putField(j, { role: (e.target.value || undefined) as ActionFieldDef["role"] })}>
+                  <option value="">{t("gm.actions.role.none")}</option>
+                  {FIELD_ROLES.map(r => <option key={r} value={r}>{t(`gm.actions.role.${r}`)}</option>)}
+                </select>
+                <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!j} onClick={() => set(at(kinds, i, { fields: up(k.fields, j) }))}>↑</button>
+                <Remove onClick={() => set(at(kinds, i, { fields: without(k.fields, j) }))} />
+              </div>
+            ))}
+            <div className="actions-sub">
+              <Add label={t("gm.actions.field")} onClick={() => set(at(kinds, i, { fields: [...k.fields, { name: newName(t("gm.actions.field"), k.fields), type: "text" }] }))} />
             </div>
-            <label className="system-row">{t("gm.actions.resource")}
-              <select className="select-dropdown" value={k.resource ?? ""} onChange={e => put(i, { resource: e.target.value || undefined })}>
-                <option value="">—</option>
-                {!!k.resource && !resources.some(r => r.name === k.resource) && <option value={k.resource}>{k.resource}</option>}
-                {resources.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
-              </select>
-            </label>
-            <label title={t("gm.actions.costByCircle.hint")}>{t("gm.actions.costByCircle")}
-              <SavedInput className="session-input-text" value={(k.costByCircle ?? []).join(", ")} placeholder="1, 3, 6, 10, 15"
-                          onSave={v => put(i, { costByCircle: list(v).map(Number) })} />
-            </label>
-            <label title={t("gm.actions.limit.hint")}>{t("gm.actions.limit")}
-              <SavedInput className="session-input-text" value={k.limit ?? ""} placeholder="%Nível" onSave={v => put(i, { limit: v || undefined })} />
-            </label>
-            <label>{t("gm.actions.dc")}
-              <SavedInput className="session-input-text" value={k.dc ?? ""} placeholder="10+floor(%Nível/2)+%Sabedoria" onSave={v => put(i, { dc: v || undefined })} />
-            </label>
+            <span className="actions-label" title={t("gm.actions.costs.hint")}>{t("gm.actions.costs")}</span>
+            {k.costs.map((c, j) => (
+              <div key={j} className="actions-row actions-sub">
+                <select className="select-dropdown" aria-label={t("gm.actions.resource")} value={c.resource} onChange={e => putCost(j, { resource: e.target.value })}>
+                  {!resources.some(r => r.name === c.resource) && <option value={c.resource}>{c.resource}</option>}
+                  {resources.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
+                </select>
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.formula")} placeholder="pick(%Círculo, 1, 3, 6, 10, 15)" value={c.formula}
+                            onSave={v => putCost(j, { formula: v })} />
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.most")} title={t("gm.actions.most")} placeholder={t("gm.actions.most")}
+                            value={c.most ?? ""} onSave={v => putCost(j, { most: v || undefined })} />
+                <Remove onClick={() => set(at(kinds, i, { costs: without(k.costs, j) }))} />
+              </div>
+            ))}
+            <div className="actions-sub">
+              <Add label={t("gm.actions.cost")} onClick={() => set(at(kinds, i, { costs: [...k.costs, { resource: resources[0]?.name ?? "PM", formula: "1" }] }))} />
+            </div>
           </div>
         );
       })}
-      <button type="button" className="grey-button btn-compact" onClick={() => set([...kinds, { name: newName(t("gm.actions.kind"), kinds) }])}>+ {t("gm.actions.kind")}</button>
+      <Add label={t("gm.actions.kind")} onClick={() => set([...kinds, { name: newName(t("gm.actions.kind"), kinds), fields: [], costs: [] }])} />
     </fieldset>
   );
 }
@@ -107,35 +146,33 @@ type Built = { label: string; text: string; action: Action };
 const BUILT = "ct-action-builder";
 const emptyBuilt = (): Built => ({ label: "", text: "", action: { steps: [{ do: "atk" }] } });
 function keptBuilt(): Built {
-  try { const b = JSON.parse(localStorage.getItem(BUILT) ?? "") as Built; if (b?.action?.steps) return b; } catch { /* a new one */ }
+  try {
+    const b = JSON.parse(localStorage.getItem(BUILT) ?? "") as Built, action = cleanAction(b?.action);
+    if (action) return { label: String(b.label ?? ""), text: String(b.text ?? ""), action };
+  } catch { /* a new one */ }
   return emptyBuilt();
 }
 
 function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: string[]; unit: string }) {
   const [b, setB] = useState<Built>(keptBuilt);
   useEffect(() => { try { localStorage.setItem(BUILT, JSON.stringify(b)); } catch { /* it stays until the page closes */ } }, [b]);
-  const a = b.action, kind = rules.kinds.find(k => k.name.toLowerCase() === (a.kind ?? "").toLowerCase());
-  const shows = (f: ActionField) => !kind?.fields || kind.fields.includes(f);
+  const a = b.action, kind = actionKind(rules, a.kind);
   const put = (patch: Partial<Action>) => setB(x => ({ ...x, action: { ...x.action, ...patch } }));
-  const putStep = (i: number, s: Partial<ActionStep>) => put({ steps: a.steps.map((x, j) => (j === i ? { ...x, ...s } : x)) });
-  const move = (i: number, by: number) => {
-    const steps = [...a.steps], j = i + by;
-    if (j < 0 || j >= steps.length) return;
-    [steps[i], steps[j]] = [steps[j]!, steps[i]!];
-    put({ steps });
+  const putField = (name: string, v: string) => {
+    const fields = { ...a.fields };
+    if (v === "") delete fields[name]; else fields[name] = v;
+    put({ fields });
   };
-  const choice = (value: string | undefined, options: string[], onPick: (v: string | undefined) => void, label: string) => (
-    options.length ? (
-      <select className="select-dropdown" aria-label={label} value={value ?? ""} onChange={e => onPick(e.target.value || undefined)}>
-        <option value="">—</option>
-        {!!value && !options.includes(value) && <option value={value}>{value}</option>}
-        {options.map(o => <option key={o} value={o}>{o}</option>)}
-      </select>
-    ) : <input className="session-input-text" aria-label={label} value={value ?? ""} onChange={e => onPick(e.target.value || undefined)} />
+  const putStep = (i: number, s: Partial<ActionStep>) => put({ steps: at(a.steps, i, s) });
+  const pick = (value: string | undefined, options: string[], onPick: (v: string | undefined) => void, label: string) => (
+    <select className="select-dropdown" aria-label={label} value={value ?? ""} onChange={e => onPick(e.target.value || undefined)}>
+      <option value="">—</option>
+      {!!value && !options.includes(value) && <option value={value}>{value}</option>}
+      {options.map(o => <option key={o} value={o}>{o}</option>)}
+    </select>
   );
   const copy = async () => {
-    const entry = entryOfAction(b.label, a, rules, b.text);
-    await navigator.clipboard.writeText(JSON.stringify(entry, null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(b.label, a, rules, b.text), null, 2));
     toast(t("gm.actions.copied"), "ok");
   };
   return (
@@ -145,40 +182,35 @@ function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: stri
           <input className="session-input-text" value={b.label} maxLength={80} onChange={e => setB(x => ({ ...x, label: e.target.value }))} />
         </label>
         <label className="system-row">{t("gm.actions.kind")}
-          {choice(a.kind, rules.kinds.map(k => k.name), v => put({ kind: v }), t("gm.actions.kind"))}
+          {pick(a.kind, rules.kinds.map(k => k.name), v => put({ kind: v }), t("gm.actions.kind"))}
         </label>
-        {shows("circle") && (
-          <label className="system-row">{t("gm.actions.field.circle")}
-            <input className="session-input-text actions-num" type="number" min={0} max={20} value={a.circle ?? ""}
-                   onChange={e => put({ circle: e.target.value === "" ? undefined : Number(e.target.value) })} />
-          </label>
-        )}
-        {shows("tags") && (
-          <label>{t("gm.actions.field.tags")}
-            <input className="session-input-text" value={(a.tags ?? []).join(", ")} placeholder="arcana, evocação"
-                   onChange={e => put({ tags: e.target.value ? e.target.value.split(",").map(x => x.trimStart()) : undefined })} />
-          </label>
-        )}
-        {shows("activation") && <label className="system-row">{t("gm.actions.field.activation")}{choice(a.activation, rules.activations, v => put({ activation: v }), t("gm.actions.field.activation"))}</label>}
-        {shows("range") && <label className="system-row">{t("gm.actions.field.range")}{choice(a.range, rules.ranges.map(r => r.name), v => put({ range: v }), t("gm.actions.field.range"))}</label>}
-        {(["target", "area", "duration"] as const).filter(shows).map(f => (
-          <label key={f}>{t(`gm.actions.field.${f}`)}
-            <input className="session-input-text" value={a[f] ?? ""} onChange={e => put({ [f]: e.target.value || undefined })} />
-          </label>
-        ))}
-        {shows("resist") && (
-          <div className="actions-row">
-            <span>{t("gm.actions.field.resist")}</span>
-            {choice(a.resist?.save, saves, v => put({ resist: v ? { ...a.resist, save: v } : undefined }), t("gm.actions.field.resist"))}
-            {a.resist && (
-              <select className="select-dropdown" aria-label={t("gm.actions.onSuccess")} value={a.resist.onSuccess ?? ""}
-                      onChange={e => put({ resist: { ...a.resist!, onSuccess: (e.target.value || undefined) as Resist["onSuccess"] } })}>
-                <option value="">—</option>
-                {RESIST_OUTCOMES.map(o => <option key={o} value={o}>{t(`gm.actions.onSuccess.${o}`)}</option>)}
-              </select>
-            )}
-          </div>
-        )}
+        {!rules.kinds.length && <p className="drawer-hint">{t("gm.actions.noKinds")}</p>}
+        {kind?.fields.map(f => {
+          const v = a.fields?.[f.name];
+          const value = v === undefined ? "" : String(v);
+          if (f.type === "choice") return (
+            <label key={f.name} className="system-row">{f.name}
+              {pick(value || f.default, actionList(rules, f.list)?.options.map(o => o.name) ?? [], x => putField(f.name, x ?? ""), f.name)}
+            </label>
+          );
+          return (
+            <label key={f.name} className={f.type === "number" ? "system-row" : undefined}>{f.name}
+              <input className={f.type === "number" ? "session-input-text actions-num" : "session-input-text"} type={f.type === "number" ? "number" : "text"}
+                     value={value} placeholder={f.default ?? ""} aria-label={f.name} onChange={e => putField(f.name, e.target.value)} />
+            </label>
+          );
+        })}
+        <div className="actions-row">
+          <span>{t("gm.actions.resist")}</span>
+          {pick(a.resist?.save, saves, v => put({ resist: v ? { ...a.resist, save: v } : undefined }), t("gm.actions.resist"))}
+          {a.resist && (
+            <select className="select-dropdown" aria-label={t("gm.actions.onSuccess")} value={a.resist.onSuccess ?? ""}
+                    onChange={e => put({ resist: { ...a.resist!, onSuccess: (e.target.value || undefined) as Resist["onSuccess"] } })}>
+              <option value="">—</option>
+              {RESIST_OUTCOMES.map(o => <option key={o} value={o}>{t(`gm.actions.onSuccess.${o}`)}</option>)}
+            </select>
+          )}
+        </div>
 
         <fieldset className="actions-list">
           <legend>{t("gm.actions.steps")}</legend>
@@ -191,11 +223,11 @@ function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: stri
               {s.do === "atk" && <input className="session-input-text actions-dice" placeholder={t("gm.actions.hit")} title={t("gm.actions.hit")} value={s.hit ?? ""} onChange={e => putStep(i, { hit: e.target.value || undefined })} />}
               {(s.do === "atk" || s.do === "heal") && <input className="session-input-text actions-dice" placeholder="2d8+%Sabedoria" title={t("gm.actions.dice")} value={s.formula ?? s.dice ?? ""} onChange={e => putStep(i, { dice: e.target.value || undefined, formula: undefined })} />}
               <input className="session-input-text" placeholder={t(s.do === "say" ? "gm.actions.words" : "gm.actions.label")} value={s.label ?? ""} onChange={e => putStep(i, { label: e.target.value || undefined })} />
-              <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!i} onClick={() => move(i, -1)}>↑</button>
-              <button type="button" className="grey-button btn-compact" aria-label={t("common.remove")} onClick={() => put({ steps: a.steps.filter((_, j) => j !== i) })}>×</button>
+              <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!i} onClick={() => put({ steps: up(a.steps, i) })}>↑</button>
+              <Remove onClick={() => put({ steps: without(a.steps, i) })} />
             </div>
           ))}
-          <button type="button" className="grey-button btn-compact" onClick={() => put({ steps: [...a.steps, { do: "atk" }] })}>+ {t("gm.actions.step")}</button>
+          <Add label={t("gm.actions.step")} onClick={() => put({ steps: [...a.steps, { do: "atk" }] })} />
         </fieldset>
         <label>{t("gm.actions.text")}
           <textarea className="session-input-text" rows={3} value={b.text} maxLength={2000} onChange={e => setB(x => ({ ...x, text: e.target.value }))} />
@@ -214,17 +246,26 @@ function ActionBuilder({ rules, saves, unit }: { rules: ActionRules; saves: stri
   );
 }
 
-/** The action as a book writes it: name and kind, its facts, cost, resistance, then each step. */
-export function actionLines(label: string, a: Action, rules: ActionRules, unit: string): string[] {
-  const head = [a.kind, a.circle ? t("gm.actions.circleN", { n: a.circle }) : "", (a.tags ?? []).map(x => x.trim()).filter(Boolean).join(", ")].filter(Boolean).join(" · ");
-  const range = a.range ? rules.ranges.find(r => r.name === a.range) : undefined;
-  const facts = ([
-    ["activation", a.activation], ["range", a.range && (range?.distance ? `${a.range} (${range.distance} ${unit})` : a.range)],
-    ["target", a.target], ["area", a.area], ["duration", a.duration],
-  ] as const).filter(([, v]) => v).map(([f, v]) => `${t(`gm.actions.field.${f}`)}: ${v}`);
-  const cost = actionCost(a, rules).map(c => `${c.value} ${c.resource}`).join(", ");
-  const dc = a.resist?.dc ?? rules.kinds.find(k => k.name === a.kind)?.dc;
-  const resist = a.resist ? `${t("gm.actions.field.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
+const noSheet = (ref: string): number => { throw new FormulaError("name", ref); };
+
+/** The action as a book writes it: name and kind, each field, cost, resistance, then each step. A formula that needs the
+ *  sheet stays as written; one of the action's own fields alone is worked out ("pick(%Círculo, 1, 3, 6)" → 3). */
+export function actionLines(label: string, raw: Action, rules: ActionRules, unit: string): string[] {
+  const a = filledAction(raw, rules), kind = actionKind(rules, a.kind);
+  const look = actionLookup(a, noSheet, optionNumber(rules, a));
+  const worked = (text: string) => {
+    try { const s = calc(text, look); return sumHasDice(s) ? text : String(Math.round(s.k * 100) / 100); } catch { return text; }
+  };
+  const facts = (kind?.fields ?? []).filter(f => a.fields?.[f.name] !== undefined).map(f => {
+    const v = String(a.fields![f.name]);
+    const n = f.role === "range" ? optionNumber(rules, a)(f.name, v) : undefined;
+    return `${f.name}: ${f.type === "formula" ? worked(v) : v}${n ? ` (${n} ${unit})` : ""}`;
+  });
+  workCosts(a, look);
+  const cost = (a.cost ?? []).map(c => `${c.value ?? c.formula} ${c.resource}${c.most ? ` (${t("gm.actions.most")}: ${c.max ?? c.most})` : ""}`).join(", ");
+  const dcField = kind?.fields.find(f => f.role === "dc" && a.resist?.dc === `%{${f.name}}`);
+  const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
+  const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
-  return [label.trim() || t("gm.actions.noName"), head, facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, ...steps].filter(Boolean);
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, ...steps].filter(Boolean);
 }

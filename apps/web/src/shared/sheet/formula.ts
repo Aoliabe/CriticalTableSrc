@@ -1,6 +1,6 @@
 // formula.ts — a sheet's formulas: "10+floor(%Nível/2)+%Destreza+4", "1d8+%Força", "1d20+%{Ataque corpo a corpo}". A name
 // after % is another entry's number (or, in the chat's roll pop-up, the roller's); %{…} or %"…" holds a name with spaces. Numbers,
-// dice, + − × ÷, brackets, and floor ceil round abs min max. Dice may be added and multiplied by a number, nothing more: what
+// dice, + − × ÷, brackets, and floor ceil round abs min max pick. Dice may be added and multiplied by a number, nothing more: what
 // comes out is dice with what's added ("2d6+7"), or a number. Nothing is run as code.
 
 /**
@@ -20,6 +20,8 @@ type Token = { n?: number; dice?: [number, number]; ref?: string; word?: string;
 const TOKEN = /\s*(?:(\d{0,3})d(\d{1,4})(?![\p{L}\p{N}_])|(\d+(?:\.\d+)?)|%[{"“]\s*([^{}"“”%]{1,80}?)\s*[}"”]|%([\p{L}\p{N}_]{1,80})|([a-z]+)|([-+*/×÷(),]))\s*/iuy;
 const FUNCTIONS: Record<string, (...n: number[]) => number> = {
   floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, min: Math.min, max: Math.max,
+  /** pick(n, a, b, c…): the nth of the rest, from 1 (a cost by circle: pick(%Círculo, 1, 3, 6, 10, 15)) */
+  pick: (n, ...rest) => { const v = rest[Math.round(n) - 1]; if (v === undefined) throw new FormulaError("syntax"); return v; },
 };
 
 function tokens(text: string): Token[] {
@@ -97,7 +99,7 @@ export function calc(text: string, lookup: (ref: string) => number): Sum {
     const args = [numberOf(sum())];
     while (isOp(",")) { i++; args.push(numberOf(sum())); }
     expect(")");
-    if ((t.word === "min" || t.word === "max") ? args.length < 1 : args.length !== 1) throw new FormulaError("syntax");
+    if (t.word === "pick" ? args.length < 2 : (t.word === "min" || t.word === "max") ? args.length < 1 : args.length !== 1) throw new FormulaError("syntax");
     return plain(f(...args));
   };
   const out = sum();

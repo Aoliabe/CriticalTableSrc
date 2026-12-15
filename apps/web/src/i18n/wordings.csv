@@ -1010,27 +1010,36 @@ turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reacti
 gm.effects,Effects,Efeitos
 gm.actions,Actions,Ações
 gm.actions.hint,"How spells, powers and skills are used in this game. Sheets' actions pick from these.","Como magias, poderes e perícias são usados neste jogo. As ações das fichas escolhem daqui."
-gm.actions.activations,"Activations (comma separated)","Execuções (separadas por vírgula)"
-gm.actions.ranges,Ranges,Alcances
-gm.actions.range,Range,Alcance
-gm.actions.distance,Distance,Distância
 gm.actions.kinds,Kinds,Tipos
 gm.actions.kind,Kind,Tipo
 gm.actions.name,Name,Nome
 gm.actions.resource,Pays with,Paga com
-gm.actions.costByCircle,Cost by circle,Custo por círculo
-gm.actions.costByCircle.hint,"1st circle, 2nd circle…","1º círculo, 2º círculo…"
-gm.actions.limit,Most to spend at once,Máximo a gastar de uma vez
-gm.actions.limit.hint,A sheet formula: %Nível,Uma fórmula da ficha: %Nível
 gm.actions.dc,DC,CD
-gm.actions.field.circle,Circle,Círculo
-gm.actions.field.tags,Tags,Marcas
-gm.actions.field.activation,Activation,Execução
-gm.actions.field.range,Range,Alcance
-gm.actions.field.target,Target,Alvo
-gm.actions.field.area,Area,Área
-gm.actions.field.duration,Duration,Duração
-gm.actions.field.resist,Resistance,Resistência
+gm.actions.lists,Lists,Listas
+gm.actions.lists.hint,"Choices a field can use, like activations or ranges. A number is optional, such as a distance.","Escolhas que um campo pode usar, como execuções ou alcances. O número é opcional, como uma distância."
+gm.actions.list,List,Lista
+gm.actions.option,Option,Opção
+gm.actions.number,Number,Número
+gm.actions.number.hint,"Optional, such as a distance","Opcional, como uma distância"
+gm.actions.fields,Fields,Campos
+gm.actions.field,Field,Campo
+gm.actions.type,Type,Tipo
+gm.actions.type.text,Text,Texto
+gm.actions.type.number,Number,Número
+gm.actions.type.choice,From a list,De uma lista
+gm.actions.type.formula,Formula,Fórmula
+gm.actions.default,Default,Padrão
+gm.actions.formula,Formula,Fórmula
+gm.actions.role,Role,Papel
+gm.actions.role.hint,What the table uses this field for,Para que a mesa usa este campo
+gm.actions.role.none,—,—
+gm.actions.role.range,Range,Alcance
+gm.actions.role.dc,DC,CD
+gm.actions.costs,Costs,Custos
+gm.actions.costs.hint,"A formula of the action's fields and the sheet: pick(%Circle, 1, 3, 6)","Uma fórmula dos campos da ação e da ficha: pick(%Círculo, 1, 3, 6)"
+gm.actions.most,Most per use,Máximo por uso
+gm.actions.resist,Resistance,Resistência
+gm.actions.noKinds,Add a kind above first.,Adicione um tipo acima primeiro.
 gm.actions.onSuccess,On a success,No sucesso
 gm.actions.onSuccess.none,negates,anula
 gm.actions.onSuccess.half,half,metade
@@ -1051,7 +1060,6 @@ gm.actions.up,Move up,Subir
 gm.actions.text,Description,Descrição
 gm.actions.preview,Preview,Prévia
 gm.actions.noName,(no name),(sem nome)
-gm.actions.circleN,Circle {n},{n}º círculo
 gm.actions.cost,Cost,Custo
 gm.actions.copy,Copy as sheet entry,Copiar como entrada de ficha
 gm.actions.copied,Copied. Paste it into a sheet's entries.,Copiado. Cole nas entradas de uma ficha.
