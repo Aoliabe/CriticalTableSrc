@@ -38,15 +38,17 @@ average around 10 and modifiers around 2. Converting from the command line warns
 
 | CriticalTable | Roll20 |
 |---|---|
-| Personagem | `playername`, `trace`, `torigin`, `tlevel` (class), `charnivel` |
+| Personagem | `playername`, `trace`, `torigin`, `tlevel` (class), `charnivel` (Nível, a number). Atributo-chave: `=%<attribute>` (Jogo do Ano: `cdatributo`; older sheet: the attribute its spells' CDs name most, else the highest of Int/Sab/Car) |
 | PV / PM | `vida` / `vidatotal + vidatemp`, `mana` / `manatotal + manatemp` |
 | Defesa | (parts in its `text`) 10 + `armaduradefesa1` + `armaduradefesa2` + `defesaoutros` + an attribute. Older sheet: Destreza when `defesadestreza` is Sim (1, the default). Jogo do Ano: `modatributodefesa` (Destreza by default) when `defesaatributo` is 1 |
 | CD de magia | Jogo do Ano only: `cdtotal` formula |
-| Atributos | older sheet: the score, modifier = floor(score / 2) − 5 (9 → −1, 26 → +8). Jogo do Ano: the value is the modifier |
+| Atributos | numbers. Older sheet: the score, modifier = floor(score / 2) − 5 (9 → −1, 26 → +8). Jogo do Ano: the value is the modifier |
 | Perícias | `parts`: the attribute (`of` its Atributos entry), ½ nível, treino (a box, ticked when trained), outros, and any armor penalty or other adjustment; the table adds them up, so a changed attribute or ticked box moves the total. Iniciativa is `kind: initiative` |
 | Ataques | `repeating_attacks` (value: the skill used, `ataquetipodedano`, `ataquealcance`; text: `ataquedescricao`): roll = `ataquepericia` total + `bonusataque`; damage = `danoataque` + `dadoextraataque` + `modatributodano` + `danoextraataque`; `margemcriticoataque` → threat, `multiplicadorcriticoataque` → times. Divider rows are skipped |
-| Habilidades, Poderes, Magias 1–5 | names as entries, each description as the entry's `text`; spells show school and CD, and their Tipo, CD, Execução, Alcance, Duração, Alvo/Área, Resistência open with the description. CD: older sheet, `spellcd` as written (an inline roll like `[[12+@{metade_do_nivel}+@{int_mod}]]` is worked out); Jogo do Ano, `cdtotal` + `spellcd`. "-" counts as none |
-| Equipamento | armor, shield, `repeating_equipment` (`equipquantity` × kg: `equipweight` on the older sheet, `equipslot` on Jogo do Ano), Carga (their sum), `ts` (T$), `to` (TO) |
+| Habilidades, Poderes | names as entries (addable sections), each description as the entry's `text` |
+| Magias 1–5 | sections "Magias de Nº círculo" of `kind: Magia` (the system file's spell kind, see docs/examples/tormenta20-actions.json): cells Escola, Execução, Alcance, Duração, Alvo/Área, Resistência, CD (choices linked to the system's lists); `action: {kind: Magia, fields: {Círculo}, resist}` — so the PM cost and the save come from the kind. CD: older sheet, `spellcd` (a number, or `[[12+@{metade_do_nivel}+@{int_mod}]]` / "CAR" as `=N+floor(%Nível/2)+%Attr`); Jogo do Ano, `=%{CD de magia}+spellcd`. "-" counts as none |
+| Armadura e Escudo | armor and shield, ticked when worn: value = Defesa bonus, cell Penalidade |
+| Equipamento | `repeating_equipment` (addable): cells Quantidade (`equipquantity`) and Espaços (`equipweight` on the older sheet, `equipslot` on Jogo do Ano; totaled); Carga, `ts` (T$), `to` (TO) |
 | Notes | proficiencies, `charnotes`, the Roll20 macros (not imported as rolls) |
 
 Recomputed instead of trusted (sheet-worker values, often stale or duplicated in exports — Roll20 then shows modifiers

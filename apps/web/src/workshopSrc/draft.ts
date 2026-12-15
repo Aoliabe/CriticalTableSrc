@@ -1,7 +1,7 @@
 // draft.ts — a character sheet as the sheet workshop edits it: sections of entries, each entry one of a few kinds (a number, a
 // resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
-import { TURN_COSTS, type TurnCost } from "@criticaltable/shared";
+import { TURN_COSTS, type ActionKind, type TurnCost } from "@criticaltable/shared";
 import { LABELED, SHEET_FORMAT, type FieldType, type Labeled, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
@@ -31,15 +31,20 @@ export type DraftEntry = {
   cells: Record<string, string | boolean>;
 };
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
-export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean };
+export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean;
+  /** a choice's options from a list of the system's actions (System → Actions); `options` are the fallback */
+  list?: string };
 /** `labels`: how the section names its usual fields (the field stays, only its words change); `hidden`: usual fields it doesn't ask for. */
 export type DraftSection = {
   key: string; title: string; columns: number; fields: DraftField[]; labels: Partial<Record<Labeled, string>>; hidden: Field[]; entries: DraftEntry[];
   /** players may add and remove its entries at the table */
   addable?: boolean;
+  /** its entries are actions of this kind of the system (Magia): the kind's fields are its columns */
+  kind?: string;
 };
 export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
-export type Draft = { name: string; system: string; notes: string; sections: DraftSection[] };
+/** `rules`: the library file of a system whose action kinds and lists the workshop offers (only the workshop keeps it). */
+export type Draft = { name: string; system: string; notes: string; sections: DraftSection[]; rules?: { assetId: number; title: string } };
 
 let next = 0;
 export const newKey = () => `k${++next}`;
@@ -55,6 +60,15 @@ export const newEntry = (type: EntryType, e: Partial<DraftEntry> = {}): DraftEnt
 export const newSection = (title = "", entries: DraftEntry[] = [], columns = 2, fields: DraftField[] = [], labels: DraftSection["labels"] = {}, hidden: Field[] = []): DraftSection =>
   ({ key: newKey(), title, columns, fields, labels, hidden, entries });
 export const newField = (f: Partial<DraftField> = {}): DraftField => ({ key: newKey(), name: "", type: "text", options: "", total: false, ...f });
+/** The section as one of a kind: the kind's fields it hasn't yet become its columns (a formula is typed in a number column). */
+export function ofKind(s: DraftSection, kind: ActionKind | undefined): DraftSection {
+  if (!kind) return { ...s, kind: undefined };
+  const has = new Set(s.fields.map(f => f.name.trim().toLowerCase()));
+  const more = kind.fields.filter(f => !has.has(f.name.toLowerCase())).map(f => newField({
+    name: f.name, type: f.type === "choice" ? "choice" : f.type === "text" ? "text" : "number", ...(f.list ? { list: f.list } : {}),
+  }));
+  return { ...s, kind: kind.name, fields: [...s.fields, ...more] };
+}
 /** A choice's options as the sheet keeps them. */
 export const optionsOf = (f: DraftField) => [...new Set(f.options.split(",").map(o => o.trim()).filter(Boolean))];
 export const emptyDraft = (): Draft => ({ name: "", system: "", notes: "", sections: [newSection()] });
@@ -118,7 +132,7 @@ export function toRaw(d: Draft): Record<string, unknown> {
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
-      ...labelsOf(s), ...(s.addable ? { addable: true } : {}),
+      ...labelsOf(s), ...(s.addable ? { addable: true } : {}), ...(s.kind?.trim() ? { kind: s.kind.trim() } : {}),
       ...(s.fields.some(f => f.name.trim()) ? { fields: s.fields.filter(f => f.name.trim()).map(fieldOf) } : {}),
       entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(without(e, s.hidden ?? [])), ...cellsOf(e, s.fields) })),
     })).filter(s => s.title || s.entries.length),
@@ -132,7 +146,8 @@ function labelsOf(s: DraftSection): { labels?: Partial<Record<Labeled, string>> 
 }
 
 function fieldOf(f: DraftField): JsonField {
-  return { name: f.name.trim(), type: f.type, ...(f.type === "choice" ? { options: optionsOf(f) } : {}), ...(f.type === "number" && f.total ? { total: true } : {}) };
+  return { name: f.name.trim(), type: f.type, ...(f.type === "choice" ? { options: optionsOf(f), ...(f.list?.trim() ? { list: f.list.trim() } : {}) } : {}),
+    ...(f.type === "number" && f.total ? { total: true } : {}) };
 }
 
 /** An entry's cells, by its section's column names: only what's filled in. */
@@ -188,7 +203,7 @@ export function fromSheet(sheet: JsonSheet): Draft {
   return {
     name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "",
     sections: sheet.sections.map(s => {
-      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total }));
+      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total, ...(f.list ? { list: f.list } : {}) }));
       const entries = s.entries.map(e => ({
         ...draftOf(e),
         cells: Object.fromEntries(fields.flatMap(f => {
@@ -200,7 +215,7 @@ export function fromSheet(sheet: JsonSheet): Draft {
       const held = (f: Field) => entries.some(e => (Array.isArray(e[f as keyof DraftEntry]) ? (e[f as keyof DraftEntry] as unknown[]).length > 0 : e[f as keyof DraftEntry] !== ""));
       const hidden = fields.length && !entries.some(e => e.type === "attack")
         ? (["value", "max", "roll", "use"] as Field[]).filter(f => !held(f) && entries.some(e => FIELDS_OF[e.type].includes(f))) : [];
-      return { ...newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden), ...(s.addable ? { addable: true } : {}) };
+      return { ...newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden), ...(s.addable ? { addable: true } : {}), ...(s.kind ? { kind: s.kind } : {}) };
     }),
   };
 }

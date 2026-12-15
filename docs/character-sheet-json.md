@@ -81,7 +81,8 @@ columns in its `cells`, by name:
   ],
   "entries": [{ "label": "Espada longa", "cells": { "Peso": 2, "Equipado": true } }] }
 ```
-- `type` is `"text"`, `"number"` (may be a formula, `"=%Nível*2"`), `"check"` (a box) or `"choice"` (one of its `options`).
+- `type` is `"text"`, `"number"` (may be a formula, `"=%Nível*2"`), `"check"` (a box) or `"choice"` (one of its `options`); `"list": "Alcance"` takes the options from that list in the system file's `actions`, and a value not among them is kept).
+- `"kind": "Magia"` makes a section of actions of that system kind (spells): its columns are the entries' `action.fields`, so a cell typed at the table changes what the action does (its cost, its DC). The kind's other fields are added as columns, entries get its defaults, and a new entry is a Magia. A field with role `save` (`"Vontade anula"`) sets the resistance.
 - `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`). Formulas name
   it as `%{Section.Column}`: `"=%{Equipamento.Peso}"`.
 - The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.

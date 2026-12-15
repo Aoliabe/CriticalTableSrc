@@ -1,6 +1,7 @@
 // files.ts — where the workshop's sheets live: the maker's Google Drive or OneDrive (through their library), a file on the
 // computer, or the shelf (sheets others made public, cloned into your own cloud). Saved sheets are marked "sheet" in the library,
 // so the shelf can list them once they're public.
+import { readSystemFile, type ActionRules } from "@criticaltable/shared";
 import { api } from "../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../shared/cloudSave";
 import { libText } from "../shared/libCache";
@@ -59,6 +60,13 @@ export function downloadSheet(d: Draft) {
 }
 
 /** The JSON files of your library that may be sheets (not converter scripts). */
+/** The action kinds and lists of a system in your library, for the sheet's sections and columns; throws when it isn't a system. */
+export async function readLibraryRules(assetId: number, title = ""): Promise<ActionRules> {
+  const file = readSystemFile(await libText(assetId), title);
+  if (!file) throw new Error(t("systems.notSystemFile"));
+  return file.actions ?? { lists: [], kinds: [], library: [] };
+}
+
 export const myJsonFiles = async () => (await myLibrary()).filter(a => a.file_type === "json" && !isScript(nameOf(a)));
 
 /** A library file's sheet; throws what to tell people when it isn't one. */

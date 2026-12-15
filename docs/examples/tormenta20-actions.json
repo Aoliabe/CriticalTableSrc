@@ -8,6 +8,9 @@
       { "name": "Alcance", "options": [
         { "name": "Pessoal" }, { "name": "Toque", "value": 1.5 }, { "name": "Curto", "value": 9 },
         { "name": "Médio", "value": 30 }, { "name": "Longo", "value": 90 }, { "name": "Ilimitado" }
+      ] },
+      { "name": "Duração", "options": [
+        { "name": "Instantânea" }, { "name": "1 rodada" }, { "name": "Cena" }, { "name": "Sustentada" }, { "name": "1 dia" }, { "name": "Permanente" }
       ] }
     ],
     "kinds": [
@@ -17,9 +20,9 @@
           { "name": "Escola", "type": "text" },
           { "name": "Execução", "type": "choice", "list": "Execução", "default": "Padrão" },
           { "name": "Alcance", "type": "choice", "list": "Alcance", "role": "range" },
-          { "name": "Alvo", "type": "text" },
-          { "name": "Área", "type": "text" },
-          { "name": "Duração", "type": "text" },
+          { "name": "Alvo/Área", "type": "text" },
+          { "name": "Duração", "type": "choice", "list": "Duração" },
+          { "name": "Resistência", "type": "text", "role": "save" },
           { "name": "CD", "type": "formula", "default": "10+floor(%Nível/2)+%{Atributo-chave}", "role": "dc" }
         ],
         "costs": [{ "resource": "PM", "formula": "pick(%Círculo, 1, 3, 6, 10, 15)", "most": "%Nível" }] },

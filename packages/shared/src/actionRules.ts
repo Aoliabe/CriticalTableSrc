@@ -8,8 +8,9 @@
 /** What a kind's field holds: words, a number, one of a list's options, or a formula of the sheet and the action's own fields. */
 export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
-/** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty. */
-export const FIELD_ROLES = ["range", "dc"] as const;
+/** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty; the resistance
+ *  itself ("Vontade anula": the test, and what a success does). */
+export const FIELD_ROLES = ["range", "dc", "save"] as const;
 export type FieldRole = (typeof FIELD_ROLES)[number];
 /** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
  *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
@@ -85,14 +86,15 @@ export function cleanActionRules(raw: unknown): ActionRules {
       const type: FieldType = FIELD_TYPES.includes(f.type) ? f.type : "text";
       const def: ActionFieldDef = { name: fname, type };
       if (type === "choice") {
-        const list = actionList({ lists, kinds: [], library: [] }, word(f.list));
+        const list = actionList({ lists }, word(f.list));
         if (!list) return undefined;
         def.list = list.name;
       }
       const d = word(typeof f.default === "number" ? String(f.default) : f.default, type === "formula" ? ACTION_RULES.formula : ACTION_RULES.text);
       if (d) def.default = d;
       const role = f.role as FieldRole;
-      const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number" : false;
+      const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number"
+        : role === "save" ? type === "text" || type === "choice" : false;
       if (fits && !roles.has(role)) { roles.add(role); def.role = role; }
       return def;
     });
@@ -152,6 +154,6 @@ function oldCost(k: Record<string, any>): ActionCostRule[] {
 /** Whether a game says anything about actions. */
 export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length || a.library.length);
 /** A kind by name, any case. */
-export const actionKind = (rules: ActionRules, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
+export const actionKind = (rules: Pick<ActionRules, "kinds">, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
 /** A list by name, any case. */
-export const actionList = (rules: ActionRules, name: string | undefined) => (name ? rules.lists.find(l => l.name.toLowerCase() === name.toLowerCase()) : undefined);
+export const actionList = (rules: Pick<ActionRules, "lists">, name: string | undefined) => (name ? rules.lists.find(l => l.name.toLowerCase() === name.toLowerCase()) : undefined);

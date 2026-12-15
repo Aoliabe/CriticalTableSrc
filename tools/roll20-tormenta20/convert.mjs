@@ -104,7 +104,6 @@ function convertDoc(doc, fileName) {
   const warnings = [];
   const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
   const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
-  const kilos = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 
   // Worker values, redone here.
   const level = num(stored.charnivel ?? 1) || 1;
@@ -188,6 +187,18 @@ function convertDoc(doc, fileName) {
   if (stored.defesatotal !== undefined && num(stored.defesatotal) !== defense) {
     warnings.push(`Defesa: computed ${defense}, Roll20 had ${stored.defesatotal} stored`);
   }
+  // The spellcasting attribute (a new spell's CD is 10 + half the level + it): Jogo do Ano's cdatributo; on the older sheet, the
+  // one its spells' CDs name most.
+  const keyAttr = (() => {
+    const named = (w) => ATTRS.find(([a]) => new RegExp(`@\\{${a}_mod\\}|^${a}$`, 'i').test(text(w)))?.[1];
+    if (!oldSheet) return named(stored.cdatributo ?? defaults.cdatributo);
+    const count = {};
+    for (let c = 1; c <= 5; c++) for (const r of rows(`spells${c}`)) { const n = named(r.spellcd); if (n) count[n] = (count[n] ?? 0) + 1; }
+    if (Object.keys(count).length) return Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    // none named: with spells, the highest of the casters' attributes (Inteligência, Sabedoria, Carisma); the player may change it
+    if (![1, 2, 3, 4, 5].some((c) => rows(`spells${c}`).length)) return undefined;
+    return ATTRS.filter(([a]) => ['int', 'sab', 'car'].includes(a)).sort(([a], [b]) => fixed[b + '_mod'] - fixed[a + '_mod'])[0][1];
+  })();
   const hpMax = value('vida_max');
   const mpMax = value('mana_max');
   sections.push({
@@ -195,21 +206,29 @@ function convertDoc(doc, fileName) {
     entries: [
       ['Jogador', stored.playername], ['Raça', stored.trace], ['Origem', stored.torigin],
       ['Classe', stored.tlevel], ['Nível', stored.charnivel],
-    ].filter(([, v]) => text(v)).map(([label, v]) => ({ label, value: clip(text(v), 200) }))
+    ].filter(([, v]) => text(v)).map(([label, v]) => ({ label, value: label === 'Nível' ? level : clip(text(v), 200) }))
       .concat([
         { label: 'PV', value: num(stored.vida), max: hpMax },
         { label: 'PM', value: num(stored.mana), max: mpMax },
         { label: 'Defesa', value: defense, text: defenseParts(value, stored, defaults, num, sign) },
         ...(oldSheet ? [] : [{ label: 'CD de magia', value: value('cdtotal') }]),
+        ...(keyAttr ? [{ label: 'Atributo-chave', value: `=%${keyAttr}` }] : []),
       ]),
   });
   sections.push({
     title: 'Atributos', columns: 3,
-    entries: ATTRS.map(([a, label]) => ({ label, value: sign(fixed[a + '_mod']), roll: sign(fixed[a + '_mod']) })),
+    entries: ATTRS.map(([a, label]) => ({ label, value: fixed[a + '_mod'], roll: sign(fixed[a + '_mod']) })),
+  });
+  // Armor and shield: each a box (worn or not) with its Defesa and penalty.
+  const worn = [[stored.armadura1, stored.armaduradefesa1, stored.armadurapenalidade1], [stored.armadura2, stored.armaduradefesa2, stored.armadurapenalidade2]]
+    .filter(([n]) => text(n));
+  if (worn.length) sections.push({
+    title: 'Armadura e Escudo', labels: { value: 'Defesa' }, fields: [{ name: 'Penalidade', type: 'number' }],
+    entries: worn.map(([n, d, p]) => ({ label: clip(text(n)), value: num(d), check: true, on: true, cells: { Penalidade: Math.abs(num(p)) } })),
   });
   const skillTotals = {};
   sections.push({
-    title: 'Perícias', columns: 3,
+    title: 'Perícias',
     entries: SKILLS.flatMap(([key, label]) => {
       if (key.startsWith('oficio')) {
         const what = text(stored[key + 'nome']);
@@ -262,14 +281,14 @@ function convertDoc(doc, fileName) {
     if (text(r.ataquedescricao)) e.text = clip(withValues(r.ataquedescricao), 4000);
     attacks.push(e);
   }
-  if (attacks.length) sections.push({ title: 'Ataques', entries: attacks });
+  if (attacks.length) sections.push({ title: 'Ataques', columns: 1, addable: true, entries: attacks });
 
   // A list of named things; what's written about each opens under it (`text`).
   const describe = (title, list, nameKey, descKey, details) => {
     const items = rows(list).filter((r) => text(r[nameKey]));
     if (!items.length) return;
     sections.push({
-      title, columns: 1,
+      title, columns: 1, addable: true,
       entries: items.map((r) => {
         const d = details ? details(r) : {};
         const body = [d.form, withValues(r[descKey])].filter(Boolean).join('\n\n');
@@ -279,36 +298,79 @@ function convertDoc(doc, fileName) {
   };
   describe('Habilidades', 'abilities', 'nameability', 'abilitydescription');
   describe('Poderes', 'powers', 'namepower', 'powerdescription');
-  // The old sheet's spell CD is written per spell; Jogo do Ano adds the spell's to the sheet's cdtotal.
-  const cd = oldSheet ? 0 : value('cdtotal');
+  // Spells are actions of the system's "Magia" kind (docs/examples/tormenta20-actions.json): their columns are its fields, the
+  // circle sets what they cost. Choices are written as the system's lists name them; what isn't one of them stays as written.
+  const given = (v) => (/^-*$/.test(text(v)) ? '' : text(v)); // "-": none
+  const cap = (v) => v.charAt(0).toUpperCase() + v.slice(1);
+  const PLACES = { 'você': 'Pessoal', 'voce': 'Pessoal' };
+  const attrOf = (k) => ATTRS.find(([a]) => a === k.toLowerCase().slice(0, 3));
+  // The CD as a formula of the sheet: the older sheet's [[12+@{metade_do_nivel}+@{car_mod}]] → =12+floor(%Nível/2)+%Carisma,
+  // "CAR" → the usual 10 + half the level + Carisma; Jogo do Ano's is the sheet's CD de magia plus the spell's.
+  const spellCd = (raw) => {
+    const w = given(raw);
+    if (!oldSheet) return num(w) ? `=%{CD de magia}${sign(num(w))}` : '=%{CD de magia}';
+    if (!w) return undefined;
+    if (/^-?\d+$/.test(w)) return Number(w);
+    const attr = /^[a-z]{3}$/i.test(w) && attrOf(w);
+    if (attr) return `=10+floor(%Nível/2)+%${attr[1]}`;
+    const f = /^\[\[(.*)\]\]$/.exec(w)?.[1];
+    if (!f) return undefined;
+    let ok = true;
+    const out = f.replace(/@\{([\w-]+)\}/g, (_, n) => {
+      const k = n.toLowerCase(), a = /^(\w{3})_mod$/.exec(k);
+      if (k === 'metade_do_nivel') return 'floor(%Nível/2)';
+      if (a && attrOf(a[1])) return `%${attrOf(a[1])[1]}`;
+      ok = false; return '';
+    }).replace(/\s+/g, '');
+    return ok && /^[\d+\-*/().%\wÀ-ú{}]*$/u.test(out) ? `=${out}` : evaluate(f, {}, 'spellcd') || undefined;
+  };
+  const SPELL_FIELDS = [
+    { name: 'Escola', type: 'text' },
+    { name: 'Execução', type: 'choice', list: 'Execução', options: ['Padrão', 'Movimento', 'Completa', 'Livre', 'Reação'] },
+    { name: 'Alcance', type: 'choice', list: 'Alcance', options: ['Pessoal', 'Toque', 'Curto', 'Médio', 'Longo', 'Ilimitado'] },
+    { name: 'Duração', type: 'choice', list: 'Duração', options: ['Instantânea', '1 rodada', 'Cena', 'Sustentada', '1 dia', 'Permanente'] },
+    { name: 'Alvo/Área', type: 'text' },
+    { name: 'Resistência', type: 'text' },
+    { name: 'CD', type: 'number' },
+  ];
   for (let c = 1; c <= 5; c++) {
-    describe(`Magias de ${c}º círculo`, `spells${c}`, 'namespell', 'spelldescription', (r) => {
-      const given = (v) => (/^-*$/.test(text(v)) ? '' : text(v)); // "-": none
-      // The old sheet's CD is text, often an inline roll such as [[12+@{metade_do_nivel}+@{int_mod}]]: worked out here.
-      const written = given(r.spellcd).replace(/\[\[([^\]]*)\]\]/g, (_, f) => String(evaluate(f, {}, 'spellcd')));
-      const dc = oldSheet ? written : String(cd + num(r.spellcd));
-      return {
-        value: [given(r.spelltipo), given(r.spellresistencia) && dc && `CD ${dc}`].filter(Boolean).join(' · '),
-        form: [['Tipo', r.spelltipo], ['CD', dc], ['Execução', r.spellexecucao], ['Alcance', r.spellalcance],
-          ['Duração', r.spellduracao], ['Alvo/Área', r.spellalvoarea], ['Resistência', r.spellresistencia]]
-          .filter(([, v]) => given(v)).map(([l, v]) => `${l}: ${given(v)}`).join('\n'),
-      };
+    const items = rows(`spells${c}`).filter((r) => text(r.namespell));
+    if (!items.length) continue;
+    sections.push({
+      title: `Magias de ${c}º círculo`, columns: 1, addable: true, kind: 'Magia', fields: SPELL_FIELDS,
+      entries: items.map((r) => {
+        const resist = given(r.spellresistencia), save = /^(nenhum|none)/i.test(resist) ? '' : resist;
+        const cells = {
+          Escola: cap(given(r.spelltipo)), Execução: cap(given(r.spellexecucao)),
+          Alcance: PLACES[given(r.spellalcance).toLowerCase()] ?? cap(given(r.spellalcance)),
+          Duração: cap(given(r.spellduracao)), 'Alvo/Área': given(r.spellalvoarea), Resistência: cap(save), CD: spellCd(r.spellcd),
+        };
+        for (const k of Object.keys(cells)) if (cells[k] === '' || cells[k] === undefined) delete cells[k];
+        const outcome = /metade/i.test(save) ? 'half' : /parcial/i.test(save) ? 'partial' : /anula|desacredita/i.test(save) ? 'none' : undefined;
+        const body = withValues(r.spelldescription);
+        return {
+          label: clip(text(r.namespell)), ...(body ? { text: clip(body, 4000) } : {}), cells,
+          action: { kind: 'Magia', fields: { Círculo: c }, steps: [],
+            ...(save ? { resist: { save: cap(save.split(/[\s,(]+/)[0]), ...(outcome ? { onSuccess: outcome } : {}) } } : {}) },
+        };
+      }),
     });
   }
   const items = rows('equipment').filter((r) => text(r.equipname));
-  if (items.length || text(stored.ts) || text(stored.to)) {
+  const money = [['T$', stored.ts], ['TO', stored.to], ['Joia', stored.joia]].filter(([, v]) => text(v));
+  if (items.length || money.length) {
     sections.push({
-      title: 'Equipamento',
+      title: 'Equipamento', addable: true,
+      fields: [{ name: 'Quantidade', type: 'number' }, { name: 'Espaços', type: 'number', total: true }],
       entries: [
-        ...[['Armadura', stored.armadura1, stored.armaduradefesa1], ['Escudo', stored.armadura2, stored.armaduradefesa2]]
-          .filter(([, n]) => text(n)).map(([l, n, d]) => ({ label: clip(text(n)), value: `${l} +${num(d)}` })),
         ...items.map((r) => {
-          const qty = text(r.equipquantity), kg = num(r[weightKey]);
-          return { label: clip(text(r.equipname)), value: (kg ? `${qty ? `${qty} × ` : ''}${kilos(kg)} kg` : qty) || undefined };
+          const cells = {};
+          if (text(r.equipquantity)) cells.Quantidade = num(r.equipquantity);
+          if (num(r[weightKey])) cells.Espaços = num(r[weightKey]);
+          return { label: clip(text(r.equipname)), ...(Object.keys(cells).length ? { cells } : {}) };
         }),
-        ...(load ? [{ label: 'Carga', value: `${kilos(load)} kg` }] : []),
-        ...(text(stored.ts) ? [{ label: 'T$', value: text(stored.ts) }] : []),
-        ...(text(stored.to) ? [{ label: 'TO', value: text(stored.to) }] : []),
+        ...(load ? [{ label: 'Carga', value: Math.round(load * 10) / 10 }] : []),
+        ...money.map(([label, v]) => ({ label, value: /^\s*-?\d+([.,]\d+)?\s*$/.test(text(v)) ? num(v) : clip(text(v), 200) })),
       ],
     });
   }

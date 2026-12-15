@@ -1,7 +1,8 @@
 // Builder.tsx — the sheet workshop's editor: the sheet's name, system and notes; its sections (ready-made blocks or empty), each
 // with entries of a kind (a number, a resource, an attack, a skill made of parts…) that asks only for its own fields. The sheet
 // as the tables will show it is beside it, worked out as it's typed. New, open (your library, a file), save to your cloud, download.
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { actionKind, actionList, type ActionRules } from "@criticaltable/shared";
 import { useT } from "../i18n/i18n";
 import { ActionButton } from "../ui/ActionButton";
 import { InlineNotice } from "../ui/InlineNotice";
@@ -11,12 +12,20 @@ import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
 import { FIELD_TYPES, type JsonSheet } from "../shared/sheet/json";
 import {
-  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
+  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, ofKind, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
   startEntry, type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftField, type DraftPart, type DraftSection, type EntryType, type Field,
   type SectionBlock,
 } from "./draft";
-import { downloadSheet, myJsonFiles, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
+import { downloadSheet, myJsonFiles, readLibraryRules, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
+
+/** The action kinds and lists of the system the sheet is for (its file in your library), when one is picked. */
+const Rules = createContext<ActionRules | null>(null);
+/** A choice column's options: its system list's when it has one (and the system is picked), else as typed. */
+const choicesOf = (f: DraftField, rules: ActionRules | null) => {
+  const list = f.list && rules ? actionList(rules, f.list) : undefined;
+  return list ? list.options.map(o => o.name) : optionsOf(f);
+};
 
 type Props = {
   draft: Draft; origin: Origin; dirty: boolean;
@@ -34,8 +43,10 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props
   const setSection = (i: number, f: (s: DraftSection) => DraftSection) =>
     change(d => ({ ...d, sections: d.sections.map((s, k) => (k === i ? f(s) : s)) }));
   const labels = useMemo(() => [...new Set(draft.sections.flatMap(s => s.entries.map(e => e.label.trim())).filter(Boolean))], [draft]);
+  const rules = useLoad(async () => (draft.rules ? readLibraryRules(draft.rules.assetId, draft.rules.title) : null), [draft.rules?.assetId]);
 
   return (
+    <Rules.Provider value={draft.rules ? rules.data : null}>
     <div className="workshop-builder">
       <div className="workshop-editor">
         <Toolbar draft={draft} origin={origin} dirty={dirty} load={load} setOrigin={setOrigin} open={() => setOpening(true)} />
@@ -45,6 +56,8 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props
                                                   onChange={e => change(d => ({ ...d, name: e.target.value }))} /></label>
           <label>{t("workshop.system")} <input className="session-input-text" maxLength={80} value={draft.system}
                                                onChange={e => change(d => ({ ...d, system: e.target.value }))} /></label>
+          <RulesPick picked={draft.rules} pick={r => change(d => ({ ...d, rules: r }))} />
+          {draft.rules && rules.error && <span className="error-msg" role="alert">{rules.error.message}</span>}
         </div>
         <datalist id="workshopLabels">{labels.map(l => <option key={l} value={l} />)}</datalist>
         {draft.sections.map((s, i) => (
@@ -58,9 +71,26 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props
           <textarea className="session-input-text" rows={3} maxLength={20000} value={draft.notes} onChange={e => change(d => ({ ...d, notes: e.target.value }))} />
         </label>
       </div>
-      <Preview draft={draft} />
+      <Preview draft={draft} rules={draft.rules ? rules.data : null} />
       {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o) => { load(d, o); setOpening(false); }} />}
     </div>
+    </Rules.Provider>
+  );
+}
+
+/** Which system file of your library gives the sheet its action kinds (a section of spells) and lists (a column's options). */
+function RulesPick({ picked, pick }: { picked: Draft["rules"]; pick: (r: Draft["rules"]) => void }) {
+  const t = useT();
+  const { data: files } = useLoad(myJsonFiles, []);
+  const list = files ?? (picked ? [{ asset_id: picked.assetId, title: picked.title } as LibItem] : []);
+  return (
+    <label title={t("workshop.rules.hint")}>{t("workshop.rules")}
+      <select className="select-dropdown" value={picked?.assetId ?? ""}
+              onChange={e => { const a = list.find(x => x.asset_id === Number(e.target.value)); pick(a ? { assetId: a.asset_id, title: nameOf(a) } : undefined); }}>
+        <option value="">—</option>
+        {list.map(a => <option key={a.asset_id} value={a.asset_id}>{nameOf(a)}</option>)}
+      </select>
+    </label>
   );
 }
 
@@ -103,12 +133,12 @@ function Toolbar({ draft, origin, dirty, load, setOrigin, open }: Omit<Props, "c
 }
 
 /** The sheet as the tables will show it, or why it can't be one yet. */
-function Preview({ draft }: { draft: Draft }) {
+function Preview({ draft, rules }: { draft: Draft; rules: ActionRules | null }) {
   const t = useT();
   const read = useMemo((): { sheet?: JsonSheet; why?: string } => { try { return { sheet: sheetOf(draft) }; } catch (e) { return { why: (e as Error).message }; } }, [draft]);
   return (
     <aside className="workshop-preview" aria-label={t("workshop.preview")}>
-      {read.sheet ? <SheetPreview sheet={read.sheet} /> : <p className="empty-msg">{read.why}</p>}
+      {read.sheet ? <SheetPreview sheet={read.sheet} rules={rules ?? undefined} /> : <p className="empty-msg">{read.why}</p>}
     </aside>
   );
 }
@@ -147,6 +177,7 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
     ...x, entries: [...x.entries, type === "skill" ? skillEntry("", words.attributes[0] ?? "", words.training, words.other) : startEntry(type)],
   }));
   const what = s.title || t("workshop.section");
+  const rules = useContext(Rules);
   return (
     <fieldset className="workshop-section">
       <legend className="workshop-section-head">
@@ -155,6 +186,15 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
         {!s.fields.length && <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
         </select></label>}
+        {(s.kind || !!rules?.kinds.length) && (
+          <label title={t("workshop.kind.hint")}>{t("workshop.kind")}
+            <select className="select-dropdown" value={s.kind ?? ""} onChange={e => set(x => ofKind(x, rules ? actionKind(rules, e.target.value) : undefined))}>
+              <option value="">—</option>
+              {s.kind && !rules?.kinds.some(k => k.name === s.kind) && <option value={s.kind}>{s.kind}</option>}
+              {rules?.kinds.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
+            </select>
+          </label>
+        )}
         <label title={t("workshop.addable.hint")}><input type="checkbox" checked={!!s.addable} onChange={e => set(x => ({ ...x, addable: e.target.checked || undefined }))} /> {t("workshop.addable")}</label>
         <Arrange first={first} last={last} move={move} remove={remove} what={what} />
       </legend>
@@ -247,6 +287,7 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
   const set = (fields: DraftField[]) => setSection(x => ({ ...x, fields }));
   const put = (i: number, f: Partial<DraftField>) => set(fields.map((x, k) => (k === i ? { ...x, ...f } : x)));
   const count = shown.length + fields.length;
+  const rules = useContext(Rules), lists = rules?.lists ?? [];
   return (
     <details className="workshop-about workshop-columns" open={fields.length > 0 || sec.hidden.length > 0 || Object.keys(sec.labels).length > 0 || undefined}>
       <summary title={t("workshop.fieldsHint")}>{t("workshop.fields")}{count > 0 && ` (${count})`}</summary>
@@ -275,7 +316,15 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
           <select className="select-dropdown" aria-label={t("workshop.fieldType")} value={f.type} onChange={e => put(i, { type: e.target.value as DraftField["type"] })}>
             {FIELD_TYPES.map(x => <option key={x} value={x}>{t(`workshop.fieldType.${x}`)}</option>)}
           </select>
-          {f.type === "choice" && <input className="session-input-text" size={18} maxLength={400} placeholder={t("workshop.fieldOptions")} aria-label={t("workshop.fieldOptions")}
+          {f.type === "choice" && (lists.length > 0 || f.list) && (
+            <select className="select-dropdown" title={t("workshop.fieldList.hint")} aria-label={t("workshop.fieldList")} value={f.list ?? ""}
+                    onChange={e => put(i, { list: e.target.value || undefined })}>
+              <option value="">{t("workshop.fieldList.none")}</option>
+              {f.list && !lists.some(l => l.name === f.list) && <option value={f.list}>{f.list}</option>}
+              {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+            </select>
+          )}
+          {f.type === "choice" && <input className="session-input-text" size={18} maxLength={400} placeholder={t(f.list ? "workshop.fieldOptions.else" : "workshop.fieldOptions")} aria-label={t("workshop.fieldOptions")}
                                          value={f.options} onChange={e => put(i, { options: e.target.value })} />}
           {f.type === "number" && <label title={t("workshop.fieldTotalHint")}><input type="checkbox" checked={f.total} onChange={e => put(i, { total: e.target.checked })} /> {t("workshop.fieldTotal")}</label>}
           <Arrange first={i === 0} last={i === fields.length - 1} move={by => set(moved(fields, i, by))} remove={() => set(fields.filter((_, k) => k !== i))}
@@ -289,6 +338,7 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
 
 /** An entry's cells, one per column of its section. */
 function Cells({ fields, cells, set }: { fields: DraftField[]; cells: DraftEntry["cells"]; set: (key: string, v: string | boolean) => void }) {
+  const rules = useContext(Rules);
   return (
     <div className="workshop-fields">
       {fields.filter(f => f.name.trim()).map(f => {
@@ -300,7 +350,8 @@ function Cells({ fields, cells, set }: { fields: DraftField[]; cells: DraftEntry
             {f.type === "choice" ? (
               <select className="select-dropdown" value={typeof v === "string" ? v : ""} onChange={e => set(f.key, e.target.value)}>
                 <option value="">—</option>
-                {optionsOf(f).map(o => <option key={o} value={o}>{o}</option>)}
+                {typeof v === "string" && v && !choicesOf(f, rules).includes(v) && <option value={v}>{v}</option>}
+                {choicesOf(f, rules).map(o => <option key={o} value={o}>{o}</option>)}
               </select>
             ) : (
               <input className="session-input-text" size={f.type === "number" ? 6 : 14} maxLength={f.type === "number" ? 300 : 200}

@@ -178,7 +178,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields); the builder edits them under its steps. See the sheet's `action`.
 
-A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own). One of each per kind.
+A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own), or `"save"` (text or a choice like *Vontade anula*, *Fortitude metade*: the resistance, its first word the save and *metade/anula/parcial* what a success does; *nenhuma* or *-* removes it). One of each per kind.
 
 A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number.
 

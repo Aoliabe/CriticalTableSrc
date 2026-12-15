@@ -88,7 +88,7 @@ async function pagesOfCharacter(character: number): Promise<Pages[]> {
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
     const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`, true, kind), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
-    return { ...pages, json: withEdits(pages.json!, values) };
+    return { ...pages, json: withEdits(pages.json!, values, table.getState().system.actions) };
   }
   const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
   return { ...pages, fields: withTyped(pages.fields, values) };

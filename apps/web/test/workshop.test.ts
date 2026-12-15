@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { jsonRollables, parseSheetJson } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
-import { fromSheet, newEffect, newField, newSection, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
+import { fromSheet, ofKind, newEffect, newField, newSection, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
 
 const words = { title: "", attributes: ["Strength", "Dexterity"], resources: ["HP"], attack: "Sword", skills: ["Stealth"], training: "Trained", other: "Other" };
 const draft = (): Draft => ({
@@ -145,4 +145,18 @@ it("a section players may add to stays marked through the file", () => {
   const raw = toRaw(d) as { sections: { addable?: boolean }[] };
   expect(raw.sections.map(s => s.addable)).toEqual([true, undefined]);
   expect(fromSheet(parseSheetJson(JSON.stringify(raw))).sections.map(s => s.addable)).toEqual([true, undefined]);
+});
+
+it("a section of an action kind takes its fields as columns, and keeps its kind and list links", () => {
+  const kind = { name: "Magia", fields: [
+    { name: "Círculo", type: "number" as const }, { name: "Execução", type: "choice" as const, list: "Execução" }, { name: "CD", type: "formula" as const }] , costs: [] };
+  const s = ofKind(newSection("Magias", [startEntry("text", "Sono")], 2, [newField({ name: "círculo", type: "number" })]), kind);
+  expect(s.kind).toBe("Magia");
+  expect(s.fields.map(f => [f.name, f.type, f.list])).toEqual([["círculo", "number", undefined], ["Execução", "choice", "Execução"], ["CD", "number", undefined]]);
+  s.entries[0]!.cells = { [s.fields[1]!.key]: "Padrão" };
+  const raw = toRaw({ name: "Hero", system: "", notes: "", sections: [s] }) as { sections: { kind?: string; fields: { list?: string }[]; entries: { cells?: object }[] }[] };
+  expect(raw.sections[0]).toMatchObject({ kind: "Magia", fields: [{}, { list: "Execução" }, {}], entries: [{ cells: { Execução: "Padrão" } }] });
+  const back = fromSheet(parseSheetJson(JSON.stringify(raw))).sections[0]!;
+  expect([back.kind, back.fields[1]!.list]).toEqual(["Magia", "Execução"]);
+  expect(ofKind(back, undefined).kind).toBeUndefined();
 });

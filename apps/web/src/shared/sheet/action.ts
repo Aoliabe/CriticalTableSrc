@@ -40,6 +40,8 @@ export type Action = {
   steps: ActionStep[];
   /** its formula fields worked out on the sheet (filled by `settle`) */
   worked?: Record<string, number>;
+  /** its formula fields that can't be worked out: why */
+  fieldWrong?: Record<string, Wrong>;
   /** worked out: the sheet's passives that change it (their DC, dice and cost are in), and what each says when it's used */
   passives?: { label: string; say?: string }[];
   /** what may be added when it's cast, each up to `max` times */
@@ -287,14 +289,16 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
 /** The action's costs worked out: each line's value and most (or why not). */
 /** Its formula fields and its DC, worked out with `look` (the sheet's numbers behind the action's own); those that can't be stay as written. */
 export function workFields(a: Action, look: (ref: string) => number) {
-  delete a.worked;
+  delete a.worked; delete a.fieldWrong;
   if (a.resist) delete a.resist.n;
-  const worked: Record<string, number> = {};
+  const worked: Record<string, number> = {}, wrong: Record<string, Wrong> = {};
   for (const [k, v] of Object.entries(a.fields ?? {})) {
     if (typeof v !== "string" || !isFormula(v)) continue;
-    try { worked[k] = Math.round(look(k)); } catch { /* shown as written */ }
+    try { worked[k] = Math.round(look(k)); }
+    catch (err) { wrong[k] = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) }; }
   }
   if (Object.keys(worked).length) a.worked = worked;
+  if (Object.keys(wrong).length) a.fieldWrong = wrong;
   if (a.resist?.dc) {
     try { const s = calc(a.resist.dc.replace(/^\s*=/, ""), look); if (!sumHasDice(s)) a.resist.n = Math.round(s.k); } catch { /* shown as written */ }
   }
@@ -385,6 +389,39 @@ export function filledAction(a: Action, rules: ActionRules): Action {
   const resist = a.resist && !a.resist.dc && dc && fields[dc.name] !== undefined ? { ...a.resist, dc: `%{${dc.name}}` } : a.resist;
   return { ...a, kind: kind.name, ...(Object.keys(fields).length ? { fields } : { fields: undefined }), ...(resist ? { resist } : {}),
     ...(kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}) };
+}
+
+/** An action of a sheet's kind section, as the table's system has its kind: the kind's defaults where it says nothing, its
+ *  costs when it has none, its DC field behind a resistance with none (unlike `filledAction`, what it says is kept). */
+export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds">): Action {
+  const kind = actionKind(rules, a.kind);
+  if (!kind) return a;
+  const fields = { ...a.fields };
+  for (const f of kind.fields) {
+    if (Object.keys(fields).some(k => same(k, f.name)) || f.default === undefined || f.default === "") continue;
+    fields[f.name] = f.type === "number" && isFinite(Number(f.default)) ? Number(f.default) : f.default;
+  }
+  const dc = kind.fields.find(f => f.role === "dc"), dcName = dc && Object.keys(fields).find(k => same(k, dc.name));
+  const save = kind.fields.find(f => f.role === "save"), saveName = save && Object.keys(fields).find(k => same(k, save.name));
+  const said = saveName ? resistOf(String(fields[saveName])) : undefined;
+  const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
+  const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
+  const { resist: _, ...rest } = a;
+  return { ...rest, kind: kind.name, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}),
+    ...(!a.cost?.length && kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}) };
+}
+
+/**
+ * A resistance as a sheet writes it: "Vontade anula", "Reflexos reduz à metade", "Fortitude parcial" → the test and what a success
+ * does (anula, desacredita: nothing; metade, half: half; parcial: the lesser part). null: none ("nenhuma", "-", "none").
+ */
+export function resistOf(said: string): { save: string; onSuccess?: (typeof RESIST_OUTCOMES)[number] } | null | undefined {
+  const s = said.trim();
+  if (!s) return undefined;
+  if (/^(-+|—|nenhum[a]?|none|no)$/i.test(s)) return null;
+  const word = s.split(/[\s,(]+/)[0]!;
+  const onSuccess = /metade|half/i.test(s) ? "half" : /parcial|partial/i.test(s) ? "partial" : /anula|desacredita|negat|none/i.test(s) ? "none" : undefined;
+  return { save: word.charAt(0).toUpperCase() + word.slice(1), ...(onSuccess ? { onSuccess } : {}) };
 }
 
 /** An action as a JSON sheet's entry (docs/character-sheet-json.md), filled from its kind: to paste into a sheet. */

@@ -20,7 +20,7 @@ export function cellText(e: JsonEntry, f: JsonField): string {
 export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
   (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
 /** The section's entries show a value or rolls besides their columns. */
-const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || e.action || e.formulas);
+const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || (e.action && !s.kind) || e.formulas);
 
 /** A field's own name in this section ("Bônus" for the roll), before its value; in a table it heads the column instead. */
 export function fieldTag(s: Pick<JsonSection, "labels" | "fields">, k: Labeled): ReactNode {

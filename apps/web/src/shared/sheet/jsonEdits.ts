@@ -10,11 +10,13 @@
 //   <entry>|on     its box: turned on or off
 //   <entry>|new    on an added entry: its kind ("" or "attack")
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
-//   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false)
+//   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
+//                  in a section of an action kind, the action's field of that name
 //   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
 import type { SheetValue, SheetValues } from "@criticaltable/shared";
-import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet } from "./json";
+import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
+import { nameKey } from "./formula";
 
 export const NOTES_PIECE = 4000;
 export const NOTES_PIECES = 10;
@@ -58,8 +60,9 @@ export function notesChange(text: string): Record<string, SheetValue | null> {
 export type EditedEntry = JsonEntry & { id: string };
 export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSection, "entries"> & { entries: EditedEntry[] })[] };
 
-/** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet. */
-export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
+/** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet.
+ *  `rules`: the table's system (cleanSheet). */
+export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRules): EditedSheet {
   const ids = entryIds(sheet);
   const text = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : undefined);
   const cellEdits = new Map<string, [string, SheetValue][]>();
@@ -69,7 +72,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
     const id = k.slice(0, i);
     cellEdits.set(id, [...(cellEdits.get(id) ?? []), [k.slice(i + 3), v]]);
   }
-  const edit = (id: string, e: JsonEntry): (JsonEntry & { id: string }) | null => {
+  const edit = (id: string, e: JsonEntry, kind?: string): (JsonEntry & { id: string }) | null => {
     if (values[`${id}|gone`] === true) return null;
     const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
     for (const f of FIELDS) {
@@ -87,6 +90,10 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
     for (const [name, v] of cellEdits.get(id) ?? []) {
       out.cells = { ...out.cells }; out.cellFormulas = { ...out.cellFormulas };
       delete out.cells[name]; delete out.cellFormulas[name];
+      if (kind && out.action?.fields) {                          // the action's field the cell shows: what's typed takes its place
+        out.action = { ...out.action, fields: { ...out.action.fields } };
+        for (const k of Object.keys(out.action.fields)) if (nameKey(k) === nameKey(name)) delete out.action.fields[k];
+      }
       if (typeof v === "boolean") out.cells[name] = v;
       else if (/^\s*=/.test(v)) out.cellFormulas[name] = v.trim();
       else if (v.trim()) out.cells[name] = v.trim();
@@ -104,13 +111,13 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
     return out;
   };
   const sections = sheet.sections.map((s, i) => {
-    const entries = s.entries.map((e, j) => edit(ids[i][j], e)).filter((e): e is EditedEntry => !!e);
+    const entries = s.entries.map((e, j) => edit(ids[i][j], e, s.kind)).filter((e): e is EditedEntry => !!e);
     const added = Object.keys(values)
       .filter(k => k.startsWith(`${s.title}/+`) && k.endsWith("|new") && k.slice(s.title.length + 1).indexOf("/") < 0)
       .sort()
       .map(k => {
         const id = k.slice(0, -"|new".length);
-        return edit(id, { label: "", ...(values[k] === "attack" ? { kind: "attack" as const } : {}) });
+        return edit(id, { label: "", ...(values[k] === "attack" ? { kind: "attack" as const } : {}) }, s.kind);
       })
       .filter((e): e is EditedEntry => !!e);
     const all = [...entries, ...added], at = (e: EditedEntry, n: number) => { const v = Number(text(`${e.id}|at`)); return Number.isFinite(v) && text(`${e.id}|at`) !== undefined ? v : n; };
@@ -120,7 +127,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
   const notes = pieces.some(p => p !== undefined) ? pieces.map(p => p ?? "").join("") : sheet.notes;
   // Checked as any sheet; keys go back on by position (an entry the checks leave out, an empty label, takes its key with it).
   const raw = { ...sheet, notes, sections };
-  const clean = cleanSheet(raw) as unknown as EditedSheet;
+  const clean = cleanSheet(raw, rules) as unknown as EditedSheet;
   clean.sections.forEach((s, i) => {
     const kept = sections[i].entries.filter(e => e.label.trim());
     s.entries.forEach((e, j) => { e.id = kept[j].id; });

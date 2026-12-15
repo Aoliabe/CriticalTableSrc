@@ -2,14 +2,15 @@
 // is making, or a sheet on the shelf. Formulas show what they come to; one that can't be worked out is marked, with why.
 import { useMemo, useState } from "react";
 import { useT } from "../i18n/i18n";
-import { isOff, type JsonSheet } from "../shared/sheet/json";
+import { isOff, type JsonSheet, type SheetRules } from "../shared/sheet/json";
 import { withEdits } from "../shared/sheet/jsonEdits";
 import { AttackNotes, partsText, wrongText } from "../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../ui/sheets/SheetTable";
 
-export function SheetPreview({ sheet: read }: { sheet: JsonSheet }) {
+/** `rules`: the system's action kinds and lists, for sections of a kind and columns from a list. */
+export function SheetPreview({ sheet: read, rules }: { sheet: JsonSheet; rules?: SheetRules }) {
   const t = useT();
-  const sheet = useMemo(() => withEdits(read, {}), [read]);
+  const sheet = useMemo(() => withEdits(read, {}, rules), [read, rules]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
   return (

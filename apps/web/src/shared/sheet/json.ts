@@ -1,10 +1,10 @@
 // json.ts — a character sheet written as JSON (format "criticaltable-sheet"), in place of a PDF. Made of sections of entries;
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
-import { cleanEffectCosts, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
+import { actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, cleanPassive, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { actionLookup, cleanAction, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -58,8 +58,12 @@ export type JsonEntry = AttackSetup & {
   cellWrong?: Record<string, { why: FormulaWhy; ref?: string }>;
 };
 export type CellValue = string | number | boolean;
-/** A section's column: every entry of the section may fill it. A `total` adds the column up (entries turned off left out). */
-export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean };
+/**
+ * A section's column: every entry of the section may fill it. A `total` adds the column up (entries turned off left out).
+ * A choice's `list` names one of the system's lists (System -> Actions): at a table whose system has it, its options are that
+ * list's; `options` are what it offers elsewhere (and a value not among them is kept as written).
+ */
+export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean; list?: string };
 export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
@@ -83,11 +87,18 @@ const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\
 /** The usual fields a section may name its own way ("roll" shown as "Bônus"): only the words change, the field (and `/r atk`) stays. */
 export const LABELED = ["value", "max", "roll", "damage", "use"] as const;
 export type Labeled = (typeof LABELED)[number];
-/** `addable`: players may add and remove its entries (a list: inventory, spells). When no section of a sheet says so, all may. */
+/**
+ * `addable`: players may add and remove its entries (a list: inventory, spells). When no section of a sheet says so, all may.
+ * `kind`: its entries are actions of this kind of the system's ("Magia"): its columns (but boxes) are their action's fields, and
+ * at a table whose system has the kind, its fields join the columns and it gives what an action of it lacks (defaults, costs).
+ */
 export type JsonSection = {
   title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; addable?: boolean;
+  kind?: string;
   totals?: Record<string, number>;
 };
+/** What a sheet takes of its table's system: the kinds and lists of its actions. */
+export type SheetRules = Pick<ActionRules, "lists" | "kinds">;
 /** Whether players may add and remove entries in this section: the sheet's marked sections only, or all when none is marked. */
 export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addable?: boolean }) =>
   sheet.sections.some(x => x.addable) ? !!s.addable : true;
@@ -120,13 +131,15 @@ export function partValue(sheet: JsonSheet, p: JsonPart): number {
   return p.value ?? 0;
 }
 
-/** A sheet object as it's checked (`format` aside): what doesn't fit is left out, totals made of parts are added up. */
-export function cleanSheet(raw: any): JsonSheet {
+/** A sheet object as it's checked (`format` aside): what doesn't fit is left out, totals made of parts are added up.
+ *  `rules`: the table's system, for the sections of an action kind and the columns linked to its lists. */
+export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   const sections: JsonSection[] = [];
   let entries = 0;
   for (const s of Array.isArray(raw.sections) ? raw.sections.slice(0, LIMIT.sections) : []) {
     if (!s || typeof s !== "object") continue;
-    const fields = cleanFields(s.fields);
+    const kind = str(s.kind, LIMIT.label);
+    const fields = sectionFields(cleanFields(s.fields), kind, rules);
     const list: JsonEntry[] = [];
     for (const e of Array.isArray(s.entries) ? s.entries : []) {
       if (!e || typeof e !== "object" || entries >= LIMIT.entries) continue;
@@ -177,6 +190,7 @@ export function cleanSheet(raw: any): JsonSheet {
       if (e.pin === true) out.pin = true;
       if (e.say === true && out.kind !== "attack") out.say = true;
       Object.assign(out, cleanCells(e, fields));
+      if (kind) { const a = kindAction(out, fields, kind, rules); if (a) out.action = a; }
       list.push(out);
       entries++;
     }
@@ -184,7 +198,7 @@ export function cleanSheet(raw: any): JsonSheet {
     const labels: Partial<Record<Labeled, string>> = {};
     for (const k of LABELED) { const l = str(s.labels?.[k], LIMIT.field); if (l) labels[k] = l; }
     sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
-      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}) });
+      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}), ...(kind ? { kind } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
@@ -204,8 +218,10 @@ export function cleanFields(raw: unknown): JsonField[] {
     const field: JsonField = { name, type };
     if (type === "choice") {
       const options = [...new Set((Array.isArray(f.options) ? f.options : []).map((o: unknown) => str(o, LIMIT.option)).filter(Boolean))].slice(0, LIMIT.options) as string[];
-      if (!options.length) continue;
+      const list = str(f.list, LIMIT.field);
+      if (!options.length && !list) continue;
       field.options = options;
+      if (list) field.list = list;
     }
     if (type === "number" && f.total === true) field.total = true;
     out.push(field);
@@ -223,10 +239,76 @@ function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cel
       if (isPartFormula(raw) && raw.trim()) formulas[f.name] = raw.trim().slice(0, LIMIT.formula);
       else if (num(raw) !== undefined) cells[f.name] = num(raw)!;
     } else if (f.type === "check") { if (raw === true) cells[f.name] = true; }
-    else if (f.type === "choice") { const v = str(raw, LIMIT.option); if (f.options!.includes(v)) cells[f.name] = v; }
+    else if (f.type === "choice") { const v = str(raw, LIMIT.option), o = optionOf(f, v); if (o ?? (f.list && v)) cells[f.name] = o ?? v; }
     else { const v = str(raw, LIMIT.cell); if (v) cells[f.name] = v; }
   }
   return { ...(Object.keys(cells).length ? { cells } : {}), ...(Object.keys(formulas).length ? { cellFormulas: formulas } : {}) };
+}
+
+/** A choice's option written any case ("padrão" is "Padrão"). */
+const optionOf = (f: JsonField, v: string) => f.options?.find(o => o.toLowerCase() === v.toLowerCase());
+/** A kind's field as a column: words, a number (a formula's too: "=…" makes one), or a pick of its list. */
+const kindColumn = (f: ActionRules["kinds"][number]["fields"][number]): JsonField =>
+  f.type === "choice" ? { name: f.name, type: "choice", options: [], ...(f.list ? { list: f.list } : {}) } : { name: f.name, type: f.type === "text" ? "text" : "number" };
+
+/**
+ * A section's columns at a table with these rules: those it writes, in its order (a kind's field takes the kind's type and list),
+ * then its kind's other fields; a choice linked to a list the system has offers that list's options.
+ */
+export function sectionFields(own: JsonField[], kind?: string, rules?: SheetRules): JsonField[] {
+  const k = rules && kind ? actionKind(rules, kind) : undefined;
+  const of = (f: JsonField) => k?.fields.find(x => nameKey(x.name) === nameKey(f.name));
+  const out = own.map(f => {
+    const d = of(f);
+    if (!d || f.type === "check") return f;
+    const col: JsonField = { ...kindColumn(d), name: f.name };
+    if (col.type === "choice") col.options = f.options ?? [];           // its own, until the list's take their place
+    if (col.type === "number" && f.total) col.total = true;
+    return col;
+  });
+  for (const d of k?.fields ?? []) if (!out.some(f => nameKey(f.name) === nameKey(d.name))) out.push(kindColumn(d));
+  return out.map(f => {
+    const list = rules && f.type === "choice" && f.list ? actionList(rules, f.list) : undefined;
+    return list?.options.length ? { ...f, options: list.options.map(o => o.name) } : f;
+  });
+}
+
+/** An entry of a kind's section as the action it is: its cells (but boxes) are the action's fields, the section's kind its kind
+ *  when it says none; at a table whose system has the kind, it gets the kind's defaults and costs where it says nothing. */
+function kindAction(e: JsonEntry, fields: JsonField[], kind: string, rules?: SheetRules): Action | undefined {
+  const into: Record<string, string | number> = { ...e.action?.fields };
+  for (const f of fields) {
+    if (f.type === "check") continue;
+    const v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+    if (v === undefined || typeof v === "boolean") continue;
+    for (const k of Object.keys(into)) if (nameKey(k) === nameKey(f.name)) delete into[k];
+    into[f.name] = v;
+  }
+  const a = cleanAction({ ...e.action, kind: e.action?.kind || kind, fields: into, steps: e.action?.steps ?? [] });
+  return a && rules ? kindFilled(a, rules) : a;
+}
+
+/** A kind's section shows its entries' action fields in its columns (formulas as they came to): kept as cells, the way any
+ *  table's are shown and edited. */
+function mirrorCells(e: JsonEntry, fields: JsonField[]) {
+  const a = e.action;
+  for (const f of fields) {
+    if (f.type === "check") continue;
+    if (e.cells) delete e.cells[f.name];
+    if (e.cellFormulas) delete e.cellFormulas[f.name];
+    if (e.cellWrong) delete e.cellWrong[f.name];
+    const k = Object.keys(a?.fields ?? {}).find(x => nameKey(x) === nameKey(f.name));
+    if (!a || k === undefined) continue;
+    const v = a.fields![k]!;
+    if (typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"))) {
+      e.cellFormulas = { ...e.cellFormulas, [f.name]: v };
+      const n = a.worked?.[k];
+      if (n !== undefined) e.cells = { ...e.cells, [f.name]: n };
+      else e.cellWrong = { ...e.cellWrong, [f.name]: a.fieldWrong?.[k] ?? { why: "syntax" } };
+    } else if (f.type === "number" && num(v) !== undefined) e.cells = { ...e.cells, [f.name]: num(v)! };
+    else e.cells = { ...e.cells, [f.name]: f.type === "choice" ? optionOf(f, String(v)) ?? String(v) : String(v) };
+  }
+  for (const k of ["cells", "cellFormulas", "cellWrong"] as const) if (e[k] && !Object.keys(e[k]!).length) delete e[k];
 }
 
 const TURNS = /^(\d{1,3}|\d{0,2}d\d{1,3}([+-]\d{1,3})?)$/i;
@@ -301,6 +383,8 @@ export function numberOnSheet(sheet: JsonSheet, ref: string): number | undefined
 function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>) {
   const names = namesOf(sheet), state = new Map<JsonEntry, "busy" | "done">();
   const passives = sheet.sections.flatMap(s => s.entries.filter(e => e.passive));
+  const ofKind = new Map<JsonEntry, JsonField[]>();
+  for (const s of sheet.sections) if (s.kind) for (const e of s.entries) ofKind.set(e, s.fields ?? []);
   // the effects on each entry, and those that reach it through the entries its formulas name
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
   for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
@@ -422,6 +506,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       }
     }
     if (e.cellWrong && !Object.keys(e.cellWrong).length) delete e.cellWrong;
+    const kindFields = ofKind.get(e);
+    if (kindFields) mirrorCells(e, kindFields);                          // before a total of its section adds it up
     if (e.parts) e.roll = signed(e.parts.reduce((n, p) => {
       if (p.check && !p.on) return n;
       if (!p.of) return n + (p.value ?? 0);

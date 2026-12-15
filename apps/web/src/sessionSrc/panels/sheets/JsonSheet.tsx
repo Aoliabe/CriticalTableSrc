@@ -93,7 +93,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
       if (!s.saving && (s.missed || at !== s.asked)) { s.missed = false; s.load(); }
     }
   };
-  const sheet = useMemo(() => (file && values ? withEdits(file, values) : null), [file, values]);
+  const actionRules = useTable(s => s.system.actions);                   // its kinds' sections and the columns on the system's lists
+  const sheet = useMemo(() => (file && values ? withEdits(file, values, actionRules) : null), [file, values, actionRules]);
 
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
