@@ -18,7 +18,7 @@ import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/type
 import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
 import { pickEntry } from "./entryAction";
-import { mayEdit, noteSheetInit, table } from "../../store/tableStore";
+import { mayEdit, noteSheetInit, table, tableRules } from "../../store/tableStore";
 
 /** A PDF's fields and words; a JSON sheet has none, only `json`. */
 export type Pages = { fields: SheetField[]; words: SheetWord[]; json?: JsonSheet };
@@ -88,7 +88,7 @@ async function pagesOfCharacter(character: number): Promise<Pages[]> {
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
     const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`, true, kind), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
-    return { ...pages, json: withEdits(pages.json!, values, table.getState().system.actions) };
+    return { ...pages, json: withEdits(pages.json!, values, tableRules()) };
   }
   const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
   return { ...pages, fields: withTyped(pages.fields, values) };

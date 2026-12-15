@@ -6,8 +6,8 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
-  FIELD_ROLES, FIELD_TYPES, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionOption, type ActionRules, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
+  FIELD_ROLES, FIELD_TYPES, GAME_LISTS, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
 } from "@criticaltable/shared";
 import {
   MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
@@ -44,7 +44,7 @@ const Add = ({ label, onClick }: { label: string; onClick: () => void }) => (
 );
 
 export function ActionsSection() {
-  const { system, setSystem } = useSystem();
+  const { system, setSystem, resources } = useSystem();
   const a = system.actions;
   const set = (patch: Partial<ActionRules>, turns?: Partial<TurnEconomy>) =>
     setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, ...patch }), ...(turns ? { turns: { ...system.turns, ...turns } } : {}) }));
@@ -57,7 +57,7 @@ export function ActionsSection() {
       </div>
     </Section>
     <TurnsSection />
-    <ActionBuilder rules={a} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
+    <ActionBuilder rules={withGame(a, gameLists(system.targets, resources))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
 
@@ -144,6 +144,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
       {kinds.map((k, i) => {
         const putField = (j: number, f: Partial<ActionFieldDef>) => set(at(kinds, i, { fields: at(k.fields, j, f) }));
         const putCost = (j: number, c: Partial<ActionCostRule>) => set(at(kinds, i, { costs: at(k.costs, j, c) }));
+        const steps = k.steps ?? [], putStep = (j: number, x: Partial<KindStep>) => set(at(kinds, i, { steps: at(steps, j, x) }));
         return (
           <div key={i} className="actions-kind">
             <div className="actions-row">
@@ -155,12 +156,15 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
               <div key={j} className="actions-row actions-sub">
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={f.name} onSave={v => putField(j, { name: v })} />
                 <select className="select-dropdown" aria-label={t("gm.actions.type")} value={f.type}
-                        onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name : undefined }); }}>
-                  {FIELD_TYPES.map(x => <option key={x} value={x} disabled={x === "choice" && !lists.length}>{t(`gm.actions.type.${x}`)}</option>)}
+                        onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name ?? GAME_LISTS[0] : undefined }); }}>
+                  {FIELD_TYPES.map(x => <option key={x} value={x}>{t(`gm.actions.type.${x}`)}</option>)}
                 </select>
                 {f.type === "choice" && (
-                  <select className="select-dropdown" aria-label={t("gm.actions.list")} value={f.list} onChange={e => putField(j, { list: e.target.value })}>
+                  <select className="select-dropdown" aria-label={t("gm.actions.list")} title={t("gm.actions.gameLists.hint")} value={f.list} onChange={e => putField(j, { list: e.target.value })}>
                     {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+                    <optgroup label={t("gm.actions.gameLists")}>
+                      {GAME_LISTS.map(g => <option key={g} value={g}>{t(`gm.actions.game.${g.slice(1)}`)}</option>)}
+                    </optgroup>
                   </select>
                 )}
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.default")} placeholder={t(f.type === "formula" ? "gm.actions.formula" : "gm.actions.default")}
@@ -194,6 +198,26 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             <div className="actions-sub">
               <Add label={t("gm.actions.cost")} onClick={() => set(at(kinds, i, { costs: [...k.costs, { resource: resources[0]?.name ?? "PM", formula: "1" }] }))} />
             </div>
+            <span className="actions-label" title={t("gm.actions.kindSteps.hint")}>{t("gm.actions.steps")}</span>
+            {steps.map((x, j) => (
+              <div key={j} className="actions-row actions-sub">
+                <select className="select-dropdown" aria-label={t("gm.actions.step")} value={x.do} onChange={e => putStep(j, { do: e.target.value as KindStep["do"] })}>
+                  {KIND_STEPS.map(d => <option key={d} value={d}>{t(`gm.actions.do.${d}`)}</option>)}
+                </select>
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.hit")} placeholder={`${t("gm.actions.hit")}: %Bônus`} value={x.hit ?? ""}
+                                               onSave={v => putStep(j, { hit: v || undefined })} />}
+                {(x.do === "atk" || x.do === "heal") && <SavedInput className="session-input-text" aria-label={t("gm.actions.dice")} placeholder="%Dano" value={x.dice ?? ""}
+                                                                    onSave={v => putStep(j, { dice: v || undefined })} />}
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.label")} placeholder={t("gm.actions.label")} value={x.label ?? ""}
+                            onSave={v => putStep(j, { label: v || undefined })} />
+                <Remove onClick={() => set(at(kinds, i, { steps: without(steps, j) }))} />
+              </div>
+            ))}
+            {steps.length < ACTION_RULES.steps && (
+              <div className="actions-sub">
+                <Add label={t("gm.actions.step")} onClick={() => set(at(kinds, i, { steps: [...steps, { do: "atk" }] }))} />
+              </div>
+            )}
           </div>
         );
       })}

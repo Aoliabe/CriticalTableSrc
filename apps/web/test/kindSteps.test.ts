@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { cleanActionRules, gameLists, withGame } from "@criticaltable/shared";
+import { cleanSheet } from "../src/shared/sheet/json";
+import { stepAim } from "../src/shared/sheet/action";
+
+const rules = withGame(cleanActionRules({
+  lists: [{ name: "Alcance", options: [{ name: "Curto", value: 9 }, { name: "Médio", value: 30 }] }],
+  kinds: [{ name: "Ataque", fields: [
+    { name: "Bônus", type: "formula", default: "%Luta+2" },
+    { name: "Dano", type: "text", default: "1d8+%Força" },
+    { name: "Margem", type: "number", default: "19", role: "threat" },
+    { name: "Multiplicador", type: "number", default: "3", role: "times" },
+    { name: "Tipo", type: "choice", list: "@damage", role: "type" },
+    { name: "Alcance", type: "choice", list: "Alcance", default: "Curto" },
+    { name: "Metros", type: "formula", default: "%Alcance*2" },
+  ], costs: [], steps: [{ do: "atk", hit: "%{Bônus}", dice: "%{Dano}" }] }],
+}), gameLists({ types: ["Corte", "Perfuração"], elements: ["Fogo"], saveFrom: ["Fortitude"], attackFrom: ["Luta"] }, [{ name: "PV" }, { name: "PM" }]));
+
+const raw = {
+  name: "Ayla",
+  sections: [
+    { title: "Atributos", entries: [{ label: "Luta", value: 5 }, { label: "Força", value: 3 }] },
+    { title: "Ataques", kind: "Ataque", entries: [{ label: "Espada", cells: { Tipo: "Corte" } }] },
+    { title: "Equipamento", fields: [
+      { name: "Quantidade", type: "number", blank: 1 }, { name: "Espaços", type: "number" },
+      { name: "Total", type: "number", formula: "=%Quantidade*%Espaços", total: true }],
+      entries: [{ label: "Corda", cells: { Espaços: 1 } }, { label: "Flechas", cells: { Quantidade: 20, Espaços: 0.05 } }] },
+    { title: "Carga", entries: [{ label: "Peso", value: "=%{Equipamento.Total}" }] },
+  ],
+};
+
+describe("kind steps, roles and game lists", () => {
+  const s = cleanSheet(raw, rules), espada = s.sections[1]!.entries[0]!;
+
+  it("rolls the kind's steps from its fields", () => {
+    expect(espada.action?.steps[0]).toMatchObject({ do: "atk", hit: "+7", dice: "1d8+3", type: "Corte" });
+  });
+
+  it("gives the threat and multiplier to the roll, and its damage type", () => {
+    expect(stepAim(espada.action!.steps[0]!, espada.action)).toMatchObject({ threat: 19, times: 3, setup: { type: "Corte" } });
+  });
+
+  it("a choice field counts as its option's number", () => {
+    expect(espada.cells?.Metros).toBe(18);
+  });
+
+  it("offers the game's lists to choice fields", () => {
+    expect(s.sections[1]!.fields!.find(f => f.name === "Tipo")!.options).toEqual(["Corte", "Perfuração", "Fogo"]);
+  });
+});
+
+describe("row formulas", () => {
+  const s = cleanSheet(raw, rules), [corda, flechas] = s.sections[2]!.entries;
+
+  it("works a column out on each row, an empty number counting as its blank", () => {
+    expect(corda!.cells?.Total).toBe(1);
+    expect(flechas!.cells?.Total).toBe(1);
+  });
+
+  it("adds the column up for the sheet", () => {
+    expect(s.sections[3]!.entries[0]!.value).toBe(2);
+  });
+});

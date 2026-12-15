@@ -2,7 +2,7 @@
 // changes it like the React panels do (useTable.ts), and neither knows the other.
 import { createStore } from "zustand/vanilla";
 import {
-  DEFAULT_SYSTEM,
+  DEFAULT_SYSTEM, gameLists, withGame,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
 } from "@criticaltable/shared";
@@ -286,6 +286,14 @@ export type Aim = {
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };
+/** The system's action rules with the game's own lists at hand (its resources, damage types, saves). Memoized on what makes them. */
+let rulesMade: { a: unknown; t: unknown; r: unknown; out: ReturnType<typeof withGame<System["actions"]>> } | null = null;
+export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) {
+  const { actions, targets } = s.system;
+  if (rulesMade?.a !== actions || rulesMade.t !== targets || rulesMade.r !== s.resources)
+    rulesMade = { a: actions, t: targets, r: s.resources, out: withGame(actions, gameLists(targets, s.resources)) };
+  return rulesMade.out;
+}
 export const cast = (c: Omit<Cast, "id"> | null) => set({ casting: c ? { ...c, id: Date.now() } : null });
 export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
 export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });

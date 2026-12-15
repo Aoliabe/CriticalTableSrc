@@ -16,8 +16,11 @@ export type ActionStep = {
   /** its dice ("6d6", "2d8+3"); worked out from `formula` when written with names ("2d8+%Sabedoria") */
   dice?: string;
   formula?: string;
-  /** an attack's roll to hit ("1d20+12") */
+  /** an attack's roll to hit ("1d20+12", "+12": the table's main dice); worked out from `hitFormula` ("%{Bônus}") */
   hit?: string;
+  hitFormula?: string;
+  /** an attack's damage type or element (System -> Targets), for the roll pop-up */
+  type?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
@@ -46,6 +49,12 @@ export type Action = {
   passives?: { label: string; say?: string }[];
   /** what may be added when it's cast, each up to `max` times */
   options?: ActionOption[];
+  /** filled from its kind: the numbers of its choice fields' options (a range's distance), by field */
+  picked?: Record<string, number>;
+  /** filled from its kind: the fields that hold its critical, by role */
+  roles?: { threat?: string; times?: string };
+  /** its critical worked out on the sheet (filled by `settle`) */
+  crit?: { threat?: number; times?: number };
 };
 
 /**
@@ -171,8 +180,10 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (dice && (s.do === "atk" || s.do === "heal")) {
       if (isFormula(dice)) step.formula = dice; else if (DICE.test(dice)) step.dice = dice;
     }
-    const hit = str(s.hit, LIMIT.roll).replace(/\s+/g, "");
-    if (hit && s.do === "atk" && DICE.test(hit)) step.hit = hit;
+    const hit = str(s.hitFormula ?? s.hit, LIMIT.formula).replace(/\s+/g, "");
+    if (hit && s.do === "atk") { if (isFormula(hit)) step.hitFormula = hit; else if (DICE.test(hit)) step.hit = hit; }
+    const type = str(s.type, LIMIT.word);
+    if (type && s.do === "atk") step.type = type;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -256,10 +267,26 @@ export function withOptions(a: Action, times: readonly number[]): { action: Acti
       const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f;
       out.fields = { ...out.fields, [name]: v };
       if (out.worked) delete out.worked[name];
+      if (out.picked?.[name] !== undefined) { const { [name]: _, ...rest } = out.picked; out.picked = rest; }
     }
   });
   if (extra) for (const c of out.cost ?? []) if (c.value !== undefined) c.value = Math.max(0, c.value + extra);
   return { action: out, extra, chosen };
+}
+
+/** A step's formula with the action's dice fields put in its place ("%{Dano}" → "(1d8+%Força)"): a field gives a number
+ *  to other formulas, but a step's dice may take its dice. */
+export function withDiceFields(text: string, a: Action): string {
+  const dice = Object.entries(a.fields ?? {}).filter((x): x is [string, string] => typeof x[1] === "string" && /\d*d\d/i.test(x[1]));
+  if (!dice.length) return text;
+  const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let out = text;
+  for (let i = 0; i < 3; i++) {
+    const was = out;
+    for (const [name, v] of dice) out = out.replace(new RegExp(`%\\{${esc(name)}\\}|%${esc(name)}(?![\\p{L}\\p{N}_])`, "giu"), `(${v.replace(/^\s*=/, "")})`);
+    if (out === was) break;
+  }
+  return out;
 }
 
 /** A name's number in the action's formulas: its own field when it has one by that name (a number, or a formula worked out in
@@ -272,7 +299,7 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
     const v = a.fields![name]!;
     if (typeof v === "number") return v;
     if (/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
-    const n = options?.(name, v);
+    const n = a.picked?.[name] ?? options?.(name, v);
     if (n !== undefined) return n;
     if (!isFormula(v) && !/[\d(]/.test(v)) throw new FormulaError("number", ref);
     if (busy.has(name)) throw new FormulaError("loop", ref);
@@ -289,8 +316,13 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
 /** The action's costs worked out: each line's value and most (or why not). */
 /** Its formula fields and its DC, worked out with `look` (the sheet's numbers behind the action's own); those that can't be stay as written. */
 export function workFields(a: Action, look: (ref: string) => number) {
-  delete a.worked; delete a.fieldWrong;
+  delete a.worked; delete a.fieldWrong; delete a.crit;
   if (a.resist) delete a.resist.n;
+  const crit: NonNullable<Action["crit"]> = {};
+  for (const [role, name] of Object.entries(a.roles ?? {}) as ["threat" | "times", string][]) {
+    try { const n = Math.round(look(name)); if (n > 0) crit[role] = n; } catch { /* the table's own */ }
+  }
+  if (Object.keys(crit).length) a.crit = crit;
   const worked: Record<string, number> = {}, wrong: Record<string, Wrong> = {};
   for (const [k, v] of Object.entries(a.fields ?? {})) {
     if (typeof v !== "string" || !isFormula(v)) continue;
@@ -343,11 +375,14 @@ export function actionOfUse(use: string): Action | undefined {
 /** What an entry does when used: its action, or its `use` read as one. */
 export const actionOf = (e: { action?: Action; use?: string }): Action | undefined => e.action ?? (e.use ? actionOfUse(e.use) : undefined);
 
-/** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled). */
-export function stepAim(s: ActionStep): { way: AimWay; dice: string; label: string; hit?: string } | null {
+/** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
+ *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; threat?: number; times?: number; setup?: { type: string } } | null {
   if (s.do === "say") return null;
-  const dice = s.dice ?? "";
-  return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}) };
+  const dice = s.dice ?? "", atk = s.do === "atk";
+  return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+    ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
+    ...(atk && s.type ? { setup: { type: s.type } } : {}) };
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
@@ -393,7 +428,7 @@ export function filledAction(a: Action, rules: ActionRules): Action {
 
 /** An action of a sheet's kind section, as the table's system has its kind: the kind's defaults where it says nothing, its
  *  costs when it has none, its DC field behind a resistance with none (unlike `filledAction`, what it says is kept). */
-export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds">): Action {
+export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partial<Pick<ActionRules, "lists" | "game">>): Action {
   const kind = actionKind(rules, a.kind);
   if (!kind) return a;
   const fields = { ...a.fields };
@@ -407,8 +442,22 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds">): Action
   const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
   const { resist: _, ...rest } = a;
-  return { ...rest, kind: kind.name, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}),
-    ...(!a.cost?.length && kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}) };
+  const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
+  // its kind's steps when it has none of its own; an attack's damage type from its type field when it names none
+  const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
+  const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).map(s => (s.do === "atk" && !s.type && typed ? { ...s, type: typed } : s));
+  const roles: NonNullable<Action["roles"]> = {};
+  for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
+  // the numbers of its choice fields' options
+  const picked: Record<string, number> = {};
+  if (rules.lists) for (const f of kind.fields) {
+    const k = f.type === "choice" ? Object.keys(fields).find(x => same(x, f.name)) : undefined, v = k !== undefined ? fields[k] : undefined;
+    const n = typeof v === "string" ? actionList({ lists: rules.lists, game: rules.game }, f.list)?.options.find(o => same(o.name, v))?.value : undefined;
+    if (n !== undefined) picked[k!] = n;
+  }
+  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}),
+    ...(!a.cost?.length && kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}),
+    ...(Object.keys(roles).length ? { roles } : {}), ...(Object.keys(picked).length ? { picked } : {}) };
 }
 
 /**

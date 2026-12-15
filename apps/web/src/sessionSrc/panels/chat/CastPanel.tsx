@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, castFacts, optionText, stepAim, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, castFacts, optionText, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { say } from "../../store/actions";
@@ -45,7 +46,7 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
-    const a = stepAim(s)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
+    const a = stepAimed(s, applied.action)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
       ...(!paid.current && costs ? { costs } : {}) });
     open.current = i;

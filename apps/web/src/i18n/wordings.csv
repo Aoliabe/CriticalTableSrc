@@ -122,6 +122,10 @@ workshop.fieldList.hint,"Options from a list in the system's Actions tab","Opç�
 workshop.rules,Rules from,Regras de
 workshop.rules.hint,"A system file in your library: its action kinds and lists","Um arquivo de sistema da sua biblioteca: seus tipos de ação e listas"
 workshop.fieldTotal,Total,Total
+workshop.fieldFormula,Row formula,Fórmula da linha
+workshop.fieldFormula.hint,"Worked out on each row from its own columns (%Quantidade), else from the sheet","Calculada em cada linha pelas suas colunas (%Quantidade), senão pela ficha"
+workshop.fieldBlank,Empty counts as,Vazio conta como
+workshop.fieldBlank.hint,"What an empty cell counts as in row formulas (1 for a quantity)","Quanto uma célula vazia vale nas fórmulas da linha (1 para uma quantidade)"
 workshop.fieldTotalHint,"Adds the column up, leaving out entries turned off. Formulas name it as %{Section.Column}.","Soma a coluna, sem as entradas desligadas. Fórmulas a chamam de %{Seção.Coluna}."
 workshop.entryType,Kind,Tipo
 workshop.type.text,Text,Texto
@@ -1062,6 +1066,16 @@ gm.actions.role.none,—,—
 gm.actions.role.range,Range,Alcance
 gm.actions.role.dc,DC,CD
 gm.actions.role.save,Resistance,Resistência
+gm.actions.role.threat,Critical range,Margem de ameaça
+gm.actions.role.times,Critical multiplier,Multiplicador
+gm.actions.role.type,Damage type,Tipo de dano
+gm.actions.gameLists,The game's,Do jogo
+gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências)"
+gm.actions.game.resources,Resources,Recursos
+gm.actions.game.damage,Damage types,Tipos de dano
+gm.actions.game.saves,Saves,Resistências
+gm.actions.game.attacks,Attack rolls,Testes de ataque
+gm.actions.kindSteps.hint,"What its actions do when they say nothing; % names a field (hit %Bônus, dice %Dano)","O que suas ações fazem quando não dizem nada; % nomeia um campo (acerto %Bônus, dados %Dano)"
 gm.actions.costs,Costs,Custos
 gm.actions.costs.hint,"A formula of the action's fields and the sheet: pick(%Circle, 1, 3, 6)","Uma fórmula dos campos da ação e da ficha: pick(%Círculo, 1, 3, 6)"
 gm.actions.most,Most per use,Máximo por uso
@@ -1298,6 +1312,7 @@ sheets.usePinned,"Use it: roll, attack or send to the chat","Usar: rolar, atacar
 sheets.pin,Keep on the token card,Fixar no card do token
 sheets.unpin,Take off the token card,Tirar do card do token
 sheets.attackWithIt,Attack with it,Atacar com isto
+sheets.useIt,Roll it,Rolar
 sheets.hideText,Hide what it says,Esconder a descrição
 sheets.notJson,That file isn't valid JSON.,Esse arquivo não é um JSON válido.
 sheets.noConverter,"This JSON isn't a CriticalTable sheet, and this table has no converter script (Game master panel → System → Sheets).","Este JSON não é uma ficha do CriticalTable, e esta mesa não tem script conversor (Painel do mestre → Sistema → Fichas)."

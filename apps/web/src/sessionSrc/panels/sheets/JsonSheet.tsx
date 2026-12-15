@@ -18,14 +18,14 @@ import { useLoad } from "../../../ui/useLoad";
 import { libText } from "../../../shared/libCache";
 import { socket } from "../../network/sockets";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
-import { aim, noteSheetInit, openChat, table } from "../../store/tableStore";
+import { aim, noteSheetInit, openChat, table, tableRules } from "../../store/tableStore";
 import { LIMITS, SHEET_VALUES } from "@criticaltable/shared";
 import { IconButton } from "../../../ui/IconButton";
 import chatIcon from "../../../../assets/chatIcon.png";
 import diceIcon from "../../../../assets/diceIcon.png";
 import bookmarkIcon from "../../../../assets/bookmarkIcon.png";
 import { useTable } from "../../store/useTable";
-import { attackEntry, feltText, rollsOf, shareAndUse } from "./entryAction";
+import { attackEntry, feltText, rollsOf, rolledAction, shareAndUse, takeAction } from "./entryAction";
 import { convertersMark, fillFrom, readJsonSheet } from "./sheetValues";
 import { isModelSheet } from "@criticaltable/shared";
 import { t as tr } from "../../../i18n/i18n";
@@ -93,7 +93,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
       if (!s.saving && (s.missed || at !== s.asked)) { s.missed = false; s.load(); }
     }
   };
-  const actionRules = useTable(s => s.system.actions);                   // its kinds' sections and the columns on the system's lists
+  const actionRules = useTable(s => tableRules(s));                       // its kinds' sections and the columns on the system's lists
   const sheet = useMemo(() => (file && values ? withEdits(file, values, actionRules) : null), [file, values, actionRules]);
 
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -123,6 +123,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const attackWith = (e: EditedEntry) => attackEntry(c.name, token, rollables, e);
   /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
   const share = (e: EditedEntry) => shareAndUse(c.name, token, live, e);
+  /** An action's rolls (a spell that attacks): the cast panel or the roll pop-up, without saying it in the chat first. */
+  const act = (e: EditedEntry) => takeAction(c.name, token, e);
   /** An entry turned on or off (Mage armor cast, the armor taken off): kept for the character, and said in the chat. */
   const turn = (e: EditedEntry) => {
     const on = isOff(e);
@@ -153,7 +155,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
         /** a cell written in place: not a formula's, nor one an effect is changing now */
         const cell = may ? (x: JsonEntry, f: JsonField) => {
           const e = x as EditedEntry;
-          if (e.cellFormulas?.[f.name] || live.felt.get(e)) return undefined;
+          if (f.formula || e.cellFormulas?.[f.name] || live.felt.get(e)) return undefined;
           return <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
         } : undefined;
         const rows: TableRow[] = s.entries.map(e => {
@@ -167,6 +169,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                   {may && <IconButton icon={bookmarkIcon} className={e.pin ? "json-icon json-pin on" : "json-icon json-pin"} aria-pressed={!!e.pin}
                                       title={tr(e.pin ? "sheets.unpin" : "sheets.pin")} onClick={() => void save({ [`${e.id}|pin`]: e.pin ? null : true })} />}
                   {may && e.kind === "attack" && rolls.length > 0 && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.attackWithIt")} onClick={() => attackWith(e)} />}
+                  {may && e.kind !== "attack" && rolledAction(e) && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.useIt")} onClick={() => act(e)} />}
                   {may && e.kind !== "attack" && (e.say || e.text || felt || e.formulas?.use || e.use || e.action) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
                   {e.check && (may
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>

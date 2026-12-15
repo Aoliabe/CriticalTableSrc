@@ -36,7 +36,7 @@ describe("action rules", () => {
   it("the Tormenta20 example loads as a part of its own and replaces the table's block", () => {
     const file = readSystemFile(t20)!;
     expect(partsOf(file)).toEqual(["actions"]);
-    expect(file.actions!.kinds.map(k => k.name)).toEqual(["Magia", "Poder", "Perícia"]);
+    expect(file.actions!.kinds.map(k => k.name)).toEqual(["Magia", "Poder", "Perícia", "Ataque"]);
     expect(file.actions!.kinds[0]!.costs[0]!.formula).toBe("pick(%Círculo, 1, 3, 6, 10, 15)");
     const table = { ...DEFAULT_SYSTEM, actions: cleanActionRules({ kinds: [{ name: "Old" }] }) };
     const after = systemOf(file, table);

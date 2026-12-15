@@ -9,8 +9,9 @@
 export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty; the resistance
- *  itself ("Vontade anula": the test, and what a success does). */
-export const FIELD_ROLES = ["range", "dc", "save"] as const;
+ *  itself ("Vontade anula": the test, and what a success does); an attack's critical (from what number, and what it multiplies);
+ *  its damage's type or element. */
+export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type"] as const;
 export type FieldRole = (typeof FIELD_ROLES)[number];
 /** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
  *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
@@ -35,13 +36,31 @@ export type ActionFieldDef = {
 /** What using one costs: the resource, a formula of the action's fields and the sheet ("pick(%Círculo, 1, 3, 6, 10, 15)"),
  *  and the most one may spend at once ("%Nível"). */
 export type ActionCostRule = { resource: string; formula: string; most?: string };
-export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[] };
+/** A step every action of a kind takes when it says none of its own, written with the action's fields: an attack
+ *  `{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }`. Its type is the action's damage type field's, when it has one. */
+export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: string; hit?: string; label?: string };
+export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
+export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[] };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown> };
-export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[] };
+/** `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; game?: ActionList[] };
+/**
+ * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
+ * saves and what attacks roll with (System -> Targets). Named with "@", they're filled at the table, not written in the block.
+ */
+export const GAME_LISTS = ["@resources", "@damage", "@saves", "@attacks"] as const;
+export type GameList = (typeof GAME_LISTS)[number];
+/** The game's own lists, from its targets' rules and its resources. */
+export function gameLists(targets: { types: string[]; elements: string[]; saveFrom: string[]; attackFrom: string[] }, resources: { name: string }[]): ActionList[] {
+  const of = (name: GameList, names: string[]): ActionList => ({ name, options: [...new Set(names)].slice(0, 60).map(n => ({ name: n })) });
+  return [of("@resources", resources.map(r => r.name)), of("@damage", [...targets.types, ...targets.elements]), of("@saves", targets.saveFrom), of("@attacks", targets.attackFrom)];
+}
+/** Rules with the game's own lists at hand. */
+export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
 export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
 export const ACTION_RULES = { lists: 16, options: 24, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999,
-  library: 300, label: 80, ruleText: 1500, action: 4000 } as const;
+  library: 300, label: 80, ruleText: 1500, action: 4000, steps: 6 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 /** The named things of a list, each once (any case), within a count; `make` leaves one out by giving nothing. */
@@ -86,15 +105,17 @@ export function cleanActionRules(raw: unknown): ActionRules {
       const type: FieldType = FIELD_TYPES.includes(f.type) ? f.type : "text";
       const def: ActionFieldDef = { name: fname, type };
       if (type === "choice") {
-        const list = actionList({ lists }, word(f.list));
+        const game = GAME_LISTS.find(g => g === word(f.list).toLowerCase());
+        const list = game ?? actionList({ lists }, word(f.list))?.name;
         if (!list) return undefined;
-        def.list = list.name;
+        def.list = list;
       }
       const d = word(typeof f.default === "number" ? String(f.default) : f.default, type === "formula" ? ACTION_RULES.formula : ACTION_RULES.text);
       if (d) def.default = d;
       const role = f.role as FieldRole;
       const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number"
-        : role === "save" ? type === "text" || type === "choice" : false;
+        : role === "save" || role === "type" ? type === "text" || type === "choice"
+        : role === "threat" || role === "times" ? type === "number" || type === "formula" : false;
       if (fits && !roles.has(role)) { roles.add(role); def.role = role; }
       return def;
     });
@@ -105,7 +126,14 @@ export function cleanActionRules(raw: unknown): ActionRules {
       const most = word(c.most, ACTION_RULES.formula);
       costs.push({ resource, formula, ...(most ? { most } : {}) });
     }
-    return { name, fields, costs };
+    const steps: KindStep[] = [];
+    for (const x of Array.isArray(k.steps) ? k.steps : []) {
+      if (!x || !KIND_STEPS.includes(x.do) || steps.length >= ACTION_RULES.steps) continue;
+      const step: KindStep = { do: x.do };
+      for (const f of ["dice", "hit", "label"] as const) { const v = word(typeof x[f] === "number" ? String(x[f]) : x[f], ACTION_RULES.formula); if (v) step[f] = v; }
+      if (step.do !== "say" || step.label) steps.push(step);
+    }
+    return { name, fields, costs, ...(steps.length ? { steps } : {}) };
   });
   return { lists, kinds, library: cleanLibrary(r.library) };
 }
@@ -155,5 +183,9 @@ function oldCost(k: Record<string, any>): ActionCostRule[] {
 export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length || a.library.length);
 /** A kind by name, any case. */
 export const actionKind = (rules: Pick<ActionRules, "kinds">, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
-/** A list by name, any case. */
-export const actionList = (rules: Pick<ActionRules, "lists">, name: string | undefined) => (name ? rules.lists.find(l => l.name.toLowerCase() === name.toLowerCase()) : undefined);
+/** A list by name, any case (one of the game's, "@damage", when the rules have them at hand). */
+export const actionList = (rules: Pick<ActionRules, "lists" | "game">, name: string | undefined) => {
+  if (!name) return undefined;
+  const k = name.toLowerCase();
+  return (k.startsWith("@") ? rules.game ?? [] : rules.lists).find(l => l.name.toLowerCase() === k);
+};

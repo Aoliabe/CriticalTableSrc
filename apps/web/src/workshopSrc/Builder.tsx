@@ -287,7 +287,7 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
   const set = (fields: DraftField[]) => setSection(x => ({ ...x, fields }));
   const put = (i: number, f: Partial<DraftField>) => set(fields.map((x, k) => (k === i ? { ...x, ...f } : x)));
   const count = shown.length + fields.length;
-  const rules = useContext(Rules), lists = rules?.lists ?? [];
+  const rules = useContext(Rules), lists = [...rules?.lists ?? [], ...rules?.game ?? []];
   return (
     <details className="workshop-about workshop-columns" open={fields.length > 0 || sec.hidden.length > 0 || Object.keys(sec.labels).length > 0 || undefined}>
       <summary title={t("workshop.fieldsHint")}>{t("workshop.fields")}{count > 0 && ` (${count})`}</summary>
@@ -321,12 +321,16 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
                     onChange={e => put(i, { list: e.target.value || undefined })}>
               <option value="">{t("workshop.fieldList.none")}</option>
               {f.list && !lists.some(l => l.name === f.list) && <option value={f.list}>{f.list}</option>}
-              {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+              {lists.map(l => <option key={l.name} value={l.name}>{l.name.startsWith("@") ? t(`gm.actions.game.${l.name.slice(1)}`) : l.name}</option>)}
             </select>
           )}
           {f.type === "choice" && <input className="session-input-text" size={18} maxLength={400} placeholder={t(f.list ? "workshop.fieldOptions.else" : "workshop.fieldOptions")} aria-label={t("workshop.fieldOptions")}
                                          value={f.options} onChange={e => put(i, { options: e.target.value })} />}
           {f.type === "number" && <label title={t("workshop.fieldTotalHint")}><input type="checkbox" checked={f.total} onChange={e => put(i, { total: e.target.checked })} /> {t("workshop.fieldTotal")}</label>}
+          {f.type === "number" && <input className="session-input-text" size={16} maxLength={200} placeholder="=%Quantidade*%Espaços" title={t("workshop.fieldFormula.hint")}
+                                         aria-label={t("workshop.fieldFormula")} value={f.formula ?? ""} onChange={e => put(i, { formula: e.target.value || undefined })} />}
+          {f.type === "number" && !f.formula && <input className="session-input-text" size={3} maxLength={6} placeholder="0" title={t("workshop.fieldBlank.hint")}
+                                                        aria-label={t("workshop.fieldBlank")} value={f.blank ?? ""} onChange={e => put(i, { blank: e.target.value || undefined })} />}
           <Arrange first={i === 0} last={i === fields.length - 1} move={by => set(moved(fields, i, by))} remove={() => set(fields.filter((_, k) => k !== i))}
                    what={f.name || t("workshop.field")} />
         </div>
@@ -341,7 +345,7 @@ function Cells({ fields, cells, set }: { fields: DraftField[]; cells: DraftEntry
   const rules = useContext(Rules);
   return (
     <div className="workshop-fields">
-      {fields.filter(f => f.name.trim()).map(f => {
+      {fields.filter(f => f.name.trim() && !f.formula?.trim()).map(f => {
         const v = cells[f.key];
         return f.type === "check" ? (
           <label key={f.key}><input type="checkbox" checked={v === true} onChange={e => set(f.key, e.target.checked)} /> {f.name}</label>

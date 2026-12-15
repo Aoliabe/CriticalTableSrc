@@ -1,7 +1,7 @@
 // files.ts — where the workshop's sheets live: the maker's Google Drive or OneDrive (through their library), a file on the
 // computer, or the shelf (sheets others made public, cloned into your own cloud). Saved sheets are marked "sheet" in the library,
 // so the shelf can list them once they're public.
-import { readSystemFile, type ActionRules } from "@criticaltable/shared";
+import { gameLists, readSystemFile, withGame, type ActionRules } from "@criticaltable/shared";
 import { api } from "../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../shared/cloudSave";
 import { libText } from "../shared/libCache";
@@ -64,7 +64,8 @@ export function downloadSheet(d: Draft) {
 export async function readLibraryRules(assetId: number, title = ""): Promise<ActionRules> {
   const file = readSystemFile(await libText(assetId), title);
   if (!file) throw new Error(t("systems.notSystemFile"));
-  return file.actions ?? { lists: [], kinds: [], library: [] };
+  // with the game's own lists (resources, damage types…), for columns that choose from them
+  return withGame(file.actions ?? { lists: [], kinds: [], library: [] }, gameLists(file.targets, file.resources));
 }
 
 export const myJsonFiles = async () => (await myLibrary()).filter(a => a.file_type === "json" && !isScript(nameOf(a)));

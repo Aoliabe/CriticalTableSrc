@@ -1,7 +1,7 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
-import { LIMITS, type Luck } from "@criticaltable/shared";
+import { LIMITS, readRoll, type Luck } from "@criticaltable/shared";
 import { signed, type Felt } from "../../../shared/sheet/json";
-import { actionOf, actionPicks, castable, rolledSteps, stepAim } from "../../../shared/sheet/action";
+import { actionOf, actionPicks, castable, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
@@ -27,6 +27,21 @@ export function attackEntry(character: string, token: string, rollables: Rollabl
 /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
 export function shareAndUse(character: string, token: string, live: Live, e: EditedEntry) {
   void shareEntry(character, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
+  takeAction(character, token, e);
+}
+
+/** An entry whose action rolls something (a spell that attacks, a cure): the dice icon opens it without saying it first. */
+export const rolledAction = (e: EditedEntry) => !e.wrong && !!e.action && rolledSteps(e.action).length > 0;
+
+/** A step into the roll pop-up: a bonus alone to hit ("+12") rolled with the table's main dice. */
+export function stepAimed(s: ActionStep, action?: Action) {
+  const a = stepAim(s, action);
+  return a?.hit ? { ...a, hit: readRoll(table.getState().system.rolls, a.hit) } : a;
+}
+
+/** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the
+ *  chat's roll pop-up, this token rolling. */
+export function takeAction(character: string, token: string, e: EditedEntry) {
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
   // an action with more to it than one roll (steps, a resistance, its fields): the cast panel, which rolls its steps in turn
   const action = actionOf(e), name = `${character}: ${e.label}`.slice(0, 90);
@@ -40,7 +55,7 @@ export function shareAndUse(character: string, token: string, live: Live, e: Edi
   // else its one roll (a `use` is an action of one step)
   const step = action && rolledSteps(action)[0];
   if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
-  const a = step ? stepAim(step) : null;
+  const a = step ? stepAimed(step, action) : null;
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),

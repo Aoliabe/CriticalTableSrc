@@ -85,6 +85,8 @@ columns in its `cells`, by name:
 - `"kind": "Magia"` makes a section of actions of that system kind (spells): its columns are the entries' `action.fields`, so a cell typed at the table changes what the action does (its cost, its DC). The kind's other fields are added as columns, entries get its defaults, and a new entry is a Magia. A field with role `save` (`"Vontade anula"`) sets the resistance.
 - `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`). Formulas name
   it as `%{Section.Column}`: `"=%{Equipamento.Peso}"`.
+- `"formula"` on a number column works it out on each row: `{ "name": "Total", "type": "number", "formula": "=%Quantidade*%Espaços", "total": true }`. A name of the section's columns is that row's cell, any other a sheet entry; `"blank": 1` on a number column makes an empty cell of it count as 1 in these formulas (a quantity left out). The cell can't be typed.
+- A choice cell gives its option's number in formulas (*Curto* is 9 when the list says so).
 - The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.
 - Up to 12 columns; names up to 24 characters. At the table, with ✎ on, cells are typed in place (a box ticks, a choice picks); a cell with a formula is changed in the ✎ form.
 

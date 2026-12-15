@@ -4,7 +4,7 @@
 import { actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { actionLookup, cleanAction, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { actionLookup, cleanAction, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -63,7 +63,11 @@ export type CellValue = string | number | boolean;
  * A choice's `list` names one of the system's lists (System -> Actions): at a table whose system has it, its options are that
  * list's; `options` are what it offers elsewhere (and a value not among them is kept as written).
  */
-export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean; list?: string };
+/**
+ * A number column's `formula` works it out for each row ("=%Quantidade*%Espaços"): a name of the section's columns is that row's
+ * cell (an empty one counts as its column's `blank`, 0 when not given), any other the sheet's entry.
+ */
+export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean; list?: string; formula?: string; blank?: number };
 export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
@@ -224,6 +228,9 @@ export function cleanFields(raw: unknown): JsonField[] {
       if (list) field.list = list;
     }
     if (type === "number" && f.total === true) field.total = true;
+    const formula = type === "number" ? str(f.formula, LIMIT.formula) : "";
+    if (formula) field.formula = formula;
+    if (type === "number" && num(f.blank) !== undefined && num(f.blank) !== 0) field.blank = num(f.blank)!;
     out.push(field);
   }
   return out;
@@ -234,7 +241,7 @@ function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cel
   const cells: Record<string, CellValue> = {}, formulas: Record<string, string> = {};
   for (const f of fields) {
     const raw = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
-    if (raw === undefined || raw === null) continue;
+    if (raw === undefined || raw === null || f.formula) continue;              // a row formula's cell is worked out
     if (f.type === "number") {
       if (isPartFormula(raw) && raw.trim()) formulas[f.name] = raw.trim().slice(0, LIMIT.formula);
       else if (num(raw) !== undefined) cells[f.name] = num(raw)!;
@@ -264,6 +271,8 @@ export function sectionFields(own: JsonField[], kind?: string, rules?: SheetRule
     const col: JsonField = { ...kindColumn(d), name: f.name };
     if (col.type === "choice") col.options = f.options ?? [];           // its own, until the list's take their place
     if (col.type === "number" && f.total) col.total = true;
+    if (col.type === "number" && f.formula) col.formula = f.formula;
+    if (col.type === "number" && f.blank !== undefined) col.blank = f.blank;
     return col;
   });
   for (const d of k?.fields ?? []) if (!out.some(f => nameKey(f.name) === nameKey(d.name))) out.push(kindColumn(d));
@@ -385,6 +394,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
   const passives = sheet.sections.flatMap(s => s.entries.filter(e => e.passive));
   const ofKind = new Map<JsonEntry, JsonField[]>();
   for (const s of sheet.sections) if (s.kind) for (const e of s.entries) ofKind.set(e, s.fields ?? []);
+  const ofRow = new Map<JsonEntry, JsonField[]>();
+  for (const s of sheet.sections) if (s.fields?.some(f => f.formula)) for (const e of s.entries) ofRow.set(e, s.fields);
   // the effects on each entry, and those that reach it through the entries its formulas name
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
   for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
@@ -462,15 +473,19 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     const look = e.action ? actionLookup(e.action, lookup) : lookup;
     for (const step of e.action?.steps ?? []) {
-      if (!step.formula) continue;
+      if (!step.formula && !step.hitFormula) continue;
       delete step.wrong;
-      try {
-        const text = sumText(calc(step.formula.replace(/^\s*=/, ""), look), true);
-        if (!DICE.test(text)) throw new FormulaError("dice");
-        step.dice = text;
-      } catch (err) {
-        step.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
-        delete step.dice;
+      for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"]] as const) {
+        const f = step[from];
+        if (!f) continue;
+        try {
+          const worked = sumText(calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), look), true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
+          if (!DICE.test(text)) throw new FormulaError("dice");
+          step[to] = text;
+        } catch (err) {
+          step.wrong ??= { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+          delete step[to];
+        }
       }
     }
     if (e.action) {
@@ -508,6 +523,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     if (e.cellWrong && !Object.keys(e.cellWrong).length) delete e.cellWrong;
     const kindFields = ofKind.get(e);
     if (kindFields) mirrorCells(e, kindFields);                          // before a total of its section adds it up
+    const rowFields = ofRow.get(e);
+    if (rowFields) workRow(e, rowFields, lookup);
     if (e.parts) e.roll = signed(e.parts.reduce((n, p) => {
       if (p.check && !p.on) return n;
       if (!p.of) return n + (p.value ?? 0);
@@ -533,6 +550,39 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     for (const f of s.fields ?? []) if (f.total) { try { sums[f.name] = total(s, f); } catch { sums[f.name] = 0; } }
     if (Object.keys(sums).length) s.totals = sums; else delete s.totals;
   }
+}
+
+/** A row's formula columns worked out, in turn (one may name another): its own cells first, the sheet's entries behind them. */
+function workRow(e: JsonEntry, fields: JsonField[], sheet: (ref: string) => number) {
+  const busy = new Set<string>(), done = new Set<string>();
+  const cell = (f: JsonField): number => {
+    if (f.formula && !done.has(f.name)) {
+      if (busy.has(f.name)) throw new FormulaError("loop", f.name);
+      busy.add(f.name);
+      try {
+        const s = calc(f.formula.replace(/^\s*=/, ""), look);
+        if (sumHasDice(s)) throw new FormulaError("dice");
+        e.cells = { ...e.cells, [f.name]: Math.round(s.k * 100) / 100 };
+      } finally { busy.delete(f.name); done.add(f.name); }
+    }
+    const v = e.cells?.[f.name];
+    return typeof v === "boolean" ? (v ? 1 : 0) : num(v) ?? f.blank ?? 0;
+  };
+  const look = (ref: string): number => {
+    const f = fields.find(x => nameKey(x.name) === nameKey(ref) || nameKey(x.name, true) === nameKey(ref, true));
+    return f && f.type !== "text" && f.type !== "choice" ? cell(f) : sheet(ref);
+  };
+  for (const f of fields) {
+    if (!f.formula) continue;
+    if (e.cellWrong) delete e.cellWrong[f.name];
+    try { cell(f); } catch (err) {
+      done.add(f.name);
+      if (e.cells) delete e.cells[f.name];
+      e.cellWrong = { ...e.cellWrong, [f.name]: { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) } };
+    }
+  }
+  if (e.cellWrong && !Object.keys(e.cellWrong).length) delete e.cellWrong;
+  if (e.cells && !Object.keys(e.cells).length) delete e.cells;
 }
 
 // ---------------------------------------------------------------- effects on the sheet

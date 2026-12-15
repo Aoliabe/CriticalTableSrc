@@ -33,7 +33,9 @@ export type DraftEntry = {
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
 export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean;
   /** a choice's options from a list of the system's actions (System → Actions); `options` are the fallback */
-  list?: string };
+  list?: string;
+  /** a number column worked out on each row ("=%Quantidade*%Espaços"); `blank`: what an empty cell of a number column counts as in them */
+  formula?: string; blank?: string };
 /** `labels`: how the section names its usual fields (the field stays, only its words change); `hidden`: usual fields it doesn't ask for. */
 export type DraftSection = {
   key: string; title: string; columns: number; fields: DraftField[]; labels: Partial<Record<Labeled, string>>; hidden: Field[]; entries: DraftEntry[];
@@ -147,7 +149,9 @@ function labelsOf(s: DraftSection): { labels?: Partial<Record<Labeled, string>> 
 
 function fieldOf(f: DraftField): JsonField {
   return { name: f.name.trim(), type: f.type, ...(f.type === "choice" ? { options: optionsOf(f), ...(f.list?.trim() ? { list: f.list.trim() } : {}) } : {}),
-    ...(f.type === "number" && f.total ? { total: true } : {}) };
+    ...(f.type === "number" && f.total ? { total: true } : {}),
+    ...(f.type === "number" && f.formula?.trim() ? { formula: f.formula.trim() } : {}),
+    ...(f.type === "number" && !f.formula?.trim() && Number(f.blank) ? { blank: Number(f.blank) } : {}) };
 }
 
 /** An entry's cells, by its section's column names: only what's filled in. */
@@ -203,7 +207,8 @@ export function fromSheet(sheet: JsonSheet): Draft {
   return {
     name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "",
     sections: sheet.sections.map(s => {
-      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total, ...(f.list ? { list: f.list } : {}) }));
+      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total, ...(f.list ? { list: f.list } : {}),
+        ...(f.formula ? { formula: f.formula } : {}), ...(f.blank ? { blank: String(f.blank) } : {}) }));
       const entries = s.entries.map(e => ({
         ...draftOf(e),
         cells: Object.fromEntries(fields.flatMap(f => {
