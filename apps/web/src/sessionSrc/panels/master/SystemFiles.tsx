@@ -74,6 +74,7 @@ function LoadDialog({ file, busy, onCancel, onLoad }: { file: ReadSystem; busy: 
     : p === "effects" ? file.effects.map(e => e.name).join(", ")
     : p === "converters" ? (file.converters ?? []).map(c => c.name).join(", ")
     : p === "models" ? (file.models ?? []).map(m => m.title).join(", ")
+    : p === "actions" ? (file.actions?.kinds ?? []).map(k => k.name).join(", ")
     : "";
   return (
     <Modal label={t("systems.load")} onClose={onCancel} className="modal-content system-load-dialog">

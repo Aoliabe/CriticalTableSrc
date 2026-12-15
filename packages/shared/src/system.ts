@@ -5,6 +5,7 @@ import { LIMITS, clampNumber } from "./limits";
 import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
 import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
+import { DEFAULT_ACTIONS, cleanActionRules, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
@@ -229,7 +230,8 @@ export type SheetModel = { asset: number; title: string; type: "pdf" | "json" };
 export type SheetModels = Partial<Record<TokenKind, SheetModel>>;
 export type System = { name: string; rolls: Rolls; criticals: Criticals; measures: Measures; effects: TableEffect[]; targets: TargetRules; converters: SheetConverter[]; models: SheetModels;
   /** how much a token may do each turn */ turns: TurnEconomy;
-  /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision };
+  /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision;
+  /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules };
 /** Whether a library file is one of the table's model sheets (everyone's: it goes by each character's name). */
 export const isModelSheet = (system: Pick<System, "models">, asset: number) => Object.values(system.models).some(m => m?.asset === asset);
 /** The converters a token of that kind tries first: those for its kind, then the others (none given: all, in order). */
@@ -250,6 +252,7 @@ export const DEFAULT_SYSTEM: System = {
   models: {},
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
+  actions: DEFAULT_ACTIONS,
   targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
 };
 
@@ -366,6 +369,7 @@ export function cleanSystem(raw: any): System {
     models: cleanSheetModels(raw?.models, raw?.model),
     turns: cleanTurns(raw?.turns),
     vision: cleanVision(raw?.vision),
+    actions: cleanActionRules(raw?.actions),
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
       defense: line(raw?.targets?.defense, 20), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),

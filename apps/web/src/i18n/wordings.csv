@@ -1072,6 +1072,7 @@ systems.part.turns,Turn economy,Economia de turno
 systems.part.resources,Resources,Recursos
 systems.part.effects,Effects,Efeitos
 systems.part.converters,Sheet converters,Conversores de ficha
+systems.part.actions,Actions (spells and powers),Ações (magias e poderes)
 systems.part.models,Model sheets,Fichas modelo
 sheetStd.title,Sheets,Fichas
 sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha

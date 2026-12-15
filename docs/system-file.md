@@ -39,9 +39,9 @@ Every part, and every field in a part, is optional. Loading a file changes only 
 - **A newer file** (with rules this version doesn't know yet) loads fine too: the fields it knows are taken, the others are ignored. `version` isn't checked.
 - **A small file** written by hand can change one thing only, like `{ "targets": { "save": "none" } }` or a list of effects.
 
-When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models); the parts left unticked stay as they are.
+When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models, Actions); the parts left unticked stay as they are.
 
-A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources` or `effects`; one with another `format` (an effects file, say) isn't a system file.
+A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources`, `effects` or `actions`; one with another `format` (an effects file, say) isn't a system file.
 
 When a file changes the main dice (`count`, `die` or `way`) without saying `criticals.threat`, the critical becomes the best the new dice show, as in the System tab.
 
@@ -165,6 +165,35 @@ How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players
 ## converters
 
 The scripts that read other sheet formats (see [the converter script](sheet-converter-script.md)), in the order they're tried: a list of `{ "name", "code", "for" }`. `for` (optional) lists the kinds of token whose sheets it reads first (`"pc"`, `"npc"`, `"monster"`); none: all. They merge by name with the table's: one of the same name takes the file's code, new ones are added after.
+
+## actions
+
+What actions (spells, powers, skills' uses) are in this game: the words the sheets' actions use (see [character sheet JSON](character-sheet-json.md), an entry's `action`). The action itself is the same in every game; this block names its words. Taken whole: a file with an `actions` block replaces the table's; one without leaves it. Damage types, elements and saves aren't here: they're the targets' `types`, `elements` and `saveFrom`.
+
+| Field | What it is |
+|---|---|
+| `activations` | How an action is used, up to 16 words: `["Padrão", "Movimento", "Reação", "Passiva"]` |
+| `ranges` | Up to 12, `{ "name", "distance" }`; `distance` in the table's unit, none for touch, self or sight |
+| `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "resource", "costByCircle", "limit", "dc" }`, all but `name` optional |
+
+A kind's `fields` are the header fields its actions show: `circle`, `tags`, `activation`, `range`, `target`, `area`, `duration`, `resist` (none: all). `resource` is what using one spends (PM, Mana); `costByCircle` what it costs by circle, the first number circle 1; `limit` a formula its total cost may not pass (`"%Nível"`); `dc` its resistance's difficulty, a formula of the user's sheet, unless the action gives its own.
+
+Tormenta20 (also in [docs/examples/tormenta20-actions.json](examples/tormenta20-actions.json), a file with only this block):
+
+```json
+"actions": {
+  "activations": ["Padrão", "Movimento", "Completa", "Livre", "Reação", "Passiva"],
+  "ranges": [{ "name": "Pessoal" }, { "name": "Toque", "distance": 1.5 }, { "name": "Curto", "distance": 9 }, { "name": "Médio", "distance": 30 }, { "name": "Longo", "distance": 90 }, { "name": "Ilimitado" }],
+  "kinds": [
+    { "name": "Magia", "fields": ["circle", "tags", "activation", "range", "target", "area", "duration", "resist"],
+      "resource": "PM", "costByCircle": [1, 3, 6, 10, 15], "limit": "%Nível", "dc": "10+floor(%Nível/2)+%{Atributo-chave}" },
+    { "name": "Poder", "fields": ["tags", "activation", "range", "target", "duration", "resist"], "resource": "PM" },
+    { "name": "Perícia", "fields": ["activation"] }
+  ]
+}
+```
+
+`%{Atributo-chave}` is an entry the sheet has (the class's spell attribute: Inteligência, Sabedoria, Carisma). D&D 5e would name slots as resources and leave `costByCircle` out; a game with no costs leaves `resource` out. For now the table keeps the block and loads it; the action builder and the cast panel will use it.
 
 ## models
 

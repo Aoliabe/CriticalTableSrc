@@ -3,6 +3,7 @@
 // on another table. No game is named here: a file's name comes from the file, or from whoever saves it.
 import { LIMITS } from "./limits";
 import { DEFAULT_SYSTEM, bestOf, cleanConverters, cleanSystem, cleanTableEffects, type SheetConverter, type System, type TableEffect } from "./system";
+import { hasActionRules } from "./actionRules";
 import { TOKEN_KINDS, type Resource, type ResourceDraft, type TokenKind } from "./tokens";
 
 export const SYSTEM_FORMAT = "criticaltable-system";
@@ -26,6 +27,8 @@ export type SystemFile = {
   turns?: System["turns"];
   /** the model sheets, when it carries some */
   models?: SystemModel[];
+  /** what actions are in this game, when it says (older files: none) */
+  actions?: System["actions"];
 };
 /**
  * What a file read in actually said, as it said it: only the sections and fields this version knows, and only those the file has.
@@ -39,7 +42,7 @@ export type SystemGiven = {
 export type ReadSystem = SystemFile & { given: SystemGiven };
 
 /** The parts a file may have: a file without `format` is taken when it has one of them. */
-const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "turns", "converters", "models"] as const;
+const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "turns", "converters", "models", "actions"] as const;
 const SECTIONS = ["rolls", "criticals", "measures", "targets", "turns"] as const;
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const pick = (from: Record<string, unknown>, known: object) => Object.fromEntries(Object.keys(known).filter(k => k in from).map(k => [k, from[k]]));
@@ -87,6 +90,7 @@ export function systemFile(name: string, system: System, resources: (Resource | 
     resources: cleanResources(resources), effects: system.effects, targets: system.targets, turns: system.turns,
     ...(system.converters.length ? { converters: system.converters } : {}),
     ...(sheets.length ? { models: sheets } : {}),
+    ...(hasActionRules(system.actions) ? { actions: system.actions } : {}),
   };
 }
 
@@ -175,11 +179,12 @@ export function systemOf(file: SystemFile & { given?: SystemGiven }, table: Syst
     targets: { ...table.targets, ...g.targets, marks }, turns: { ...table.turns, ...g.turns }, effects: withEffects(table.effects, file.effects),
     converters: withConverters(table.converters, file.converters ?? []),     // a file without any leaves the table's
     models: table.models,                                                      // a file of the master's library: the table keeps its own
+    actions: file.actions && hasActionRules(file.actions) ? file.actions : table.actions,   // a whole block: the file's, when it has one
   });
 }
 
 /** The sections a system file may bring, in the System tab's order. */
-export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "converters", "models"] as const;
+export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "converters", "models", "actions"] as const;
 export type SystemPart = (typeof SYSTEM_PARTS)[number];
 
 /** The sections `file` really has: those it wrote, and the lists that aren't empty. */
@@ -189,6 +194,7 @@ export function partsOf(file: ReadSystem): SystemPart[] {
     : p === "effects" ? file.effects.length > 0
     : p === "converters" ? (file.converters?.length ?? 0) > 0
     : p === "models" ? (file.models?.length ?? 0) > 0
+    : p === "actions" ? !!file.actions && hasActionRules(file.actions)
     : !!file.given[p] && Object.keys(file.given[p]!).length > 0);
 }
 
@@ -203,5 +209,6 @@ export function onlyParts(file: ReadSystem, keep: Iterable<SystemPart>): ReadSys
     effects: k.has("effects") ? file.effects : [],
     converters: k.has("converters") ? file.converters : [],
     models: k.has("models") ? file.models : [],
+    actions: k.has("actions") ? file.actions : undefined,
   };
 }
