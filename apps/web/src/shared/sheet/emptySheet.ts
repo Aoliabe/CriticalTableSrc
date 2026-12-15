@@ -10,7 +10,7 @@ const NUMBER = /^[+-]?\d+(\.\d+)?$/;
  * a long run of lines with nothing to roll or count (an inventory).
  */
 export function isOwnList(s: JsonSection): boolean {
-  if (s.entries.some(e => e.kind === "attack" || e.damage || e.text || e.use || e.formulas?.use)) return true;
+  if (s.entries.some(e => e.kind === "attack" || e.damage || e.text || e.use || e.action || e.formulas?.use)) return true;
   return s.entries.length > 12 && !s.entries.some(e => e.roll || e.parts || e.max !== undefined || typeof e.value === "number");
 }
 

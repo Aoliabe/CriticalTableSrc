@@ -1,6 +1,7 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
-import { LIMITS, aimedRoll, type Luck } from "@criticaltable/shared";
+import { LIMITS, type Luck } from "@criticaltable/shared";
 import { signed, type Felt } from "../../../shared/sheet/json";
+import { actionOf, rolledSteps, stepAim } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
@@ -27,7 +28,10 @@ export function attackEntry(character: string, token: string, rollables: Rollabl
 export function shareAndUse(character: string, token: string, live: Live, e: EditedEntry) {
   void shareEntry(character, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
-  const a = e.use ? aimedRoll(e.use) : null;
+  // its action's first rolled step (a `use` is an action of one step); the cast panel will chain the others
+  const action = actionOf(e), step = action && rolledSteps(action)[0];
+  if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
+  const a = step ? stepAim(step) : null;
   if (!a) return;
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : `${character}: ${e.label}`)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
   openChat(true);
@@ -39,7 +43,7 @@ export function pickEntry(character: string, token: string, live: Live, rollable
   const rs = rollsOf(rollables, e);
   if (e.kind === "attack" && rs.length) return attackEntry(character, token, rollables, e);
   const r = rs.find(x => x.roll);
-  if (r && !e.text && !e.use) { rollFromSheet(character, r, token, luck); openChat(true); return; }
+  if (r && !e.text && !e.use && !e.action) { rollFromSheet(character, r, token, luck); openChat(true); return; }
   shareAndUse(character, token, live, e);
 }
 

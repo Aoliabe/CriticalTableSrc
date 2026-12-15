@@ -144,7 +144,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                   {may && <IconButton icon={bookmarkIcon} className={e.pin ? "json-icon json-pin on" : "json-icon json-pin"} aria-pressed={!!e.pin}
                                       title={tr(e.pin ? "sheets.unpin" : "sheets.pin")} onClick={() => void save({ [`${e.id}|pin`]: e.pin ? null : true })} />}
                   {may && e.kind === "attack" && rolls.length > 0 && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.attackWithIt")} onClick={() => attackWith(e)} />}
-                  {may && e.kind !== "attack" && (e.say || e.text || felt || e.formulas?.use || e.use) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
+                  {may && e.kind !== "attack" && (e.say || e.text || felt || e.formulas?.use || e.use || e.action) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
                   {e.check && (may
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>
                     : <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>)}

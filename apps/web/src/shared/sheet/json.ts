@@ -4,6 +4,7 @@
 import { TURN_COSTS, cleanEffectCosts, type EffectCost, type Resource, type ResourceValue, type TurnCost } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { cleanAction, type Action } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -29,6 +30,8 @@ export type JsonEntry = AttackSetup & {
   cost?: EffectCost[];
   /** a chat command its button opens the roll pop-up with, after sharing it: "/r heal 2d8+%Sabedoria", "/r atk …", "/r save …" */
   use?: string;
+  /** what using it does, step by step (action.ts): takes the place of `use` when both are written */
+  action?: Action;
   /** what its roll adds up from (a skill: attribute, training, others…); when given, `roll` is their sum */
   parts?: JsonPart[];
   /**
@@ -142,6 +145,8 @@ export function cleanSheet(raw: any): JsonSheet {
       if (about) out.text = about;
       const use = str(e.formulas?.use ?? e.use, LIMIT.formula).replace(/\s+/g, " ");
       if (useParts(use)) { if (use.includes("%")) out.formulas = { ...out.formulas, use }; else out.use = use; }
+      const action = cleanAction(e.action);
+      if (action) out.action = action;
       const parts: JsonPart[] = [];
       for (const p of Array.isArray(e.parts) ? e.parts.slice(0, LIMIT.parts) : []) {
         if (!p || typeof p !== "object") continue;
@@ -357,6 +362,18 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       } catch (err) {
         e.wrong ??= { field: "use", why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
         delete e.use;
+      }
+    }
+    for (const step of e.action?.steps ?? []) {
+      if (!step.formula) continue;
+      delete step.wrong;
+      try {
+        const text = sumText(calc(step.formula.replace(/^\s*=/, ""), lookup), true);
+        if (!DICE.test(text)) throw new FormulaError("dice");
+        step.dice = text;
+      } catch (err) {
+        step.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+        delete step.dice;
       }
     }
     for (const p of e.parts ?? []) {
