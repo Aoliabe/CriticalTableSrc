@@ -41,6 +41,8 @@ export type JsonEntry = AttackSetup & {
   /** a box: turned off (an armor taken off, a spell not cast), it counts as 0 in every formula; `on` ticks it */
   check?: boolean;
   on?: boolean;
+  /** kept on the token card, for quick use (a spell, a power) */
+  pin?: boolean;
   /** worked out: the entries its formulas name that are turned off, by label */
   offs?: string[];
   /** its section's columns (`fields`), by name: "Peso": 2, "Escola": "Evocação", "Preparada": true */
@@ -156,6 +158,7 @@ export function cleanSheet(raw: any): JsonSheet {
       if (cost.length) out.cost = cost;
       if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
+      if (e.pin === true) out.pin = true;
       if (e.say === true && out.kind !== "attack") out.say = true;
       Object.assign(out, cleanCells(e, fields));
       list.push(out);

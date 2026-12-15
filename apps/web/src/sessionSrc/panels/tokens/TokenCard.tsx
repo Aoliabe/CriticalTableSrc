@@ -141,9 +141,16 @@ function Switches({ token: t, editable }: { token: Token; editable: boolean }) {
     await data!.save(e.id, on);
     void say(tr(on ? "sheets.turnedOn" : "sheets.turnedOff", { name: t.name || tr("common.token"), entry: e.label })).catch(() => undefined);
   }, err => { setTurned({}); return err.message; });
-  if (!data?.switches.length) return null;
+  if (!data?.switches.length && !data?.pins.length) return null;
   return (
     <div className="tc-switches">
+      {editable && data.pins.length > 0 && (
+        <ul className="tc-pins">
+          {data.pins.map(e => (
+            <li key={e.id}><button type="button" className="tc-pin" title={tr("sheets.usePinned")} onClick={() => data.pick(e.id)}>{e.label}</button></li>
+          ))}
+        </ul>
+      )}
       <ul>
         {data.switches.map(e => {
           const on = turned[e.id] ?? e.on;

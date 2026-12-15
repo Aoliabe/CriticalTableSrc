@@ -21,7 +21,9 @@ import { LIMITS } from "@criticaltable/shared";
 import { IconButton } from "../../../ui/IconButton";
 import chatIcon from "../../../../assets/chatIcon.png";
 import diceIcon from "../../../../assets/diceIcon.png";
+import bookmarkIcon from "../../../../assets/bookmarkIcon.png";
 import { useTable } from "../../store/useTable";
+import { attackEntry, feltText, rollsOf, shareAndUse } from "./entryAction";
 import { convertersMark, fillFrom, readJsonSheet } from "./sheetValues";
 import { isModelSheet } from "@criticaltable/shared";
 import { t as tr } from "../../../i18n/i18n";
@@ -114,26 +116,10 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const may = c.mine || c.manager || c.controls;
   const editing = writing && (c.controlled ? c.manager : may);
   const roll = (r: Rollable) => { rollFromSheet(c.name, r, token, luck); if (r.kind !== "damage") rolled(); };
-  // an attack's rolls show on the attack alone, not on the item that bears its name (the sword under Equipment)
-  const of = (e: EditedEntry) => rollables.filter(r => r.label === e.label && r.field.name === e.label
-    && (e.kind === "attack") === (r.kind === "attack" || r.kind === "damage"));
-  /** An attack into the chat's roll pop-up: this token rolls it, its roll to hit, critical and damage filled in. */
-  const attackWith = (e: EditedEntry) => {
-    const rs = of(e), hit = rs.find(r => r.kind === "attack"), hurt = rs.find(r => r.kind === "damage");
-    aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : "", label: `${c.name}: ${e.label}`.slice(0, 90), secret: false, roller: token,
-      ...(e.cost ? { costs: e.cost } : {}), ...(hit?.setup ? { setup: hit.setup } : {}),
-      ...(hit?.roll ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
-    openChat(true);
-  };
+  const of = (e: EditedEntry) => rollsOf(rollables, e);
+  const attackWith = (e: EditedEntry) => attackEntry(c.name, token, rollables, e);
   /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
-  const share = (e: EditedEntry) => {
-    void shareEntry(c.name, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
-    if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
-    const a = e.use ? aimedRoll(e.use) : null;
-    if (!a) return;
-    aim({ ...a, label: (a.label || (a.way === "save" ? "" : `${c.name}: ${e.label}`)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
-    openChat(true);
-  };
+  const share = (e: EditedEntry) => shareAndUse(c.name, token, live, e);
   /** An entry turned on or off (Mage armor cast, the armor taken off): kept for the character, and said in the chat. */
   const turn = (e: EditedEntry) => {
     const on = isOff(e);
@@ -155,6 +141,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                 headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
                 head: <>
                   {may && drag.handle(i, k)}
+                  {may && <IconButton icon={bookmarkIcon} className={e.pin ? "json-icon json-pin on" : "json-icon json-pin"} aria-pressed={!!e.pin}
+                                      title={tr(e.pin ? "sheets.unpin" : "sheets.pin")} onClick={() => void save({ [`${e.id}|pin`]: e.pin ? null : true })} />}
                   {may && e.kind === "attack" && rolls.length > 0 && <IconButton icon={diceIcon} className="json-icon json-attack" title={tr("sheets.attackWithIt")} onClick={() => attackWith(e)} />}
                   {may && e.kind !== "attack" && (e.say || e.text || felt || e.formulas?.use || e.use) && <IconButton icon={chatIcon} className="json-icon" title={[tr("sheets.sendToChat"), e.use].filter(Boolean).join("\n")} onClick={() => share(e)} />}
                   {e.check && (may
@@ -194,30 +182,6 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   );
 }
 
-/** An entry said in the chat: its name, its line, what it says. Each roll written in it ("Teste: [[1d20+22]]") is then
- *  rolled on its own, by the server, named after the entry and the words before it. */
-async function shareEntry(character: string, e: EditedEntry, felt?: Felt) {
-  const name = `${character}: ${e.label}`;
-  const inline = /\[\[([^\]]+)\]\]/g, text = e.text ?? "";
-  const value = e.value !== undefined && e.value !== "" ? `${e.value}${felt ? ` (${feltText(felt)})` : ""}` : felt ? feltText(felt) : "";
-  const roll = e.say && e.roll ? e.roll : "";                                  // a roll the sheet says rather than rolls
-  const body = [name, [value, roll].filter(Boolean).join(" · "), text.replace(inline, "$1")].filter(Boolean).join("\n");
-  const cut = LIMITS.chatText;
-  await say(body.length > cut ? body.slice(0, cut - 1) + "…" : body);
-  for (const m of [...text.matchAll(inline)].slice(0, 3)) {                      // the chat takes 6 messages in 4 s
-    const before = text.slice(0, m.index).split("\n").pop()!.replace(/[:\s]+$/, "").trim();
-    // one the table's dice can't read ("[[floor((1d4cs>4)/4)]]", Roll20's own) is a notice; the next ones are still rolled
-    await say(`/r ${m[1]!.trim()} ${[name, before.length <= 30 ? before : ""].filter(Boolean).join(" · ")}`.slice(0, cut))
-      .catch(err => toast(`${m[0]}: ${(err as Error).message}`, "err"));
-  }
-}
-
-/** "Enfraquecido −5, Fraco": the effects on an entry (with their numbers) and those reaching it through its formula (named). */
-function feltText(f: Felt) {
-  const own = new Map<string, number>();
-  for (const x of f.own) if (!own.has(x.name)) own.set(x.name, x.n);
-  return [...[...own].map(([name, n]) => `${name} ${signed(n).replace("-", "−")}`), ...f.through].join(", ");
-}
 /** "=5+%Agilidade+%Armadura = 29 · Enfraquecido −5 → 24": the base, the effects, what it is now. */
 function feltLine(e: JsonEntry, f: Felt & { base: JsonEntry }) {
   const shown = (x: JsonEntry) => (x.value === undefined ? "" : `${x.value}${x.max !== undefined ? ` / ${x.max}` : ""}`);

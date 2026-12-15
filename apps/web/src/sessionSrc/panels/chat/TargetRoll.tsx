@@ -369,7 +369,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             </select>
           </label>
         )}
-        {way !== "save" && !alone && sheetAttacks.length > 0 && (
+        {way === "hurt" && !alone && sheetAttacks.length > 0 && (
           <label className="target-roll-field">{tr("chat.sheetAttack")}
             <select className="select-dropdown" aria-label={tr("chat.sheetAttack")} value={fromSheet} onChange={e => pickSheetAttack(e.target.value)}>
               <option value="">{tr("chat.sheetAttackNone")}</option>

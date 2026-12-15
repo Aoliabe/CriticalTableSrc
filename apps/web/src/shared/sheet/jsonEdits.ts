@@ -72,6 +72,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues): EditedSheet {
     if (check === true) out.check = true;
     if (check === false) { delete out.check; delete out.on; }
     if (out.check && typeof on === "boolean") out.on = on;
+    if (values[`${id}|pin`] === true) out.pin = true;
     if (e.parts) out.parts = e.parts.map((p, n) => {
       const part = { ...p }, v = text(`${id}|p${n}`), of = text(`${id}|p${n}of`), on = values[`${id}|p${n}on`];
       if (v !== undefined && !part.of) {

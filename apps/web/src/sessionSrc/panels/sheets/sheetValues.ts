@@ -17,6 +17,7 @@ import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
 import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
+import { pickEntry } from "./entryAction";
 import { mayEdit, noteSheetInit, table } from "../../store/tableStore";
 
 /** A PDF's fields and words; a JSON sheet has none, only `json`. */
@@ -288,15 +289,23 @@ export async function sheetBy(id: string, change: SheetChange): Promise<void> {
 
 // ------------------------------------------------------------------ switches (the token card's column)
 export type Switch = { id: string; label: string; on: boolean };
-/** The entries that are turned on and off on the token's JSON sheet in use (Mage armor, a shield), and where to save them. */
-export async function switchesOf(id: string): Promise<{ save: (entry: string, on: boolean) => Promise<void>; switches: Switch[] } | null> {
+export type Pinned = { id: string; label: string };
+/** The entries that are turned on and off on the token's JSON sheet in use (Mage armor, a shield), and where to save them;
+ *  and the entries pinned to the token card (a spell, a power), with what clicking one does. */
+export async function switchesOf(id: string): Promise<{ save: (entry: string, on: boolean) => Promise<void>; switches: Switch[]; pins: Pinned[];
+  pick: (entry: string) => void } | null> {
   const { tokens, sessionId } = table.getState(), t = tokens[id];
   if (!t?.character) return null;
   const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
-  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  const { files, name } = (await api.get<{ character: SheetCharacter }>(base)).character;
   const f = inUseFirst(t.character, files).find(x => x.type === "json");
   if (!f) return null;
   const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet;
   const switches = sheet.sections.flatMap(s => s.entries.filter(e => e.check).map(e => ({ id: e.id, label: e.label, on: !!e.on })));
-  return { switches, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: { [`${entry}|on`]: on } }); } };
+  const pins = sheet.sections.flatMap(s => s.entries.filter(e => e.pin).map(e => ({ id: e.id, label: e.label })));
+  const pick = (entry: string) => {                                       // the sheet as the token's effects leave it now
+    const live = liveOf(sheet, id), e = live.sheet.sections.flatMap(s => s.entries).find(x => x.id === entry);
+    if (e) pickEntry(name, id, live, jsonRollables(live.sheet, mainDice(table.getState().system.rolls)), e);
+  };
+  return { switches, pins, pick, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: { [`${entry}|on`]: on } }); } };
 }

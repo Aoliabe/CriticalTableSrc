@@ -1182,6 +1182,9 @@ sheets.couldNotOpen,Could not open the sheet.,Não foi possível abrir a ficha.
 sheets.total,Total,Total
 sheets.showText,Show what it says,Mostrar a descrição
 sheets.sendToChat,Send to the chat,Enviar ao chat
+sheets.usePinned,"Use it: roll, attack or send to the chat","Usar: rolar, atacar ou enviar ao chat"
+sheets.pin,Keep on the token card,Fixar no card do token
+sheets.unpin,Take off the token card,Tirar do card do token
 sheets.attackWithIt,Attack with it,Atacar com isto
 sheets.hideText,Hide what it says,Esconder a descrição
 sheets.notJson,That file isn't valid JSON.,Esse arquivo não é um JSON válido.

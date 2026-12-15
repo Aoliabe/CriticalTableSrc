@@ -821,6 +821,9 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 .tc-switches { min-width: 9em; max-width: 14em; max-height: 50vh; overflow: auto; padding-left: 10px; border-left: 1px solid #333; }
 .tc-switches ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .tc-switches li { display: flex; align-items: baseline; color: #ccc; }
+.tc-switches .tc-pins { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+.tc-pin { all: unset; cursor: pointer; color: #e8c872; padding: 1px 4px; border-radius: 3px; }
+.tc-pin:hover, .tc-pin:focus-visible { background: #333; color: #fff; }
 
 /* new token dialog */
 .token-dialog { z-index: 1500; }

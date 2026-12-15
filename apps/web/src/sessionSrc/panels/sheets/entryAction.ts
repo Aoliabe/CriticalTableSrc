@@ -1,0 +1,69 @@
+// entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
+import { LIMITS, aimedRoll, type Luck } from "@criticaltable/shared";
+import { signed, type Felt } from "../../../shared/sheet/json";
+import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
+import type { Rollable } from "../../../shared/sheet/types";
+import { toast } from "../../../shared/notice";
+import { wrongText } from "../../../ui/sheets/JsonSheetForm";
+import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
+import { aim, openChat, table } from "../../store/tableStore";
+
+type Live = ReturnType<typeof liveOf<EditedSheet>>;
+
+/** An attack's rolls show on the attack alone, not on the item that bears its name (the sword under Equipment). */
+export const rollsOf = (rollables: Rollable[], e: EditedEntry) => rollables.filter(r => r.label === e.label && r.field.name === e.label
+  && (e.kind === "attack") === (r.kind === "attack" || r.kind === "damage"));
+
+/** An attack into the chat's roll pop-up: this token rolls it, its roll to hit, critical and damage filled in. */
+export function attackEntry(character: string, token: string, rollables: Rollable[], e: EditedEntry) {
+  const system = table.getState().system, rs = rollsOf(rollables, e), hit = rs.find(r => r.kind === "attack"), hurt = rs.find(r => r.kind === "damage");
+  aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : "", label: `${character}: ${e.label}`.slice(0, 90), secret: false, roller: token,
+    ...(e.cost ? { costs: e.cost } : {}), ...(hit?.setup ? { setup: hit.setup } : {}),
+    ...(hit?.roll ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
+  openChat(true);
+}
+
+/** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
+export function shareAndUse(character: string, token: string, live: Live, e: EditedEntry) {
+  void shareEntry(character, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
+  if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
+  const a = e.use ? aimedRoll(e.use) : null;
+  if (!a) return;
+  aim({ ...a, label: (a.label || (a.way === "save" ? "" : `${character}: ${e.label}`)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}) });
+  openChat(true);
+}
+
+/** A pinned entry clicked on the token card: an attack opens the pop-up; one with words or a `/r` goes to the chat;
+ *  one with only a roll (a skill) rolls it. */
+export function pickEntry(character: string, token: string, live: Live, rollables: Rollable[], e: EditedEntry, luck: Luck = null) {
+  const rs = rollsOf(rollables, e);
+  if (e.kind === "attack" && rs.length) return attackEntry(character, token, rollables, e);
+  const r = rs.find(x => x.roll);
+  if (r && !e.text && !e.use) { rollFromSheet(character, r, token, luck); openChat(true); return; }
+  shareAndUse(character, token, live, e);
+}
+
+/** An entry said in the chat: its name, its line, what it says. Each roll written in it ("Teste: [[1d20+22]]") is then
+ *  rolled on its own, by the server, named after the entry and the words before it. */
+export async function shareEntry(character: string, e: EditedEntry, felt?: Felt) {
+  const name = `${character}: ${e.label}`;
+  const inline = /\[\[([^\]]+)\]\]/g, text = e.text ?? "";
+  const value = e.value !== undefined && e.value !== "" ? `${e.value}${felt ? ` (${feltText(felt)})` : ""}` : felt ? feltText(felt) : "";
+  const roll = e.say && e.roll ? e.roll : "";                                  // a roll the sheet says rather than rolls
+  const body = [name, [value, roll].filter(Boolean).join(" · "), text.replace(inline, "$1")].filter(Boolean).join("\n");
+  const cut = LIMITS.chatText;
+  await say(body.length > cut ? body.slice(0, cut - 1) + "…" : body);
+  for (const m of [...text.matchAll(inline)].slice(0, 3)) {                      // the chat takes 6 messages in 4 s
+    const before = text.slice(0, m.index).split("\n").pop()!.replace(/[:\s]+$/, "").trim();
+    // one the table's dice can't read ("[[floor((1d4cs>4)/4)]]", Roll20's own) is a notice; the next ones are still rolled
+    await say(`/r ${m[1]!.trim()} ${[name, before.length <= 30 ? before : ""].filter(Boolean).join(" · ")}`.slice(0, cut))
+      .catch(err => toast(`${m[0]}: ${(err as Error).message}`, "err"));
+  }
+}
+
+/** "Enfraquecido −5, Fraco": the effects on an entry (with their numbers) and those reaching it through its formula (named). */
+export function feltText(f: Felt) {
+  const own = new Map<string, number>();
+  for (const x of f.own) if (!own.has(x.name)) own.set(x.name, x.n);
+  return [...[...own].map(([name, n]) => `${name} ${signed(n).replace("-", "−")}`), ...f.through].join(", ");
+}
