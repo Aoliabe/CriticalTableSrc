@@ -48,3 +48,9 @@ describe("JSON sheets: parts and a character's changes", () => {
     expect(s.sections[2].entries.map(e => e.id)).toEqual(["Ataques/+k1", "Ataques/Adaga#2", "Ataques/Adaga"]);
   });
 });
+
+it("a bookmark (|pin) survives the sheet's checks", () => {
+  const s: any = { name: "A", sections: [{ title: "Habilidades", entries: [{ label: "Investida mortal", text: "x" }] }] };
+  expect(withEdits(s, { "Habilidades/Investida mortal|pin": true }).sections[0]!.entries[0]!.pin).toBe(true);
+  expect(withEdits(s, {}).sections[0]!.entries[0]!.pin).toBeUndefined();
+});
