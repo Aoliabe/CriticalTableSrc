@@ -2,7 +2,7 @@
 // its resistance…) and the steps it takes when used, in order (roll to hit, damage, a save, an effect, words in the chat).
 // Step 1 of the action builder: types, checking, and the bridge from an entry's `use` string ("/r heal 2d8+3"), which is
 // an action of one step. Options (enhancements), triggers and the system's own vocabulary come later. Nothing here knows of the table.
-import { aimedRoll, type AimWay } from "@criticaltable/shared";
+import { aimedRoll, circleCost, type ActionRules, type AimWay, type EffectCost } from "@criticaltable/shared";
 import type { FormulaWhy } from "./formula";
 
 /** What a step does: the chat pop-up's ways (atk = hurt), or words said in the chat. */
@@ -97,3 +97,16 @@ export function stepAim(s: ActionStep): { way: AimWay; dice: string; label: stri
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
 /** Words the action says in the chat when used. */
 export const saidSteps = (a: Action) => a.steps.filter(s => s.do === "say").map(s => s.label!);
+
+/** What an action costs by its kind (the system's `actions`): its kind's resource, by its circle; none when the kind says no price. */
+export function actionCost(a: Action, rules: ActionRules): EffectCost[] {
+  const kind = a.kind ? rules.kinds.find(k => k.name.toLowerCase() === a.kind!.toLowerCase()) : undefined;
+  const n = circleCost(rules, a.kind, a.circle);
+  return kind?.resource && n !== undefined ? [{ resource: kind.resource, value: n }] : [];
+}
+
+/** An action as a JSON sheet's entry (docs/character-sheet-json.md), its cost from its kind: to paste into a sheet. */
+export function entryOfAction(label: string, a: Action, rules: ActionRules, text = "") {
+  const cost = actionCost(a, rules), action = cleanAction(a);
+  return { label: label.trim() || "?", ...(text.trim() ? { text: text.trim() } : {}), ...(cost.length ? { cost } : {}), ...(action ? { action } : {}) };
+}

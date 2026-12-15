@@ -1008,6 +1008,55 @@ gm.turnSpeedNone,"Count moves, not distance","Contar movimentos, não distância
 gm.turnBonus,Bonus action,Ação bônus
 turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
 gm.effects,Effects,Efeitos
+gm.actions,Actions,Ações
+gm.actions.hint,"How spells, powers and skills are used in this game. Sheets' actions pick from these.","Como magias, poderes e perícias são usados neste jogo. As ações das fichas escolhem daqui."
+gm.actions.activations,"Activations (comma separated)","Execuções (separadas por vírgula)"
+gm.actions.ranges,Ranges,Alcances
+gm.actions.range,Range,Alcance
+gm.actions.distance,Distance,Distância
+gm.actions.kinds,Kinds,Tipos
+gm.actions.kind,Kind,Tipo
+gm.actions.name,Name,Nome
+gm.actions.resource,Pays with,Paga com
+gm.actions.costByCircle,Cost by circle,Custo por círculo
+gm.actions.costByCircle.hint,"1st circle, 2nd circle…","1º círculo, 2º círculo…"
+gm.actions.limit,Most to spend at once,Máximo a gastar de uma vez
+gm.actions.limit.hint,A sheet formula: %Nível,Uma fórmula da ficha: %Nível
+gm.actions.dc,DC,CD
+gm.actions.field.circle,Circle,Círculo
+gm.actions.field.tags,Tags,Marcas
+gm.actions.field.activation,Activation,Execução
+gm.actions.field.range,Range,Alcance
+gm.actions.field.target,Target,Alvo
+gm.actions.field.area,Area,Área
+gm.actions.field.duration,Duration,Duração
+gm.actions.field.resist,Resistance,Resistência
+gm.actions.onSuccess,On a success,No sucesso
+gm.actions.onSuccess.none,negates,anula
+gm.actions.onSuccess.half,half,metade
+gm.actions.onSuccess.partial,partial,parcial
+gm.actions.builder,Action builder,Construtor de ações
+gm.actions.steps,Steps,Passos
+gm.actions.step,Step,Passo
+gm.actions.do.atk,Attack,Ataque
+gm.actions.do.heal,Heal,Cura
+gm.actions.do.save,Save,Resistência
+gm.actions.do.effect,Effect,Efeito
+gm.actions.do.say,Say,Dizer
+gm.actions.hit,Hit,Acerto
+gm.actions.dice,Dice or formula,Dados ou fórmula
+gm.actions.label,Label,Rótulo
+gm.actions.words,What it says,O que diz
+gm.actions.up,Move up,Subir
+gm.actions.text,Description,Descrição
+gm.actions.preview,Preview,Prévia
+gm.actions.noName,(no name),(sem nome)
+gm.actions.circleN,Circle {n},{n}º círculo
+gm.actions.cost,Cost,Custo
+gm.actions.copy,Copy as sheet entry,Copiar como entrada de ficha
+gm.actions.copied,Copied. Paste it into a sheet's entries.,Copiado. Cole nas entradas de uma ficha.
+gm.actions.copyHint,The builder isn't saved with the system yet.,O construtor ainda não é salvo com o sistema.
+gm.actions.clear,Clear,Limpar
 effects.new,New effect,Novo efeito
 effects.none,No effects yet.,Nenhum efeito ainda.
 effects.removeAll,Remove all,Remover todos
