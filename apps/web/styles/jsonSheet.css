@@ -92,7 +92,15 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-sheet :is(dt, td):hover > .json-remove, .json-remove:focus-visible, .json-remove.armed { opacity: 1; }
 .json-remove:hover, .json-remove.armed { color: #ff6b6b; border-color: #ff6b6b; }
 .json-adds { display: flex; gap: 6px; margin-top: 4px; }
-/* a kind's fields: each name with its box, wrapping as they fit (not the row's grid, whose narrow columns let a long list spill over the next) */
-.je-cells { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: #bbb; font-size: 0.92em; }
-.je-cells > .je-part { min-width: 0; max-width: 100%; }
-.je-cells .je-of { min-width: 0; max-width: 16em; }
+/* a kind's fields: a grid of as many columns as fit, the same for every entry of the section (same fields, same order), so a
+   field sits under itself all the way down; the name above its box, words and long lists two columns wide; empty ones dimmed */
+.je-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 4px 10px; margin: 2px 0 0 18px; color: #bbb; font-size: 0.92em; }
+.je-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.je-cell.wide { grid-column: span 2; }
+.je-cell-name { font-size: 0.85em; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.json-form .je-cells .je-cell > :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; text-align: left; }
+.je-cell > .json-box { align-self: flex-start; }
+.je-cell.empty .je-cell-name { color: #666; }
+.json-form .je-cells .je-cell.empty > :is(input, select):not(:focus) { border-color: #2e2e2e; color: #888; }
+/* entries apart */
+.json-edit + .json-edit { border-top: 1px solid #2a2a2a; padding-top: 5px; }

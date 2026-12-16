@@ -132,6 +132,10 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
   return <>{plain ? plain(v === undefined ? "" : String(v), put) : <Field className={f.type === "number" ? "je-num" : "je-roll"} value={v === undefined ? "" : String(v)} title={f.name} placeholder={f.name} commit={put} />}</>;
 }
 
+/** A kind's field that takes two of the grid's columns: words (Alvo, Pré-requisito), or a list with long options (Efeito). The same
+ *  for every entry of a section, so their fields stay lined up. */
+const wideField = (f: JsonField) => f.type === "text" || (f.type === "choice" && !!f.options?.some(o => o.length > 14));
+
 function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[] }) {
   const [about, setAbout] = useState(false), [using, setUsing] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
@@ -171,8 +175,15 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
         </span>
       </div>
       {!!fields?.length && (
-        <div className="json-edit-row je-cells">
-          {fields.map(f => <label key={f.name} className="je-part">{f.name} <CellInput e={e} f={f} save={save} /></label>)}
+        <div className="je-cells">
+          {fields.map(f => {
+            const v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+            return (
+              <label key={f.name} className={`je-cell${wideField(f) ? " wide" : ""}${v === undefined || v === "" || v === false ? " empty" : ""}`}>
+                <span className="je-cell-name" title={f.name}>{f.name}</span><CellInput e={e} f={f} save={save} />
+              </label>
+            );
+          })}
         </div>
       )}
       {(using || e.use || e.formulas?.use) && (
