@@ -347,7 +347,8 @@ export function workFields(a: Action, look: (ref: string) => number) {
 /** What the cast panel shows of a settled action: its fields (formulas worked out), its costs against their limits, its resistance. */
 export function castFacts(a: Action) {
   const fields = Object.entries(a.fields ?? {}).map(([name, v]) => ({ name, value: String(a.worked?.[name] ?? v) }));
-  const costs = (a.cost ?? []).map(c => ({ resource: c.resource, value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
+  // a cost worked out to 0 (a cantrip's slot, the slot of another level) isn't said; the roll pop-up still offers its row
+  const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: c.resource, value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
   return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }

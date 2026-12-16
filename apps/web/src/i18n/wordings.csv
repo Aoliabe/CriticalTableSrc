@@ -55,6 +55,7 @@ create.systemWorkshopHint,"Set a game's rules, no table needed","Monte as regras
 create.systemWorkshop,System workshop,Oficina de sistemas
 workshop.title,Sheet workshop,Oficina de fichas
 workshop.back,Profile,Perfil
+workshop.guide,Step-by-step guide,Guia passo a passo
 workshop.tab.builder,Builder,Montar
 workshop.tab.shelf,Shelf,Estante
 workshop.fileName,Sheet,Ficha
@@ -187,6 +188,7 @@ workshop.edit,Edit,Editar
 workshop.cloned,Copied to your library.,Copiada para sua biblioteca.
 workshop.editNow,Edit now,Editar agora
 workshop.notNow,Not now,Agora não
+involved.buildGuide,"Step by step: build a game (D&D 5e example)","Passo a passo: monte um jogo (exemplo D&D 5e)"
 involved.sheetJson,Character sheets in JSON,Fichas de personagem em JSON
 involved.sheetConverter,"Converters: bring sheets from other sites (Roll20…), use and write them","Conversores: traga fichas de outros sites (Roll20…), use e crie os seus"
 involved.systemFile,System files in JSON or text,Arquivos de sistema em JSON ou texto

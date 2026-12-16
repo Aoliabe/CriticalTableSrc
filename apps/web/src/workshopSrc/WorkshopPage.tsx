@@ -6,6 +6,7 @@ import { useT } from "../i18n/i18n";
 import { ProfilePicture } from "../profileSrc/ProfilePicture";
 import type { Me } from "../profileSrc/account/AccountPanel";
 import { Refused, api } from "../shared/api";
+import { docUrl } from "../shared/docs";
 import { rememberUser } from "../shared/auth";
 import { Confirm } from "../ui/ActionButton";
 import { useHash } from "../ui/useHash";
@@ -66,6 +67,7 @@ function Workshop({ me }: { me: Me }) {
         <div className="profile-user">{me.displayName || t("profile.noName")}</div>
         <div className="profile-header-actions">
           <a className="grey-button workshop-back" href="profile.html#create">← {t("workshop.back")}</a>
+          <a className="grey-button workshop-back" href={docUrl("guide-building-a-game.md")} target="_blank" rel="noopener">{t("workshop.guide")}</a>
         </div>
       </header>
       <h1 className="workshop-title">{t("workshop.title")}</h1>

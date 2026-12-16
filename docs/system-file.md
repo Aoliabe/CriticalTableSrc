@@ -4,6 +4,8 @@ A system file holds a table's rules: how its dice are rolled, what a critical do
 
 It is JSON. The file may end in `.json` or `.txt`, up to 2 MB (its converters and model sheets are inside it).
 
+New to it? [Building a game, step by step](guide-building-a-game.md) builds a D&D 5e system tab by tab, with the JSON of each step.
+
 ## A whole file
 
 ```json

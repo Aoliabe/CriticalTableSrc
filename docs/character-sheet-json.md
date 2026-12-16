@@ -4,6 +4,8 @@ Besides PDF sheets, CriticalTable reads a character sheet written as a small JSO
 what's on it. It shows as a clean sheet in the table, its rolls are buttons, its HP/AC/… fill the token, and its
 initiative goes straight into Adventure → Turn order.
 
+New to it? [Building a game, step by step](guide-building-a-game.md) makes a D&D 5e Fighter and Wizard from scratch.
+
 ## Using one
 
 1. Write the file (start from [examples/character-sheet.json](examples/character-sheet.json)) and save it as `something.json`.

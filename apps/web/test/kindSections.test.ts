@@ -76,4 +76,13 @@ describe("save role", () => {
     expect(sono.action?.resist).toMatchObject({ save: "Vontade", onSuccess: "partial", dc: expect.any(String) });
     expect(raio.action?.resist).toBeUndefined();
   });
+  it("shows a dice field as written (its step rolls it), and a field it can't work out as wrong", () => {
+    const atk = cleanActionRules({ kinds: [{ name: "Ataque", fields: [{ name: "Dano", type: "formula" }, { name: "CD", type: "formula" }], steps: [{ do: "atk", dice: "%Dano" }] }] });
+    const s = cleanSheet({ name: "Ana", sections: [{ title: "A", entries: [{ label: "Força", value: 3 }] }, { title: "Armas", kind: "Ataque",
+      entries: [{ label: "Espada", cells: { Dano: "1d8+%Força", CD: "=10+%Nada" } }] }] }, atk);
+    const e = s.sections[1]!.entries[0]!;
+    expect(e.cells?.Dano).toBe("1d8+%Força");
+    expect(e.cellWrong?.Dano).toBeUndefined();
+    expect(e.cellWrong?.CD).toMatchObject({ why: "name" });
+  });
 });

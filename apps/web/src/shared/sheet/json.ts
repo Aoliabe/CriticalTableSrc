@@ -314,7 +314,8 @@ function mirrorCells(e: JsonEntry, fields: JsonField[]) {
       e.cellFormulas = { ...e.cellFormulas, [f.name]: v };
       const n = a.worked?.[k];
       if (n !== undefined) e.cells = { ...e.cells, [f.name]: n };
-      else e.cellWrong = { ...e.cellWrong, [f.name]: a.fieldWrong?.[k] ?? { why: "syntax" } };
+      else if (a.fieldWrong?.[k]) e.cellWrong = { ...e.cellWrong, [f.name]: a.fieldWrong[k]! };
+      else e.cells = { ...e.cells, [f.name]: v };                     // dice (1d8+%STR): rolled by its step, shown as written
     } else if (f.type === "number" && num(v) !== undefined) e.cells = { ...e.cells, [f.name]: num(v)! };
     else e.cells = { ...e.cells, [f.name]: f.type === "choice" ? optionOf(f, String(v)) ?? String(v) : String(v) };
   }

@@ -23,6 +23,7 @@ export function CreatePanel() {
   const t = useT();
   const doc = (path: string) => `${REPO}/blob/main/${path}`;
   const guides: Card[] = [
+    { icon: systemWorkshopIcon, title: t("involved.buildGuide"), href: doc("docs/guide-building-a-game.md") },
     { icon: characterSheetsIcon, title: t("involved.sheetJson"), href: doc("docs/character-sheet-json.md") },
     { icon: converterIcon, title: t("involved.sheetConverter"), href: doc("docs/sheet-converter-script.md") },
     { icon: configIcon, title: t("involved.systemFile"), href: doc("docs/system-file.md") },
