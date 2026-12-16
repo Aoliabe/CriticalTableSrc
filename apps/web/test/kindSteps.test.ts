@@ -85,3 +85,24 @@ describe("a choice naming a sheet entry", () => {
     expect(espada.action?.fieldWrong).toBeUndefined();
   });
 });
+
+describe("effects as a list", () => {
+  const game = gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, [], [{ name: "Em Chamas" }, { name: "Abalado" }]);
+  const r = withGame(cleanActionRules({
+    lists: [],
+    kinds: [{ name: "Poder", fields: [{ name: "Efeito", type: "choice", list: "@effects" }],
+      costs: [], steps: [{ do: "effect", label: "%{Efeito}" }, { do: "say", label: "Deixa %Efeito" }] }],
+  }), game);
+  const sheet = { name: "Ayla", sections: [{ title: "Poderes", kind: "Poder", entries: [
+    { label: "Lâmina Flamejante", cells: { Efeito: "Em Chamas" } }, { label: "Nada" }] }] };
+
+  it("offers the table's effects", () => {
+    expect(game.find(l => l.name === "@effects")!.options.map(o => o.name)).toEqual(["Em Chamas", "Abalado"]);
+  });
+
+  it("a step's label says the field it names, and is left out when the field is empty", () => {
+    const [chamas, nada] = cleanSheet(sheet, r).sections[0]!.entries;
+    expect(chamas!.action?.steps).toEqual([{ do: "effect", label: "Em Chamas" }, { do: "say", label: "Deixa Em Chamas" }]);
+    expect(nada!.action?.steps).toEqual([{ do: "effect" }]);
+  });
+});

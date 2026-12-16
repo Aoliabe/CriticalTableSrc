@@ -49,12 +49,14 @@ export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: L
  * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
  * saves and what attacks roll with (System -> Targets). Named with "@", they're filled at the table, not written in the block.
  */
-export const GAME_LISTS = ["@resources", "@damage", "@saves", "@attacks"] as const;
+export const GAME_LISTS = ["@resources", "@damage", "@saves", "@attacks", "@effects"] as const;
 export type GameList = (typeof GAME_LISTS)[number];
 /** The game's own lists, from its targets' rules and its resources. */
-export function gameLists(targets: { types: string[]; elements: string[]; saveFrom: string[]; attackFrom: string[] }, resources: { name: string }[]): ActionList[] {
-  const of = (name: GameList, names: string[]): ActionList => ({ name, options: [...new Set(names)].slice(0, 60).map(n => ({ name: n })) });
-  return [of("@resources", resources.map(r => r.name)), of("@damage", [...targets.types, ...targets.elements]), of("@saves", targets.saveFrom), of("@attacks", targets.attackFrom)];
+export function gameLists(targets: { types: string[]; elements: string[]; saveFrom: string[]; attackFrom: string[] }, resources: { name: string }[],
+  effects: { name: string }[] = []): ActionList[] {
+  const of = (name: GameList, names: string[], most = 60): ActionList => ({ name, options: [...new Set(names.filter(Boolean))].slice(0, most).map(n => ({ name: n })) });
+  return [of("@resources", resources.map(r => r.name)), of("@damage", [...targets.types, ...targets.elements]), of("@saves", targets.saveFrom),
+    of("@attacks", targets.attackFrom), of("@effects", effects.map(e => e.name), 200)];
 }
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });

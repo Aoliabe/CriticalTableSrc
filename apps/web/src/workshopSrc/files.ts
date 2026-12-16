@@ -65,7 +65,7 @@ export async function readLibraryRules(assetId: number, title = ""): Promise<Act
   const file = readSystemFile(await libText(assetId), title);
   if (!file) throw new Error(t("systems.notSystemFile"));
   // with the game's own lists (resources, damage types…), for columns that choose from them
-  return withGame(file.actions ?? { lists: [], kinds: [], library: [] }, gameLists(file.targets, file.resources));
+  return withGame(file.actions ?? { lists: [], kinds: [], library: [] }, gameLists(file.targets, file.resources, file.effects));
 }
 
 export const myJsonFiles = async () => (await myLibrary()).filter(a => a.file_type === "json" && !isScript(nameOf(a)));

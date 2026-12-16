@@ -57,7 +57,7 @@ export function ActionsSection() {
       </div>
     </Section>
     <TurnsSection />
-    <ActionBuilder rules={withGame(a, gameLists(system.targets, resources))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
+    <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
 

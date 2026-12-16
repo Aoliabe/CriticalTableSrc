@@ -1070,12 +1070,13 @@ gm.actions.role.threat,Critical range,Margem de ameaça
 gm.actions.role.times,Critical multiplier,Multiplicador
 gm.actions.role.type,Damage type,Tipo de dano
 gm.actions.gameLists,The game's,Do jogo
-gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências)"
+gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves, effects)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências, efeitos)"
 gm.actions.game.resources,Resources,Recursos
 gm.actions.game.damage,Damage types,Tipos de dano
 gm.actions.game.saves,Saves,Resistências
 gm.actions.game.attacks,Attack rolls,Testes de ataque
-gm.actions.kindSteps.hint,"What its actions do when they say nothing; % names a field (hit %Bônus, dice %Dano)","O que suas ações fazem quando não dizem nada; % nomeia um campo (acerto %Bônus, dados %Dano)"
+gm.actions.game.effects,Effects,Efeitos
+gm.actions.kindSteps.hint,"What its actions do when they say nothing; % names a field (hit %Bônus, dice %Dano, effect %Efeito)","O que suas ações fazem quando não dizem nada; % nomeia um campo (acerto %Bônus, dados %Dano, efeito %Efeito)"
 gm.actions.costs,Costs,Custos
 gm.actions.costs.hint,"A formula of the action's fields and the sheet: pick(%Circle, 1, 3, 6)","Uma fórmula dos campos da ação e da ficha: pick(%Círculo, 1, 3, 6)"
 gm.actions.most,Most per use,Máximo por uso

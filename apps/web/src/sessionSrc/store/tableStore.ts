@@ -286,12 +286,12 @@ export type Aim = {
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };
-/** The system's action rules with the game's own lists at hand (its resources, damage types, saves). Memoized on what makes them. */
-let rulesMade: { a: unknown; t: unknown; r: unknown; out: ReturnType<typeof withGame<System["actions"]>> } | null = null;
+/** The system's action rules with the game's own lists at hand (its resources, damage types, saves, effects). Memoized on what makes them. */
+let rulesMade: { a: unknown; t: unknown; r: unknown; e: unknown; out: ReturnType<typeof withGame<System["actions"]>> } | null = null;
 export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) {
-  const { actions, targets } = s.system;
-  if (rulesMade?.a !== actions || rulesMade.t !== targets || rulesMade.r !== s.resources)
-    rulesMade = { a: actions, t: targets, r: s.resources, out: withGame(actions, gameLists(targets, s.resources)) };
+  const { actions, targets, effects } = s.system;
+  if (rulesMade?.a !== actions || rulesMade.t !== targets || rulesMade.r !== s.resources || rulesMade.e !== effects)
+    rulesMade = { a: actions, t: targets, r: s.resources, e: effects, out: withGame(actions, gameLists(targets, s.resources, effects)) };
   return rulesMade.out;
 }
 export const cast = (c: Omit<Cast, "id"> | null) => set({ casting: c ? { ...c, id: Date.now() } : null });
