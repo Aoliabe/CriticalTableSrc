@@ -17,7 +17,7 @@ import implodeIcon from "../../../../assets/implodeIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
-import { answerSave, changeToken, diceOnSheet, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, changeToken, diceOnSheet, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -95,7 +95,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     });
     return [...found, ...numbers];
   };
-  const attacks = named(from.attackFrom), adds = named(from.damageFrom), saves = named(from.saveFrom);
+  // answering an opposed roll: the sheet rolls it may be made with (Luta, Atletismo), not the saves
+  const answeringVs = at.answer?.vs;
+  const attacks = named(from.attackFrom), adds = named(from.damageFrom), saves = named(answeringVs ?? from.saveFrom);
   const [withAttack, setWithAttack] = useState(""), [withDamage, setWithDamage] = useState("");
   const pickAttack = (label: string) => {
     setWithAttack(label);
@@ -136,7 +138,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     return { add: n ? (n > 0 ? `+${n}` : String(n)) : "", names: picked.map(b => b.name) };
   };
   useEffect(() => {
-    const asked = at.way === "save" && at.label ? saves.find(x => same(x.label, at.label)) : undefined;
+    // an opposed roll's answer: the one of its names with the best bonus on the sheet
+    const best = answeringVs ? [...saves].sort((a, b) => Number(bonusOf(b) || 0) - Number(bonusOf(a) || 0))[0] : undefined;
+    const asked = best ?? (at.way === "save" && at.label ? saves.find(x => same(x.label, at.label)) : undefined);
     if (asked && !withSave) pickSave(asked.label);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the roller's sheet is read
   }, [sheet]);
@@ -191,6 +195,9 @@ export function TargetRoll({ at }: { at: Aim }) {
   const defenses = useTable(s => s.system.targets.defense), defends = defenses.length > 0;
   const defenseNamed = (name?: string) => (name ? defenses.find(x => same(x, name)) : undefined) ?? defenses[0] ?? "";
   const [against, setAgainst] = useState(() => defenseNamed(at.setup?.defense));
+  // an opposed roll (a maneuver): the targets roll one of these against the test, higher wins; no defense, no critical
+  const [vsText, setVsText] = useState(() => at.vs?.join(", ") ?? ""), vs = vsText.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6), opposing = vs.length > 0;
+  const tested = defends || opposing;
   // the targets' save (System -> Rolls: rolled by the targets): its name, DC and what a success does; an action's resistance fills it
   const asksSave = from.saveBy === "targets";
   const [saveName, setSaveName] = useState(at.resist?.save ?? ""), [saveDc, setSaveDc] = useState(at.resist?.dc ?? "");
@@ -352,7 +359,8 @@ export function TargetRoll({ at }: { at: Aim }) {
         if (reacts) await spendReaction(roller!);
       }
       const b = await boost();
-      if (at.answer) await answerSave(at.answer.msg, at.answer.token, withLuck(solve(test)) + b.add);
+      if (at.answer?.vs) await answerOpposed(at.answer.msg, at.answer.token, withLuck(solve(test)) + b.add, withSave);
+      else if (at.answer) await answerSave(at.answer.msg, at.answer.token, withLuck(solve(test)) + b.add);
       else {
         const label = [told(at.label || withSave), ...b.names].filter(Boolean).join(" · ");
         await say(`/r ${withLuck(solve(test))}${b.add}${label ? ` ${label}` : ""}`, at.secret);
@@ -364,12 +372,12 @@ export function TargetRoll({ at }: { at: Aim }) {
     const said = told(alone ? label && label !== at.label ? label : names : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...rest] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
-    const attacks = hurts && defends && !noTest && withLuck(solve(attack));
-    const dc = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && saveName.trim() && Number.isFinite(dc);
+    const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
+    const dc = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
     if (!withTargets) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
-      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks ? { attack: attacks, ...(defenses.length > 1 ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
+      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks && opposing ? { attack: attacks, vs } : attacks ? { attack: attacks, ...(defenses.length > 1 ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
@@ -432,7 +440,7 @@ export function TargetRoll({ at }: { at: Aim }) {
           </label>
         )}
         {way === "save" && (
-          <div className="target-roll-row"><span className="target-roll-caption">{tr("chat.saveTest")}</span>
+          <div className="target-roll-row"><span className="target-roll-caption">{tr(answeringVs ? "chat.opposedTest" : "chat.saveTest")}</span>
             {saves.length > 0 && (
               <select className="select-dropdown" aria-label={tr("chat.saveWith")} value={withSave} onChange={e => pickSave(e.target.value)}>
                 <option value="">{tr("chat.saveWith")}</option>
@@ -452,7 +460,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         {way === "save" && counted && turns.reactions !== 0 && (
           <label className="gp-check target-roll-check"><input type="checkbox" checked={reacts} onChange={e => setReacts(e.target.checked)} /> {tr("chat.saveReacts")}</label>
         )}
-        {way === "hurt" && defends && (
+        {way === "hurt" && tested && (
           <div className="target-roll-row"><span className="target-roll-caption">{tr("chat.attackTest")}</span>
             {attacks.length > 0 && (
               <select className="select-dropdown" aria-label={tr("chat.attackWith")} value={withAttack} onChange={e => pickAttack(e.target.value)}>
@@ -462,22 +470,28 @@ export function TargetRoll({ at }: { at: Aim }) {
             )}
           </div>
         )}
-        {way === "hurt" && defends && (
+        {way === "hurt" && tested && (
           <div className="target-roll-row target-roll-line">
-            <input className="session-input-text" aria-label={tr("chat.attack.roll")} placeholder={tr("chat.attack.roll")} value={attack} maxLength={LIMITS.chatText} disabled={noTest} onChange={e => setAttack(e.target.value)} />
-            {!noTest && came(attack)}
-            <label className="gp-check target-roll-check"><input type="checkbox" checked={noTest} onChange={e => setNoTest(e.target.checked)} /> {tr("chat.noTest")}</label>
+            <input className="session-input-text" aria-label={tr("chat.attack.roll")} placeholder={tr("chat.attack.roll")} value={attack} maxLength={LIMITS.chatText} disabled={noTest && !opposing} onChange={e => setAttack(e.target.value)} />
+            {(opposing || !noTest) && came(attack)}
+            {!opposing && <label className="gp-check target-roll-check"><input type="checkbox" checked={noTest} onChange={e => setNoTest(e.target.checked)} /> {tr("chat.noTest")}</label>}
           </div>
         )}
-        {way === "hurt" && defenses.length > 1 && !noTest && (
+        {way === "hurt" && (big || opposing) && (
+          <div className="target-roll-row target-roll-line" title={tr("chat.opposedBy.hint")}><span className="target-roll-caption">{tr("chat.opposedBy")}</span>
+            <input className="session-input-text" list="target-roll-vs" aria-label={tr("chat.opposedBy")} placeholder={tr("chat.opposedBy.placeholder")} value={vsText} maxLength={200} onChange={e => setVsText(e.target.value)} />
+            <datalist id="target-roll-vs">{from.attackFrom.map(x => <option key={x} value={x} />)}</datalist>
+          </div>
+        )}
+        {way === "hurt" && defenses.length > 1 && !noTest && !opposing && (
           <div className="target-roll-row"><span className="target-roll-caption">{tr("chat.target.against")}</span>
             <select className="select-dropdown" aria-label={tr("chat.target.against")} value={against} onChange={e => setAgainst(e.target.value)}>
               {defenses.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
         )}
-        {way === "hurt" && defends && !noTest && big && luckRow(attack)}
-        {asksSave && way !== "save" && way !== "heal" && (
+        {way === "hurt" && tested && (opposing || !noTest) && big && luckRow(attack)}
+        {asksSave && !opposing && way !== "save" && way !== "heal" && (
           <div className="target-roll-row target-roll-line" title={tr("chat.targetSave.hint")}><span className="target-roll-caption">{tr("chat.targetSave")}</span>
             <input className="session-input-text" list="target-roll-saves" aria-label={tr("chat.targetSave")} placeholder={tr("chat.targetSave")} value={saveName} maxLength={40} onChange={e => setSaveName(e.target.value)} />
             <datalist id="target-roll-saves">{from.saveFrom.map(x => <option key={x} value={x} />)}</datalist>
@@ -489,7 +503,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             {came(saveDc)}
           </div>
         )}
-        {way === "hurt" && defends && !noTest && !pool && big && (
+        {way === "hurt" && defends && !noTest && !opposing && !pool && big && (
           <div className="target-roll-row target-roll-line"><span className="target-roll-caption">{tr("chat.critical")}</span>
             <input className="session-input-text target-roll-turns" type="number" min={lowest} max={highest} title={tr(rolls.way === "under" ? "chat.criticalUpTo" : "chat.criticalFrom")}
                    aria-label={tr(rolls.way === "under" ? "chat.criticalUpTo" : "chat.criticalFrom")} value={threat}
@@ -527,7 +541,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                  value={base} maxLength={LIMITS.chatText} onChange={e => setDice(e.target.value)} />
           {came(base)}
         </div>
-        {way === "hurt" && defends && !noTest && !pool && big && (
+        {way === "hurt" && defends && !noTest && !opposing && !pool && big && (
           <div className="target-roll-row target-roll-line">
             <span className="target-roll-caption">{tr("chat.criticalDamage")}</span>
             <input className="session-input-text" aria-label={tr("chat.criticalDamage")} title={tr("chat.criticalDamageHint")} placeholder={`×${times}`}

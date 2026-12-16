@@ -29,6 +29,9 @@ export type Hit = {
   rolled?: { total: number; expression: string };
   /** a reaction its controller used on it (a sheet entry's "when hit"): halves the damage or takes `n` off, paying `costs` */
   react?: HitReact;
+  /** an opposed roll: what this target rolled against the roller's test (`name`: the sheet roll it used); `mine`: the roller's total
+   *  after rolling a tie again; `ties`: how many times it was a tie */
+  opposed?: { total: number; expression: string; name?: string; mine?: number; ties?: number };
 };
 /** half or cut: less damage, paid when the roll goes on; defense: its defense `n` higher for this attack (Armadura arcana), paid when used */
 export const REACT_DOES = ["half", "cut", "defense"] as const;
@@ -41,6 +44,12 @@ export const guardOf = (effects: readonly { guard?: number }[] | undefined, reac
 /** How long a reaction that raises the defense lasts (System -> Rolls): this attack only, or until its bearer's next turn. */
 export const GUARD_LASTS = ["attack", "turn"] as const;
 export type GuardLasts = (typeof GUARD_LASTS)[number];
+/** Who wins an opposed roll's tie (System -> Rolls): the higher bonus (still even: roll again), the roller, the target, or roll again. */
+export const TIES = ["bonus", "roller", "target", "again"] as const;
+export type Ties = (typeof TIES)[number];
+/** A roll's bonus: the sum of its plain numbers ("1d20+5-1" → 4). */
+export const bonusOf = (expression: string) =>
+  [...expression.replace(/\s+/g, "").replace(/\d*d(\d+|%|F)[a-z!<>=\d]*/gi, "").matchAll(/([+-]?)(\d+)/g)].reduce((n, x) => n + (x[1] === "-" ? -1 : 1) * Number(x[2]), 0);
 /** What a saving throw leaves of the damage. */
 export const SAVES = ["half", "quarter", "none", "full"] as const;
 export type SaveRule = (typeof SAVES)[number];
@@ -82,6 +91,9 @@ export type Targeted = {
   within?: string;
   /** the saving throw it asks of its targets (System -> Rolls "Saving throws are rolled by": the targets); it waits for them */
   save?: RollSave;
+  /** an opposed roll: its targets roll one of these against the attack test (Luta, Atletismo); `ask`: those that haven't yet;
+   *  `auto`: put on them once all have */
+  vs?: { names: string[]; ask: string[]; auto?: true };
   /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
   attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
     /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string } };
@@ -127,6 +139,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   vars?: Vars;
   /** when the table leaves it to each roll: false = type and element are counted apart */ stack?: boolean;
   /** the tokens that made their saving throw */ saved?: string[];
+  /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
   /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] }; label?: string; targets: string[]; resources: number[];
   /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null }[]; secret?: boolean;
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;

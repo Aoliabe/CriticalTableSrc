@@ -1,6 +1,7 @@
 // Rolls on targets: damage and healing on targetable resources, hidden tokens kept from players, the master's approval and undo.
 import { describe, expect, it } from "vitest";
 import { Person, member, table, useServer, user } from "./support/server";
+import { contest } from "../src/features/chat/targets.service";
 
 useServer();
 
@@ -243,6 +244,50 @@ describe("rolls on targets", () => {
     expect(await hp(gm, t, nor.id, res)).toBe(before.nor - Math.floor(d / 2));        // half, as the roll's save says
     expect(await effectsOf(nor.id)).not.toContain("Burning");
     expect(await effectsOf(orc.id)).toContain("Burning");
+  });
+
+  it("an opposed roll (a maneuver): each target rolls against the test, the roll goes on those it beats once all have", async () => {
+    const { gm, ann, t, res, orc, nor } = await party();
+    const effectsOf = async (id: string) => (await tokens(gm, t)).find(x => x.id === id).effects?.map((e: any) => e.name) ?? [];
+    const before = { orc: await hp(gm, t, orc.id, res), nor: await hp(gm, t, nor.id, res) };
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2", targets: [orc.id], resources: [res], vs: ["Luta"] })).toMatchObject({ ok: false });   // no test
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+1", attack: "1d2+9", vs: ["Luta", "Atletismo", "luta"], targets: [orc.id, nor.id], resources: [res], effects: [{ name: "Prone", turns: 1 }], save: { name: "Reflexos", dc: 10 } })).toEqual({ ok: true });
+    const m = await said, d = m.result.total;
+    expect(m.result.targeted).toMatchObject({ applied: false, vs: { names: ["Luta", "Atletismo"], ask: [orc.id, nor.id], auto: true } });
+    expect(m.result.targeted.save).toBeUndefined();
+    expect(m.result.targeted.hits.every((h: any) => h.outcome === undefined)).toBe(true);
+
+    expect(await ann.ack("chat:oppose", { id: m.id, token: orc.id, dice: "1d2+30" })).toMatchObject({ ok: false });   // not hers
+    let changed = gm.next("chat:changed");
+    expect(await ann.ack("chat:oppose", { id: m.id, token: nor.id, dice: "1d2+20", name: "Atletismo" })).toEqual({ ok: true });
+    let c = (await changed).result.targeted;
+    expect(c).toMatchObject({ applied: false, vs: { ask: [orc.id] } });
+    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ outcome: "miss", opposed: { expression: "1d2+20", name: "Atletismo" } });
+
+    changed = gm.next("chat:changed");
+    expect(await gm.ack("chat:oppose", { id: m.id, token: orc.id, dice: "1d2" })).toEqual({ ok: true });
+    c = (await changed).result.targeted;
+    expect(c).toMatchObject({ applied: true, vs: { ask: [] } });
+    expect(c.hits.find((h: any) => h.token === orc.id)).toMatchObject({ outcome: "hit", opposed: { expression: "1d2" } });
+    expect(await hp(gm, t, orc.id, res)).toBe(before.orc - d);
+    expect(await hp(gm, t, nor.id, res)).toBe(before.nor);
+    expect(await effectsOf(orc.id)).toContain("Prone");
+    expect(await effectsOf(nor.id)).not.toContain("Prone");
+  });
+
+  it("an opposed roll's tie goes as the table says: the higher bonus, the roller, the target, or rolled again", () => {
+    const mine = { expression: "1d20+5", total: 15 }, theirs = { expression: "1d20+3", total: 15 };
+    expect(contest(mine, theirs, "bonus")).toEqual({ won: true, theirs: 15 });
+    expect(contest(theirs, mine, "bonus")).toEqual({ won: false, theirs: 15 });
+    expect(contest(mine, theirs, "roller").won).toBe(true);
+    expect(contest(mine, theirs, "target").won).toBe(false);
+    const rolls = [12, 12, 14, 9];                      // a tie again, then the roller 14 against 9
+    expect(contest(mine, theirs, "again", () => rolls.shift()!)).toEqual({ won: true, theirs: 9, mine: 14, ties: 2 });
+    const even = { expression: "2d10+5", total: 15 };   // the same bonus: rolled again
+    expect(contest(mine, even, "bonus", e => (e === mine.expression ? 8 : 6))).toEqual({ won: true, theirs: 6, mine: 8, ties: 1 });
+    expect(contest(mine, even, "again", () => 10)).toMatchObject({ won: false, ties: 20 });   // never settled: the target keeps it
+    expect(contest({ expression: "1d20", total: 18 }, theirs, "target").won).toBe(true);       // no tie
   });
 
   it("damage becomes marks past the master's thresholds", async () => {

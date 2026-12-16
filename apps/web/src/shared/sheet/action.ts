@@ -31,6 +31,10 @@ export type ActionStep = {
   type?: string;
   /** the defense an attack is compared to, one of the table's (System -> Rolls "Attacks against"); none: the first */
   defense?: string;
+  /** an opposed test: what its targets roll against its roll to hit instead of a defense ("Luta, Atletismo"; may name fields) */
+  vs?: string;
+  /** an effect put on the targets it hits ("Caído"; may name a field) */
+  effect?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
@@ -215,6 +219,9 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (type && s.do === "atk") step.type = type;
     const defense = str(s.defense, LIMIT.word);
     if (defense && s.do === "atk") step.defense = defense;
+    const vs = str(s.vs, LIMIT.label), effect = str(s.effect, LIMIT.label);
+    if (vs && s.do === "atk") step.vs = vs;
+    if (effect && s.do === "atk") step.effect = effect;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -417,13 +424,15 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; threat?: number; times?: number; setup?: { type?: string; defense?: string } } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] } } | null {
   if (s.do === "say") return null;
-  const dice = s.dice ?? "", atk = s.do === "atk";
+  const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
   return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
+    ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
-    ...(atk && (s.type || s.defense) ? { setup: { ...(s.type ? { type: s.type } : {}), ...(s.defense ? { defense: s.defense } : {}) } } : {}) };
+    ...(atk && (s.type || s.defense || onHit) ? { setup: { ...(s.type ? { type: s.type } : {}), ...(s.defense ? { defense: s.defense } : {}),
+      ...(onHit ? { effects: [{ name: onHit }] } : {}) } } : {}) };
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
@@ -500,7 +509,11 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
     // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute)
     const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
-    return t.label?.includes("%") ? [{ ...t, label: t.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [t];
+    // opposed by and the effect on hit, with the fields' values; a field left empty: none
+    const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
+    const { vs: _v, effect: _e, ...u } = t, vs = empty(t.vs) ? "" : fill(t.vs), effect = empty(t.effect) ? "" : fill(t.effect);
+    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}) };
+    return w.label?.includes("%") ? [{ ...w, label: w.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [w];
   });
   // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)
   const reactName = named("react"), does = reactName !== undefined ? reactionOf(String(fields[reactName])) : undefined, by = named("reactBy");

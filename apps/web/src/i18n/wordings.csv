@@ -1111,6 +1111,10 @@ gm.actions.hit,Hit,Acerto
 gm.actions.dice,Dice or formula,Dados ou fórmula
 gm.actions.extra,Extra damage,Dano extra
 gm.actions.extra.hint,"Added once; a critical doesn't multiply it","Somado uma vez; o crítico não multiplica"
+gm.actions.vs,Opposed by,Oposto por
+gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
+gm.actions.onHit,Effect on hit,Efeito ao acertar
+gm.actions.onHit.hint,"An effect put on the targets it hits (Caído)","Efeito posto nos alvos atingidos (Caído)"
 gm.actions.label,Label,Rótulo
 gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais
@@ -2003,6 +2007,12 @@ gm.guardLasts,Reactions that raise defense last,Reações que aumentam a defesa 
 gm.guardLasts.hint,"Armadura arcana and the like",Armadura arcana e afins
 gm.guardLasts.attack,for the attack only,só contra o ataque
 gm.guardLasts.turn,until next turn,até o próximo turno
+gm.ties,Opposed ties go to,Empates em testes opostos
+gm.ties.hint,When both totals are equal,Quando os totais são iguais
+gm.ties.bonus,higher bonus,maior bônus
+gm.ties.roller,the roller,quem rola
+gm.ties.target,the target,o alvo
+gm.ties.again,roll again,rolar de novo
 gm.addFromSheets,Add from the sheets,Adicionar das fichas
 gm.lookingAtSheets,Reading the sheets…,Lendo as fichas…
 gm.pickSheetRoll,Pick a roll,Escolha um teste
@@ -2041,6 +2051,16 @@ chat.targetSave.rule,System rule,Regra do sistema
 chat.saveAsked,{save} DC {dc},{save} CD {dc}
 chat.saveWaiting,Waiting: {names},Aguardando: {names}
 chat.rollAllSaves,Roll all saves,Rolar todos os testes
+chat.opposedBy,Opposed by,Oposto por
+chat.opposedBy.hint,"The targets roll one of these against the test; higher wins","Os alvos rolam um destes contra o teste; o maior vence"
+chat.opposedBy.placeholder,"Luta, Atletismo","Luta, Atletismo"
+chat.opposedTest,Opposed test,Teste oposto
+chat.opposedAsked,Opposed: {names},Oposto: {names}
+chat.rollOpposed,Roll for {name},Rolar por {name}
+chat.rollAllOpposed,Roll all,Rolar todos
+chat.opposed.won,beaten,vencido
+chat.opposed.resisted,resisted,resistiu
+chat.opposed.ties,tie ×{n} → {mine},empate ×{n} → {mine}
 chat.attackWith,Attack with,Atacar com
 chat.damageAdds,Damage adds,Dano soma
 chat.damageAttribute,Damage attribute,Atributo no dano

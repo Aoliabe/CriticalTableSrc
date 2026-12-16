@@ -212,6 +212,7 @@ export interface ClientToServerEvents {
   "chat:saved": (d: { id: number; token: string; saved: boolean }, answer?: Answer) => void;
   /** a target's saving throw for a roll that asks it: its controller (or those who run the table) rolls these dice */
   "chat:save": (d: { id: number; token: string; dice: string }, answer?: Answer) => void;
+  "chat:oppose": (d: { id: number; token: string; dice: string; name?: string }, answer?: Answer) => void;
   "chat:react": (d: { id: number; token: string } & HitReact, answer?: Answer) => void;
   "chat:reroll": (d: { id: number }, answer?: Answer) => void;
 

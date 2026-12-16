@@ -189,3 +189,25 @@ describe("a kind's defense field", () => {
     expect(ball?.whenHit).toBeUndefined();
   });
 });
+
+describe("a maneuver: an opposed test with an effect on hit", () => {
+  const r = withGame(cleanActionRules({
+    lists: [{ name: "Manobra", options: [{ name: "Derrubar" }, { name: "Agarrar" }] }],
+    kinds: [{ name: "Manobra", fields: [
+      { name: "Manobra", type: "choice", list: "Manobra" }, { name: "Perícia", type: "formula", default: "%Luta" },
+      { name: "Contra", type: "text", default: "Luta, Atletismo" }, { name: "Efeito", type: "choice", list: "@effects" }],
+      costs: [], steps: [{ do: "atk", hit: "%{Perícia}", vs: "%{Contra}", effect: "%{Efeito}", label: "%{Manobra}" }] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: ["Luta"] }, [], [{ name: "Caído" }]));
+  const sheet = { name: "Ayla", sections: [{ title: "Atributos", entries: [{ label: "Luta", value: 4 }] },
+    { title: "Manobras", kind: "Manobra", entries: [{ label: "Derrubar", cells: { Manobra: "Derrubar", Efeito: "Caído" } }, { label: "Empurrar", cells: { Manobra: "Agarrar" } }] }] };
+
+  it("fills the opposing names and the effect from its fields; an empty effect is none", () => {
+    const [derrubar, empurrar] = cleanSheet(sheet, r).sections[1]!.entries;
+    const step = derrubar!.action!.steps[0]!;
+    expect(step).toMatchObject({ do: "atk", hit: "+4", vs: "Luta, Atletismo", effect: "Caído", label: "Derrubar" });
+    expect(stepAim(step, derrubar!.action)).toMatchObject({ way: "hurt", vs: ["Luta", "Atletismo"], setup: { effects: [{ name: "Caído" }] } });
+    const plain = empurrar!.action!.steps[0]!;
+    expect(plain.effect).toBeUndefined();
+    expect(plain.vs).toBe("Luta, Atletismo");
+  });
+});

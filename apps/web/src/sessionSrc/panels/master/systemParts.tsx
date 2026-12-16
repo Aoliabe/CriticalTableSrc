@@ -2,7 +2,7 @@
 // attacks and saves, criticals), damage and health. They edit the rules of their SystemProvider (systemSource.tsx).
 import {
   CHECK_EXAMPLE, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
-  SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
+  SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
 } from "@criticaltable/shared";
 import type { ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
@@ -113,6 +113,9 @@ export function RollsPart() {
         </select></label>
         <label title={t("gm.guardLasts.hint")}>{t("gm.guardLasts")} <select className="select-dropdown" aria-label={t("gm.guardLasts")} value={tg.guardLasts} onChange={e => aiming({ guardLasts: e.target.value as GuardLasts })}>
           {GUARD_LASTS.map(x => <option key={x} value={x}>{t(`gm.guardLasts.${x}`)}</option>)}
+        </select></label>
+        <label title={t("gm.ties.hint")}>{t("gm.ties")} <select className="select-dropdown" aria-label={t("gm.ties")} value={tg.ties} onChange={e => aiming({ ties: e.target.value as Ties })}>
+          {TIES.map(x => <option key={x} value={x}>{t(`gm.ties.${x}`)}</option>)}
         </select></label>
         <label>{t("gm.saveLeaves")} <select className="select-dropdown" aria-label={t("gm.saveLeaves")} value={tg.save} onChange={e => aiming({ save: e.target.value as SaveRule })}>
           {SAVES.map(x => <option key={x} value={x}>{t(`gm.save.${x}`)}</option>)}

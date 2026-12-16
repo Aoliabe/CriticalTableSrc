@@ -287,8 +287,10 @@ export type Aim = {
   picks?: Record<string, string>;
   /** an action's resistance: the targets' save, its DC (a number, or "" when unknown) and what a success does */
   resist?: { save: string; dc?: string; onSuccess?: string };
-  /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving */
-  answer?: { msg: number; token: string };
+  /** an opposed roll (a maneuver): the sheet rolls its targets roll against the test (Luta, Atletismo) */
+  vs?: string[];
+  /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it */
+  answer?: { msg: number; token: string; vs?: string[] };
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };
