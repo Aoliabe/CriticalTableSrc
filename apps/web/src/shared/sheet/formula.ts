@@ -1,7 +1,8 @@
 // formula.ts — a sheet's formulas: "10+floor(%Nível/2)+%Destreza+4", "1d8+%Força", "1d20+%{Ataque corpo a corpo}". A name
 // after % is another entry's number (or, in the chat's roll pop-up, the roller's); %{…} or %"…" holds a name with spaces. Numbers,
 // dice, + − × ÷, brackets, and floor ceil round abs min max pick. Dice may be added and multiplied by a number, nothing more: what
-// comes out is dice with what's added ("2d6+7"), or a number. Nothing is run as code.
+// comes out is dice with what's added ("2d6+7"), or a number. Nothing is run as code. Words in square brackets are a note, skipped
+// ("2 + [Arma Mágica] 1" is 3, as Roll20 writes it), shown where the formula is.
 
 /**
  * Why a formula can't be worked out: it isn't one, a name isn't there, a name leads back to itself, dice where a number goes,
@@ -17,7 +18,16 @@ export const FORMULA_LIMIT = { text: 300, tokens: 120, depth: 20, dice: 100, sid
 type Sum = { k: number; d: Map<number, number> };
 type Token = { n?: number; dice?: [number, number]; ref?: string; word?: string; op?: string };
 
-const TOKEN = /\s*(?:(\d{0,3})d(\d{1,4})(?![\p{L}\p{N}_])|(\d+(?:\.\d+)?)|%[{"“]\s*([^{}"“”%]{1,80}?)\s*[}"”]|%([\p{L}\p{N}_]{1,80})|([a-z]+)|([-+*/×÷(),]))\s*/iuy;
+/** A note in a formula: "[Arma Mágica]". */
+export const NOTE = /\[([^[\]\n]{0,80})\]/g;
+/** Its notes, as written, once each. */
+export const notesOf = (text: string) => [...new Set([...text.matchAll(NOTE)].map(m => m[1]!.trim()).filter(Boolean))];
+/** Worked out, not kept as it is: starts with "=", names an entry ("%Força"), or is numbers and dice with a note ("2 + [Arma Mágica] 1";
+ *  words with one, "Espada [+1]", stay words). */
+export const formulaLike = (v: unknown): v is string => typeof v === "string" && (/^\s*=/.test(v) || v.includes("%")
+  || (/\[[^[\]\n]{0,80}\]/.test(v) && /^[\s\d+\-*/×÷().d]*$/i.test(v.replace(NOTE, ""))));
+
+const TOKEN = /\s*(?:(\d{0,3})d(\d{1,4})(?![\p{L}\p{N}_])|(\d+(?:\.\d+)?)|%[{"“]\s*([^{}"“”%]{1,80}?)\s*[}"”]|%([\p{L}\p{N}_]{1,80})|([a-z]+)|([-+*/×÷(),])|\[[^[\]\n]{0,80}\])\s*/iuy;
 const FUNCTIONS: Record<string, (...n: number[]) => number> = {
   floor: Math.floor, ceil: Math.ceil, round: Math.round, abs: Math.abs, min: Math.min, max: Math.max,
   /** pick(n, a, b, c…): the nth of the rest, from 1 (a cost by circle: pick(%Círculo, 1, 3, 6, 10, 15)) */
@@ -39,7 +49,7 @@ function tokens(text: string): Token[] {
     else if (m[4] || m[5]) out.push({ ref: (m[4] ?? m[5])!.replace(/\s+/g, " ") });
     else if (m[6]) out.push({ word: m[6].toLowerCase() });
     else if (m[7]) out.push({ op: m[7] === "×" ? "*" : m[7] === "÷" ? "/" : m[7] });
-    else if (!/^\s*$/.test(m[0])) throw new FormulaError("syntax");
+    else if (!/^\s*(\[|$)/.test(m[0])) throw new FormulaError("syntax");     // a note is skipped
   }
   return out;
 }

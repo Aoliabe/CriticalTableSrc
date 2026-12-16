@@ -3,8 +3,8 @@
 // docs/character-sheet-json.md. Nothing here knows of the table.
 import { actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
-import { FormulaError, calc, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { TIGHT, tight, actionLookup, cleanAction, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { FormulaError, calc, formulaLike, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { TIGHT, tight, actionLookup, cleanAction, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -76,7 +76,7 @@ export type Calculated = "value" | "max" | "roll" | "damage" | "use";
 const CALCULATED: Calculated[] = ["value", "max", "roll", "damage"];      // `use` is worked out on its own (only its dice)
 /** A value is a formula when it starts with "="; a roll, damage or max also when it names an entry ("+%Luta"). */
 export const isFormulaOf = (f: Calculated, v: unknown): v is string =>
-  typeof v === "string" && (/^\s*=/.test(v) || (f !== "value" && v.includes("%")));
+  typeof v === "string" && (/^\s*=/.test(v) || (f !== "value" && v.includes("%")) || (formulaLike(v) && !v.includes("%")));
 /**
  * One thing a total adds: a number, or the number of another entry (`of`: its label, "Destreza"); `check` makes it a box that
  * counts only when ticked (`on`). A number may be a formula ("=floor(%Nível/2)"): `formula` holds it, `value` what it came to.
@@ -86,7 +86,7 @@ export type JsonPart = {
   formula?: string; wrong?: { why: FormulaWhy; ref?: string };
 };
 /** A part's number written as a formula: "=…", or one naming an entry ("+%Nível"). */
-const isPartFormula = (v: unknown): v is string => typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"));
+const isPartFormula = formulaLike;
 /** `totals`: worked out, each total column's sum. */
 /** The usual fields a section may name its own way ("roll" shown as "Bônus"): only the words change, the field (and `/r atk`) stays. */
 export const LABELED = ["value", "max", "roll", "damage", "use"] as const;
@@ -310,7 +310,7 @@ function mirrorCells(e: JsonEntry, fields: JsonField[]) {
     const k = Object.keys(a?.fields ?? {}).find(x => nameKey(x) === nameKey(f.name));
     if (!a || k === undefined) continue;
     const v = a.fields![k]!;
-    if (typeof v === "string" && (/^\s*=/.test(v) || v.includes("%"))) {
+    if (formulaLike(v)) {
       e.cellFormulas = { ...e.cellFormulas, [f.name]: v };
       const n = a.worked?.[k];
       if (n !== undefined) e.cells = { ...e.cells, [f.name]: n };
@@ -477,6 +477,9 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     const look = e.action ? actionLookup(e.action, lookup) : lookup;
     for (const step of e.action?.steps ?? []) {
+      delete step.notes;
+      const notes = e.action ? [step.dice, step.hit, step.extra, step.formula, step.hitFormula, step.extraFormula].flatMap(f => f ? formulaNotes(f, e.action!) : []) : [];
+      if (notes.length) step.notes = [...new Set(notes)];
       if (!step.formula && !step.hitFormula && !step.extraFormula) continue;
       delete step.wrong;
       for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"], ["extraFormula", "extra"]] as const) {

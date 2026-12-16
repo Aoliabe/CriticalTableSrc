@@ -92,4 +92,7 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-sheet :is(dt, td):hover > .json-remove, .json-remove:focus-visible, .json-remove.armed { opacity: 1; }
 .json-remove:hover, .json-remove.armed { color: #ff6b6b; border-color: #ff6b6b; }
 .json-adds { display: flex; gap: 6px; margin-top: 4px; }
-.je-cells { flex-wrap: wrap; gap: 6px; }
+/* a kind's fields: each name with its box, wrapping as they fit (not the row's grid, whose narrow columns let a long list spill over the next) */
+.je-cells { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: #bbb; font-size: 0.92em; }
+.je-cells > .je-part { min-width: 0; max-width: 100%; }
+.je-cells .je-of { min-width: 0; max-width: 16em; }

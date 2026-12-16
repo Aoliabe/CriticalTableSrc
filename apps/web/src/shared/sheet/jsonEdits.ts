@@ -16,7 +16,7 @@
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
 import type { SheetValue, SheetValues } from "@criticaltable/shared";
 import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
-import { nameKey } from "./formula";
+import { formulaLike, nameKey } from "./formula";
 
 export const NOTES_PIECE = 4000;
 export const NOTES_PIECES = 10;
@@ -101,7 +101,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
     if (e.parts) out.parts = e.parts.map((p, n) => {
       const part = { ...p }, v = text(`${id}|p${n}`), of = text(`${id}|p${n}of`), on = values[`${id}|p${n}on`];
       if (v !== undefined && !part.of) {
-        if (/^\s*=/.test(v) || v.includes("%")) part.formula = v.trim();
+        if (formulaLike(v)) part.formula = v.trim();
         else { delete part.formula; part.value = Number(v) || 0; }
       }
       if (of !== undefined && part.of) part.of = of;

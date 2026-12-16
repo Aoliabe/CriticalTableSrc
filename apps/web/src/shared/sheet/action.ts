@@ -5,7 +5,7 @@
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
 import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
-import { FormulaError, calc, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
 export const TIGHT = /(%\{[^}]*\})|\s+/g;
@@ -41,6 +41,8 @@ export type ActionStep = {
   wrong?: Wrong;
   /** worked out: what the sheet's passives add to its dice ("+1d4", "+5"), rolled with them */
   boost?: string;
+  /** worked out: the notes in its formulas and the fields they name ("[Arma Mágica]"), not counted, shown with the roll */
+  notes?: string[];
 };
 /** On a resistance roll that succeeds: nothing happens, half, or the action's lesser part. */
 export const RESIST_OUTCOMES = ["none", "half", "partial"] as const;
@@ -116,7 +118,7 @@ export type Passive = {
 const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 4 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
-const isFormula = (v: string) => /^\s*=/.test(v) || v.includes("%");
+const isFormula = (v: string) => formulaLike(v);
 /** The first form's fixed header (step 1), read into fields by the names an older system block becomes (actionRules.ts). */
 const OLD_FIELDS: Record<string, string> = { circle: "Circle", tags: "Tags", activation: "Activation", range: "Range", target: "Target", area: "Area", duration: "Duration" };
 
@@ -325,6 +327,22 @@ export function withDiceFields(text: string, a: Action): string {
     if (out === was) break;
   }
   return out;
+}
+
+/** The notes in a formula ("[Arma Mágica]") and in the action's fields it names, in turn. */
+export function formulaNotes(text: string, a: Action): string[] {
+  const out = new Set<string>(), seen = new Set<string>();
+  const walk = (t: string, depth: number) => {
+    for (const n of notesOf(t)) out.add(n);
+    if (depth > 5) return;
+    for (const m of t.matchAll(/%[{"“]\s*([^{}"“”%]{1,80}?)\s*[}"”]|%([\p{L}\p{N}_]{1,80})/gu)) {
+      const ref = (m[1] ?? m[2])!.toLowerCase(), k = Object.keys(a.fields ?? {}).find(x => x.toLowerCase() === ref);
+      const v = k !== undefined ? a.fields![k] : undefined;
+      if (typeof v === "string" && !seen.has(ref)) { seen.add(ref); walk(v, depth + 1); }
+    }
+  };
+  walk(text, 0);
+  return [...out];
 }
 
 /** A name's number in the action's formulas: its own field when it has one by that name (a number, or a formula worked out in

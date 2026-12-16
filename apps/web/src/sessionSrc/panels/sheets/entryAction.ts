@@ -33,10 +33,13 @@ export function shareAndUse(character: string, token: string, live: Live, e: Edi
 /** An entry whose action rolls something (a spell that attacks, a cure): the dice icon opens it without saying it first. */
 export const rolledAction = (e: EditedEntry) => !e.wrong && !!e.action && rolledSteps(e.action).length > 0;
 
-/** A step into the roll pop-up: a bonus alone to hit ("+12") rolled with the table's main dice. */
-export function stepAimed(s: ActionStep, action?: Action) {
+/** A step into the roll pop-up: a bonus alone to hit ("+12") rolled with the table's main dice; labelled `name` when it says
+ *  nothing (not a save), its formulas' notes ("[Arma Mágica]") after it. */
+export function stepAimed(s: ActionStep, action?: Action, name = "") {
   const a = stepAim(s, action);
-  return a?.hit ? { ...a, hit: readRoll(table.getState().system.rolls, a.hit) } : a;
+  if (!a) return a;
+  const label = [a.label || (a.way === "save" ? "" : name), s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ").slice(0, 90);
+  return { ...a, label, ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };
 }
 
 /** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the
@@ -55,7 +58,7 @@ export function takeAction(character: string, token: string, e: EditedEntry) {
   // else its one roll (a `use` is an action of one step)
   const step = action && rolledSteps(action)[0];
   if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
-  const a = step ? stepAimed(step, action) : null;
+  const a = step ? stepAimed(step, action, name) : null;
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),

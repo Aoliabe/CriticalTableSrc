@@ -105,6 +105,8 @@ columns in its `cells`, by name:
   /r opens its `use`.
 - You can use numbers, `+ - * /`, brackets, and `floor ceil round abs min max`, and `pick(n, a, b, c…)` (the n-th of the rest: `pick(2, 1, 3, 6)` is 3).
 - Dice can only be added or multiplied by a number: `2*(1d6+1)` gives `2d6+2`. `max` and anything inside a function can't hold dice.
+- `[text]` is a note: skipped in the math, shown with the roll. `2 + [Arma Mágica] 1` is 3; `1d8 [Flecha]` rolls 1d8 and
+  the roll shows [Flecha]. Roll20 sheets come with these.
 - A formula that can't be worked out (a missing name, a loop, a typo) shows `?` in red, and its tooltip says why.
 - Typing a number over a formula at the table replaces it for that character. Typing `=…` there writes a new formula.
 - Model sheets keep the formulas.

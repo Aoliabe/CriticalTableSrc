@@ -213,3 +213,14 @@ describe("a part's number as a formula", () => {
     expect(entryNamed(plain, "Acrobacia")!.parts![1]).toEqual({ label: "½ nível", value: 5 });
   });
 });
+
+describe("notes", () => {
+  it("are skipped; words with one stay words", async () => {
+    const { formulaLike, notesOf } = await import("../src/shared/sheet/formula");
+    expect(run("2 + [Arma Mágica] 1")).toBe("3");
+    expect(run("1d6 [fogo] + %Destreza")).toBe("1d6+3");
+    expect(notesOf("2 + [Arma Mágica] 1 [Arma Mágica]")).toEqual(["Arma Mágica"]);
+    expect(formulaLike("[Arma Mágica]1")).toBe(true);
+    expect(formulaLike("Espada [+1]")).toBe(false);
+  });
+});

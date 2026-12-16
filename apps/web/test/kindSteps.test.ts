@@ -211,3 +211,13 @@ describe("a maneuver: an opposed test with an effect on hit", () => {
     expect(plain.vs).toBe("Luta, Atletismo");
   });
 });
+
+describe("notes in formulas", () => {
+  it("skips a note in the math and shows it with the roll", () => {
+    const s = cleanSheet({ ...raw, sections: [raw.sections[0]!, { title: "Ataques", kind: "Ataque",
+      entries: [{ label: "Arco", cells: { Bônus: "2 + [Arma Mágica] 1", Dano: "1d8 [Flecha]" } }] }] }, rules);
+    const arco = s.sections[1]!.entries[0]!;
+    expect(arco.cells?.Bônus).toBe(3);
+    expect(arco.action?.steps[0]).toMatchObject({ hit: "+3", dice: "1d8", notes: ["Flecha", "Arma Mágica"] });
+  });
+});

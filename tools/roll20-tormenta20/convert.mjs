@@ -316,7 +316,11 @@ function convertDoc(doc, fileName) {
     const skill = text(r.ataquepericia || defaults.ataquepericia);
     // Dano: the weapon's own damage (a critical multiplies its dice). Dano Extra: the rest, as written (a partner's 1d8, +4…),
     // added once; a formula, so the player may edit it or add %Carisma. The attribute is its own choice, added by the kind.
-    const part = (v) => { const t = text(v).replace(/\s+/g, ''); return /^[+-]?0*$/.test(t) ? '' : t; };
+    // a Roll20 note ("2 + [Arma Mágica] 1") is kept, words and all: the sheet skips it in the math and shows it with the roll
+    const part = (v) => {
+      const t = text(v).split(/(\[[^\]]*\])/).map(x => (x.startsWith('[') ? x : x.replace(/\s+/g, ''))).join('');
+      return /^[+-]?0*$/.test(t.replace(/\[[^\]]*\]/g, '')) ? '' : t.replace(/^0\+(?=\[)/, '');
+    };
     const dano = part(r.danoataque);
     const extra = [part(r.dadoextraataque), part(r.danoextraataque)];
     const how = text(r.modatributodano), attr = ATTRS.find(([a]) => how === `@{${a}_mod}`);
@@ -324,7 +328,7 @@ function convertDoc(doc, fileName) {
     const extraText = extra.filter(Boolean).join('+').replace(/\+-/g, '-').replace(/^\+/, '');
     const dice = /\d*d\d+/i.test(dano) ? [dano] : [];
     const cells = filled({
-      'Bônus Ataque': num(r.bonusataque), Dano: dano,
+      'Bônus Ataque': /\[/.test(text(r.bonusataque)) ? part(r.bonusataque) : num(r.bonusataque), Dano: dano,
       'Dano Extra': extraText,
       Crítico: num(r.margemcriticoataque) || 20, Multiplicador: num(r.multiplicadorcriticoataque) || 2,
       'Tipo de Dano': cap(given(r.ataquetipodedano)), 'Perícia utilizada': SKILLS.find(([k]) => skill.includes(`@{${k}total}`))?.[1],

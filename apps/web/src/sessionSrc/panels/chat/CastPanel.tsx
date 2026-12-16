@@ -20,7 +20,7 @@ export const resistText = (r: NonNullable<ReturnType<typeof castFacts>["resist"]
   `${r.save}${r.dc ? ` ${t("gm.actions.dc")} ${r.dc}` : ""}${r.onSuccess ? `, ${t(`gm.actions.onSuccess.${r.onSuccess}`)}` : ""}`;
 
 const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
-  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label].filter(Boolean).join(" ");
+  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label, s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ");
 
 export function CastPanel({ at }: { at: Cast }) {
   const options = at.action.options ?? [];
@@ -46,7 +46,7 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
-    const a = stepAimed(s, applied.action)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
+    const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
       ...(!paid.current && costs ? { costs } : {}), ...(facts.resist ? { resist: facts.resist } : {}) });
     open.current = i;
