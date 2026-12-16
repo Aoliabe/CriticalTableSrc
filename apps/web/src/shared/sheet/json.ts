@@ -330,6 +330,8 @@ export function cleanSetup(e: any): AttackSetup {
   if (e.hurts === false) out.hurts = false;
   const type = str(e.type, 40);
   if (type) out.type = type;
+  const defense = str(e.defense, 40);
+  if (defense) out.defense = defense;
   const effects: SheetEffect[] = [];
   for (const x of Array.isArray(e.effects) ? e.effects : []) {
     const name = str(typeof x === "string" ? x : x?.name, LIMIT.label), turns = str(x?.turns, 12).replace(/\s+/g, "");

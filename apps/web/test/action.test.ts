@@ -15,6 +15,15 @@ describe("actions", () => {
     expect(actionOf({ use: "/r heal 1d4", action: { steps: [{ do: "save", label: "Reflexos" }] } })!.steps[0]!.do).toBe("save");
   });
 
+  it("a reaction to being hit: what it does, how much (a formula worked out on the sheet); halving takes no amount", () => {
+    expect(cleanAction({ whenHit: { does: "half", by: "5" }, steps: [] })).toEqual({ whenHit: { does: "half" }, steps: [] });
+    expect(cleanAction({ whenHit: { does: "dodge" }, steps: [] })).toBeUndefined();
+    const e = { label: "Durão", action: { whenHit: { does: "cut" as const, by: "2+%Con" }, cost: [{ resource: "PM", formula: "2" }], steps: [] } };
+    const sheet = cleanSheet({ format: "criticaltable-sheet", name: "Guerreiro", sections: [{ title: "Atributos", entries: [{ label: "Con", value: 3 }] }, { title: "Poderes", entries: [e] }] });
+    expect(sheet.sections[1]!.entries[0]!.action!.whenHit).toEqual({ does: "cut", by: "2+%Con", n: 5 });
+    expect(actionLines("Durão", cleanAction(e.action)!, cleanActionRules({}), "m").join(" ")).toContain("2+%Con");
+  });
+
   it("cleans what doesn't fit", () => {
     const a = cleanAction({ kind: "spell", circle: 2, range: "medium", resist: { save: "Reflexos", onSuccess: "half", x: 1 },
       steps: [{ do: "save" }, { do: "atk", dice: "6d6", label: "fogo" }, { do: "fly" }, { do: "say" }, { do: "heal", dice: "bad!" }] });

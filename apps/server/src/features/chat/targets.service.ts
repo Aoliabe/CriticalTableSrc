@@ -3,10 +3,10 @@
 // the table says so (System -> Rolls). Those who run the table apply a waiting one, or undo one, from its chat message.
 import crypto from "crypto";
 import {
-  FACTORS, LIMITS, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
+  FACTORS, LIMITS, REACT_DOES, reacted, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
-  bestOf, worstOf, type Outcome, type System,
+  bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, type Outcome, type System, type RollSave,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -44,6 +44,32 @@ const maxOf = (r: Roll) => r.parts.reduce((n, p) => {
   return n + (p.sign > 0 ? kept * top : -kept * low);
 }, 0);
 const valueOf = (r: { v: number | null; m: number | null } | undefined) => r?.v ?? r?.m ?? 0;
+/** The defenses an attack is compared to (System -> Rolls "Attacks against"): the one asked for, and the table's first. */
+function defensesOf(rules: TargetRules, all: Resource[], asked: unknown) {
+  const find = (n: string) => (n ? all.find(r => r.name.toLowerCase() === n.toLowerCase()) : undefined);
+  return { defense: find(defenseOf(rules.defense, asked)), first: find(rules.defense[0] ?? "") };
+}
+/** A target's value of the defense; one without it is compared to the table's first defense instead (`against` names it). */
+function defenseValue(t: Token, defense: Resource, first: Resource | undefined): { value: number | null; against?: string } {
+  const of = (r: Resource) => { const x = t.res[r.id]; return x?.v ?? x?.m ?? null; };
+  const value = of(defense);
+  if (value !== null || !first || first.id === defense.id) return { value };
+  const instead = of(first);
+  return instead === null ? { value } : { value: instead, against: first.name };
+}
+/** The saving throw a roll asks of its targets: a name and a DC (a whole number); null: none. */
+function saveAsked(raw: any): Omit<RollSave, "ask"> | null {
+  const name = nameLine(raw?.name, 40), dc = Number(raw?.dc);
+  if (!name || raw?.dc === "" || raw?.dc == null || !Number.isFinite(dc)) return null;
+  const onSuccess = (SAVE_OUTCOMES as readonly string[]).includes(raw?.onSuccess) ? (raw.onSuccess as RollSave["onSuccess"]) : undefined;
+  return { name, dc: Math.round(clampNumber(dc, -999, 999, 0)), ...(onSuccess ? { onSuccess } : {}) };
+}
+/** Without `auto`: once those who run the table applied or undid it by hand, the answers don't put it on by themselves. */
+const byHand = (t: Targeted): Targeted => {
+  if (!t.save?.auto) return t;
+  const { auto: _a, ...save } = t.save;
+  return { ...t, save };
+};
 type Cost = { res: number; n: number; each?: boolean };
 /** What a roll costs its roller: resources there are, a whole number above 0, each resource and way once. */
 function costsOf(raw: unknown, all: Resource[]): Cost[] {
@@ -59,6 +85,16 @@ function costsOf(raw: unknown, all: Resource[]): Cost[] {
 const sums = (costs: Cost[]) => costs.reduce((m, c) => m.set(String(c.res), (m.get(String(c.res)) ?? 0) + c.n), new Map<string, number>());
 
 export function createTargetService({ scenes, sight, views, board, repo, resources, roleOf, drawings, turn }: TargetNeeds) {
+  // what changes a roll's message (saves answered at once, armor, the master's buttons) waits for what came before on it
+  const queues = new Map<string, Promise<unknown>>();
+  function inTurn<T>(sessionId: string, id: number, work: () => Promise<T>): Promise<T> {
+    const key = `${sessionId}:${id}`, before = queues.get(key) ?? Promise.resolve();
+    const run = before.then(work, work);
+    const done = run.catch(() => {});
+    queues.set(key, done);
+    void done.then(() => { if (queues.get(key) === done) queues.delete(key); });
+    return run;
+  }
   /** `sheet`: what of it goes into the token's character sheet too. */
   async function change(sessionId: string, scene: Scene, t: Token, patch: TokenPatch, sheet?: SheetChange) {
     const relight = patch.effects ? await sight.lit(sessionId, scene, t, patch.effects) : null;      // a torch came or went
@@ -113,11 +149,15 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     const soakAt = (h: Hit) => rules.soak.findIndex(n => n.toLowerCase() === h.resName.toLowerCase());
     const amounts = new Map<Hit, number>();             // what each hit takes, once its token's share went through the order
     const armor = on && rules.armor ? named(rules.armor) : undefined, armored: string[] = [], armorOf = new Map<string, Hit["armor"]>();
+    const unpaid = new Set<string>();                    // tokens whose reaction couldn't be paid for: left out
+    const paid = (token: Token, r: HitReact) => (r.costs ?? []).every(c => { const v = draft(token).res[c.res]; return !!v && (v.v ?? v.m ?? 0) >= c.n; });
     if (on) {
       for (const id of new Set(t.hits.map(h => h.token))) {
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id && h.outcome !== "miss");
         if (!token || !mine.length) continue;
-        const h = mine[0]!, rest = (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[rules.save] : 1), by = (h.times ?? 1) * rest;
+        // a save leaves what the roll's own save says (nothing, half), else the table's share
+        const left = t.save?.onSuccess === "none" ? 0 : t.save?.onSuccess === "half" ? 0.5 : SAVE_FACTOR[rules.save];
+        const h = mine[0]!, rest = (h.factor ?? 1) * (h.saved ? left : 1), by = (h.times ?? 1) * rest;
         // a critical with its own damage: that, not multiplied, stands for the first part
         const critical = h.outcome === "crit" && t.critical ? t.critical : null;
         const look = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
@@ -147,6 +187,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
               draft(token).res[armor.id] = { ...slots!, v: left - 1 };
             } else if (left > 0) armorOf.set(id, "can");
           }
+          // its controller's reaction (Durão): less damage, its cost spent (given back when the roll is taken back)
+          const r = mine.find(x => x.react)?.react;
+          if (r && paid(token, r)) {
+            share = reacted(share, r);
+            for (const c of r.costs ?? []) { const v = draft(token).res[c.res]!; draft(token).res[c.res] = { ...v, v: (v.v ?? v.m ?? 0) - c.n }; }
+          } else if (r) unpaid.add(id);
         }
         const ordered = mine.filter(x => soakAt(x) >= 0).sort((a, b) => soakAt(a) - soakAt(b));
         for (const x of mine) if (soakAt(x) < 0) amounts.set(x, share);
@@ -159,9 +205,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const d = draft(token), now = d.res[h.res];
       if (on && h.outcome === "miss") { hits.push({ ...h, delta: 0 }); continue; }
       if (on) {
-        const next = afterHit(now, t.way, amounts.get(h) ?? 0), { armor: _a, ...plain } = h, a = armorOf.get(h.token);
+        const next = afterHit(now, t.way, amounts.get(h) ?? 0), { armor: _a, react, ...plain } = h, a = armorOf.get(h.token);
         if (next) d.res[h.res] = next;
-        hits.push({ ...plain, ...(a ? { armor: a } : {}), delta: next ? (next.v ?? 0) - valueOf(now) : 0 });
+        hits.push({ ...plain, ...(a ? { armor: a } : {}), ...(react && !unpaid.has(h.token) ? { react } : {}), delta: next ? (next.v ?? 0) - valueOf(now) : 0 });
       } else {
         if (now && h.delta) d.res[h.res] = { ...now, v: valueOf(now) - h.delta };
         hits.push({ ...h, delta: 0 });
@@ -173,7 +219,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && h.saved);
         if (!token) continue;
         // a target that saved gets the effect's own "on a save" effect, or the effect as the table says (System -> Rolls)
-        const put = (t.effects ?? []).flatMap(e => !saved ? [e] : e.onSave ? [{ ...e.onSave, vars: e.vars }] : rules.saveEffects === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, rules.saveEffects) ?? null }]);
+        const put = (t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars }] : rules.saveEffects === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, rules.saveEffects) ?? null }]);
         if (!put.length) continue;
         const d = draft(token), once = sheets.get(id) ?? {};
         sheets.set(id, once);
@@ -195,6 +241,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(id), d = token && draft(token), v = d?.res[back!.id];
         if (d && v) d.res[back!.id] = { ...v, v: (v.v ?? v.m ?? 0) + 1 };
       }
+      for (const id of new Set(t.hits.map(h => h.token))) {
+        const token = scene.tokens.get(id), r = t.hits.find(h => h.token === id && h.outcome !== "miss" && h.react)?.react;
+        if (!token || !r) continue;
+        for (const c of r.costs ?? []) { const d = draft(token), v = d.res[c.res]; if (v) d.res[c.res] = { ...v, v: (v.v ?? v.m ?? 0) + c.n }; }
+      }
       snap();
       for (const p of t.placed ?? []) {
         const token = scene.tokens.get(p.token);
@@ -206,6 +257,26 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     for (const [id, d] of touched) await change(sessionId, scene, scene.tokens.get(id)!, d, sheets.get(id));
     const { placed: _old, armored: _was, ...rest } = t;
     return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}) };
+  }
+
+  /**
+   * A target's save settled (rolled, or marked): its hits changed, no longer asked for. An applied roll is taken back and put again;
+   * a waiting one goes on by itself once none is left to answer (when it may).
+   */
+  async function settle(sessionId: string, m: ChatMessage, t: Targeted, token: string, change: (h: Hit) => Hit) {
+    const mark = (x: Targeted): Targeted => ({ ...x, hits: x.hits.map(h => (h.token === token ? change(h) : h)),
+      ...(x.save ? { save: { ...x.save, ask: x.save.ask.filter(k => k !== token) } } : {}) });
+    let targeted = mark(t);
+    if (t.applied || (targeted.save?.auto && !targeted.save.ask.length)) {
+      const table = await scenes.table(sessionId), scene = table.maps.find(s => s.id === t.map);
+      if (!scene) throw notFound("That map is gone");
+      const rules = table.system.targets;
+      targeted = t.applied ? await apply(sessionId, scene, mark(await apply(sessionId, scene, t, false, m.author, rules)), true, m.author, rules)
+        : await apply(sessionId, scene, byHand(targeted), true, m.author, rules);
+    }
+    const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
+    await repo.setResult(sessionId, m.id, next.result);
+    await board.changed(sessionId, next);
   }
 
   return {
@@ -262,7 +333,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const { system } = await scenes.table(seat.sessionId);
       // an attack, against each target's defense (System -> Rolls): damage goes only to those it hits
       const rules = system.targets, attackText = way === "hurt" ? textOf(raw.attack).trim() : "";
-      const defense = rules.defense && attackText ? all.find(r => r.name.toLowerCase() === rules.defense.toLowerCase()) : undefined;
+      const { defense, first } = attackText ? defensesOf(rules, all, raw.defense) : { defense: undefined, first: undefined };
       // rolled and shown even with no defense to beat: everyone sees its dice
       const attack = attackText ? roll(attackText) : null;
       if (attack?.goal) throw invalid("An attack is dice and numbers, without a target number");
@@ -272,12 +343,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const times = crit?.times ?? system.criticals.times;
       // a miss chance (its effects: Blinded, Concealed): rolled once per target the attack would hit; the biggest of the roller's and the target's counts
       const missBy = attack && roller ? missOf(roller.effects, system.effects, "by") : 0;
-      const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance"> => {
+      const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance" | "against"> => {
         if (!attack) return {};
-        const def = defense ? t.res[defense.id] : undefined, value = def?.v ?? def?.m;
+        const { value, against } = defense ? defenseValue(t, defense, first) : { value: null };
         // a natural 1 misses even a token with no defense
         const o = natural20(!defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
-        const was: Pick<Hit, "outcome" | "times"> = o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense || o === "miss" ? { outcome: o } : {};
+        const was: Pick<Hit, "outcome" | "times" | "against"> = { ...(o === "crit" || (o === "hit" && threatened) ? { outcome: "crit" as const, times } : defense || o === "miss" ? { outcome: o } : {}), ...(against ? { against } : {}) };
         const of = Math.max(missBy, missOf(t.effects, system.effects, "at"));
         if (!of || o === "miss") return was;
         const rolled = 1 + crypto.randomInt(100);
@@ -310,14 +381,18 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),
-        ...(attack ? { attack: { expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}) } } : {}),
+        ...(attack ? { attack: { ...(defense && rules.defense.length > 1 ? { defense: defense.name } : {}), expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}), ...(crit ? { crit } : {}) } } : {}),
         ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
         ...(second ? { second: { expression: second.expression, total: second.total, ...(rules.rules.some(r => r.kind === "max") ? { max: Math.max(0, maxOf(second)) } : {}) } } : {}),
         ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}), ...(tags.length ? { tags } : {}),
         ...((second || more.length) && (rules.stacking === "apart" || (rules.stacking === "ask" && raw.stack === false)) ? { apart: true } : {}) };
       const waits = !runsTable(seat.role) && system.targets.players === "approve" && tokens.some(t => !canEditToken(seat.role, key, t));
-      if (!waits) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
+      // a saving throw the targets roll (System -> Rolls): it waits for those it reaches, then goes on by itself (unless the master approves it)
+      const asked = rules.saveBy === "targets" ? saveAsked(raw.save) : null;
+      const ask = asked ? tokens.filter(t => outcomes.get(t.id)?.outcome !== "miss" && !saved.has(t.id)).map(t => t.id) : [];
+      if (asked) targeted = { ...targeted, save: { ...asked, ask, ...(ask.length && !waits ? { auto: true as const } : {}) } };
+      if (!waits && !ask.length) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const label = nameLine(raw.label, 90);
       const body = noDamage ? label || "—"
         : `${way === "hurt" ? "-" : "+"}${[result.expression, ...(second ? [second.expression] : []), ...more.map(m => m.expression)].join(" + ")}${critRoll ? ` (crit: ${critRoll.expression})` : ""}${label ? ` ${label}` : ""}`;
@@ -328,6 +403,67 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (mayPay && (costs.length || selves.length)) await pay(seat.sessionId, scene, roller!, key, costs, selves, effects, label || effects[0]?.name || "", area?.id);
       if (area && effects.length) drawings?.hold(seat.sessionId, scene, area.id, effects.map(e => e.name), within ? tokens.map(t => t.id) : undefined);
       if (area && later.length) drawings?.aim(seat.sessionId, scene, area.id, { msg: m.id, wait: later.map(t => t.id), res, ...(threatened || crit ? { times } : {}) });
+    },
+
+    /**
+     * A roll still waiting (for the master or for saves) rolled again by its roller or those who run the table: its attack and damage
+     * dice anew, each target compared again; saves already rolled stay. Said on the roll (`again`), so everyone sees it.
+     */
+    async reroll(seat: Seat | null, raw: { id?: unknown }, pace: Pace) {
+      if (!seat) throw forbidden("You're not at this table");
+      const id = Number(raw.id), key = personKey(seat.who);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const was = m?.result?.targeted;
+        if (!m || !was) throw notFound("That roll isn't there");
+        if (m.author !== key && !runsTable(seat.role)) throw forbidden("Only its roller or the master can roll it again");
+        if (was.applied) throw invalid("It was applied already: only the master can undo it");
+        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === was.map), system = table.system, rules = system.targets;
+        if (!scene) throw notFound("That map is gone");
+        const again = (text: string) => { const r = roll(text, true); if (r.goal) throw invalid("That's not damage or healing"); return r; };
+        pace();
+        const result = was.noDamage ? m.result! : again(m.result!.expression);
+        const maxes = rules.rules.some(r => r.kind === "max");
+        const attack = was.attack ? roll(was.attack.expression) : null, crit = was.attack?.crit ?? null;
+        const { defense, first } = attack ? defensesOf(rules, await resources(seat.sessionId), was.attack!.defense) : { defense: undefined, first: undefined };
+        const shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && defense ? shown : null;
+        const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
+        const times = crit?.times ?? system.criticals.times;
+        const outcomes = new Map<string, Pick<Hit, "outcome" | "times" | "chance" | "against">>();
+        for (const h of was.hits) {
+          const t = scene.tokens.get(h.token);
+          if (!t || outcomes.has(h.token)) continue;
+          if (!attack) { outcomes.set(h.token, {}); continue; }
+          const { value, against } = defense ? defenseValue(t, defense, first) : { value: null };
+          const o = natural20(!defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
+          const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...(o === "crit" || (o === "hit" && threatened) ? { outcome: "crit" as const, times } : defense || o === "miss" ? { outcome: o } : {}), ...(against ? { against } : {}) };
+          // its miss chance, rolled again too
+          const of = h.chance?.of, rolled = of && o !== "miss" ? 1 + crypto.randomInt(100) : 0;
+          outcomes.set(h.token, of && rolled ? (rolled <= of ? { outcome: "miss", chance: { of, rolled } } : { ...got, chance: { of, rolled } }) : got);
+        }
+        const hits: Hit[] = was.hits.filter(h => outcomes.has(h.token)).map(h => {
+          const { outcome: _o, times: _t, chance: _c, against: _a, armor: _r, ...rest } = h;
+          return { ...rest, ...outcomes.get(h.token) };
+        });
+        const critRoll = crit?.dice && !was.noDamage && hits.some(h => h.outcome === "crit") ? again(crit.dice) : null;
+        const rerolled = (p: { expression: string; kind?: string }) => { const r = again(p.expression); return { expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(p.kind ? { kind: p.kind } : {}) }; };
+        const { critical: _c, second: _s, more: _m, max: _x, ...plain } = was;
+        let targeted: Targeted = { ...plain, hits, amount: Math.max(0, result.total), again: (was.again ?? 0) + 1,
+          ...(attack ? { attack: { ...was.attack!, expression: attack.expression, total: attack.total, parts: attack.parts, natural: threatened ? natural! : undefined } } : {}),
+          ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
+          ...(maxes && !was.noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
+          ...(was.second ? { second: rerolled(was.second) } : {}), ...(was.more?.length ? { more: was.more.map(rerolled) } : {}) };
+        if (targeted.attack && targeted.attack.natural === undefined) delete targeted.attack.natural;
+        // its save: asked of those it reaches now that haven't answered; with none left, a roll that only waited for them goes on
+        if (was.save) {
+          const ask = [...new Set(hits.filter(h => h.outcome !== "miss" && !h.saved && !h.rolled).map(h => h.token))];
+          targeted = { ...targeted, save: { ...was.save, ask } };
+          if (!ask.length && was.save.auto) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
+        }
+        const next: ChatMessage = { ...m, result: { ...result, label: m.result!.label, targeted } };
+        await repo.setResult(seat.sessionId, m.id, next.result);
+        await board.changed(seat.sessionId, next);
+      });
     },
 
     /** A token a kept area's roll waited for came into it: the roll reaches it now, as it would have then. */
@@ -343,12 +479,13 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!m || !was) return;
       const table = await scenes.table(seat.sessionId), rules = table.system.targets, all = await resources(seat.sessionId);
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
-      const defense = was.attack && rules.defense ? all.find(r => r.name.toLowerCase() === rules.defense.toLowerCase()) : undefined;
-      const outcome = (): Pick<Hit, "outcome" | "times"> => {
+      // compared to the defense the roll was against (it was kept with it)
+      const { defense, first } = was.attack ? defensesOf(rules, all, was.attack.defense) : { defense: undefined, first: undefined };
+      const outcome = (): Pick<Hit, "outcome" | "times" | "against"> => {
         if (!was.attack || !defense) return {};
-        const def = t.res[defense.id], value = def?.v ?? def?.m;
+        const { value, against } = defenseValue(t, defense, first), also = against ? { against } : {};
         const o = natural20(value == null ? "hit" : outcomeOf(was.attack.total, value, rules.beats, rules.margin), was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null, table.system);
-        return o === "crit" || (o === "hit" && was.attack.natural !== undefined) ? { outcome: "crit", times: aim.times ?? table.system.criticals.times } : { outcome: o };
+        return o === "crit" || (o === "hit" && was.attack.natural !== undefined) ? { outcome: "crit", times: aim.times ?? table.system.criticals.times, ...also } : { outcome: o, ...also };
       };
       const hits: Hit[] = aim.res.filter(r => usable.has(r)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));
       if (!hits.length) return;
@@ -356,7 +493,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       let targeted: Targeted = { ...plain, hits, applied: false, entered: true, map: scene.id };
       const role = await roleOf(seat.sessionId, m.author);
       const waits = !runsTable(role) && rules.players === "approve" && !canEditToken(role, m.author, t);
-      if (!waits) targeted = await apply(seat.sessionId, scene, targeted, true, m.author, rules);
+      // the roll's saving throw: asked of it too, if the roll reaches it
+      const ask = was.save && hits.some(h => h.outcome !== "miss") ? [t.id] : [];
+      if (was.save) { const { auto: _a, ...save } = was.save; targeted = { ...targeted, save: { ...save, ask, ...(ask.length && !waits ? { auto: true as const } : {}) } }; }
+      if (!waits && !ask.length) targeted = await apply(seat.sessionId, scene, targeted, true, m.author, rules);
       await board.post(seat.sessionId, { author: m.author, name: m.name, kind: "roll", body: m.body, result: { ...m.result!, targeted }, mentions: [], ...(m.private ? { private: true } : {}) });
     },
 
@@ -365,33 +505,75 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!seat) throw forbidden("You're not at this table");
       if (!runsTable(seat.role)) throw forbidden("Only the owner, an admin or the master can do that");
       const id = Number(raw.id);
-      const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
-      const t = m?.result?.targeted;
-      if (!m || !t) throw notFound("That roll isn't there");
-      const on = raw.on === true;
-      if (t.applied === on) return;
-      const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map);
-      if (!scene) throw notFound("That map is gone");
-      const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, t, on, m.author, table.system.targets) } };
-      await repo.setResult(seat.sessionId, m.id, next.result);
-      await board.changed(seat.sessionId, next);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t) throw notFound("That roll isn't there");
+        const on = raw.on === true;
+        if (t.applied === on) return;
+        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map);
+        if (!scene) throw notFound("That map is gone");
+        const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, byHand(t), on, m.author, table.system.targets) } };
+        await repo.setResult(seat.sessionId, m.id, next.result);
+        await board.changed(seat.sessionId, next);
+      });
     },
 
     /** The target's controller (or those who run the table) spends its armor: the roll is taken back and put again one step lower. */
     async armor(seat: Seat | null, raw: { id?: unknown; token?: unknown }) {
       if (!seat) throw forbidden("You're not at this table");
       const id = Number(raw.id), token = textOf(raw.token);
-      const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
-      const t = m?.result?.targeted;
-      if (!m || !t?.applied || !t.hits.some(h => h.token === token && h.armor === "can")) throw notFound("There's no armor to spend there");
-      const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map), tk = scene?.tokens.get(token);
-      if (!scene || !tk) throw notFound("That token is gone");
-      if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
-      const back = await apply(seat.sessionId, scene, t, false, m.author, table.system.targets);
-      const asked = { ...back, hits: back.hits.map(h => (h.token === token ? { ...h, armor: "used" as const } : h)) };
-      const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, asked, true, m.author, table.system.targets) } };
-      await repo.setResult(seat.sessionId, m.id, next.result);
-      await board.changed(seat.sessionId, next);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t?.applied || !t.hits.some(h => h.token === token && h.armor === "can")) throw notFound("There's no armor to spend there");
+        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map), tk = scene?.tokens.get(token);
+        if (!scene || !tk) throw notFound("That token is gone");
+        if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
+        const back = await apply(seat.sessionId, scene, t, false, m.author, table.system.targets);
+        const asked = { ...back, hits: back.hits.map(h => (h.token === token ? { ...h, armor: "used" as const } : h)) };
+        const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, asked, true, m.author, table.system.targets) } };
+        await repo.setResult(seat.sessionId, m.id, next.result);
+        await board.changed(seat.sessionId, next);
+      });
+    },
+
+    /**
+     * The target's controller (or those who run the table) uses a sheet entry's reaction to being hit (Durão): its damage halved
+     * or cut, the cost paid once the roll is applied. Used again: taken off. An applied roll is taken back and put again.
+     */
+    async react(seat: Seat | null, raw: { id?: unknown; token?: unknown; name?: unknown; does?: unknown; n?: unknown; costs?: unknown }) {
+      if (!seat) throw forbidden("You're not at this table");
+      const id = Number(raw.id), token = textOf(raw.token), name = nameLine(raw.name, LIMITS.effectName);
+      const does = REACT_DOES.find(x => x === raw.does);
+      if (!name || !does) throw invalid("That's not a reaction");
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t || t.way !== "hurt" || !t.hits.some(h => h.token === token && h.outcome !== "miss")) throw notFound("That roll doesn't hit that token");
+        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map), tk = scene?.tokens.get(token);
+        if (!scene || !tk) throw notFound("That token is gone");
+        if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
+        const was = t.hits.find(h => h.token === token && h.react)?.react;
+        if (was && was.name.toLowerCase() !== name.toLowerCase()) throw invalid(`It used ${was.name} already`);
+        let react: HitReact | undefined;
+        if (!was) {
+          const costs = costsOf(raw.costs, await resources(seat.sessionId)).map(({ res, n }) => ({ res, n }));
+          for (const [res, n] of sums(costs)) if (valueOf(tk.res[res]) < n) throw invalid("Your token hasn't enough to pay for it");
+          const n = does === "cut" ? Math.round(clampNumber(raw.n, 0, 9999, 0)) : undefined;
+          react = { name, does, ...(n !== undefined ? { n } : {}), ...(costs.length ? { costs } : {}) };
+        }
+        const withIt = (x: Targeted): Targeted => ({ ...x, hits: x.hits.map(h => {
+          if (h.token !== token) return h;
+          const { react: _r, ...rest } = h;
+          return react ? { ...rest, react } : rest;
+        }) });
+        const rules = table.system.targets;
+        const targeted = t.applied ? await apply(seat.sessionId, scene, withIt(await apply(seat.sessionId, scene, t, false, m.author, rules)), true, m.author, rules) : withIt(t);
+        const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
+        await repo.setResult(seat.sessionId, m.id, next.result);
+        await board.changed(seat.sessionId, next);
+      });
     },
 
     /** Those who run the table mark a target as having made its saving throw (or not): an applied roll is taken back and put again. */
@@ -399,25 +581,39 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!seat) throw forbidden("You're not at this table");
       if (!runsTable(seat.role)) throw forbidden("Only the owner, an admin or the master can do that");
       const id = Number(raw.id), token = textOf(raw.token), yes = raw.saved === true;
-      const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
-      const t = m?.result?.targeted;
-      if (!m || !t || !t.hits.some(h => h.token === token)) throw notFound("That roll isn't there");
-      if (t.hits.filter(h => h.token === token).every(h => !!h.saved === yes)) return;
-      const mark = (x: Targeted): Targeted => ({ ...x, hits: x.hits.map(h => {
-        if (h.token !== token) return h;
-        const { saved: _s, ...rest } = h;
-        return yes ? { ...rest, saved: true as const } : rest;
-      }) });
-      let targeted = mark(t);
-      if (t.applied) {
-        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map);
-        if (!scene) throw notFound("That map is gone");
-        const back = await apply(seat.sessionId, scene, t, false, m.author, table.system.targets);
-        targeted = await apply(seat.sessionId, scene, mark(back), true, m.author, table.system.targets);
-      }
-      const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
-      await repo.setResult(seat.sessionId, m.id, next.result);
-      await board.changed(seat.sessionId, next);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t || !t.hits.some(h => h.token === token)) throw notFound("That roll isn't there");
+        const asked = !!t.save?.ask.includes(token);
+        if (!asked && t.hits.filter(h => h.token === token).every(h => !!h.saved === yes)) return;
+        // marked by hand: an answer it waited for
+        await settle(seat.sessionId, m, t, token, h => {
+          const { saved: _s, ...rest } = h;
+          return yes ? { ...rest, saved: true as const } : rest;
+        });
+      });
+    },
+
+    /** A target's saving throw for a roll that asks it, rolled here: its controller's, or one those who run the table roll for it. */
+    async answer(seat: Seat | null, raw: { id?: unknown; token?: unknown; dice?: unknown }, pace: Pace) {
+      if (!seat) throw forbidden("You're not at this table");
+      const id = Number(raw.id), token = textOf(raw.token), text = textOf(raw.dice).trim().slice(0, LIMITS.chatText);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t?.save?.ask.includes(token)) throw notFound("That save isn't asked for anymore");
+        const tk = (await scenes.table(seat.sessionId)).maps.find(s => s.id === t.map)?.tokens.get(token);
+        if (!tk) throw notFound("That token is gone");
+        if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
+        const r = roll(text);
+        pace();
+        const made = saveMade(r, t.save.dc), rolled = { total: r.total, expression: r.expression };
+        await settle(seat.sessionId, m, t, token, h => {
+          const { saved: _s, ...rest } = h;
+          return { ...rest, rolled, ...(made ? { saved: true as const } : {}) };
+        });
+      });
     },
   };
 }

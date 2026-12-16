@@ -23,7 +23,17 @@ export type Hit = {
   saved?: true;
   /** armor may drop this target's marks one threshold step ("can": its controller may spend it; "used": spent, or asked for) */
   armor?: "can" | "used";
+  /** the target hasn't the defense the attack was against: the table's first was used instead (its name) */
+  against?: string;
+  /** the saving throw its controller (or the master) rolled for the roll's `save` */
+  rolled?: { total: number; expression: string };
+  /** a reaction its controller used on it (a sheet entry's "when hit"): halves the damage or takes `n` off, paying `costs` */
+  react?: HitReact;
 };
+export const REACT_DOES = ["half", "cut"] as const;
+export type HitReact = { name: string; does: (typeof REACT_DOES)[number]; n?: number; costs?: { res: number; n: number }[] };
+/** What a reaction leaves of a token's share of the damage. */
+export const reacted = (share: number, r: HitReact) => (r.does === "half" ? Math.floor(share / 2) : Math.max(0, share - Math.max(0, r.n ?? 0)));
 /** What a saving throw leaves of the damage. */
 export const SAVES = ["half", "quarter", "none", "full"] as const;
 export type SaveRule = (typeof SAVES)[number];
@@ -34,6 +44,19 @@ export type SaveEffects = (typeof SAVE_EFFECTS)[number];
 export const turnsOnSave = (turns: number | null, way: SaveEffects): number | null | undefined =>
   way === "none" ? undefined : way === "half" && turns ? Math.ceil(turns / 2) : turns;
 export const SAVE_FACTOR: Record<SaveRule, number> = { half: 0.5, quarter: 0.25, none: 0, full: 1 };
+/** Who rolls the saving throws a roll asks for: the master ticks "Saved" by hand, or each target's controller rolls it (NPCs: the master). */
+export const SAVE_BY = ["hand", "targets"] as const;
+export type SaveBy = (typeof SAVE_BY)[number];
+/** On a saving throw made: nothing happens, half the damage, or what the table says (System -> Rolls). */
+export const SAVE_OUTCOMES = ["none", "half", "partial"] as const;
+/** A roll's saving throw: its name ("Reflexos"), the DC to reach, what a save does; `ask`: the targets that haven't rolled it yet;
+ *  `auto`: the roll is put on them once all have (no master approval needed). */
+export type RollSave = { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number]; ask: string[]; auto?: true };
+/** Whether a saving throw made it: rolled under a number or in a pool, by its own goal (a pool's successes against the DC); else total ≥ DC. */
+export function saveMade(r: { total: number; goal?: { each?: true; passed: boolean } }, dc: number): boolean {
+  if (r.goal?.each) return r.total >= Math.max(1, dc);
+  return r.goal ? r.goal.passed : r.total >= dc;
+}
 /** What the roller may multiply a target's share by. */
 export const FACTORS = [0, 0.5, 1, 2] as const;
 export type Outcome = "hit" | "miss" | "crit";
@@ -50,8 +73,13 @@ export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
   /** its effects work only inside this kept area (drawing id) */
   within?: string;
-  /** the attack roll, when there was one */
-  attack?: { expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number };
+  /** the saving throw it asks of its targets (System -> Rolls "Saving throws are rolled by": the targets); it waits for them */
+  save?: RollSave;
+  /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
+  attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
+    /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string } };
+  /** how many times its roller (or the master) rolled it again while it waited */
+  again?: number;
   /** a critical's own damage, rolled once: on a target the attack crits, it stands for the first part (`amount`), not multiplied */
   critical?: { expression: string; total: number; max?: number };
   /** the damage type, one the master named; and the most the dice could give (for "max roll" rules) */
@@ -77,6 +105,7 @@ export type Targeted = {
 };
 /** What the pop-up sends: the dice without their sign, the tokens and resources it hits, and effects to put on them. */
 export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
+  /** which of the table's defenses (System -> Rolls "Attacks against") it's compared to; none: the first */ defense?: string;
   /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
   crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string };
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
@@ -90,7 +119,8 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the roller's values the effects' formulas ask for ("5+%CHA"), by name */
   vars?: Vars;
   /** when the table leaves it to each roll: false = type and element are counted apart */ stack?: boolean;
-  /** the tokens that made their saving throw */ saved?: string[]; label?: string; targets: string[]; resources: number[];
+  /** the tokens that made their saving throw */ saved?: string[];
+  /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] }; label?: string; targets: string[]; resources: number[];
   /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null }[]; secret?: boolean;
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */

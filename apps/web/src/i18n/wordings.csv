@@ -1071,6 +1071,7 @@ gm.actions.role.save,Resistance,Resistência
 gm.actions.role.threat,Critical range,Margem de ameaça
 gm.actions.role.times,Critical multiplier,Multiplicador
 gm.actions.role.type,Damage type,Tipo de dano
+gm.actions.role.defense,Attacks against,Ataques contra
 gm.actions.gameLists,The game's,Do jogo
 gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves, effects)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências, efeitos)"
 gm.actions.game.resources,Resources,Recursos
@@ -1078,6 +1079,7 @@ gm.actions.game.damage,Damage types,Tipos de dano
 gm.actions.game.saves,Saves,Resistências
 gm.actions.game.attacks,Attack rolls,Testes de ataque
 gm.actions.game.effects,Effects,Efeitos
+gm.actions.game.defenses,Defenses,Defesas
 gm.actions.kindSteps.hint,"What its actions do when they say nothing; % names a field (hit %Bônus, dice %Dano, effect %Efeito)","O que suas ações fazem quando não dizem nada; % nomeia um campo (acerto %Bônus, dados %Dano, efeito %Efeito)"
 gm.actions.costs,Costs,Custos
 gm.actions.costs.hint,"A formula of the action's fields and the sheet: pick(%Circle, 1, 3, 6)","Uma fórmula dos campos da ação e da ficha: pick(%Círculo, 1, 3, 6)"
@@ -1088,6 +1090,12 @@ gm.actions.onSuccess,On a success,No sucesso
 gm.actions.onSuccess.none,negates,anula
 gm.actions.onSuccess.half,half,metade
 gm.actions.onSuccess.partial,partial,parcial
+gm.actions.whenHit,When hit,Ao ser atingido
+gm.actions.whenHit.hint,"Its bearer may use it when hit, paying its cost","Quem o tem pode usá-lo ao ser atingido, pagando seu custo"
+gm.actions.whenHit.half,halves the damage,reduz o dano à metade
+gm.actions.whenHit.cut,reduces the damage by,reduz o dano em
+gm.actions.whenHit.save,adds to the save,soma ao teste de resistência
+gm.actions.whenHit.by,How much (a formula),Quanto (uma fórmula)
 gm.actions.builder,Action builder,Construtor de ações
 gm.actions.steps,Steps,Passos
 gm.actions.step,Step,Passo
@@ -1904,6 +1912,11 @@ gm.targetsApply,Changes them at once,Muda na hora
 gm.targetsApprove,Waits for the master,Espera o mestre
 gm.defense,Attacks against,Ataques contra
 gm.noDefense,Nothing (they always hit),Nada (sempre acertam)
+gm.defense.hint,"The first is the default; an action or the roll may pick another","A primeira é a padrão; uma ação ou a rolagem pode escolher outra"
+gm.defense.add,Add a defense,Adicionar defesa
+chat.target.against,Against,Contra
+chat.target.vs,vs {name},contra {name}
+chat.target.otherDefense,"no {name}: against {used}","sem {name}: contra {used}"
 gm.hitsAt,Hits when the attack is,Acerta quando o ataque é
 gm.beatsGe,Equal or higher,Igual ou maior
 gm.beatsGt,Higher,Maior
@@ -1979,6 +1992,10 @@ gm.stacking.stack,Damage stacks,Dano se soma
 gm.stacking.apart,Separate damage,Danos separados
 gm.stacking.ask,Case by case,Caso a caso
 gm.saveFrom,Saving throws with,Testes de resistência com
+gm.saveBy,Saves rolled by,Testes de resistência rolados por
+gm.saveBy.hint,"Targets: a roll with a save and DC waits for each target to roll it","Alvos: uma rolagem com teste e CD espera cada alvo rolá-lo"
+gm.saveBy.hand,Players (by hand),Jogadores (à mão)
+gm.saveBy.targets,The targets,Os alvos
 gm.addFromSheets,Add from the sheets,Adicionar das fichas
 gm.lookingAtSheets,Reading the sheets…,Lendo as fichas…
 gm.pickSheetRoll,Pick a roll,Escolha um teste
@@ -2010,6 +2027,13 @@ chat.cost.bonus,Bonus action,Ação bônus
 chat.cost.reaction,Reaction,Reação
 chat.cost.free,Free,Livre
 chat.saveReacts,Spends a reaction,Gasta uma reação
+chat.targetSave,Targets save,Alvos resistem
+chat.targetSave.hint,The save the targets roll before it lands; empty: none,O teste que os alvos rolam antes de acertar; vazio: nenhum
+chat.targetSave.dc,DC,CD
+chat.targetSave.rule,System rule,Regra do sistema
+chat.saveAsked,{save} DC {dc},{save} CD {dc}
+chat.saveWaiting,Waiting: {names},Aguardando: {names}
+chat.rollAllSaves,Roll all saves,Rolar todos os testes
 chat.attackWith,Attack with,Atacar com
 chat.damageAdds,Damage adds,Dano soma
 chat.damageAttribute,Damage attribute,Atributo no dano
@@ -2065,6 +2089,8 @@ chat.formulaLacks,Counts 0: {names},Conta 0: {names}
 chat.rollWithoutTargets,No targets,Sem alvos
 chat.roll,Roll,Rolar
 chat.notApplied,Waiting for the master,Esperando o mestre
+chat.rollAgain,Roll again,Rolar de novo
+chat.rolledAgain,Rolled again ({n}),Rolado de novo ({n})
 chat.undo,Undo,Desfazer
 chat.apply,Apply,Aplicar
 sheets.controlChanges,Control character sheet changes,Controlar mudanças nas fichas

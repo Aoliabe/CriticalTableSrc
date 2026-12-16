@@ -10,8 +10,8 @@ export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty; the resistance
  *  itself ("Vontade anula": the test, and what a success does); an attack's critical (from what number, and what it multiplies);
- *  its damage's type or element. */
-export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type"] as const;
+ *  its damage's type or element; the defense its attacks are compared to (one of the table's, `targets.defense`). */
+export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type", "defense"] as const;
 export type FieldRole = (typeof FIELD_ROLES)[number];
 /** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
  *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
@@ -47,16 +47,17 @@ export type LibraryAction = { label: string; text?: string; action: Record<strin
 export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; game?: ActionList[] };
 /**
  * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
- * saves and what attacks roll with (System -> Targets). Named with "@", they're filled at the table, not written in the block.
+ * saves, what attacks roll with and what they're compared to (System -> Targets). Named with "@", they're filled at the table,
+ * not written in the block.
  */
-export const GAME_LISTS = ["@resources", "@damage", "@saves", "@attacks", "@effects"] as const;
+export const GAME_LISTS = ["@resources", "@damage", "@saves", "@attacks", "@effects", "@defenses"] as const;
 export type GameList = (typeof GAME_LISTS)[number];
 /** The game's own lists, from its targets' rules and its resources. */
-export function gameLists(targets: { types: string[]; elements: string[]; saveFrom: string[]; attackFrom: string[] }, resources: { name: string }[],
+export function gameLists(targets: { types: string[]; elements: string[]; saveFrom: string[]; attackFrom: string[]; defense?: string[] }, resources: { name: string }[],
   effects: { name: string }[] = []): ActionList[] {
   const of = (name: GameList, names: string[], most = 60): ActionList => ({ name, options: [...new Set(names.filter(Boolean))].slice(0, most).map(n => ({ name: n })) });
   return [of("@resources", resources.map(r => r.name)), of("@damage", [...targets.types, ...targets.elements]), of("@saves", targets.saveFrom),
-    of("@attacks", targets.attackFrom), of("@effects", effects.map(e => e.name), 200)];
+    of("@attacks", targets.attackFrom), of("@effects", effects.map(e => e.name), 200), of("@defenses", targets.defense ?? [])];
 }
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
@@ -116,7 +117,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
       if (d) def.default = d;
       const role = f.role as FieldRole;
       const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number"
-        : role === "save" || role === "type" ? type === "text" || type === "choice"
+        : role === "save" || role === "type" || role === "defense" ? type === "text" || type === "choice"
         : role === "threat" || role === "times" ? type === "number" || type === "formula" : false;
       if (fits && !roles.has(role)) { roles.add(role); def.role = role; }
       return def;

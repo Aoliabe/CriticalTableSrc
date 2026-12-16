@@ -8,7 +8,7 @@ import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
-import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
+import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
 
 /**
  * What a critical does to the damage: more dice, with what's added to them once; more of both; the total that was rolled, multiplied;
@@ -146,11 +146,12 @@ export function turnsOf(raw: unknown, roll: (dice: string) => number): number | 
 /** `measures`: on all the table's maps. `name`: what the master called these rules, or the file they came from called them ("" = none). */
 /**
  * `players`: whether a player's roll on tokens they can't edit changes them at once, or once the master approves.
- * `defense`: the resource an attack is compared to (its name, "" = attacks always hit); `beats`: the attack hits at ≥ or >.
+ * `defense`: the resources an attack may be compared to (their names; none = attacks always hit): the first unless the roll picks
+ * another ("CA", "CA toque"); `beats`: the attack hits at ≥ or >.
  * `margin`: beating the defense by this much is a critical (0 = never), which multiplies the damage by the criticals' times.
  */
 export type TargetRules = {
-  players: PlayerTargets; defense: string; beats: Beats; margin: number;
+  players: PlayerTargets; defense: string[]; beats: Beats; margin: number;
   /** damage types the master named; the rules tokens may follow; flat reductions first or percentages first */
   types: string[]; rules: TargetRule[]; order: RuleOrder;
   /** elements (fire, cold…), named apart from damage types (slashing…): a roll may have one of each */
@@ -167,6 +168,8 @@ export type TargetRules = {
   stacking: DamageStacking;
   /** the sheet rolls a saving throw is made with (Fortitude, Reflex…) */
   saveFrom: string[];
+  /** who rolls the saving throws a roll asks for */
+  saveBy: SaveBy;
   /** resources damage goes through in this order, by name (a shield, temp HP, HP): each takes what it has, the last the rest */
   soak: string[];
   /** damage turned into marks; no steps = off */
@@ -253,7 +256,7 @@ export const DEFAULT_SYSTEM: System = {
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
   actions: DEFAULT_ACTIONS,
-  targets: { players: "apply", defense: "", beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
+  targets: { players: "apply", defense: [], beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], saveBy: "hand", soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -274,8 +277,22 @@ export function cleanTableEffects(raw: unknown): TableEffect[] {
   return out;
 }
 
+export const MAX_DEFENSES = 6;
+/** The defenses an attack may be compared to: each resource name once; one name alone (as files before lists had it) is a list of one. */
+function defenses(raw: unknown): string[] {
+  const out: string[] = [];
+  for (const x of Array.isArray(raw) ? raw : [raw]) {
+    const n = line(x, 20);
+    if (n && out.length < MAX_DEFENSES && !out.some(y => y.toLowerCase() === n.toLowerCase())) out.push(n);
+  }
+  return out;
+}
+/** The defense an attack is compared to: the one asked for when the table has it, else the first (none: attacks always hit). */
+export const defenseOf = (list: string[], asked?: unknown) =>
+  list.find(n => typeof asked === "string" && n.toLowerCase() === asked.trim().toLowerCase()) ?? list[0] ?? "";
+
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -298,7 +315,7 @@ function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" |
   }
   return { types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
-    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
+    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {
       steps: (Array.isArray(raw?.marks?.steps) ? raw.marks.steps : []).slice(0, MARK_LIMITS.steps)
         .map((s: any) => ({ at: line(s?.at, RULE_LIMITS.name), n: Math.round(clampNumber(s?.n, 0, MARK_LIMITS.n, 1)) })).filter((s: MarkStep) => s.at),
@@ -372,7 +389,7 @@ export function cleanSystem(raw: any): System {
     actions,
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
-      defense: line(raw?.targets?.defense, 20), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),
+      defense: defenses(raw?.targets?.defense), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),
       ...cleanRules(raw?.targets, pinnedPicks(actions)),
     },
     criticals: {

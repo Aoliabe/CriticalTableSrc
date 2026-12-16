@@ -10,7 +10,7 @@ import {
   type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
 } from "@criticaltable/shared";
 import {
-  MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
+  HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
   type ActionOption as CastOption, type ActionStep,
 } from "../../../shared/sheet/action";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
@@ -318,6 +318,18 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
             </select>
           )}
         </div>
+        <div className="actions-row" title={t("gm.actions.whenHit.hint")}>
+          <span>{t("gm.actions.whenHit")}</span>
+          <select className="select-dropdown" aria-label={t("gm.actions.whenHit")} value={a.whenHit?.does ?? ""}
+                  onChange={e => { const does = e.target.value as HitReaction | ""; put({ whenHit: does ? { does, ...(does !== "half" && a.whenHit?.by ? { by: a.whenHit.by } : {}) } : undefined }); }}>
+            <option value="">—</option>
+            {HIT_REACTIONS.map(o => <option key={o} value={o}>{t(`gm.actions.whenHit.${o}`)}</option>)}
+          </select>
+          {a.whenHit && a.whenHit.does !== "half" && (
+            <input className="session-input-text actions-dice" placeholder="2+%Con" aria-label={t("gm.actions.whenHit.by")} title={t("gm.actions.whenHit.by")} value={a.whenHit.by ?? ""}
+                   onChange={e => put({ whenHit: { ...a.whenHit!, by: e.target.value || undefined } })} />
+          )}
+        </div>
 
         <fieldset className="actions-list">
           <legend>{t("gm.actions.steps")}</legend>
@@ -491,5 +503,6 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, a.cost?.[0]?.resource ?? t("gm.actions.cost"), t("gm.actions.dc"))}${(o.max ?? 1) > 1 ? ` (x${o.max})` : ""}`);
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, ...steps, ...options].filter(Boolean);
+  const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, ...steps, ...options].filter(Boolean);
 }

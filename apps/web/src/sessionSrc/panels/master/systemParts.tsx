@@ -1,8 +1,8 @@
 // systemParts.tsx — the System tab's parts that are the same on a table and in the system workshop: measuring, rolls (dice,
 // attacks and saves, criticals), damage and health. They edit the rules of their SystemProvider (systemSource.tsx).
 import {
-  CHECK_EXAMPLE, MAIN_DICE, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
-  SAVES, SAVE_EFFECTS, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
+  CHECK_EXAMPLE, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
+  SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
 } from "@criticaltable/shared";
 import type { ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
@@ -83,11 +83,21 @@ export function RollsPart() {
                 onChange={e => aiming({ players: e.target.value as PlayerTargets })}>
           <option value="apply">{t("gm.targetsApply")}</option><option value="approve">{t("gm.targetsApprove")}</option>
         </select></label>
-        <label>{t("gm.defense")} <select className="select-dropdown" aria-label={t("gm.defense")} value={tg.defense} onChange={e => aiming({ defense: e.target.value })}>
-          <option value="">{t("gm.noDefense")}</option>
-          {resources.map(x => <option key={x.id} value={x.name}>{x.name}</option>)}
-        </select></label>
-        {tg.defense && (<>
+        <div className="target-rules" role="list" aria-label={t("gm.defense")} title={t("gm.defense.hint")}>
+          <strong>{t("gm.defense")}</strong>
+          <div className="target-rule">
+            {tg.defense.length ? tg.defense.map(n => (
+              <button key={n} type="button" className="target-chip" role="listitem" title={t("common.remove")} onClick={() => aiming({ defense: tg.defense.filter(v => v !== n) })}>{n} ×</button>
+            )) : <span>{t("gm.noDefense")}</span>}
+          </div>
+          {tg.defense.length < MAX_DEFENSES && (
+            <select className="select-dropdown" aria-label={t("gm.defense.add")} value="" onChange={e => { if (e.target.value) aiming({ defense: [...tg.defense, e.target.value] }); }}>
+              <option value="">+ {t("gm.defense.add")}</option>
+              {resources.filter(x => !tg.defense.some(n => n.toLowerCase() === x.name.toLowerCase())).map(x => <option key={x.id} value={x.name}>{x.name}</option>)}
+            </select>
+          )}
+        </div>
+        {tg.defense.length > 0 && (<>
           <label>{t("gm.hitsAt")} <select className="select-dropdown" aria-label={t("gm.hitsAt")} value={tg.beats} onChange={e => aiming({ beats: e.target.value as Beats })}>
             <option value="ge">{t("gm.beatsGe")}</option><option value="gt">{t("gm.beatsGt")}</option>
           </select></label>
@@ -98,6 +108,9 @@ export function RollsPart() {
         </>)}
         {!pool && check("missOn1", t("gm.naturalMisses", { n: worstOf(r) }))}
         <SheetNames title={t("gm.saveFrom")} value={tg.saveFrom} onChange={saveFrom => aiming({ saveFrom })} />
+        <label title={t("gm.saveBy.hint")}>{t("gm.saveBy")} <select className="select-dropdown" aria-label={t("gm.saveBy")} value={tg.saveBy} onChange={e => aiming({ saveBy: e.target.value as SaveBy })}>
+          {SAVE_BY.map(x => <option key={x} value={x}>{t(`gm.saveBy.${x}`)}</option>)}
+        </select></label>
         <label>{t("gm.saveLeaves")} <select className="select-dropdown" aria-label={t("gm.saveLeaves")} value={tg.save} onChange={e => aiming({ save: e.target.value as SaveRule })}>
           {SAVES.map(x => <option key={x} value={x}>{t(`gm.save.${x}`)}</option>)}
         </select></label>

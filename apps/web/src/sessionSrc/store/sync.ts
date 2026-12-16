@@ -125,8 +125,11 @@ export function syncTable() {
     else if (m.result && dp.see) void (dp.useSkin ? chosenSkin() : Promise.resolve(null)).then(k => throw3d(m.result!, dp.color, k ?? undefined));
     if (m.author === myKey && m.result && !chatOpen) toast(`${m.result.label || m.result.expression}: ${m.result.total}`, "info", 5000);      // your own roll, when the chat doesn't show it
     if (forMe && !chatOpen) toast(m.name ? `${m.name}: ${m.body}` : m.body, "info", 8000);
-    // an effect with a saving throw landed on a token of yours: the save pop-up opens for it
+    // a roll waiting for its targets' saves (System -> Rolls): the save pop-up opens for a token of yours, filled in
     const t = m.result?.targeted, save = t?.effects?.find(e => e.save)?.save, s = get();
+    const asked = t?.save && !runsTable(s.role) && !s.aiming ? t.save.ask.find(id => s.tokens[id]?.owner === myKey) : undefined;
+    if (asked && t?.save) return aim({ way: "save", dice: "", label: t.save.name, secret: false, roller: asked, answer: { msg: m.id, token: asked } });
+    // an effect with a saving throw landed on a token of yours: the save pop-up opens for it
     const mine = save && !runsTable(s.role) && !s.aiming ? t!.hits.find(h => h.outcome !== "miss" && !h.saved && s.tokens[h.token]?.owner === myKey) : undefined;
     if (mine && save) aim({ way: "save", dice: "", label: save, secret: false, roller: mine.token });
   });

@@ -285,6 +285,10 @@ export type Aim = {
   setup?: AttackSetup;
   /** an action's picks of the lists pinned to the pop-up (System -> Actions), by list name: "Execução" -> "Padrão" */
   picks?: Record<string, string>;
+  /** an action's resistance: the targets' save, its DC (a number, or "" when unknown) and what a success does */
+  resist?: { save: string; dc?: string; onSuccess?: string };
+  /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving */
+  answer?: { msg: number; token: string };
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };

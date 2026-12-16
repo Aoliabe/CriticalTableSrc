@@ -48,7 +48,7 @@ export function CastPanel({ at }: { at: Cast }) {
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
     const a = stepAimed(s, applied.action)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
-      ...(!paid.current && costs ? { costs } : {}) });
+      ...(!paid.current && costs ? { costs } : {}), ...(facts.resist ? { resist: facts.resist } : {}) });
     open.current = i;
     return true;
   };

@@ -114,7 +114,7 @@ function Message({ message: m, me, erases }: { message: ChatMessage; me: string;
   return (
     <li className={look} title={m.private ? t("chat.playersDonTSee") : undefined}>
       <div className="chat-meta"><strong>{m.name}</strong><span><time>{time(m.at)}</time>{erase}</span></div>
-      {m.kind === "roll" && m.result ? <RollResult roll={m.result} id={m.id} /> : <p className="chat-text"><Words message={m} me={me} /></p>}
+      {m.kind === "roll" && m.result ? <RollResult roll={m.result} id={m.id} author={m.author} /> : <p className="chat-text"><Words message={m} me={me} /></p>}
     </li>
   );
 }

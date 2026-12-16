@@ -29,6 +29,8 @@ export type ActionStep = {
   extraFormula?: string;
   /** an attack's damage type or element (System -> Targets), for the roll pop-up */
   type?: string;
+  /** the defense an attack is compared to, one of the table's (System -> Rolls "Attacks against"); none: the first */
+  defense?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
@@ -38,6 +40,9 @@ export type ActionStep = {
 };
 /** On a resistance roll that succeeds: nothing happens, half, or the action's lesser part. */
 export const RESIST_OUTCOMES = ["none", "half", "partial"] as const;
+/** What it does when its bearer is hit (a reaction: Durão): halves the damage, takes `by` off it, or adds `by` to the save. */
+export const HIT_REACTIONS = ["half", "cut", "save"] as const;
+export type HitReaction = (typeof HIT_REACTIONS)[number];
 /** What using it costs: a resource and a formula; `value` and `most` worked out against the sheet. */
 export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; wrong?: Wrong };
 export type Action = {
@@ -47,6 +52,8 @@ export type Action = {
   fields?: Record<string, string | number>;
   /** `n`: its DC worked out on the sheet (filled by `settle`) */
   resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; n?: number };
+  /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
+  whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
   steps: ActionStep[];
   /** its formula fields worked out on the sheet (filled by `settle`) */
@@ -175,6 +182,10 @@ export function cleanAction(raw: unknown): Action | undefined {
     const dc = str(r.resist.dc, LIMIT.formula), on = r.resist.onSuccess;
     out.resist = { save, ...(dc ? { dc } : {}), ...(RESIST_OUTCOMES.includes(on) ? { onSuccess: on } : {}) };
   }
+  if (HIT_REACTIONS.includes(r.whenHit?.does)) {
+    const by = str(r.whenHit.by, LIMIT.formula);
+    out.whenHit = { does: r.whenHit.does, ...(by && r.whenHit.does !== "half" ? { by } : {}) };
+  }
   const cost: ActionCost[] = [];
   for (const c of Array.isArray(r.cost) ? r.cost : []) {
     const resource = str(c?.resource, LIMIT.word), formula = str(c?.formula ?? c?.value, LIMIT.formula), most = str(c?.most, LIMIT.formula);
@@ -194,6 +205,8 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (extra && s.do === "atk") { if (isFormula(extra)) step.extraFormula = extra; else if (DICE.test(extra)) step.extra = extra; }
     const type = str(s.type, LIMIT.word);
     if (type && s.do === "atk") step.type = type;
+    const defense = str(s.defense, LIMIT.word);
+    if (defense && s.do === "atk") step.defense = defense;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -262,7 +275,7 @@ export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
  */
 export function withOptions(a: Action, times: readonly number[]): { action: Action; extra: number; chosen: string[] } {
   const out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
-    ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}) };
+    ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}) };
   let extra = 0;
   const chosen: string[] = [];
   (a.options ?? []).forEach((o, i) => {
@@ -329,6 +342,7 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
 export function workFields(a: Action, look: (ref: string) => number) {
   delete a.worked; delete a.fieldWrong; delete a.crit;
   if (a.resist) delete a.resist.n;
+  if (a.whenHit) delete a.whenHit.n;
   const crit: NonNullable<Action["crit"]> = {};
   for (const [role, name] of Object.entries(a.roles ?? {}) as ["threat" | "times", string][]) {
     try { const n = Math.round(look(name)); if (n > 0) crit[role] = n; } catch { /* the table's own */ }
@@ -347,6 +361,9 @@ export function workFields(a: Action, look: (ref: string) => number) {
   if (Object.keys(wrong).length) a.fieldWrong = wrong;
   if (a.resist?.dc) {
     try { const s = calc(a.resist.dc.replace(/^\s*=/, ""), look); if (!sumHasDice(s)) a.resist.n = Math.round(s.k); } catch { /* shown as written */ }
+  }
+  if (a.whenHit?.by) {
+    try { const s = calc(a.whenHit.by.replace(/^\s*=/, ""), look); if (!sumHasDice(s)) a.whenHit.n = Math.round(s.k); } catch { /* not usable */ }
   }
 }
 
@@ -392,13 +409,13 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; threat?: number; times?: number; setup?: { type: string } } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; threat?: number; times?: number; setup?: { type?: string; defense?: string } } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk";
   return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
-    ...(atk && s.type ? { setup: { type: s.type } } : {}) };
+    ...(atk && (s.type || s.defense) ? { setup: { ...(s.type ? { type: s.type } : {}), ...(s.defense ? { defense: s.defense } : {}) } } : {}) };
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
@@ -459,8 +476,9 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
   const { resist: _, ...rest } = a;
   const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
-  // its kind's steps when it has none of its own; an attack's damage type from its type field when it names none
+  // its kind's steps when it has none of its own; an attack's damage type and defense from its fields when it names none
   const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
+  const defense = named("defense"), against = defense !== undefined ? String(fields[defense]).trim() : "";
   // a step naming a field the entry left empty is left out (a power with no Cura doesn't heal); a label naming fields says what's in them
   const REF = /%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu;
   const valueOf = (name: string) => {
@@ -469,7 +487,8 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   };
   const empty = (text: string | undefined) => !!text && [...text.matchAll(REF)].some(m => valueOf(m[1] ?? m[2]!) === "");
   const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).flatMap(s0 => {
-    const s = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
+    const s1 = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
+    const s = s1.do === "atk" && !s1.defense && against ? { ...s1, defense: against } : s1;
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
     // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute)
     const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;

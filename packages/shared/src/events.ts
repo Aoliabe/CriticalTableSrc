@@ -11,7 +11,7 @@ import type { Handout } from "./handouts";
 import type { MapList, MapState } from "./maps";
 import type { AssetMeta, Background } from "./media";
 import type { HpView } from "./monsters";
-import type { TargetRoll } from "./targets";
+import type { HitReact, TargetRoll } from "./targets";
 import type { Music, Repeat, Track } from "./music";
 import type { Note } from "./notes";
 import type { InviteLink, JoinRequest, Member, Role } from "./roles";
@@ -210,6 +210,10 @@ export interface ClientToServerEvents {
   "chat:apply": (d: { id: number; on: boolean }, answer?: Answer) => void;
   "chat:armor": (d: { id: number; token: string }, answer?: Answer) => void;
   "chat:saved": (d: { id: number; token: string; saved: boolean }, answer?: Answer) => void;
+  /** a target's saving throw for a roll that asks it: its controller (or those who run the table) rolls these dice */
+  "chat:save": (d: { id: number; token: string; dice: string }, answer?: Answer) => void;
+  "chat:react": (d: { id: number; token: string } & HitReact, answer?: Answer) => void;
+  "chat:reroll": (d: { id: number }, answer?: Answer) => void;
 
   // files, browser to browser
   "asset:have": (d: { assetId: string }) => void;

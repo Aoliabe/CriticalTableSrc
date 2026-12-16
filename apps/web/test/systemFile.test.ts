@@ -58,7 +58,7 @@ describe("files of other versions", () => {
     ...DEFAULT_SYSTEM, name: "Ours",
     rolls: { ...DEFAULT_SYSTEM.rolls, die: 20 }, criticals: { ...DEFAULT_SYSTEM.criticals, threat: 19, times: 3 },
     measures: { unit: "m", diagonals: "exact" },
-    targets: { ...DEFAULT_SYSTEM.targets, defense: "Defense", types: ["fire"], soak: ["Temp HP", "HP"], armorDoes: "flat", armorBy: "DR",
+    targets: { ...DEFAULT_SYSTEM.targets, defense: ["Defense"], types: ["fire"], soak: ["Temp HP", "HP"], armorDoes: "flat", armorBy: "DR",
       marks: { steps: [{ at: "Major", n: 2 }], below: 1, every: 0 }, rules: [{ name: "Ward", kind: "resist", types: ["fire"], value: 50 }] },
   });
   const load = (file: object, fileName = "") => systemOf(readSystemFile(JSON.stringify(file), fileName)!, table);

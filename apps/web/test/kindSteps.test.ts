@@ -153,3 +153,19 @@ describe("an attack's extra damage", () => {
     expect(stepAim(parceiro!.action!.steps[0]!, parceiro!.action)).toMatchObject({ dice: "1d8", extra: "2d8+15" });
   });
 });
+
+describe("a kind's defense field", () => {
+  const touch = withGame(cleanActionRules({
+    kinds: [{ name: "Ataque", fields: [{ name: "Bônus", type: "formula", default: "%Luta" }, { name: "Contra", type: "choice", list: "@defenses", role: "defense" }],
+      costs: [], steps: [{ do: "atk", hit: "%{Bônus}", dice: "1d6" }] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [], defense: ["CA", "CA toque"] }, []));
+
+  it("lists the table's defenses and sends the one picked with the roll", () => {
+    expect(touch.game.find(l => l.name === "@defenses")?.options.map(o => o.name)).toEqual(["CA", "CA toque"]);
+    const s = cleanSheet({ name: "Ayla", sections: [{ title: "Atributos", entries: [{ label: "Luta", value: 5 }] },
+      { title: "Ataques", kind: "Ataque", entries: [{ label: "Toque", cells: { Contra: "CA toque" } }, { label: "Soco" }] }] }, touch);
+    const [toque, soco] = s.sections[1]!.entries;
+    expect(stepAim(toque!.action!.steps[0]!, toque!.action)).toMatchObject({ setup: { defense: "CA toque" } });
+    expect(stepAim(soco!.action!.steps[0]!, soco!.action)).not.toHaveProperty("setup");
+  });
+});

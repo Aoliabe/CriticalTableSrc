@@ -17,6 +17,7 @@ import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
 import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
+import { actionOf, type HitReaction } from "../../../shared/sheet/action";
 import { pickEntry } from "./entryAction";
 import { mayEdit, noteSheetInit, table, tableRules } from "../../store/tableStore";
 
@@ -197,6 +198,28 @@ export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[];
   }
   const sheets = pages.flatMap(p => (p.json ? [liveOf(p.json, id).sheet] : []));
   return { rollables, numberOf: name => { for (const s of sheets) { const n = numberOnSheet(s, name); if (n !== undefined) return n; } return undefined; } };
+}
+
+/** A sheet entry its bearer may use when hit (Durão): what it does, how much, and its cost in the table's resources. */
+export type Reaction = { name: string; does: HitReaction; n?: number; costs: { res: number; n: number }[] };
+/** The "when hit" entries on the sheets of the character behind a token (one whose amount can't be worked out is left out). */
+export async function reactionsOfToken(id: string): Promise<Reaction[]> {
+  const c = table.getState().tokens[id]?.character;
+  if (!c) return [];
+  const resources = table.getState().resources, out: Reaction[] = [];
+  for (const p of await pagesOfCharacter(c)) {
+    if (!p.json) continue;
+    for (const e of liveOf(p.json, id).sheet.sections.flatMap(x => x.entries)) {
+      const a = e.wrong ? undefined : actionOf(e), w = a?.whenHit;
+      if (!w || (w.does !== "half" && w.n === undefined) || out.some(x => x.name.toLowerCase() === e.label.toLowerCase())) continue;
+      const costs = (a!.cost ?? []).flatMap(k => {
+        const r = resources.find(x => x.name.toLowerCase() === k.resource.toLowerCase());
+        return r && k.value ? [{ res: r.id, n: k.value }] : [];
+      });
+      out.push({ name: e.label, does: w.does, ...(w.n !== undefined ? { n: w.n } : {}), costs });
+    }
+  }
+  return out;
 }
 
 /** The turn order offers the initiative on the token's character sheet, without opening it (read once per file). */
