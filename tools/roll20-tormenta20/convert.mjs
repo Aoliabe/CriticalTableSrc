@@ -260,59 +260,139 @@ function convertDoc(doc, fileName) {
     }),
   });
 
+  // Attacks, powers and spells are actions of the system's kinds (Ataque, Poder, Magia: the Tormenta20 system file): their
+  // columns are the kind's fields, and the kind rolls them (hit and damage, the PM cost, the CD and the save). Choices are
+  // written as the system's lists name them; what isn't one of them stays as written.
+  const given = (v) => (/^-*$/.test(text(v)) ? '' : text(v)); // "-": none
+  const cap = (v) => v.charAt(0).toUpperCase() + v.slice(1);
+  const plain = (s) => text(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const LISTS = {
+    Execução: ['Livre', 'Reação', 'Movimento', 'Padrão', 'Completa'],
+    Alcance: ['Pessoal', 'Toque', 'Curto', 'Médio', 'Longo', 'Ilimitado'],
+    Escola: ['Abjuração', 'Adivinhação', 'Convocação', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'],
+    Duração: ['Instantânea', '1 Rodada', '1d4 rodadas', 'Sustentada', 'Cena', '1 dia', 'Permanente'],
+    Resistência: ['Nenhuma', 'Reflexos Metade', 'Reflexos Parcial', 'Fortitude Metade', 'Fortitude Parcial', 'Vontade Anula', 'Vontade Parcial'],
+  };
+  const ALIAS = { voce: 'Pessoal', dia: '1 dia', rodada: '1 Rodada' };
+  // the list's own name: "padrão" → Padrão, "Ação de Movimento" → Movimento, "(Necromancia)" → Necromancia
+  const choose = (list, v) => {
+    const w = plain(given(v));
+    if (!w) return '';
+    return LISTS[list].find((o) => plain(o) === w) ?? (ALIAS[w] && LISTS[list].includes(ALIAS[w]) ? ALIAS[w] : undefined)
+      ?? LISTS[list].find((o) => new RegExp(`\\b${plain(o)}\\b`).test(w)) ?? cap(given(v));
+  };
+  // "Fortitude reduz à metade" → Fortitude Metade; "Fortitude Parcial ou Reflexos anula" → Fortitude Parcial
+  const resistance = (v) => {
+    const w = plain(given(v)).replace(/\./g, '');
+    if (!w || /^nenhum/.test(w)) return '';
+    const first = w.split(/ ou |\(/)[0], save = /fortitude|reflexos|vontade/.exec(first)?.[0];
+    const how = /metade|reduz/.test(first) ? 'Metade' : /parcial/.test(first) ? 'Parcial' : /anula|desacredita/.test(first) ? 'Anula' : '';
+    const name = save && how ? `${cap(save)} ${how}` : '';
+    return LISTS.Resistência.includes(name) ? name : cap(given(v));
+  };
+  // The dice of "causa 2d8+2 pontos de dano" (Dano) or "recupera [[2d8+2]] pontos de vida" (Cura), before the "+N PM:" improvements.
+  const rolled = (body) => {
+    const main = text(body).split(/\n\s*\+\d+ PM/)[0];
+    const m = /\[?\[?(\d+d\d+(?:\s*[+-]\s*\d+)?)\]?\]?\s+pontos de (dano|vida)/i.exec(main);
+    return m ? { [m[2].toLowerCase() === 'dano' ? 'Dano' : 'Cura']: m[1].replace(/\s+/g, '') } : {};
+  };
+  const columns = (spec) => spec.map(([name, type, list]) => ({ name, type, ...(list ? { options: [], list } : {}) }));
+  const filled = (cells) => {
+    for (const k of Object.keys(cells)) if (cells[k] === '' || cells[k] === undefined) delete cells[k];
+    return cells;
+  };
+  const entryOf = (label, body, cells, steps) => ({
+    label: clip(label), ...(body ? { text: clip(body, 4000) } : {}),
+    ...(Object.keys(cells).length ? { cells } : {}), ...(steps ? { action: { steps } } : {}),
+  });
+
+  const ATAQUE = columns([['Bônus Ataque', 'number'], ['Dano', 'number'], ['Dano Extra', 'number'], ['Crítico', 'number'],
+    ['Multiplicador', 'number'], ['Tipo de Dano', 'choice', '@damage'], ['Perícia utilizada', 'choice', '@attacks'],
+    ['Alcance', 'choice', 'Alcance'], ['Atributo no dano', 'choice', 'Atributo'], ['Efeito', 'choice', '@effects'], ['Custo', 'number']]);
   const attacks = [];
   for (const r of rows('attacks')) {
     const name = text(r.nomeataque);
     if (!/\p{L}/u.test(name) || (r.danoataque === undefined && r.bonusataque === undefined)) continue; // dividers
-    const skill = text(r.ataquepericia || defaults.ataquepericia).replace(/\+@\{condicao\w+\}/g, '');
-    const hit = evaluate(skill, {}, 'ataquepericia') + num(r.bonusataque);
-    const mod = r.modatributodano === undefined ? 0 : evaluate(text(r.modatributodano), {}, 'modatributodano');
-    const flat = mod + num(r.danoextraataque);
-    const dice = [text(r.danoataque), text(r.dadoextraataque)].filter((d) => d && d !== '0').join('+');
-    const e = { label: clip(name), kind: 'attack', roll: sign(hit) };
-    if (dice || flat) e.damage = `${dice || '0'}${flat ? sign(flat) : ''}`;
-    const threat = num(r.margemcriticoataque) || 20;
-    const times = num(r.multiplicadorcriticoataque) || 2;
-    if (threat !== 20) e.threat = threat;
-    if (times !== 2) e.times = times;
-    const skillName = SKILLS.find(([k]) => skill.includes(`@{${k}total}`))?.[1];
-    const about = [skillName, text(r.ataquetipodedano), text(r.ataquealcance)].filter((x) => x && x !== '-').join(' · ');
-    if (about) e.value = clip(about, 200);
-    if (text(r.ataquedescricao)) e.text = clip(withValues(r.ataquedescricao), 4000);
-    attacks.push(e);
+    const skill = text(r.ataquepericia || defaults.ataquepericia);
+    // the dice go to Dano, the numbers to Dano Extra ("1d12+11" of extra damage: 1d12 and 11)
+    const dice = [];
+    let flat = 0;
+    for (const t of [r.danoataque, r.dadoextraataque, r.danoextraataque].flatMap((v) => text(v).replace(/\s+/g, '').replace(/-/g, '+-').split('+'))) {
+      if (/^-?\d*d\d+$/i.test(t)) dice.push(t); else flat += num(t);
+    }
+    // the damage attribute stays a choice, so changing the attribute changes the damage; none ("Nenhum") is 0
+    const how = text(r.modatributodano), attr = ATTRS.find(([a]) => how === `@{${a}_mod}`);
+    if (how && !attr) flat += evaluate(how, {}, 'modatributodano');
+    const cells = filled({
+      'Bônus Ataque': num(r.bonusataque), Dano: dice.join('+'),
+      'Dano Extra': attr ? (flat ? `=%{Atributo no dano}${sign(flat)}` : undefined) : flat,
+      Crítico: num(r.margemcriticoataque) || 20, Multiplicador: num(r.multiplicadorcriticoataque) || 2,
+      'Tipo de Dano': cap(given(r.ataquetipodedano)), 'Perícia utilizada': SKILLS.find(([k]) => skill.includes(`@{${k}total}`))?.[1],
+      Alcance: choose('Alcance', r.ataquealcance), 'Atributo no dano': attr?.[1],
+    });
+    // with no dice, the attack is the hit alone
+    const steps = dice.length ? undefined : [{ do: 'atk', hit: '%{Perícia utilizada}+%{Bônus Ataque}' }, { do: 'effect', label: '%{Efeito}' }];
+    attacks.push(entryOf(name, withValues(r.ataquedescricao), cells, steps));
   }
-  if (attacks.length) sections.push({ title: 'Ataques', columns: 1, addable: true, entries: attacks });
+  if (attacks.length) sections.push({ title: 'Ataques', columns: 1, addable: true, kind: 'Ataque', fields: ATAQUE, entries: attacks });
 
-  // A list of named things; what's written about each opens under it (`text`).
-  const describe = (title, list, nameKey, descKey, details) => {
-    const items = rows(list).filter((r) => text(r[nameKey]));
+  // Habilidades and Poderes: the Poder kind. Its type from the name ("(Bardo 2)" → Classe, "Origem - …" → Origem, a god's → Concedido);
+  // what it costs and takes from the text ("você pode gastar uma ação de movimento e 2 PM"), or Jogo do Ano's own boxes.
+  const PODER = columns([['Tipo', 'choice', 'Poder'], ['Execução', 'choice', 'Execução'], ['Custo', 'number'], ['Pré-requisito', 'text'],
+    ['Efeito', 'choice', '@effects'], ['Cura', 'number'], ['Dano', 'number']]);
+  const GODS = 'aharadak|allihanna|arsenal|azgher|hyninn|kallyadranoch|khalmyr|lena|lin-wu|marah|megalokk|nimb|oceano|sszzaas|tanna-toh|tenebra|thwor|thyatis|valkaria|wynna';
+  const CLASSES = 'arcanista|barbaro|bardo|bucaneiro|cacador|cavaleiro|clerigo|druida|frade|guerreiro|inventor|ladino|lutador|nobre|paladino|treino|epico';
+  const powerType = (label) => {
+    const w = plain(label);
+    if (/\borigem\b/.test(w)) return 'Origem';
+    if (/\braca\b|\bracial\b/.test(w)) return 'Raça';
+    if (new RegExp(`\\b(concedido|devocao|${GODS})\\b`).test(w)) return 'Concedido';
+    if (new RegExp(`\\b(${CLASSES})\\b`).test(w)) return 'Classe';
+    return '';
+  };
+  const powerUse = (body) => {
+    const w = plain(body), m = /(?:pode|deve) gastar ([^.+]{0,40}?)(?<!ate )\b(\d+) pm\b/.exec(w);
+    if (!m) return {};
+    const sentence = w.slice(w.lastIndexOf('.', m.index) + 1, (w.indexOf('.', m.index + m[0].length) + 1 || w.length + 1) - 1);
+    const act = /\breacao\b/.test(sentence) ? 'Reação' : /acao padrao/.test(sentence) ? 'Padrão' : /acao de movimento/.test(sentence) ? 'Movimento'
+      : /acao completa/.test(sentence) ? 'Completa' : /acao livre/.test(sentence) ? 'Livre' : '';
+    return { Custo: Number(m[2]), Execução: act };
+  };
+  const powers = (title, list, nameKey, descKey) => {
+    const items = rows(list).filter((r) => /\p{L}/u.test(text(r[nameKey])));
     if (!items.length) return;
     sections.push({
-      title, columns: 1, addable: true,
+      title, columns: 1, addable: true, kind: 'Poder', fields: PODER,
       entries: items.map((r) => {
-        const d = details ? details(r) : {};
-        const body = [d.form, withValues(r[descKey])].filter(Boolean).join('\n\n');
-        return { label: clip(text(r[nameKey])), value: d.value ? clip(d.value, 200) : undefined, text: body ? clip(body, 4000) : undefined };
+        const name = text(r[nameKey]), body = withValues(r[descKey]), use = powerUse(body);
+        const own = { Execução: given(r.skillexecucao) ? choose('Execução', r.skillexecucao) : '', Custo: num(r.skillpm) || '' };
+        if (/^[\s\-=_*~#]{3,}|[\-=_*~#]{3,}\s*$/.test(name)) return entryOf(name, body, {}); // a divider: "--- Humano ---"
+        const Custo = own.Custo || use.Custo, { Dano, Cura } = Custo ? rolled(body) : {}; // dice only of what's used (a natural weapon's aren't)
+        return entryOf(name, body, filled({ Tipo: powerType(name), Execução: own.Execução || use.Execução, Custo, Cura, Dano }));
       }),
     });
   };
-  describe('Habilidades', 'abilities', 'nameability', 'abilitydescription');
-  describe('Poderes', 'powers', 'namepower', 'powerdescription');
-  // Spells are actions of the system's "Magia" kind (docs/examples/tormenta20-actions.json): their columns are its fields, the
-  // circle sets what they cost. Choices are written as the system's lists name them; what isn't one of them stays as written.
-  const given = (v) => (/^-*$/.test(text(v)) ? '' : text(v)); // "-": none
-  const cap = (v) => v.charAt(0).toUpperCase() + v.slice(1);
-  const PLACES = { 'você': 'Pessoal', 'voce': 'Pessoal' };
+  powers('Habilidades', 'abilities', 'nameability', 'abilitydescription');
+  powers('Poderes', 'powers', 'namepower', 'powerdescription');
+
+  // Spells: the Magia kind; the circle sets the PM cost. The CD is left to the kind's (10 + half the level + Atributo-chave)
+  // when it's that; otherwise, as a formula of the sheet.
   const attrOf = (k) => ATTRS.find(([a]) => a === k.toLowerCase().slice(0, 3));
-  // The CD as a formula of the sheet: the older sheet's [[12+@{metade_do_nivel}+@{car_mod}]] → =12+floor(%Nível/2)+%Carisma,
-  // "CAR" → the usual 10 + half the level + Carisma; Jogo do Ano's is the sheet's CD de magia plus the spell's.
+  const keyCode = ATTRS.find(([, l]) => l === keyAttr)?.[0];
+  const usualCd = keyCode !== undefined ? 10 + Math.floor(level / 2) + fixed[keyCode + '_mod'] : undefined;
+  // The older sheet's [[12+@{metade_do_nivel}+@{car_mod}]] → =12+floor(%Nível/2)+%Carisma, "CAR" → the usual 10 + half the
+  // level + Carisma; Jogo do Ano's is the sheet's CD de magia plus the spell's.
   const spellCd = (raw) => {
     const w = given(raw);
-    if (!oldSheet) return num(w) ? `=%{CD de magia}${sign(num(w))}` : '=%{CD de magia}';
+    if (!oldSheet) {
+      const n = num(w), usual = value('cdtotal') === usualCd;
+      if (usual) return n ? `=10+floor(%Nível/2)+%{Atributo-chave}${sign(n)}` : undefined;
+      return n ? `=%{CD de magia}${sign(n)}` : '=%{CD de magia}';
+    }
     if (!w) return undefined;
     if (/^-?\d+$/.test(w)) return Number(w);
     const attr = /^[a-z]{3}$/i.test(w) && attrOf(w);
-    if (attr) return `=10+floor(%Nível/2)+%${attr[1]}`;
+    if (attr) return attr[1] === keyAttr ? undefined : `=10+floor(%Nível/2)+%${attr[1]}`;
     const f = /^\[\[(.*)\]\]$/.exec(w)?.[1];
     if (!f) return undefined;
     let ok = true;
@@ -322,37 +402,25 @@ function convertDoc(doc, fileName) {
       if (a && attrOf(a[1])) return `%${attrOf(a[1])[1]}`;
       ok = false; return '';
     }).replace(/\s+/g, '');
+    if (ok && out === `10+floor(%Nível/2)+%${keyAttr}`) return undefined;
     return ok && /^[\d+\-*/().%\wÀ-ú{}]*$/u.test(out) ? `=${out}` : evaluate(f, {}, 'spellcd') || undefined;
   };
-  const SPELL_FIELDS = [
-    { name: 'Escola', type: 'text' },
-    { name: 'Execução', type: 'choice', list: 'Execução', options: ['Padrão', 'Movimento', 'Completa', 'Livre', 'Reação'] },
-    { name: 'Alcance', type: 'choice', list: 'Alcance', options: ['Pessoal', 'Toque', 'Curto', 'Médio', 'Longo', 'Ilimitado'] },
-    { name: 'Duração', type: 'choice', list: 'Duração', options: ['Instantânea', '1 rodada', 'Cena', 'Sustentada', '1 dia', 'Permanente'] },
-    { name: 'Alvo/Área', type: 'text' },
-    { name: 'Resistência', type: 'text' },
-    { name: 'CD', type: 'number' },
-  ];
+  const MAGIA = columns([['Círculo', 'choice', 'Círculo'], ['Escola', 'choice', 'Escola'], ['CD', 'number'], ['Execução', 'choice', 'Execução'],
+    ['Alcance', 'choice', 'Alcance'], ['Alvo', 'text'], ['Área', 'text'], ['Duração', 'choice', 'Duração'],
+    ['Resistência', 'choice', 'Resistência'], ['Efeito', 'choice', '@effects'], ['Dano', 'number'], ['Cura', 'text']]);
   for (let c = 1; c <= 5; c++) {
-    const items = rows(`spells${c}`).filter((r) => text(r.namespell));
+    const items = rows(`spells${c}`).filter((r) => /\p{L}/u.test(text(r.namespell)));
     if (!items.length) continue;
     sections.push({
-      title: `Magias de ${c}º círculo`, columns: 1, addable: true, kind: 'Magia', fields: SPELL_FIELDS,
+      title: `Magias de ${c}º círculo`, columns: 1, addable: true, kind: 'Magia', fields: MAGIA,
       entries: items.map((r) => {
-        const resist = given(r.spellresistencia), save = /^(nenhum|none)/i.test(resist) ? '' : resist;
-        const cells = {
-          Escola: cap(given(r.spelltipo)), Execução: cap(given(r.spellexecucao)),
-          Alcance: PLACES[given(r.spellalcance).toLowerCase()] ?? cap(given(r.spellalcance)),
-          Duração: cap(given(r.spellduracao)), 'Alvo/Área': given(r.spellalvoarea), Resistência: cap(save), CD: spellCd(r.spellcd),
-        };
-        for (const k of Object.keys(cells)) if (cells[k] === '' || cells[k] === undefined) delete cells[k];
-        const outcome = /metade/i.test(save) ? 'half' : /parcial/i.test(save) ? 'partial' : /anula|desacredita/i.test(save) ? 'none' : undefined;
+        const where = given(r.spellalvoarea), area = /^(linha|cone|esfera|quadrado|cilindro|cubo|area)\b/.test(plain(where));
         const body = withValues(r.spelldescription);
-        return {
-          label: clip(text(r.namespell)), ...(body ? { text: clip(body, 4000) } : {}), cells,
-          action: { kind: 'Magia', fields: { Círculo: c }, steps: [],
-            ...(save ? { resist: { save: cap(save.split(/[\s,(]+/)[0]), ...(outcome ? { onSuccess: outcome } : {}) } } : {}) },
-        };
+        return entryOf(text(r.namespell), body, filled({
+          Círculo: String(c), Escola: choose('Escola', r.spelltipo), CD: spellCd(r.spellcd), Execução: choose('Execução', r.spellexecucao),
+          Alcance: choose('Alcance', r.spellalcance), [area ? 'Área' : 'Alvo']: where, Duração: choose('Duração', r.spellduracao),
+          Resistência: resistance(r.spellresistencia), ...rolled(body),
+        }));
       }),
     });
   }
