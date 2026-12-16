@@ -30,10 +30,17 @@ export type Hit = {
   /** a reaction its controller used on it (a sheet entry's "when hit"): halves the damage or takes `n` off, paying `costs` */
   react?: HitReact;
 };
-export const REACT_DOES = ["half", "cut"] as const;
-export type HitReact = { name: string; does: (typeof REACT_DOES)[number]; n?: number; costs?: { res: number; n: number }[] };
+/** half or cut: less damage, paid when the roll goes on; defense: its defense `n` higher for this attack (Armadura arcana), paid when used */
+export const REACT_DOES = ["half", "cut", "defense"] as const;
+export type HitReact = { name: string; does: (typeof REACT_DOES)[number]; n?: number; costs?: { res: number; n: number }[]; effect?: string };
 /** What a reaction leaves of a token's share of the damage. */
-export const reacted = (share: number, r: HitReact) => (r.does === "half" ? Math.floor(share / 2) : Math.max(0, share - Math.max(0, r.n ?? 0)));
+export const reacted = (share: number, r: HitReact) => (r.does === "half" ? Math.floor(share / 2) : r.does === "cut" ? Math.max(0, share - Math.max(0, r.n ?? 0)) : share);
+/** How much higher a token's defense is: the biggest of its effects' `guard` (a reaction that lasts) and the reaction it used on this roll. */
+export const guardOf = (effects: readonly { guard?: number }[] | undefined, react?: HitReact) =>
+  Math.max(0, ...(effects ?? []).map(e => e.guard ?? 0), react?.does === "defense" ? react.n ?? 0 : 0);
+/** How long a reaction that raises the defense lasts (System -> Rolls): this attack only, or until its bearer's next turn. */
+export const GUARD_LASTS = ["attack", "turn"] as const;
+export type GuardLasts = (typeof GUARD_LASTS)[number];
 /** What a saving throw leaves of the damage. */
 export const SAVES = ["half", "quarter", "none", "full"] as const;
 export type SaveRule = (typeof SAVES)[number];

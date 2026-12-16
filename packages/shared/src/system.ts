@@ -8,7 +8,7 @@ import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
-import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
+import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
 
 /**
  * What a critical does to the damage: more dice, with what's added to them once; more of both; the total that was rolled, multiplied;
@@ -170,6 +170,8 @@ export type TargetRules = {
   saveFrom: string[];
   /** who rolls the saving throws a roll asks for */
   saveBy: SaveBy;
+  /** how long a reaction that raises the defense lasts */
+  guardLasts: GuardLasts;
   /** resources damage goes through in this order, by name (a shield, temp HP, HP): each takes what it has, the last the rest */
   soak: string[];
   /** damage turned into marks; no steps = off */
@@ -256,7 +258,7 @@ export const DEFAULT_SYSTEM: System = {
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
   actions: DEFAULT_ACTIONS,
-  targets: { players: "apply", defense: [], beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], saveBy: "hand", soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
+  targets: { players: "apply", defense: [], beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], saveBy: "hand", guardLasts: "attack", soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -292,7 +294,7 @@ export const defenseOf = (list: string[], asked?: unknown) =>
   list.find(n => typeof asked === "string" && n.toLowerCase() === asked.trim().toLowerCase()) ?? list[0] ?? "";
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -315,7 +317,7 @@ function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" |
   }
   return { types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
-    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
+    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", guardLasts: GUARD_LASTS.includes(raw?.guardLasts) ? raw.guardLasts : "attack", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {
       steps: (Array.isArray(raw?.marks?.steps) ? raw.marks.steps : []).slice(0, MARK_LIMITS.steps)
         .map((s: any) => ({ at: line(s?.at, RULE_LIMITS.name), n: Math.round(clampNumber(s?.n, 0, MARK_LIMITS.n, 1)) })).filter((s: MarkStep) => s.at),

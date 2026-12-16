@@ -3,7 +3,7 @@
 // the table says so (System -> Rolls). Those who run the table apply a waiting one, or undo one, from its chat message.
 import crypto from "crypto";
 import {
-  FACTORS, LIMITS, REACT_DOES, reacted, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
+  FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, type Outcome, type System, type RollSave,
@@ -49,13 +49,21 @@ function defensesOf(rules: TargetRules, all: Resource[], asked: unknown) {
   const find = (n: string) => (n ? all.find(r => r.name.toLowerCase() === n.toLowerCase()) : undefined);
   return { defense: find(defenseOf(rules.defense, asked)), first: find(rules.defense[0] ?? "") };
 }
-/** A target's value of the defense; one without it is compared to the table's first defense instead (`against` names it). */
-function defenseValue(t: Token, defense: Resource, first: Resource | undefined): { value: number | null; against?: string } {
-  const of = (r: Resource) => { const x = t.res[r.id]; return x?.v ?? x?.m ?? null; };
+/**
+ * A target's value of the defense; one without it is compared to the table's first defense instead (`against` names it).
+ * `guard`: what a reaction adds to it (Armadura arcana).
+ */
+function defenseValue(t: Token, defense: Resource, first: Resource | undefined, guard = 0): { value: number | null; against?: string } {
+  const of = (r: Resource) => { const x = t.res[r.id], v = x?.v ?? x?.m ?? null; return v === null ? null : v + guard; };
   const value = of(defense);
   if (value !== null || !first || first.id === defense.id) return { value };
   const instead = of(first);
   return instead === null ? { value } : { value: instead, against: first.name };
+}
+/** An attack against a target's defense (`value`; null: it has none): a miss, a hit, or a critical and how much it multiplies. */
+function judge(total: number, shown: number | null, threatened: boolean, times: number, value: number | null, defense: boolean, system: System): Pick<Hit, "outcome" | "times"> {
+  const o = natural20(!defense || value == null ? "hit" : outcomeOf(total, value, system.targets.beats, system.targets.margin), shown, system);
+  return o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense || o === "miss" ? { outcome: o } : {};
 }
 /** The saving throw a roll asks of its targets: a name and a DC (a whole number); null: none. */
 function saveAsked(raw: any): Omit<RollSave, "ask"> | null {
@@ -188,7 +196,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
             } else if (left > 0) armorOf.set(id, "can");
           }
           // its controller's reaction (Durão): less damage, its cost spent (given back when the roll is taken back)
-          const r = mine.find(x => x.react)?.react;
+          const r = mine.find(x => x.react && x.react.does !== "defense")?.react;
           if (r && paid(token, r)) {
             share = reacted(share, r);
             for (const c of r.costs ?? []) { const v = draft(token).res[c.res]!; draft(token).res[c.res] = { ...v, v: (v.v ?? v.m ?? 0) - c.n }; }
@@ -242,7 +250,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (d && v) d.res[back!.id] = { ...v, v: (v.v ?? v.m ?? 0) + 1 };
       }
       for (const id of new Set(t.hits.map(h => h.token))) {
-        const token = scene.tokens.get(id), r = t.hits.find(h => h.token === id && h.outcome !== "miss" && h.react)?.react;
+        const token = scene.tokens.get(id), r = t.hits.find(h => h.token === id && h.outcome !== "miss" && h.react && h.react.does !== "defense")?.react;
         if (!token || !r) continue;
         for (const c of r.costs ?? []) { const d = draft(token), v = d.res[c.res]; if (v) d.res[c.res] = { ...v, v: (v.v ?? v.m ?? 0) + c.n }; }
       }
@@ -345,10 +353,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const missBy = attack && roller ? missOf(roller.effects, system.effects, "by") : 0;
       const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance" | "against"> => {
         if (!attack) return {};
-        const { value, against } = defense ? defenseValue(t, defense, first) : { value: null };
+        const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects)) : { value: null };
         // a natural 1 misses even a token with no defense
-        const o = natural20(!defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
-        const was: Pick<Hit, "outcome" | "times" | "against"> = { ...(o === "crit" || (o === "hit" && threatened) ? { outcome: "crit" as const, times } : defense || o === "miss" ? { outcome: o } : {}), ...(against ? { against } : {}) };
+        const was: Pick<Hit, "outcome" | "times" | "against"> = { ...judge(attack.total, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
+        const o = was.outcome;
         const of = Math.max(missBy, missOf(t.effects, system.effects, "at"));
         if (!of || o === "miss") return was;
         const rolled = 1 + crypto.randomInt(100);
@@ -434,16 +442,18 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const t = scene.tokens.get(h.token);
           if (!t || outcomes.has(h.token)) continue;
           if (!attack) { outcomes.set(h.token, {}); continue; }
-          const { value, against } = defense ? defenseValue(t, defense, first) : { value: null };
-          const o = natural20(!defense || value == null ? "hit" : outcomeOf(attack.total, value, rules.beats, rules.margin), shown, system);
-          const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...(o === "crit" || (o === "hit" && threatened) ? { outcome: "crit" as const, times } : defense || o === "miss" ? { outcome: o } : {}), ...(against ? { against } : {}) };
+          // a reaction that raised its defense still counts
+          const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects, was.hits.find(x => x.token === h.token && x.react)?.react)) : { value: null };
+          const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...judge(attack.total, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
+          const o = got.outcome;
           // its miss chance, rolled again too
           const of = h.chance?.of, rolled = of && o !== "miss" ? 1 + crypto.randomInt(100) : 0;
           outcomes.set(h.token, of && rolled ? (rolled <= of ? { outcome: "miss", chance: { of, rolled } } : { ...got, chance: { of, rolled } }) : got);
         }
         const hits: Hit[] = was.hits.filter(h => outcomes.has(h.token)).map(h => {
-          const { outcome: _o, times: _t, chance: _c, against: _a, armor: _r, ...rest } = h;
-          return { ...rest, ...outcomes.get(h.token) };
+          const { outcome: _o, times: _t, chance: _c, against: _a, armor: _r, react, ...rest } = h, now = outcomes.get(h.token)!;
+          // less damage is moot on a miss; a raised defense stays
+          return { ...rest, ...now, ...(react && (react.does === "defense" || now.outcome !== "miss") ? { react } : {}) };
         });
         const critRoll = crit?.dice && !was.noDamage && hits.some(h => h.outcome === "crit") ? again(crit.dice) : null;
         const rerolled = (p: { expression: string; kind?: string }) => { const r = again(p.expression); return { expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(p.kind ? { kind: p.kind } : {}) }; };
@@ -483,9 +493,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const { defense, first } = was.attack ? defensesOf(rules, all, was.attack.defense) : { defense: undefined, first: undefined };
       const outcome = (): Pick<Hit, "outcome" | "times" | "against"> => {
         if (!was.attack || !defense) return {};
-        const { value, against } = defenseValue(t, defense, first), also = against ? { against } : {};
-        const o = natural20(value == null ? "hit" : outcomeOf(was.attack.total, value, rules.beats, rules.margin), was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null, table.system);
-        return o === "crit" || (o === "hit" && was.attack.natural !== undefined) ? { outcome: "crit", times: aim.times ?? table.system.criticals.times, ...also } : { outcome: o, ...also };
+        const { value, against } = defenseValue(t, defense, first, guardOf(t.effects)), also = against ? { against } : {};
+        const shown = was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null;
+        return { ...judge(was.attack.total, shown, was.attack.natural !== undefined, aim.times ?? table.system.criticals.times, value, true, table.system), ...also };
       };
       const hits: Hit[] = aim.res.filter(r => usable.has(r)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));
       if (!hits.length) return;
@@ -539,8 +549,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     },
 
     /**
-     * The target's controller (or those who run the table) uses a sheet entry's reaction to being hit (Durão): its damage halved
-     * or cut, the cost paid once the roll is applied. Used again: taken off. An applied roll is taken back and put again.
+     * The target's controller (or those who run the table) uses a sheet entry's reaction to being hit: its damage halved or cut
+     * (Durão), the cost paid once the roll is applied; or its defense raised (Armadura arcana), paid now and the attack compared
+     * again, lasting this attack or until its next turn (System -> Rolls). Used again: taken off. An applied roll is taken back
+     * and put again.
      */
     async react(seat: Seat | null, raw: { id?: unknown; token?: unknown; name?: unknown; does?: unknown; n?: unknown; costs?: unknown }) {
       if (!seat) throw forbidden("You're not at this table");
@@ -550,26 +562,59 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       return inTurn(seat.sessionId, id, async () => {
         const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
         const t = m?.result?.targeted;
-        if (!m || !t || t.way !== "hurt" || !t.hits.some(h => h.token === token && h.outcome !== "miss")) throw notFound("That roll doesn't hit that token");
+        if (!m || !t || t.way !== "hurt" || !t.hits.some(h => h.token === token && (h.outcome !== "miss" || h.react))) throw notFound("That roll doesn't hit that token");
         const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map), tk = scene?.tokens.get(token);
         if (!scene || !tk) throw notFound("That token is gone");
-        if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
+        const key = personKey(seat.who);
+        if (!runsTable(seat.role) && !canEditToken(seat.role, key, tk)) throw forbidden("That token isn't yours");
         const was = t.hits.find(h => h.token === token && h.react)?.react;
         if (was && was.name.toLowerCase() !== name.toLowerCase()) throw invalid(`It used ${was.name} already`);
+        const system = table.system, rules = system.targets, all = await resources(seat.sessionId);
+        const { defense, first } = t.attack ? defensesOf(rules, all, t.attack.defense) : { defense: undefined, first: undefined };
+        const guarding = (was ?? { does }).does === "defense";
+        if (guarding && (!t.attack || !defense)) throw invalid("That roll has no attack to raise a defense against");
         let react: HitReact | undefined;
         if (!was) {
-          const costs = costsOf(raw.costs, await resources(seat.sessionId)).map(({ res, n }) => ({ res, n }));
+          const costs = costsOf(raw.costs, all).map(({ res, n }) => ({ res, n }));
           for (const [res, n] of sums(costs)) if (valueOf(tk.res[res]) < n) throw invalid("Your token hasn't enough to pay for it");
-          const n = does === "cut" ? Math.round(clampNumber(raw.n, 0, 9999, 0)) : undefined;
+          const n = does !== "half" ? Math.round(clampNumber(raw.n, 0, 9999, 0)) : undefined;
           react = { name, does, ...(n !== undefined ? { n } : {}), ...(costs.length ? { costs } : {}) };
         }
+        // a raised defense: paid (or given back) now, and an effect that keeps it until its next turn, if the table says so
+        if (guarding) {
+          const r = (react ?? was)!, sign = react ? -1 : 1, res = { ...tk.res };
+          for (const c of r.costs ?? []) { const v = res[c.res]; if (v) res[c.res] = { ...v, v: valueOf(v) + sign * c.n }; }
+          let effects = tk.effects ?? [];
+          if (was?.effect) effects = effects.filter(e => e.id !== was.effect);
+          if (react && rules.guardLasts === "turn" && effects.length < LIMITS.effects) {
+            const e: Effect = { id: crypto.randomUUID(), name, turns: 1, by: key, guard: react.n ?? 0, ...(scene.fight.turn === tk.id ? { fresh: true } : {}) };
+            effects = [...effects, e];
+            react = { ...react, effect: e.id };
+          }
+          await change(seat.sessionId, scene, tk, { res, effects }, sheetChange(tk.res, res, all));
+        }
+        // compared again with it (or without it): a hit may miss now, a critical be a hit
+        const judged = (h: Hit): Pick<Hit, "outcome" | "times" | "chance"> => {
+          const { outcome, times, chance } = h, same = { ...(outcome ? { outcome } : {}), ...(times ? { times } : {}), ...(chance ? { chance } : {}) };
+          if (!guarding || !t.attack || !defense || (chance && chance.rolled <= chance.of)) return same;
+          const { value } = defenseValue(tk, defense, first, guardOf(tk.effects, react));
+          const shown = naturalOf({ parts: t.attack.parts } as Roll, system.rolls);
+          const o = judge(t.attack.total, shown, t.attack.natural !== undefined, t.attack.crit?.times ?? system.criticals.times, value, true, system);
+          return { ...o, ...(chance ? { chance } : {}) };
+        };
         const withIt = (x: Targeted): Targeted => ({ ...x, hits: x.hits.map(h => {
           if (h.token !== token) return h;
-          const { react: _r, ...rest } = h;
-          return react ? { ...rest, react } : rest;
+          const { react: _r, outcome: _o, times: _t, chance: _c, ...rest } = h;
+          return { ...rest, ...judged(h), ...(react ? { react } : {}) };
         }) });
-        const rules = table.system.targets;
-        const targeted = t.applied ? await apply(seat.sessionId, scene, withIt(await apply(seat.sessionId, scene, t, false, m.author, rules)), true, m.author, rules) : withIt(t);
+        let targeted = t.applied ? await apply(seat.sessionId, scene, withIt(await apply(seat.sessionId, scene, t, false, m.author, rules)), true, m.author, rules) : withIt(t);
+        // a waiting roll's save: not asked of a token it misses now; asked again if it hits again
+        if (guarding && !t.applied && targeted.save) {
+          const mine = targeted.hits.filter(h => h.token === token), hit = mine.some(h => h.outcome !== "miss"), answered = mine.some(h => h.saved || h.rolled);
+          const ask = [...targeted.save.ask.filter(k => k !== token), ...(hit && !answered ? [token] : [])];
+          targeted = { ...targeted, save: { ...targeted.save, ask } };
+          if (!ask.length && targeted.save!.auto) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
+        }
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
         await repo.setResult(seat.sessionId, m.id, next.result);
         await board.changed(seat.sessionId, next);

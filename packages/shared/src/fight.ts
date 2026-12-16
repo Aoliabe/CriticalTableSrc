@@ -29,6 +29,8 @@ export type Effect = {
   within?: string;
   /** the effect that brought it (its "includes"): it ends with that one */
   from?: string;
+  /** a reaction's: its bearer's defense is that much higher while it lasts (System -> Rolls "Reactions that raise the defense last") */
+  guard?: number;
 };
 
 /** Someone in the turn order: a token, once. */

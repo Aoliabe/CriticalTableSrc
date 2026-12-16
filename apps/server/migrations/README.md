@@ -100,7 +100,10 @@ Also no tables changed (2026-12-16): `system.targets.defense` may be a list of r
 and `system.targets.saveBy` is `players` (default) or `targets`. Roll messages in `session_messages` may hold, in `targeted`:
 `attack.defense`, `attack.crit`, `again` (times rolled again), and per hit `against`, `rolled` (a target's save, while it waits)
 and `react` (`{ name, does, n?, costs? }`, a reaction to being hit). Sheet entries' `action` may hold `whenHit`
-(`{ does: "half" | "cut" | "save", by? }`) and an `atk` step `defense`. Test data: none.
+(`{ does: "half" | "cut" | "save" | "defense", by? }`) and an `atk` step `defense`. Later the same day (magic armor):
+`system.targets.guardLasts` is `attack` (default) or `turn`; a hit's `react` may have `does: "defense"` and `effect` (the id of
+the token effect it put on); a token's `effects` (in `session_scenes`) may hold `guard` (the defense bonus, taken off when the
+bearer's turn begins). Test data: none.
 
 Also no table changed when music from YouTube came (2026-11-25): a track in `session_tracks` may have, in `asset`, `mime`
 `video/x-youtube` and `assetId` `youtube:<the video's 11-character id>`, with `size` 0 and no `lib`. No file goes around for it:

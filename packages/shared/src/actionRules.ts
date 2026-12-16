@@ -10,8 +10,9 @@ export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty; the resistance
  *  itself ("Vontade anula": the test, and what a success does); an attack's critical (from what number, and what it multiplies);
- *  its damage's type or element; the defense its attacks are compared to (one of the table's, `targets.defense`). */
-export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type", "defense"] as const;
+ *  its damage's type or element; the defense its attacks are compared to (one of the table's, `targets.defense`); what it does
+ *  when its bearer is hit ("reduz à metade", "aumenta a defesa": its "when hit") and by how much. */
+export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type", "defense", "react", "reactBy"] as const;
 export type FieldRole = (typeof FIELD_ROLES)[number];
 /** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
  *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
@@ -117,8 +118,8 @@ export function cleanActionRules(raw: unknown): ActionRules {
       if (d) def.default = d;
       const role = f.role as FieldRole;
       const fits = role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number"
-        : role === "save" || role === "type" || role === "defense" ? type === "text" || type === "choice"
-        : role === "threat" || role === "times" ? type === "number" || type === "formula" : false;
+        : role === "save" || role === "type" || role === "defense" || role === "react" ? type === "text" || type === "choice"
+        : role === "threat" || role === "times" || role === "reactBy" ? type === "number" || type === "formula" : false;
       if (fits && !roles.has(role)) { roles.add(role); def.role = role; }
       return def;
     });

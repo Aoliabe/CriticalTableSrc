@@ -168,4 +168,24 @@ describe("a kind's defense field", () => {
     expect(stepAim(toque!.action!.steps[0]!, toque!.action)).toMatchObject({ setup: { defense: "CA toque" } });
     expect(stepAim(soco!.action!.steps[0]!, soco!.action)).not.toHaveProperty("setup");
   });
+
+  const powers = withGame(cleanActionRules({
+    kinds: [{ name: "Poder", fields: [
+      { name: "Reação", type: "text", role: "react" }, { name: "Quanto", type: "formula", role: "reactBy" },
+    ], costs: [], steps: [] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, []));
+
+  it("reads a power's \"when hit\" from its kind's fields: what it does, in the maker's words, and how much", () => {
+    const s = cleanSheet({ name: "Ayla", sections: [{ title: "Atributos", entries: [{ label: "Luta", value: 5 }] },
+      { title: "Poderes", kind: "Poder", entries: [
+        { label: "Armadura arcana", cells: { Reação: "aumenta a defesa em", Quanto: "%Luta" } },
+        { label: "Durão", cells: { Reação: "reduz o dano à metade" } },
+        { label: "Fortitude", cells: { Reação: "reduz o dano em" } },             // how much is missing: nothing
+        { label: "Bola de fogo" }] }] }, powers);
+    const [armor, durao, fort, ball] = s.sections[1]!.entries.map(e => e.action);
+    expect(armor?.whenHit).toMatchObject({ does: "defense", by: "%{Quanto}" });
+    expect(durao?.whenHit).toEqual({ does: "half" });
+    expect(fort?.whenHit).toBeUndefined();
+    expect(ball?.whenHit).toBeUndefined();
+  });
 });

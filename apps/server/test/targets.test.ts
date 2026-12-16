@@ -310,6 +310,63 @@ describe("rolls on targets", () => {
     expect([await hp(gm, t, nor.id, res), await pmOf()]).toEqual([20, 3]);                        // undo gives the cost back
   });
 
+  it("a reaction that raises the defense (Armadura arcana): paid when used, the attack compared again, no save asked of a miss", async () => {
+    const { gm, ann, t, res, orc, nor } = await party();
+    const now = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;
+    expect(await gm.ack("resources:save", { session_id: t, resources: [...now, { id: null, name: "PM", color: "blue", kind: "value" }] })).toEqual({ ok: true });
+    const pm = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources.find((r: any) => r.name === "PM").id;
+    expect(await ann.ack("token:update", { id: nor.id, patch: { res: { [res]: { v: 18, m: 20 }, [pm]: { v: 3, m: 3 } } } })).toEqual({ ok: true });
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", saveBy: "targets" } } })).toEqual({ ok: true });
+    const pmOf = async () => (await tokens(gm, t)).find(x => x.id === nor.id).res[pm].v;
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", attack: "1d2+19", targets: [orc.id, nor.id], resources: [res], save: { name: "Reflexos", dc: 10 } })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.save.ask).toEqual([orc.id, nor.id]);                                // 20-21: both hit
+    const armor = { id: m.id, token: nor.id, name: "Armadura arcana", does: "defense", n: 5, costs: [{ res: pm, n: 2 }] };
+    let changed = gm.next("chat:changed");
+    expect(await ann.ack("chat:react", armor)).toEqual({ ok: true });
+    let c = (await changed).result.targeted;
+    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ outcome: "miss", react: { name: "Armadura arcana", does: "defense", n: 5 } });
+    expect(c.save.ask).toEqual([orc.id]);                                                        // 23 now: missed, not asked
+    expect(await pmOf()).toBe(1);                                                               // paid at once
+    changed = gm.next("chat:changed");
+    expect(await ann.ack("chat:react", armor)).toEqual({ ok: true });                           // again: taken off
+    c = (await changed).result.targeted;
+    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ outcome: "hit" });
+    expect(c.save.ask).toEqual([orc.id, nor.id]);
+    expect(await pmOf()).toBe(3);
+    expect(await ann.ack("chat:react", armor)).toEqual({ ok: true });
+    changed = gm.next("chat:changed");
+    expect(await gm.ack("chat:save", { id: m.id, token: orc.id, dice: "1d2" })).toEqual({ ok: true });
+    expect((await changed).result.targeted.applied).toBe(true);
+    expect([await hp(gm, t, nor.id, res), await pmOf()]).toEqual([18, 1]);                        // missed: no damage; paid once
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect(await pmOf()).toBe(1);                                                               // undoing the roll keeps what was paid
+  });
+
+  it("until the next turn (System -> Rolls): an effect that keeps the defense raised for later attacks, ending as its turn begins", async () => {
+    const { gm, ann, t, res, nor } = await party();
+    expect(await ann.ack("token:update", { id: nor.id, patch: { res: { [res]: { v: 18, m: 20 } } } })).toEqual({ ok: true });
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", guardLasts: "turn" } } })).toEqual({ ok: true });
+    const effectsOf = async () => (await tokens(gm, t)).find(x => x.id === nor.id).effects ?? [];
+    const attack = { way: "hurt", dice: "1", attack: "1d2+19", targets: [nor.id], resources: [res] };
+    let said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", attack)).toEqual({ ok: true });
+    const m = await said;
+    expect(await hp(gm, t, nor.id, res)).toBe(17);
+    const changed = gm.next("chat:changed");
+    expect(await ann.ack("chat:react", { id: m.id, token: nor.id, name: "Armadura arcana", does: "defense", n: 5 })).toEqual({ ok: true });
+    expect((await changed).result.targeted.hits[0].outcome).toBe("miss");
+    expect(await hp(gm, t, nor.id, res)).toBe(18);                                               // an applied roll is put again
+    expect((await effectsOf()).map((e: any) => [e.name, e.guard])).toEqual([["Armadura arcana", 5]]);
+    said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", attack)).toEqual({ ok: true });
+    expect((await said).result.targeted.hits[0].outcome).toBe("miss");                           // 20-21 against 18+5
+    expect(await gm.ack("fight:set", { id: nor.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });                    // her turn begins: it ends
+    expect(await effectsOf()).toEqual([]);
+  });
+
   it("armor takes a flat amount or a percentage off, read from the target's resources", async () => {
     const { gm, t, res, orc } = await party();
     const now = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;

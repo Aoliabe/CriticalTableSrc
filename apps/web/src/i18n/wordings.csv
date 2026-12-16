@@ -1072,6 +1072,8 @@ gm.actions.role.threat,Critical range,Margem de ameaça
 gm.actions.role.times,Critical multiplier,Multiplicador
 gm.actions.role.type,Damage type,Tipo de dano
 gm.actions.role.defense,Attacks against,Ataques contra
+gm.actions.role.react,When hit,Ao ser atingido
+gm.actions.role.reactBy,When hit: how much,Ao ser atingido: quanto
 gm.actions.gameLists,The game's,Do jogo
 gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves, effects)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências, efeitos)"
 gm.actions.game.resources,Resources,Recursos
@@ -1094,6 +1096,7 @@ gm.actions.whenHit,When hit,Ao ser atingido
 gm.actions.whenHit.hint,"Its bearer may use it when hit, paying its cost","Quem o tem pode usá-lo ao ser atingido, pagando seu custo"
 gm.actions.whenHit.half,halves the damage,reduz o dano à metade
 gm.actions.whenHit.cut,reduces the damage by,reduz o dano em
+gm.actions.whenHit.defense,raises the defense by,aumenta a defesa em
 gm.actions.whenHit.save,adds to the save,soma ao teste de resistência
 gm.actions.whenHit.by,How much (a formula),Quanto (uma fórmula)
 gm.actions.builder,Action builder,Construtor de ações
@@ -1996,6 +1999,10 @@ gm.saveBy,Saves rolled by,Testes de resistência rolados por
 gm.saveBy.hint,"Targets: a roll with a save and DC waits for each target to roll it","Alvos: uma rolagem com teste e CD espera cada alvo rolá-lo"
 gm.saveBy.hand,Players (by hand),Jogadores (à mão)
 gm.saveBy.targets,The targets,Os alvos
+gm.guardLasts,Reactions that raise defense last,Reações que aumentam a defesa duram
+gm.guardLasts.hint,"Armadura arcana and the like",Armadura arcana e afins
+gm.guardLasts.attack,for the attack only,só contra o ataque
+gm.guardLasts.turn,until next turn,até o próximo turno
 gm.addFromSheets,Add from the sheets,Adicionar das fichas
 gm.lookingAtSheets,Reading the sheets…,Lendo as fichas…
 gm.pickSheetRoll,Pick a roll,Escolha um teste

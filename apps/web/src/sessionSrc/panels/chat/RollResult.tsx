@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { bestOf, mainDice, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted } from "@criticaltable/shared";
+import { bestOf, mainDice, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
 import { answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { toast } from "../../../shared/notice";
@@ -45,16 +45,21 @@ export function reactionText(r: Reaction, resources: { id: number; name: string 
   return `${r.name}${cost ? ` (${cost})` : ""}: ${tr(`gm.actions.whenHit.${r.does}`)}${r.does !== "half" && r.n !== undefined ? ` ${r.n}` : ""}`;
 }
 
-/** A hit token's sheet entries for being hit (halve or cut the damage), for its controller: one at a time, pressed again to take it off. */
+/**
+ * A hit token's sheet entries for being hit (halve or cut the damage; raise its defense, when an attack hit it), for its controller:
+ * one at a time, pressed again to take it off.
+ */
 function Reactions({ t, id, tk }: { t: Targeted; id: number; tk: string }) {
   const [list, setList] = useState<Reaction[]>([]), resources = useTable(s => s.resources);
+  const attacked = !!t.attack && t.hits.some(h => h.token === tk && h.outcome !== undefined);
   useEffect(() => { let on = true; reactionsOfToken(tk).then(r => on && setList(r.filter(x => x.does !== "save")), () => {}); return () => { on = false; }; }, [tk]);
   const used = t.hits.find(h => h.token === tk && h.react)?.react, name = t.hits.find(h => h.token === tk)?.name ?? "Token";
+  const fits = (r: Reaction) => (r.does === "defense" ? attacked : !t.noDamage && t.hits.some(h => h.token === tk && h.outcome !== "miss"));
   return (
     <>
-      {list.filter(r => !used || used.name.toLowerCase() === r.name.toLowerCase()).map(r => (
+      {list.filter(r => (used ? used.name.toLowerCase() === r.name.toLowerCase() : fits(r))).map(r => (
         <button key={r.name} type="button" className="grey-button chat-hits-apply" aria-pressed={!!used}
-                onClick={() => reactToHit(id, tk, { name: r.name, does: r.does as "half" | "cut", ...(r.n !== undefined ? { n: r.n } : {}), costs: r.costs })}>
+                onClick={() => reactToHit(id, tk, { name: r.name, does: r.does as HitReact["does"], ...(r.n !== undefined ? { n: r.n } : {}), costs: r.costs })}>
           {name}: {reactionText(r, resources)}
         </button>
       ))}
@@ -93,13 +98,13 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       <ul>
         {t.hits.map((h, i) => (
-          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(`chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
+          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(`chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
         ))}
       </ul>
       {t.applied && [...new Set(t.hits.filter(h => h.armor === "can").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
         <button key={tk} type="button" className="grey-button chat-hits-apply" onClick={() => spendArmor(id, tk)}>{tr("chat.useArmor", { name: t.hits.find(h => h.token === tk)!.name })}</button>
       ))}
-      {t.way === "hurt" && !t.noDamage && [...new Set(t.hits.filter(h => h.outcome !== "miss").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
+      {t.way === "hurt" && [...new Set(t.hits.filter(h => h.outcome !== "miss" || h.react).map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
         <Reactions key={tk} t={t} id={id} tk={tk} />
       ))}
       {t.effects?.length ? <p className="chat-hits-effects">{t.effects.map(effectText).join("; ")}</p> : null}

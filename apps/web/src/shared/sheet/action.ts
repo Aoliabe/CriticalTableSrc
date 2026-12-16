@@ -41,8 +41,16 @@ export type ActionStep = {
 /** On a resistance roll that succeeds: nothing happens, half, or the action's lesser part. */
 export const RESIST_OUTCOMES = ["none", "half", "partial"] as const;
 /** What it does when its bearer is hit (a reaction: Durão): halves the damage, takes `by` off it, or adds `by` to the save. */
-export const HIT_REACTIONS = ["half", "cut", "save"] as const;
+export const HIT_REACTIONS = ["half", "cut", "defense", "save"] as const;
 export type HitReaction = (typeof HIT_REACTIONS)[number];
+/** What a kind's "when hit" field says, in the maker's words ("reduz à metade", "aumenta a defesa em"); undefined: none of them. */
+export function reactionOf(text: string): HitReaction | undefined {
+  const s = text.trim().toLowerCase();
+  if (!s) return undefined;
+  if ((HIT_REACTIONS as readonly string[]).includes(s)) return s as HitReaction;
+  return /metade|half|halve/.test(s) ? "half" : /defes|defens|armor|armadura|\bca\b|\bac\b/.test(s) ? "defense"
+    : /resist|save|teste/.test(s) ? "save" : /reduz|reduc|cut|corta|absorv|rd\b/.test(s) ? "cut" : undefined;
+}
 /** What using it costs: a resource and a formula; `value` and `most` worked out against the sheet. */
 export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; wrong?: Wrong };
 export type Action = {
@@ -494,6 +502,10 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
     return t.label?.includes("%") ? [{ ...t, label: t.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [t];
   });
+  // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)
+  const reactName = named("react"), does = reactName !== undefined ? reactionOf(String(fields[reactName])) : undefined, by = named("reactBy");
+  const whenHit = !a.whenHit && does && (does === "half" || (by !== undefined && String(fields[by]).trim() !== ""))
+    ? { does, ...(does !== "half" ? { by: `%{${by}}` } : {}) } : undefined;
   const roles: NonNullable<Action["roles"]> = {};
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
   // the numbers of its choice fields' options
@@ -503,7 +515,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     const n = typeof v === "string" ? actionList({ lists: rules.lists, game: rules.game }, f.list)?.options.find(o => same(o.name, v))?.value : undefined;
     if (n !== undefined) picked[k!] = n;
   }
-  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}),
+  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
     ...(!a.cost?.length && kind.costs.some(c => !empty(c.formula)) ? { cost: kind.costs.filter(c => !empty(c.formula)).map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(Object.keys(picked).length ? { picked } : {}) };

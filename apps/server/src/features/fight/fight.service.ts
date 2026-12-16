@@ -135,8 +135,16 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
   /** `t`'s turn began: what its effects do at the start of each turn. `undo`: kept with the turn that just ended, to take it back. */
   async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean): Promise<Said | null> {
     const book = (await scenes.table(sessionId)).system.effects, madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
+    // a reaction that raised its defense "until its next turn" ends now
+    const orig = t.effects ?? [], guards = orig.filter(e => e.guard !== undefined);
+    if (guards.length) {
+      const past = steps.get(scene.id) ?? [], last = past[past.length - 1];
+      if (undo && last) last.next = { id: t.id, res: {}, effects: orig };
+      await change(sessionId, scene, t, { effects: orig.filter(e => e.guard === undefined) });
+    }
     const was = t.effects ?? [];
-    if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll)) return null;
+    const gone = guards.map(e => `${e.name} ended`);
+    if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll)) return gone.length ? about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${gone.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) }) : null;
     const all = await kinds(sessionId), turned: Record<string, number> = {}, said: string[] = [];
     let res = tick(scene, t, was, t.res, book, all, true, turned, said);
     // its rolls each turn (its bearer's values in them): one at or over its number ends that effect
@@ -151,11 +159,12 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (over) ends.push(e);
       said.push(`${e.name}: ${r.dice} = ${total}${over ? ", ended" : ""}`);
     }
+    said.unshift(...gone);
     if (!said.length) return null;
     const off = ends.length ? takeOff({ res, effects: was }, e => ends.includes(e), all) : null;
     const past = steps.get(scene.id) ?? [], last = past[past.length - 1];
     const ids = new Set([...Object.keys(turned), ...(off?.off ?? []).flatMap(e => Object.keys(e.gave ?? {}))]);
-    if (undo && last) last.next = { id: t.id, res: Object.fromEntries([...ids].filter(id => t.res[id]).map(id => [id, t.res[id]!])), ...(off ? { effects: was } : {}) };
+    if (undo && last) last.next = { id: t.id, res: Object.fromEntries([...ids].filter(id => t.res[id]).map(id => [id, t.res[id]!])), ...(off || guards.length ? { effects: orig } : {}) };
     const sheet = sheetChange(t.res, res, all);
     if (off) res = off.res;
     await change(sessionId, scene, t, { ...(res !== t.res ? { res } : {}), ...(off ? { effects: off.effects } : {}) }, sheet);
