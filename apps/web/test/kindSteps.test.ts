@@ -122,4 +122,12 @@ describe("steps naming an empty field", () => {
     expect(lamina!.action?.steps[0]).toMatchObject({ dice: "1d6" });
     expect(nada!.action?.steps ?? []).toEqual([]);
   });
+
+  it("a cost naming an empty field is left out", () => {
+    const rc = withGame(cleanActionRules({ lists: [], kinds: [{ name: "Poder", fields: [{ name: "Custo", type: "number" }], costs: [{ resource: "PM", formula: "%Custo" }], steps: [] }] }),
+      gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, [{ name: "PM" }]));
+    const [pago, livre] = cleanSheet({ name: "A", sections: [{ title: "P", kind: "Poder", entries: [{ label: "Pago", cells: { Custo: 2 } }, { label: "Livre" }] }] }, rc).sections[0]!.entries;
+    expect(pago!.action?.cost).toMatchObject([{ resource: "PM", formula: "%Custo", value: 2 }]);
+    expect(livre!.action?.cost).toBeUndefined();
+  });
 });

@@ -475,7 +475,8 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     if (n !== undefined) picked[k!] = n;
   }
   return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}),
-    ...(!a.cost?.length && kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}),
+    // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
+    ...(!a.cost?.length && kind.costs.some(c => !empty(c.formula)) ? { cost: kind.costs.filter(c => !empty(c.formula)).map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(Object.keys(picked).length ? { picked } : {}) };
 }
 
