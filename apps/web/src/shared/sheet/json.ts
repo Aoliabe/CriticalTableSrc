@@ -245,6 +245,7 @@ function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cel
     if (f.type === "number") {
       if (isPartFormula(raw) && raw.trim()) formulas[f.name] = raw.trim().slice(0, LIMIT.formula);
       else if (num(raw) !== undefined) cells[f.name] = num(raw)!;
+      else if (typeof raw === "string" && /\d*d\d/i.test(raw) && /^[\d\s+\-*/()d]+$/i.test(raw)) cells[f.name] = raw.replace(/\s+/g, "");  // dice: a kind's Dano
     } else if (f.type === "check") { if (raw === true) cells[f.name] = true; }
     else if (f.type === "choice") { const v = str(raw, LIMIT.option), o = optionOf(f, v); if (o ?? (f.list && v)) cells[f.name] = o ?? v; }
     else { const v = str(raw, LIMIT.cell); if (v) cells[f.name] = v; }

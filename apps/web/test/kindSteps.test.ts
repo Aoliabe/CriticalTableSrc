@@ -100,9 +100,26 @@ describe("effects as a list", () => {
     expect(game.find(l => l.name === "@effects")!.options.map(o => o.name)).toEqual(["Em Chamas", "Abalado"]);
   });
 
-  it("a step's label says the field it names, and is left out when the field is empty", () => {
-    const [chamas, nada] = cleanSheet(sheet, r).sections[0]!.entries;
-    expect(chamas!.action?.steps).toEqual([{ do: "effect", label: "Em Chamas" }, { do: "say", label: "Deixa Em Chamas" }]);
-    expect(nada!.action?.steps).toEqual([{ do: "effect" }]);
+  it("a step's label says the field it names", () => {
+    expect(cleanSheet(sheet, r).sections[0]!.entries[0]!.action?.steps).toEqual([{ do: "effect", label: "Em Chamas" }, { do: "say", label: "Deixa Em Chamas" }]);
+  });
+});
+
+describe("steps naming an empty field", () => {
+  const r = withGame(cleanActionRules({
+    lists: [],
+    kinds: [{ name: "Poder", fields: [{ name: "Efeito", type: "choice", list: "@effects" }, { name: "Cura", type: "formula" }, { name: "Dano", type: "formula" }],
+      costs: [], steps: [{ do: "atk", dice: "%Dano" }, { do: "heal", dice: "%Cura" }, { do: "effect", label: "%{Efeito}" }] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, [], [{ name: "Em Chamas" }]));
+  const sheet = { name: "Ayla", sections: [{ title: "Poderes", kind: "Poder", entries: [
+    { label: "Mãos Curativas", cells: { Cura: "2d8+2" } }, { label: "Lâmina Flamejante", cells: { Dano: "1d6", Efeito: "Em Chamas" } }, { label: "Nada" }] }] };
+
+  it("are left out, so each entry does only what it fills in", () => {
+    const [cura, lamina, nada] = cleanSheet(sheet, r).sections[0]!.entries;
+    expect(cura!.action?.steps.map(s => s.do)).toEqual(["heal"]);
+    expect(lamina!.action?.steps.map(s => s.do)).toEqual(["atk", "effect"]);
+    expect(cura!.action?.steps[0]).toMatchObject({ dice: "2d8+2" });
+    expect(lamina!.action?.steps[0]).toMatchObject({ dice: "1d6" });
+    expect(nada!.action?.steps ?? []).toEqual([]);
   });
 });

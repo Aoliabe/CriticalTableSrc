@@ -453,22 +453,17 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
   // its kind's steps when it has none of its own; an attack's damage type from its type field when it names none
   const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
-  // a label naming a field says what's in it ("%{Efeito}": the effect the entry picked); one naming an empty field, no label (no words)
-  let blank = false;
-  const filled = (label: string) => label.replace(/%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu, (m, a: string | undefined, b: string | undefined) => {
-    const name = (a ?? b)!.trim(), k = Object.keys(fields).find(x => same(x, name));
-    const v = k !== undefined ? String(fields[k]).trim() : kind.fields.some(f => same(f.name, name)) ? "" : m;
-    if (!v) blank = true;
-    return v;
-  }).replace(/\s+/g, " ").trim();
+  // a step naming a field the entry left empty is left out (a power with no Cura doesn't heal); a label naming fields says what's in them
+  const REF = /%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu;
+  const valueOf = (name: string) => {
+    const k = Object.keys(fields).find(x => same(x, name.trim()));
+    return k !== undefined ? String(fields[k]).trim() : kind.fields.some(f => same(f.name, name)) ? "" : undefined;
+  };
+  const empty = (text: string | undefined) => !!text && [...text.matchAll(REF)].some(m => valueOf(m[1] ?? m[2]!) === "");
   const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).flatMap(s0 => {
     const s = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
-    if (!s.label?.includes("%")) return [s];
-    blank = false;
-    const label = filled(s.label);
-    if (label && !blank) return [{ ...s, label }];
-    const { label: _, ...bare } = s;
-    return s.do === "say" ? [] : [bare];
+    if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
+    return s.label?.includes("%") ? [{ ...s, label: s.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [s];
   });
   const roles: NonNullable<Action["roles"]> = {};
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
