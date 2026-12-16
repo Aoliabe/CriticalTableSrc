@@ -277,6 +277,8 @@ export const askToShow = (showing: string | null) => set({ showing });
 /** `hit`, `threat`, `times`: a sheet's attack, its roll to hit and critical, filled in. */
 export type Aim = {
   way: AimWay; dice: string; label: string; secret: boolean; roller?: string; hit?: string; threat?: number; times?: number;
+  /** an attack's extra damage: a damage part of its own, which a critical doesn't multiply */
+  extra?: string;
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */
   costs?: EffectCost[];
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */

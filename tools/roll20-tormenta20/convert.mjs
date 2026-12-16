@@ -306,7 +306,7 @@ function convertDoc(doc, fileName) {
     ...(Object.keys(cells).length ? { cells } : {}), ...(steps ? { action: { steps } } : {}),
   });
 
-  const ATAQUE = columns([['Bônus Ataque', 'number'], ['Dano', 'number'], ['Dano Extra', 'number'], ['Crítico', 'number'],
+  const ATAQUE = columns([['Bônus Ataque', 'number'], ['Dano', 'number'], ['Dano Extra', 'formula'], ['Crítico', 'number'],
     ['Multiplicador', 'number'], ['Tipo de Dano', 'choice', '@damage'], ['Perícia utilizada', 'choice', '@attacks'],
     ['Alcance', 'choice', 'Alcance'], ['Atributo no dano', 'choice', 'Atributo'], ['Efeito', 'choice', '@effects'], ['Custo', 'number']]);
   const attacks = [];
@@ -314,18 +314,18 @@ function convertDoc(doc, fileName) {
     const name = text(r.nomeataque);
     if (!/\p{L}/u.test(name) || (r.danoataque === undefined && r.bonusataque === undefined)) continue; // dividers
     const skill = text(r.ataquepericia || defaults.ataquepericia);
-    // the dice go to Dano, the numbers to Dano Extra ("1d12+11" of extra damage: 1d12 and 11)
-    const dice = [];
-    let flat = 0;
-    for (const t of [r.danoataque, r.dadoextraataque, r.danoextraataque].flatMap((v) => text(v).replace(/\s+/g, '').replace(/-/g, '+-').split('+'))) {
-      if (/^-?\d*d\d+$/i.test(t)) dice.push(t); else flat += num(t);
-    }
-    // the damage attribute stays a choice, so changing the attribute changes the damage; none ("Nenhum") is 0
+    // Dano: the weapon's own damage (a critical multiplies its dice). Dano Extra: the rest, as written (a partner's 1d8, +4…),
+    // added once; a formula, so the player may edit it or add %Carisma. The attribute is its own choice, added by the kind.
+    const part = (v) => { const t = text(v).replace(/\s+/g, ''); return /^[+-]?0*$/.test(t) ? '' : t; };
+    const dano = part(r.danoataque);
+    const extra = [part(r.dadoextraataque), part(r.danoextraataque)];
     const how = text(r.modatributodano), attr = ATTRS.find(([a]) => how === `@{${a}_mod}`);
-    if (how && !attr) flat += evaluate(how, {}, 'modatributodano');
+    if (how && !attr) { const n = evaluate(how, {}, 'modatributodano'); if (n) extra.push(String(n)); }
+    const extraText = extra.filter(Boolean).join('+').replace(/\+-/g, '-').replace(/^\+/, '');
+    const dice = /\d*d\d+/i.test(dano) ? [dano] : [];
     const cells = filled({
-      'Bônus Ataque': num(r.bonusataque), Dano: dice.join('+'),
-      'Dano Extra': attr ? (flat ? `=%{Atributo no dano}${sign(flat)}` : undefined) : flat,
+      'Bônus Ataque': num(r.bonusataque), Dano: dano,
+      'Dano Extra': extraText,
       Crítico: num(r.margemcriticoataque) || 20, Multiplicador: num(r.multiplicadorcriticoataque) || 2,
       'Tipo de Dano': cap(given(r.ataquetipodedano)), 'Perícia utilizada': SKILLS.find(([k]) => skill.includes(`@{${k}total}`))?.[1],
       Alcance: choose('Alcance', r.ataquealcance), 'Atributo no dano': attr?.[1],

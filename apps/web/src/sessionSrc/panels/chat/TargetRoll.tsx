@@ -158,7 +158,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const t = name ? types.find(x => same(x, name)) : undefined, e = name && !t ? elements.find(x => same(x, name)) : undefined;
     return t ? `t:${t}` : e ? `e:${e}` : "";
   };
-  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>([]), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
+  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => (at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : [])), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
   const part = (i: number, patch: Partial<Part>) => setMore(all => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const kindName = (k: string) => k.slice(2);
   const asksStack = useTable(s => s.system.targets.stacking === "ask"), [stack, setStack] = useState(true);

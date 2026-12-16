@@ -38,7 +38,7 @@ export type ActionFieldDef = {
 export type ActionCostRule = { resource: string; formula: string; most?: string };
 /** A step every action of a kind takes when it says none of its own, written with the action's fields: an attack
  *  `{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }`. Its type is the action's damage type field's, when it has one. */
-export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: string; hit?: string; label?: string };
+export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: string; hit?: string; extra?: string; label?: string };
 export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
 export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[] };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
@@ -132,7 +132,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
     for (const x of Array.isArray(k.steps) ? k.steps : []) {
       if (!x || !KIND_STEPS.includes(x.do) || steps.length >= ACTION_RULES.steps) continue;
       const step: KindStep = { do: x.do };
-      for (const f of ["dice", "hit", "label"] as const) { const v = word(typeof x[f] === "number" ? String(x[f]) : x[f], ACTION_RULES.formula); if (v) step[f] = v; }
+      for (const f of ["dice", "hit", "extra", "label"] as const) { const v = word(typeof x[f] === "number" ? String(x[f]) : x[f], ACTION_RULES.formula); if (v) step[f] = v; }
       if (step.do !== "say" || step.label) steps.push(step);
     }
     return { name, fields, costs, ...(steps.length ? { steps } : {}) };

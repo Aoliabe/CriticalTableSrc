@@ -23,6 +23,10 @@ export type ActionStep = {
   /** an attack's roll to hit ("1d20+12", "+12": the table's main dice); worked out from `hitFormula` ("%{Bônus}") */
   hit?: string;
   hitFormula?: string;
+  /** an attack's extra damage ("1d8+4"), rolled once as a part of its own: a critical doesn't multiply it; worked out from
+   *  `extraFormula` ("%{Dano Extra}") */
+  extra?: string;
+  extraFormula?: string;
   /** an attack's damage type or element (System -> Targets), for the roll pop-up */
   type?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
@@ -186,6 +190,8 @@ export function cleanAction(raw: unknown): Action | undefined {
     }
     const hit = str(s.hitFormula ?? s.hit, LIMIT.formula).replace(TIGHT, tight);
     if (hit && s.do === "atk") { if (isFormula(hit)) step.hitFormula = hit; else if (DICE.test(hit)) step.hit = hit; }
+    const extra = str(s.extraFormula ?? s.extra, LIMIT.formula).replace(TIGHT, tight);
+    if (extra && s.do === "atk") { if (isFormula(extra)) step.extraFormula = extra; else if (DICE.test(extra)) step.extra = extra; }
     const type = str(s.type, LIMIT.word);
     if (type && s.do === "atk") step.type = type;
     const label = str(s.label, LIMIT.label);
@@ -386,10 +392,11 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; threat?: number; times?: number; setup?: { type: string } } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; threat?: number; times?: number; setup?: { type: string } } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk";
   return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+    ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
     ...(atk && s.type ? { setup: { type: s.type } } : {}) };
 }
@@ -464,7 +471,9 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).flatMap(s0 => {
     const s = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
-    return s.label?.includes("%") ? [{ ...s, label: s.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [s];
+    // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute)
+    const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
+    return t.label?.includes("%") ? [{ ...t, label: t.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [t];
   });
   const roles: NonNullable<Action["roles"]> = {};
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }

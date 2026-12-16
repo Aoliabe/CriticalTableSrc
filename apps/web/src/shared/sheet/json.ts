@@ -475,15 +475,15 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     const look = e.action ? actionLookup(e.action, lookup) : lookup;
     for (const step of e.action?.steps ?? []) {
-      if (!step.formula && !step.hitFormula) continue;
+      if (!step.formula && !step.hitFormula && !step.extraFormula) continue;
       delete step.wrong;
-      for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"]] as const) {
+      for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"], ["extraFormula", "extra"]] as const) {
         const f = step[from];
         if (!f) continue;
         try {
           const worked = sumText(calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), look), true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
           if (!DICE.test(text)) throw new FormulaError("dice");
-          step[to] = text;
+          step[to] = to === "extra" ? text.replace(/^\+/, "") : text;
         } catch (err) {
           step.wrong ??= { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
           delete step[to];

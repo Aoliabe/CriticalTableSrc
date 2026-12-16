@@ -131,3 +131,25 @@ describe("steps naming an empty field", () => {
     expect(livre!.action?.cost).toBeUndefined();
   });
 });
+
+describe("an attack's extra damage", () => {
+  const r = withGame(cleanActionRules({
+    lists: [{ name: "Atributo", options: [{ name: "Força" }, { name: "Destreza" }] }],
+    kinds: [{ name: "Ataque", fields: [
+      { name: "Dano", type: "text" }, { name: "Dano Extra", type: "formula" },
+      { name: "Atributo no dano", type: "choice", list: "Atributo", default: "Força" },
+    ], costs: [], steps: [{ do: "atk", hit: "+2", dice: "%{Dano}", extra: "%{Atributo no dano}+%{Dano Extra}" }] }],
+  }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, []));
+  const sheet = { name: "Nortella", sections: [
+    { title: "Atributos", entries: [{ label: "Força", value: 8 }, { label: "Carisma", value: 3 }] },
+    { title: "Ataques", kind: "Ataque", entries: [
+      { label: "Tridente parceiro", cells: { Dano: "1d8", "Dano Extra": "1d8+1d8+4+%Carisma" } }, { label: "Tridente", cells: { Dano: "1d8" } }] },
+  ] };
+
+  it("is worked out apart from the dice, and an empty Dano Extra is 0", () => {
+    const [parceiro, tridente] = cleanSheet(sheet, r).sections[1]!.entries;
+    expect(parceiro!.action?.steps[0]).toMatchObject({ dice: "1d8", extra: "2d8+15" });
+    expect(tridente!.action?.steps[0]).toMatchObject({ dice: "1d8", extra: "8" });
+    expect(stepAim(parceiro!.action!.steps[0]!, parceiro!.action)).toMatchObject({ dice: "1d8", extra: "2d8+15" });
+  });
+});

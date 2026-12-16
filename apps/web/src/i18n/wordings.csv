@@ -1098,6 +1098,8 @@ gm.actions.do.effect,Effect,Efeito
 gm.actions.do.say,Say,Dizer
 gm.actions.hit,Hit,Acerto
 gm.actions.dice,Dice or formula,Dados ou fórmula
+gm.actions.extra,Extra damage,Dano extra
+gm.actions.extra.hint,"Added once; a critical doesn't multiply it","Somado uma vez; o crítico não multiplica"
 gm.actions.label,Label,Rótulo
 gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais

@@ -20,7 +20,7 @@ export const resistText = (r: NonNullable<ReturnType<typeof castFacts>["resist"]
   `${r.save}${r.dc ? ` ${t("gm.actions.dc")} ${r.dc}` : ""}${r.onSuccess ? `, ${t(`gm.actions.onSuccess.${r.onSuccess}`)}` : ""}`;
 
 const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
-  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.label].filter(Boolean).join(" ");
+  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label].filter(Boolean).join(" ");
 
 export function CastPanel({ at }: { at: Cast }) {
   const options = at.action.options ?? [];

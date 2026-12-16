@@ -40,12 +40,13 @@
         "fields": [
           { "name": "Bônus", "type": "formula", "default": "%Luta" },
           { "name": "Dano", "type": "text", "default": "1d6" },
+          { "name": "Dano Extra", "type": "formula" },
           { "name": "Margem", "type": "number", "default": "20", "role": "threat" },
           { "name": "Multiplicador", "type": "number", "default": "2", "role": "times" },
           { "name": "Tipo", "type": "choice", "list": "@damage", "role": "type" }
         ],
         "costs": [],
-        "steps": [{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }] }
+        "steps": [{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}", "extra": "%Força+%{Dano Extra}" }] }
     ]
   }
 }
