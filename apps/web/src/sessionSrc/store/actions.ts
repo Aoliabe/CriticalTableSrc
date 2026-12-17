@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { drawFog, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { drawFog, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -298,13 +298,13 @@ export function withEffects(r: Rollable, token: string): { rollable: Rollable; b
   // its own name, and every attack's or every damage roll's
   const names = r.kind === "damage" ? [...tEvery("effects.damageOf", { name: r.label }), ...tEvery("effects.damageRolls")]
     : r.kind === "attack" ? [r.label, ...tEvery("effects.attackRolls")] : [r.label];
-  const bonus = effectBonus(tokens[token]?.effects ?? [], system.effects, names);
+  const bonus = effectBonus(tokens[token]?.effects ?? [], playEffects(system), names);
   return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus };
 }
 /** A JSON sheet as the effects on its token leave it (its numbers, and the formulas that use them). */
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
   const { tokens, system, resources } = get(), on = token ? tokens[token]?.effects ?? [] : [];
-  return liveSheet(sheet, on.length ? sheetFx(on, system.effects, resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]) : []);
+  return liveSheet(sheet, on.length ? sheetFx(on, playEffects(system), resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]) : []);
 }
 /** Something on a character's sheet was clicked. Initiative puts its token in the turn order; an attack and its damage are rolled apart. */
 export function rollFromSheet(character: string, sheet: Rollable, token: string, luck: Luck = null) {

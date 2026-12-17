@@ -24,6 +24,7 @@ import { InlineNotice } from "../../../ui/InlineNotice";
 import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { useSystem } from "./systemSource";
+import { EffectsSection } from "./EffectsSection";
 import { TurnsSection } from "./TurnsSection";
 import { t } from "../../../i18n/i18n";
 
@@ -57,6 +58,7 @@ export function ActionsSection() {
       </div>
     </Section>
     <TurnsSection />
+    <EffectsSection />
     <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
@@ -406,13 +408,14 @@ function CastOptions({ options, unit, set }: { options: CastOption[]; unit: stri
               <option value="heal">{t("gm.actions.do.heal")}</option>
             </select>
             {text(i, "dc", t("gm.actions.dc"))}
-            <input className="session-input-text actions-num" type="number" min={1} max={MAX_OPTION_TIMES} title={t("gm.actions.option.max")} aria-label={t("gm.actions.option.max")}
-                   value={o.max ?? 1} onChange={e => put(i, { max: Number(e.target.value) > 1 ? Math.min(MAX_OPTION_TIMES, Math.round(Number(e.target.value))) : undefined })} />
+            <input className="session-input-text actions-num" placeholder="1" title={t("gm.actions.option.max")} aria-label={t("gm.actions.option.max")}
+                   value={o.max ?? ""} onChange={e => { const v = e.target.value.trim(), n = Number(v);
+                     put(i, { max: !v ? undefined : Number.isFinite(n) ? (n > 1 ? Math.min(MAX_OPTION_TIMES, Math.round(n)) : undefined) : v }); }} />
             <Remove onClick={() => set(without(options, i))} />
           </div>
           <input className="session-input-text" placeholder={t("gm.actions.option.fields")} aria-label={t("gm.actions.option.fields")}
                  value={fieldDrafts[i] ?? fieldsText(o.fields)} onChange={e => { const v = e.target.value; setFieldDrafts(d => ({ ...d, [i]: v })); put(i, { fields: textFields(v) }); }} />
-          {(o.cost || o.dice || o.dc || o.fields) && <small className="drawer-hint">{optionText(o, unit, t("gm.actions.dc"))}{(o.max ?? 1) > 1 ? ` (x${o.max})` : ""}</small>}
+          {(o.cost || o.dice || o.dc || o.fields) && <small className="drawer-hint">{optionText(o, unit, t("gm.actions.dc"))}{o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}</small>}
         </div>
       ))}
       <Add label={t("gm.actions.enhance")} onClick={() => { setFieldDrafts({}); set([...options, { name: newName(t("gm.actions.enhance"), options), cost: "1" }]); }} />
@@ -508,7 +511,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
-  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, a.cost?.[0]?.resource ?? t("gm.actions.cost"), t("gm.actions.dc"))}${(o.max ?? 1) > 1 ? ` (x${o.max})` : ""}`);
+  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, a.cost?.[0]?.resource ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, ...steps, ...options].filter(Boolean);
 }

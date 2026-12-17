@@ -291,6 +291,8 @@ export type Aim = {
   vs?: string[];
   /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it */
   answer?: { msg: number; token: string; vs?: string[] };
+  /** the numbers of the action it comes from (its fields: Bônus 2): the effects it puts on read them first (%Bônus) */
+  given?: Record<string, number>;
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };

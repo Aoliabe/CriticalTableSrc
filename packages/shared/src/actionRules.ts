@@ -64,7 +64,7 @@ export function gameLists(targets: { types: string[]; elements: string[]; saveFr
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
 export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
-export const ACTION_RULES = { lists: 16, options: 24, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999,
+export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999,
   library: 300, label: 80, ruleText: 1500, action: 4000, steps: 6 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");

@@ -19,7 +19,6 @@ import { useLoad } from "../ui/useLoad";
 import { ResourceEditor } from "../sessionSrc/panels/drawer/ResourceEditor";
 import { Section } from "../sessionSrc/panels/drawer/Section";
 import { ActionsSection } from "../sessionSrc/panels/master/ActionsSection";
-import { EffectsSection } from "../sessionSrc/panels/master/EffectsSection";
 import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
 import { readDropped } from "../sessionSrc/panels/master/systemRead";
@@ -50,11 +49,11 @@ export function SystemWorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="system-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "actions", "resources", "shelf"] as const;
+const TABS = ["basics", "sheets", "rolls", "damage", "health", "actions", "resources", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = {
   basics: "gm.sysBasics", sheets: "systemShop.tab.sheets", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth",
-  effects: "gm.effects", actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
+  actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
 };
 
 type Kept = { draft: Draft; origin: Origin; dirty: boolean };
@@ -71,7 +70,7 @@ function Workshop({ me }: { me: Me }) {
   const t = useT();
   useEffect(() => { document.title = t("systemShop.title"); });
   const hash = useHash();
-  const tab: Tab = TABS.find(x => x === hash) ?? "basics";
+  const tab: Tab = TABS.find(x => x === (hash === "effects" ? "actions" : hash)) ?? "basics";     // effects live in Actions now
   const [state, setState] = useState<Kept>(kept);
   const [asking, setAsking] = useState<{ draft: Draft; origin: Origin } | null>(null);
   useEffect(() => {
@@ -132,7 +131,6 @@ function Workshop({ me }: { me: Me }) {
         <section {...pane("rolls")}><RollsPart /></section>
         <section {...pane("damage")}><DamagePart /></section>
         <section {...pane("health")}><HealthPart /></section>
-        <section {...pane("effects")}><EffectsSection /></section>
         <section {...pane("actions")}><ActionsSection /></section>
         <section {...pane("resources")}><ResourceEditor /></section>
       </SystemProvider>

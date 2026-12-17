@@ -1,10 +1,9 @@
 // SystemTab.tsx — the table's own rules (and the files they're kept in, SystemFiles.tsx), as far as its rolls and distances go, and what its tokens track. No game is named: the master sets them.
-// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, effects, actions, resources.
+// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, actions (with effects), resources.
 // The parts (systemParts.tsx and the sections) edit the table's rules through tableSystem.ts; the system workshop shows them on a draft.
 import { useState } from "react";
 import { ResourceEditor } from "../drawer/ResourceEditor";
 import { ActionsSection } from "./ActionsSection";
-import { EffectsSection } from "./EffectsSection";
 import { CellDistance } from "./GridTab";
 import { ModelSheet } from "./ModelSheet";
 import { SheetStandard } from "./SheetStandard";
@@ -15,14 +14,14 @@ import { useTableSystem } from "./tableSystem";
 import { t } from "../../../i18n/i18n";
 
 /** The System tab's parts, one shown at a time; each person's last one is remembered in their browser. */
-const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "effects", "actions", "resources"] as const;
+const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "actions", "resources"] as const;
 type SystemPart = (typeof SYSTEM_PARTS)[number];
 const PART_NAMES: Record<SystemPart, string> = {
-  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", actions: "gm.actions", resources: "common.resources",
+  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", actions: "gm.actions", resources: "common.resources",
 };
 const PART_KEY = "ct-system-part";
 function lastPart(): SystemPart {
-  try { const v = localStorage.getItem(PART_KEY); return SYSTEM_PARTS.includes(v as SystemPart) ? (v as SystemPart) : "basics"; } catch { return "basics"; }
+  try { const k = localStorage.getItem(PART_KEY), v = k === "effects" ? "actions" : k; return SYSTEM_PARTS.includes(v as SystemPart) ? (v as SystemPart) : "basics"; } catch { return "basics"; }
 }
 
 export function SystemTab() {
@@ -57,7 +56,6 @@ function Parts() {
     <div {...pane("rolls")}><RollsPart /></div>
     <div {...pane("damage")}><DamagePart /></div>
     <div {...pane("health")}><HealthPart /></div>
-    <div {...pane("effects")}><EffectsSection /></div>
     <div {...pane("actions")}><ActionsSection /></div>
     <div {...pane("resources")}><ResourceEditor /></div>
   </>);

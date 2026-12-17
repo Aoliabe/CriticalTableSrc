@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, castFacts, optionText, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, castFacts, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
@@ -68,7 +68,7 @@ export function CastPanel({ at }: { at: Cast }) {
     if (!options.length) begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, []);
-  const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(options[i]!.max ?? 1, n)) : x)));
+  const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(timesOf(options[i]!), n)) : x)));
   // a pop-up closed: its step is done, the cost went with it
   const wasAiming = useRef(false);
   useEffect(() => {
@@ -101,11 +101,11 @@ export function CastPanel({ at }: { at: Cast }) {
         <ul className="cast-panel-options" aria-label={t("chat.cast.options")}>
           {options.map((o, i) => (
             <li key={o.name} title={[o.text, o.wrong && wrongText(o.wrong)].filter(Boolean).join("\n") || undefined} className={o.wrong ? "json-wrong" : undefined}>
-              {(o.max ?? 1) > 1 ? (
+              {timesOf(o) > 1 ? (
                 <span className="cast-option-times">
                   <button type="button" className="grey-button btn-compact" disabled={begun || !times[i]} aria-label={`${o.name} −`} onClick={() => take(i, times[i]! - 1)}>−</button>
                   <b>{times[i]}</b>
-                  <button type="button" className="grey-button btn-compact" disabled={begun || !!o.wrong || times[i]! >= (o.max ?? 1)} aria-label={`${o.name} +`} onClick={() => take(i, times[i]! + 1)}>+</button>
+                  <button type="button" className="grey-button btn-compact" disabled={begun || !!o.wrong || times[i]! >= timesOf(o)} aria-label={`${o.name} +`} onClick={() => take(i, times[i]! + 1)}>+</button>
                 </span>
               ) : <input type="checkbox" checked={!!times[i]} disabled={begun || !!o.wrong} aria-label={o.name} onChange={e => take(i, e.target.checked ? 1 : 0)} />}
               <span>{o.name}</span> <small>{optionText(o, unit, t("gm.actions.dc"))}</small>

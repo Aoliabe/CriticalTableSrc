@@ -7,6 +7,7 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, bonusOf, type Ties, type Outcome, type System, type RollSave,
+  playEffects, withParams,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -153,7 +154,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
    * kept area). The roll's trade-offs go on it too, for as long. Undoing the roll gives none of it back.
    */
   async function pay(sessionId: string, scene: Scene, t: Token, by: string, costs: Cost[], selves: TableEffect[], effects: RollEffect[], what: string, area?: string) {
-    const all = await resources(sessionId), book = (await scenes.table(sessionId)).system.effects;
+    const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
     const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     let b = { res: { ...t.res }, effects: [...(t.effects ?? [])] };
     for (const [id, n] of sums(costs)) b.res[id] = { ...b.res[id]!, v: valueOf(b.res[id]) - n };
@@ -183,7 +184,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!d) touched.set(token.id, d = { res: { ...token.res }, effects: [...(token.effects ?? [])] });
       return d;
     };
-    const all = await resources(sessionId), book = (await scenes.table(sessionId)).system.effects;
+    const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
     // an effect's stacking group: of the rules effects of one group give, only the biggest of each kind counts
     const groupOf = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase())?.group;
     // what goes into the sheets: the hits (and armor slots), an effect's once-only heals; not what effects give while they last
@@ -358,14 +359,14 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (Array.isArray(raw.effects) && raw.effects.length) {
         if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
         const { system } = await scenes.table(seat.sessionId);
-        const master = (name: string) => system.effects.find(x => x.name.toLowerCase() === name.toLowerCase());
+        const master = (name: string) => playEffects(system).find(x => x.name.toLowerCase() === name.toLowerCase());
         const turnsFor = (raw: unknown) => turnsOf(raw, dice => roll(dice).total);
         for (const e of raw.effects.slice(0, MAX_EFFECTS)) {
           const name = nameLine(e?.name, LIMITS.effectName), made = name ? master(name) : undefined;
           // the master's effect: its save roll, and what's left on a save (lasting its own duration)
           const left = made?.save && made.onSave ? made.onSave : "", leftMade = left ? master(left) : undefined;
           // the caster's values its formulas ask for (the roller's browser reads them off the sheet): kept as they are now
-          const vars = cleanVars(raw.vars, [made, leftMade].flatMap(m => formulasOf(m)).flatMap(refsOf));
+          const vars = withParams(cleanVars(raw.vars, [made, leftMade].flatMap(m => formulasOf(m)).flatMap(refsOf)), [made, leftMade]);
           if (name) effects.push({ name, turns: turnsFor(e?.turns), ...(made?.save ? { save: made.save } : {}),
             ...(left ? { onSave: { name: leftMade?.name ?? left, turns: turnsFor(leftMade?.duration) } } : {}), ...(vars ? { vars } : {}) });
           // what it puts on the caster too (a trade-off)

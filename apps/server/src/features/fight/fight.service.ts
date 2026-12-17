@@ -4,6 +4,7 @@ import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
+  playEffects, withParams,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { roll } from "../chat/dice";
@@ -134,7 +135,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
   }
   /** `t`'s turn began: what its effects do at the start of each turn. `undo`: kept with the turn that just ended, to take it back. */
   async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean): Promise<Said | null> {
-    const book = (await scenes.table(sessionId)).system.effects, madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
+    const book = playEffects((await scenes.table(sessionId)).system), madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
     // a reaction that raised its defense "until its next turn" ends now
     const orig = t.effects ?? [], guards = orig.filter(e => e.guard !== undefined);
     if (guards.length) {
@@ -206,7 +207,9 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     if (others.length >= LIMITS.effects) throw invalid("That's a lot of effects on one token");
     const e: Effect = { id: crypto.randomUUID(), name, turns, by: personKey(seat.who), ...(until ? { until } : {}) };
     if (turns !== null && scene.fight.turn === t.id) e.fresh = true;
-    const book = (await scenes.table(seat.sessionId)).system.effects, find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
+    const book = playEffects((await scenes.table(seat.sessionId)).system), find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
+    const given = withParams(undefined, [find(name)]);         // its parameters at their defaults (no action told it any)
+    if (given) e.vars = given;
     const once: SheetChange = {};
     const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId), () => crypto.randomUUID(), once, LIMITS.effects);
     await bear(seat.sessionId, scene, t, b, once);
@@ -263,7 +266,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     async take(seat: Seat, scene: Scene, t: Token, use: TurnUse, to?: Point): Promise<() => Promise<void>> {
       const nothing = async () => {};
       const { system } = await scenes.table(seat.sessionId), runs = runsTable(seat.role);
-      const turns = system.turns, plan = economyOf(turnPlan(turns, system.actions), t.effects, system.effects);      // its effects may change it: Hasted +1 action…
+      const turns = system.turns, plan = economyOf(turnPlan(turns, system.actions), t.effects, playEffects(system));      // its effects may change it: Hasted +1 action…
       const counts = () => turns.mode !== "off" && scene.fight.turn !== null && scene.fight.order.some(f => f.id === t.id);
       if (!counts() || runs || !(await playersOwn(seat.sessionId, t))) return nothing;
       const was = () => scene.fight.spent?.[t.id];
@@ -328,7 +331,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (now) {
         const was = now.effects ?? [], after = afterTurn(was);
         // what its effects do each turn (not one put on during it), then what ended gives back what it gave
-        const book = (await scenes.table(sessionId)).system.effects, all = await kinds(sessionId);
+        const book = playEffects((await scenes.table(sessionId)).system), all = await kinds(sessionId);
         let res = now.res;
         const turned: Record<string, number> = {};
         const said: string[] = [];

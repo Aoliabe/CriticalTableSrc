@@ -114,6 +114,16 @@ export function cleanVars(raw: unknown, wanted: readonly string[], max = EFFECT_
   return Object.keys(out).length ? out : undefined;
 }
 
+/** The caster's values with each of the effects' parameters that none gave at its default (Bênção: %Bônus 1). */
+export function withParams(vars: Vars | undefined, made: readonly ({ params?: { name: string; default?: number }[] } | undefined)[]): Vars | undefined {
+  let out = vars;
+  for (const p of made.flatMap(m => m?.params ?? [])) {
+    const k = varKey(p.name);
+    if (p.default !== undefined && out?.[k] === undefined) out = { ...out, [k]: p.default };
+  }
+  return out && Object.keys(out).length ? out : undefined;
+}
+
 /** Rolls dice values (each time it's asked); a number is itself; a formula, with the caster's values. */
 export function rollValue(v: EffectValue, random: () => number = Math.random, vars?: Vars): number {
   v = resolveValue(v, vars);

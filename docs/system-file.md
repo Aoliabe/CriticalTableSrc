@@ -131,6 +131,7 @@ More an effect may have:
 | `repeat` | put on a token that has it already, it becomes this other effect instead (Shaken twice → Frightened) |
 | `turnRoll` | `{ "dice", "ends" }`: dice rolled at the start of its bearer's turn, said in the chat (may use the bearer's values: `"1d20+%Fort"`); a total at or over `ends` ends it |
 | `miss` | `{ "by", "at" }`: the % chance an attack misses anyway, for attacks its bearer makes (`by`) or attacks made at it (`at`); the biggest counts |
+| `params` | up to 6 `{ "name", "default" }` its values use as `%Name` (`"%Bônus"`): an action casting it passes its number fields of that name (after its options), else the caster's sheet entry, else `default` |
 
 ```json
 [
@@ -138,6 +139,8 @@ More an effect may have:
   { "name": "Poisoned", "mods": [{ "rollable": "Attack rolls", "value": -2 }], "res": [{ "resource": "HP", "value": "-1d4", "when": "turn" }], "turnRoll": { "dice": "1d20+%Fort", "ends": 15 } }
 ]
 ```
+
+A `rollable`, a `resource` or a turn `part` may name one of the action lists (`actions.lists`, like `"Perícias"`): it is each of that list's options, read when it is played, so editing the list changes the effect. A name written on its own wins over the same one from a list (`+2` on `"Perícias"` and `+4` on `"Furtividade"`: Furtividade gets +4).
 
 Effects merge by name with the table's: one with the same name takes the file's mods, new ones are added, and the table's others stay. They also go into the master's effects file, when they have a cloud.
 
@@ -180,7 +183,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 
 | Field | What it is |
 |---|---|
-| `lists` | Up to 16 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
+| `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
 | `library` | Up to 300 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
+import { actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -140,5 +140,19 @@ describe("passives", () => {
     expect(cast.action.fields).toEqual({ Alcance: "Longo" });
     expect(got.cost![0]!.value).toBe(1);                       // the sheet's own is left as is
     expect(withOptions(got, [99]).chosen).toEqual(["Aumentar dano x9"]);
+  });
+});
+
+describe("options adding and taken by formula", () => {
+  it("a signed field adds per time; max may be a formula", () => {
+    const raw = { fields: { Bônus: 1, Alcance: "Curto" }, steps: [{ do: "effect", effect: "Bênção" }],
+      options: [{ name: "Mais", cost: "1", fields: { Bônus: "+1" }, max: "floor(%Nível/4)" }, { name: "Longe", fields: { Alcance: "Médio" } }] };
+    const sheet = cleanSheet({ name: "Clériga", sections: [{ title: "", entries: [{ label: "Nível", value: 9 }, { label: "Abençoar", action: raw }] }] });
+    const got = sheet.sections[0]!.entries[1]!.action!;
+    expect(got.options![0]!.n!.max).toBe(2);
+    const cast = withOptions(got, [5, 1]);
+    expect(cast.chosen).toEqual(["Mais x2", "Longe"]);
+    expect(cast.action.fields).toEqual({ Bônus: 3, Alcance: "Médio" });
+    expect(actionNumbers(cast.action)).toEqual({ Bônus: 3 });
   });
 });

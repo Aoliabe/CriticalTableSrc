@@ -269,6 +269,8 @@ export function TargetRoll({ at }: { at: Aim }) {
   const made = (name: string) => known.find(k => same(k.name, name));
   const refs = (name: string) => { const m = made(name); return [m, m?.onSave ? made(m.onSave) : undefined].flatMap(formulasOf).flatMap(refsOf); };
   const valueOf = (ref: string): number | undefined => {
+    const own = Object.entries(at.given ?? {}).find(([k]) => same(k, ref));     // the action's own field first (Bênção's Bônus)
+    if (own) return own[1];
     const tk = roller ? tokens[roller] : undefined, r = resources.find(x => same(x.name, ref)), v = tk && r ? tk.res[r.id] : undefined;
     if (v && (v.v ?? v.m) !== null) return (v.v ?? v.m)!;
     const n = numberOf(ref);
@@ -276,7 +278,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     const roll = sheet.find(x => x.roll && called(x, ref));
     return roll ? fixedPart(roll.roll) : undefined;
   };
-  const varsOf = (names: string[]): Vars => Object.fromEntries(names.flatMap(refs).flatMap(n => { const v = valueOf(n); return v === undefined ? [] : [[varKey(n), v]]; }));
+  /** a parameter's default, when neither the action nor the sheet gives it */
+  const byDefault = (ref: string, name: string) => [made(name), made(made(name)?.onSave ?? "")].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
+  const varsOf = (names: string[]): Vars => Object.fromEntries(names.flatMap(name => refs(name).flatMap(n => { const v = valueOf(n) ?? byDefault(n, name); return v === undefined ? [] : [[varKey(n), v]]; })));
   /** What's typed in a dice box, with the roller's numbers in it ("1d20+%Luta" → "1d20+12"); without a % it's as typed. */
   const solve = (text: string): string => {
     if (!text.includes("%")) return text;
@@ -586,7 +590,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                        value={e.turns} onChange={v => fx(i, { turns: v.target.value })} />
                 <button type="button" className="grey-button" aria-label={tr("chat.removeEffect")} onClick={() => setEffects(all => all.filter((_, j) => j !== i))}>×</button>
                 {refs(e.name).length > 0 && (() => {
-                  const lacks = [...new Set(refs(e.name).filter(n => valueOf(n) === undefined))];
+                  const lacks = [...new Set(refs(e.name).filter(n => valueOf(n) === undefined && byDefault(n, e.name) === undefined))];
                   return <small className={lacks.length ? "target-roll-formula lacks" : "target-roll-formula"} title={lacks.length ? tr("chat.formulaLacks", { names: lacks.join(", ") }) : undefined}>
                     {formulasText(made(e.name), varsOf([e.name]))}</small>;
                 })()}

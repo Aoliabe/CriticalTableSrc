@@ -83,7 +83,22 @@ export type EffectOptions = { duration?: string; save?: string; onSave?: string;
   /** dice rolled at the start of its bearer's turn, said in the chat (%HP: its bearer's values); a total at or over `ends` ends it */
   turnRoll?: TurnRoll;
   /** the chance (%) that an attack misses anyway: the attacks its bearer makes (`by`), the attacks made at it (`at`); the biggest counts */
-  miss?: MissChance };
+  miss?: MissChance;
+  /** what the action putting it on may tell it ("Bônus", used as %Bônus in its values): the action's field of that name, else the
+   *  caster's sheet value, else this default */
+  params?: EffectParam[] };
+export type EffectParam = { name: string; default?: number };
+export const EFFECT_PARAMS = { count: 6, name: 30, value: 999 } as const;
+export function cleanParams(raw: unknown): EffectParam[] {
+  const out: EffectParam[] = [];
+  for (const p of Array.isArray(raw) ? raw : []) {
+    const name = line(typeof p === "string" ? p : p?.name, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
+    if (!name || out.length >= EFFECT_PARAMS.count || out.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+    const d = p?.default === undefined || p?.default === null || p?.default === "" ? NaN : Number(p.default);
+    out.push({ name, ...(Number.isFinite(d) ? { default: Math.round(clampNumber(d, -EFFECT_PARAMS.value, EFFECT_PARAMS.value, 0)) } : {}) });
+  }
+  return out;
+}
 export type TurnRoll = { dice: string; ends?: number };
 export type MissChance = { by?: number; at?: number };
 export const EFFECT_LIFE = { includes: 6, dice: 40, ends: 999 } as const;
@@ -130,10 +145,11 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const group = line(r.group, LIMITS.effectName);
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
-  const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss);
+  const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss), params = cleanParams(r.params);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
-    ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}) };
+    ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
+    ...(params.length ? { params } : {}) };
 }
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {

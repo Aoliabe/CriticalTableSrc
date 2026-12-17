@@ -89,15 +89,16 @@ export type Action = {
 /**
  * An enhancement ticked when the action is cast (T20's aprimoramentos, D&D's upcasting, metamagic): each time taken it adds `cost`
  * to every cost line, `dice` to the rolled steps (`step`: only attacks' or only healing's), `dc` to the resistance, and sets
- * `fields` ("Alcance": "Longo"). Numbers are formulas of the action's fields and the sheet; `n` holds them worked out.
+ * `fields` ("Alcance": "Longo"), or adds to them when written with a sign ("Bônus": "+1"). Numbers are formulas of the action's
+ * fields and the sheet; `n` holds them worked out.
  */
 export type ActionOption = {
   name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string;
   fields?: Record<string, string | number>;
-  /** how many times it may be taken (1 when not given) */
-  max?: number;
+  /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
+  max?: number | string;
   text?: string;
-  n?: { cost: number; dc: number; dice: string };
+  n?: { cost: number; dc: number; dice: string; max?: number };
   wrong?: Wrong;
 };
 export const MAX_OPTION_TIMES = 9;
@@ -223,7 +224,7 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (defense && s.do === "atk") step.defense = defense;
     const vs = str(s.vs, LIMIT.label), effect = str(s.effect, LIMIT.label);
     if (vs && s.do === "atk") step.vs = vs;
-    if (effect && s.do === "atk") step.effect = effect;
+    if (effect && (s.do === "atk" || s.do === "effect")) step.effect = effect;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -254,8 +255,9 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
     }
     if (Object.keys(fields).length) out.fields = fields;
   }
-  const max = Math.round(Number(r.max));
+  const max = Math.round(Number(r.max)), maxText = typeof r.max === "string" ? str(r.max, LIMIT.formula).replace(TIGHT, tight) : "";
   if (Number.isFinite(max) && max > 1) out.max = Math.min(MAX_OPTION_TIMES, max);
+  else if (maxText && !/^\s*-?\d+(\.\d+)?\s*$/.test(maxText)) out.max = maxText;
   const text = str(r.text, LIMIT.label);
   if (text) out.text = text;
   return out.cost || out.dice || out.dc || out.fields || out.text ? out : undefined;
@@ -272,12 +274,23 @@ export function workOptions(a: Action, look: (ref: string) => number) {
         if (sumHasDice(s)) throw new FormulaError("dice");
         return Math.round(s.k);
       };
-      o.n = { cost: num(o.cost), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "" };
+      o.n = { cost: num(o.cost), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "",
+        ...(typeof o.max === "string" ? { max: Math.max(0, Math.min(MAX_OPTION_TIMES, num(o.max))) } : {}) };
     } catch (err) {
       o.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
   }
 }
+
+/** How many times an option may be taken: its number, or its formula worked out (0 when it can't be). */
+export const timesOf = (o: ActionOption) => (typeof o.max === "number" ? o.max : o.max ? o.n?.max ?? 0 : 1);
+/** An option's field value that adds rather than sets ("+1", "-2"): its number. */
+const addsTo = (v: string | number) => (typeof v === "string" && /^\s*[+-]\s*\d+(\.\d+)?\s*$/.test(v) ? Number(v.replace(/\s/g, "")) : undefined);
+/** A field's number as the action has it now (worked out, picked or written); 0 when it has none. */
+const fieldNumber = (a: Action, name: string) => {
+  const v = a.fields?.[name], n = a.worked?.[name] ?? a.picked?.[name] ?? (typeof v === "number" ? v : v !== undefined && /^\s*[+-]?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : 0);
+  return Number.isFinite(n) ? n : 0;
+};
 
 /** What an option adds once, as the builder and the cast panel say it: "+1 PM · +1d6 · CD +2 · Alcance: Longo". */
 export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
@@ -296,7 +309,7 @@ export function withOptions(a: Action, times: readonly number[]): { action: Acti
   let extra = 0;
   const chosen: string[] = [];
   (a.options ?? []).forEach((o, i) => {
-    const k = Math.max(0, Math.min(o.max ?? 1, Math.round(times[i] ?? 0)));
+    const k = Math.max(0, Math.min(timesOf(o), Math.round(times[i] ?? 0)));
     if (!k || !o.n) return;
     chosen.push(k > 1 ? `${o.name} x${k}` : o.name);
     extra += o.n.cost * k;
@@ -304,8 +317,8 @@ export function withOptions(a: Action, times: readonly number[]): { action: Acti
     if (o.n.dice && o.n.dice !== "0")
       for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
     for (const [f, v] of Object.entries(o.fields ?? {})) {
-      const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f;
-      out.fields = { ...out.fields, [name]: v };
+      const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f, add = addsTo(v);
+      out.fields = { ...out.fields, [name]: add === undefined ? v : fieldNumber(out, name) + add * k };
       if (out.worked) delete out.worked[name];
       if (out.picked?.[name] !== undefined) { const { [name]: _, ...rest } = out.picked; out.picked = rest; }
     }
@@ -442,15 +455,27 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] } } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] }; given?: Record<string, number> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
-  return { way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+  const given = a && (onHit || s.do === "effect") ? actionNumbers(a) : {};
+  return { ...(Object.keys(given).length ? { given } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
     ...(atk && (s.type || s.defense || onHit) ? { setup: { ...(s.type ? { type: s.type } : {}), ...(s.defense ? { defense: s.defense } : {}),
-      ...(onHit ? { effects: [{ name: onHit }] } : {}) } } : {}) };
+      ...(onHit ? { effects: [{ name: onHit }] } : {}) } } : {}),
+    ...(s.do === "effect" && onHit ? { setup: { effects: [{ name: onHit }] } } : {}) };
+}
+
+/** The action's fields that are numbers, as worked out (Bônus: 2, Nível: 5): what the effects it puts on are told (their %Bônus). */
+export function actionNumbers(a: Action): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(a.fields ?? {})) {
+    const n = a.worked?.[k] ?? a.picked?.[k] ?? (typeof v === "number" ? v : /^\s*[+-]?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : undefined);
+    if (n !== undefined && Number.isFinite(n)) out[k] = Math.round(n);
+  }
+  return out;
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */

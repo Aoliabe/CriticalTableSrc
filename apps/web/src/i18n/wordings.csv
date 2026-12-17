@@ -167,7 +167,7 @@ workshop.field.effects,Effects,Efeitos
 workshop.effect,Effect,Efeito
 workshop.effectName,Effect name,Nome do efeito
 workshop.effectTurns,Turns,Turnos
-workshop.effectsHint,"Names as in the table's System → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
+workshop.effectsHint,"Names as in the table's System → Actions → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Ações → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
 workshop.switch,On/off box,Caixa liga/desliga
 workshop.switchHint,"Ticked, it counts; unticked, it's greyed out.","Marcada, conta; desmarcada, fica apagada."
 workshop.on,On,Ligada
@@ -1122,8 +1122,8 @@ gm.actions.option.dice,Added dice,Dados a mais
 gm.actions.option.dc,Added DC,CD a mais
 gm.actions.option.step,Dice go to,Dados vão para
 gm.actions.option.anyStep,Any roll,Qualquer rolagem
-gm.actions.option.max,Times,Vezes
-gm.actions.option.fields,"Sets, e.g. Alcance: Longo; Área: 6m","Muda, ex.: Alcance: Longo; Área: 6m"
+gm.actions.option.max,"Times (a number or a formula: floor(%Nível/4))","Vezes (número ou fórmula: floor(%Nível/4))"
+gm.actions.option.fields,"Sets, e.g. Alcance: Longo; adds with a sign: Bônus: +1","Muda, ex.: Alcance: Longo; soma com sinal: Bônus: +1"
 gm.actions.words,What it says,O que diz
 gm.actions.up,Move up,Subir
 gm.actions.text,Description,Descrição
@@ -2160,7 +2160,7 @@ gm.ruleAlways,Every token (no effect needed),Todo token (sem efeito)
 gm.ruleBy,"Amount: a number, or the token's resources (DR + 2)","Quantia: um número, ou recursos do token (RD + 2)"
 gm.ruleExcept,Except,Exceto
 gm.ruleGone,effect gone,efeito removido
-gm.ruleEffectsHint,An effect's own rules are in its card (Effects).,As regras de um efeito ficam no seu cartão (Efeitos).
+gm.ruleEffectsHint,An effect's own rules are in its card (Actions → Effects).,As regras de um efeito ficam no seu cartão (Ações → Efeitos).
 gm.attackTags,Attack tags,Marcadores de ataque
 gm.attackTagsHint,"A roll may have any of them; rules may be about them, or let them past (RD 5, except magic)","Uma rolagem pode ter vários; regras podem tratar deles, ou deixá-los passar (RD 5, exceto mágico)"
 effects.rules,Damage taken,Dano recebido
@@ -2170,6 +2170,8 @@ effects.groupHint,"Effects of one group don't stack: only the biggest bonus and 
 effects.groupShort,group {name},grupo {name}
 effects.includes,Includes,Inclui
 effects.includesHint,"Other effects it brings, with commas; they end with it","Outros efeitos que traz, com vírgulas; acabam com ele"
+effects.params,"Parameters, e.g. Bônus: 2","Parâmetros, ex.: Bônus: 2"
+effects.paramsHint,"%Name in its values, with commas. The action casting it passes them, else the caster's sheet, else the default after the colon","%Nome nos valores, com vírgulas. A ação que o lança os passa; senão a ficha de quem lança; senão o padrão após os dois-pontos"
 effects.includesShort,+ {names},+ {names}
 effects.repeat,"Again, becomes","De novo, vira"
 effects.repeatHint,"Put on again, it turns into this effect","Posto de novo, vira este efeito"

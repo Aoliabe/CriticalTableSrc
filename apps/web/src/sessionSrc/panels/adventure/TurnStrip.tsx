@@ -1,6 +1,6 @@
 // TurnStrip.tsx — the turn order at the top of the map: the round, and everyone's picture. Click one to go to it.
 import { useEffect, useRef } from "react";
-import { economyOf, effectText, isUnlimited, leftOf, runsTable, turnPlan, type Spent, type Token, type TurnPlan } from "@criticaltable/shared";
+import { economyOf, effectText, listedEffects, isUnlimited, leftOf, runsTable, turnPlan, type Spent, type Token, type TurnPlan } from "@criticaltable/shared";
 import { partName, pipKind } from "../../../shared/turnWords";
 import { lookAtToken } from "../../engine/tokens/tokens";
 import { openCard, pointAt } from "../../store/tableStore";
@@ -10,7 +10,7 @@ import { TurnButtons } from "./TurnButtons";
 import { t as tr } from "../../../i18n/i18n";
 
 export function TurnStrip() {
-  const fight = useTable(s => s.fight), tokens = useTable(s => s.tokens), turns = useTable(s => s.system.turns), book = useTable(s => s.system.effects), actions = useTable(s => s.system.actions);
+  const fight = useTable(s => s.fight), tokens = useTable(s => s.tokens), turns = useTable(s => s.system.turns), actions = useTable(s => s.system.actions), book = listedEffects(useTable(s => s.system.effects), actions.lists);
   const members = useTable(s => s.members);
   // only players' tokens are counted: the master's monsters and NPCs aren't
   const counted = (t: Token) => turns.mode !== "off" && fight.round > 0 && members.some(m => m.k === t.owner && !runsTable(m.role));
