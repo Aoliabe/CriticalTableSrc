@@ -140,7 +140,7 @@ More an effect may have:
 ]
 ```
 
-A `rollable`, a `resource` or a turn `part` may name one of the action lists (`actions.lists`, like `"Perícias"`): it is each of that list's options, read when it is played, so editing the list changes the effect. A name written on its own wins over the same one from a list (`+2` on `"Perícias"` and `+4` on `"Furtividade"`: Furtividade gets +4).
+A `rollable`, a `resource` or a turn `part` may name one of the action lists (`actions.lists`, like `"Perícias"`): it is each of that list's options, read when it is played, so editing the list changes the effect. A name written on its own wins over the same one from a list (`+2` on `"Perícias"` and `+4` on `"Furtividade"`: Furtividade gets +4). In the effects editor, each list that holds sheet rolls is a section: its "All" row is the list's name, then its options; a ⚠ marks an option no sheet has.
 
 Effects merge by name with the table's: one with the same name takes the file's mods, new ones are added, and the table's others stay. They also go into the master's effects file, when they have a cloud.
 

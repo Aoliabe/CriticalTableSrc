@@ -167,7 +167,7 @@ workshop.field.effects,Effects,Efeitos
 workshop.effect,Effect,Efeito
 workshop.effectName,Effect name,Nome do efeito
 workshop.effectTurns,Turns,Turnos
-workshop.effectsHint,"Names as in the table's System → Actions → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Ações → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
+workshop.effectsHint,"Names as in the table's System → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
 workshop.switch,On/off box,Caixa liga/desliga
 workshop.switchHint,"Ticked, it counts; unticked, it's greyed out.","Marcada, conta; desmarcada, fica apagada."
 workshop.on,On,Ligada
@@ -2160,7 +2160,7 @@ gm.ruleAlways,Every token (no effect needed),Todo token (sem efeito)
 gm.ruleBy,"Amount: a number, or the token's resources (DR + 2)","Quantia: um número, ou recursos do token (RD + 2)"
 gm.ruleExcept,Except,Exceto
 gm.ruleGone,effect gone,efeito removido
-gm.ruleEffectsHint,An effect's own rules are in its card (Actions → Effects).,As regras de um efeito ficam no seu cartão (Ações → Efeitos).
+gm.ruleEffectsHint,An effect's own rules are in its card (Effects).,As regras de um efeito ficam no seu cartão (Efeitos).
 gm.attackTags,Attack tags,Marcadores de ataque
 gm.attackTagsHint,"A roll may have any of them; rules may be about them, or let them past (RD 5, except magic)","Uma rolagem pode ter vários; regras podem tratar deles, ou deixá-los passar (RD 5, exceto mágico)"
 effects.rules,Damage taken,Dano recebido
@@ -2216,6 +2216,12 @@ chat.typeOrElement,Type or element,Tipo ou elemento
 chat.removeDamage,Remove this damage,Remover este dano
 effects.valueHolder,+2 or 1d4,+2 ou 1d4
 effects.sheetRolls,Sheet rolls,Rolagens das fichas
+effects.allOf,All {name},Todas: {name}
+effects.allHint,"Every option of this list, as the list changes; one ticked on its own wins","Cada opção desta lista, conforme ela mudar; uma marcada sozinha vence"
+effects.notOnSheets,No sheet has this roll: nothing would change,Nenhuma ficha tem esta rolagem: nada mudaria
+effects.listOptions,{n} options,{n} opções
+effects.listChanged,{n} changed,{n} alteradas
+effects.otherRolls,Other sheet rolls,Outras rolagens das fichas
 effects.attackRolls,Attack rolls,Rolagens de ataque
 effects.damageRolls,Damage rolls,Rolagens de dano
 effects.badValue,"{name}: a number, dice or formula, like +2, 1d4 or 5+%CHA","{name}: um número, dados ou fórmula, como +2, 1d4 ou 5+%CAR"

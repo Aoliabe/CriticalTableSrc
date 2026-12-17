@@ -63,7 +63,7 @@ Each entry:
 | `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). |
 | `test`, `hurts` | `"test": false`: the attack doesn't roll to hit (*no test*); `"hurts": false`: it rolls no damage (*no damage*). Left out, it does both. |
 | `type` | An attack's damage type or element, by its name in System → Targets: `"Fire"`. |
-| `effects` | The effects an attack puts on its targets, by their names in System → Actions → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. Up to 5. |
+| `effects` | The effects an attack puts on its targets, by their names in System → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. Up to 5. |
 | `turn` | What an attack costs the turn: `"action"`, `"action2"`, `"action3"`, `"bonus"`, `"reaction"` or `"free"`. |
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
@@ -117,7 +117,7 @@ and token.
 **Token resources:** an entry whose `label` is the name of one of the table's resources (Game master panel → Tokens, e.g.
 `HP`, `PM`, `Defense`) fills it on the token when it's empty: a bar takes `value` and `max`, a single value takes `value`.
 
-**Effects:** the master's effects (System tab → Actions → Effects) change these rolls by name, as on PDF sheets. The sheet keeps its
+**Effects:** the master's effects (System tab → Effects) change these rolls by name, as on PDF sheets. The sheet keeps its
 own values: while an effect is on the token, an entry it changes shows the value with it, in blue, and hovering it tells
 how (`=5+%Agilidade+%Armadura = 12 · Enfraquecido −5 → 7`). Formulas that use the entry change with it, and sharing it to
 chat says `Defesa 7 (Enfraquecido −5)`. What a resource gives while it lasts goes to the entry of the same name (a bar's

@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
+import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -67,7 +68,7 @@ function Effects() {
     Promise.all([source.rollables(r => rollableNames(r, name => t("effects.damageOf", { name }))), source.numbers()])
       .then(([rolls, numbers]) => setRollables([...rolls, ...numbers]), err => console.warn("The table's sheets:", err));
   }, [source.rollables, source.numbers]);
-  const known = useMemo(() => [...new Set([...rollables, ...list.flatMap(e => e.mods.map(m => m.rollable))])].sort((a, b) => a.localeCompare(b)), [rollables, list]);
+  const known = useMemo(() => [...new Set(list.flatMap(e => e.mods.map(m => m.rollable)))], [list]);   // what the other effects change
   const { run, busy, notice } = useAction(async (work: () => Promise<string | void>) => {
     const said = await work();
     if (said) return { kind: "ok", text: said };
@@ -75,7 +76,7 @@ function Effects() {
   const put = (next: Effect[]) => setEffects(next.map(plainOf));
 
   if (editing) return (
-    <EffectForm effect={editing} rollables={known} others={all.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
+    <EffectForm effect={editing} rollables={rollables} known={known} others={all.filter(e => e.id !== editing.id).map(e => e.name)} busy={busy} notice={notice}
                 onCancel={() => setEditing(null)}
                 onSave={(e, rules) => run(async () => {
                   const now = withIds(source.get().system.effects), at = now.findIndex(x => x.id === e.id && x.name.toLowerCase() === editing.name.toLowerCase());
@@ -138,8 +139,8 @@ function Effects() {
   );
 }
 
-function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel }: {
-  effect: Effect; rollables: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect, rules: TargetRule[]) => void; onCancel: () => void;
+function EffectForm({ effect, rollables, known, others, busy, notice, onSave, onCancel }: {
+  effect: Effect; rollables: string[]; known: string[]; others: string[]; busy: boolean; notice: Notice | null; onSave: (e: Effect, rules: TargetRule[]) => void; onCancel: () => void;
 }) {
   // the damage rules a token follows while it has this effect (System -> Damage), and the group of effects it doesn't stack with
   const { system, resources, unit } = useSystem();
@@ -192,13 +193,31 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
     : [{ key: resKey(n, ""), name: n, part: "" as Part, shown: n }])), [resNames, resources]);
   // every attack, and every damage roll, of any sheet; then the sheets' own rolls
   const general = [t("effects.attackRolls"), t("effects.damageRolls")];
-  const all = useMemo(() => [...general, ...[...new Set([...rollables, ...effect.mods.map(m => m.rollable)])].filter(n => !general.includes(n)).sort((a, b) => a.localeCompare(b))], [rollables, effect]);
+  // the rolls, by the system's lists ("All Perícias", then each skill), then what no list has
+  const byList = useMemo(() => rollSections(system.actions.lists, system.turns.list, rollables.filter(n => !general.includes(n)),
+    [...effect.mods, ...known.map(rollable => ({ rollable }))].map(m => m.rollable).filter(n => !general.includes(n))), [system.actions.lists, system.turns.list, rollables, known, effect]);
   const refNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...rollables])], [resources, rollables]);
   const q = search.trim().toLocaleLowerCase(), match = (n: string) => !q || n.toLocaleLowerCase().includes(q);
-  const shown = useMemo(() => all.filter(match), [all, q]);
   const toggle = (r: string, yes: boolean) => setOn(s => { const n = new Set(s); if (yes) n.add(r); else n.delete(r); return n; });
   const setResRow = (name: string, row: ResRow | null) => { setRes(s => { const n = { ...s }; if (row) n[name] = row; else delete n[name]; return n; }); setWrong(null); };
   const valueOf = (v: string) => cleanEffectValue(v, EFFECT_RES.value);
+  /** A roll's row: ticked, and by how much. `all`: a list's own row, every option of it (one ticked on its own wins); `missing`: no sheet has it. */
+  const rollRow = (r: string, key: string, how: { all?: boolean; missing?: boolean } = {}) => {
+    const shown = how.all ? t("effects.allOf", { name: r }) : r;
+    return (
+      <div key={key} className={how.all ? "effect-mod effect-mod-all" : "effect-mod"} role="listitem">
+        <span className={how.missing ? "effect-mod-name effect-mod-missing" : "effect-mod-name"} title={how.all ? t("effects.allHint") : how.missing ? t("effects.notOnSheets") : r}>
+          {shown}{how.missing && " ⚠"}
+        </span>
+        <input type="checkbox" aria-label={shown} checked={on.has(r)} onChange={e => { toggle(r, e.target.checked); setWrong(null); }} />
+        <ValueInput names={refNames} label={t("effects.valueOf", { name: shown })} value={values[r] ?? ""} onChange={v => {
+          setValues(s => ({ ...s, [r]: v }));
+          toggle(r, v.trim() !== "" && v.trim() !== "0");
+          setWrong(null);
+        }} />
+      </div>
+    );
+  };
   const submit = () => {
     if (!name.trim()) return setWrong(t("effects.nameIt"));
     const bad = [...[...on].filter(r => (values[r] ?? "").trim() && valueOf(values[r]!) === null), ...resRows.filter(r => res[r.key]?.value.trim() && valueOf(res[r.key]!.value) === null).map(r => r.shown)];
@@ -382,19 +401,29 @@ function EffectForm({ effect, rollables, others, busy, notice, onSave, onCancel 
             <input type="checkbox" checked={spent} onChange={e => setSpent(e.target.checked)} /> {t("effects.spent")}
           </label>
         )}
-        {shown.length > 0 && <strong className="effect-list-head">{t("effects.sheetRolls")}</strong>}
-        {all.length <= general.length && <p className="drawer-hint">{t("effects.noRollables")}</p>}
-        {shown.map(r => (
-          <div key={r} className="effect-mod" role="listitem">
-            <span className="effect-mod-name" title={r}>{r}</span>
-            <input type="checkbox" aria-label={r} checked={on.has(r)} onChange={e => { toggle(r, e.target.checked); setWrong(null); }} />
-            <ValueInput names={refNames} label={t("effects.valueOf", { name: r })} value={values[r] ?? ""} onChange={v => {
-              setValues(s => ({ ...s, [r]: v }));
-              toggle(r, v.trim() !== "" && v.trim() !== "0");
-              setWrong(null);
-            }} />
-          </div>
-        ))}
+        {general.filter(match).map(r => rollRow(r, `g:${r}`))}
+        {!rollables.length && <p className="drawer-hint">{t("effects.noRollables")}</p>}
+        {byList.sections.map(({ list, options }) => {
+          const whole = q && match(list), opts = whole ? options : options.filter(o => match(o.name));
+          if (!whole && !opts.length) return null;
+          const changed = options.filter(o => on.has(o.name)).length;
+          return (
+            <div key={`l:${list}`} className="effect-list-group">
+              <strong className="effect-list-head">{list}</strong>
+              {rollRow(list, `all:${list}`, { all: true })}
+              <details className="effect-list-options" open={!!q || changed > 0}>
+                <summary>{t("effects.listOptions", { n: options.length })}{changed > 0 && ` · ${t("effects.listChanged", { n: changed })}`}</summary>
+                {opts.map(o => rollRow(o.name, `${list}:${o.name}`, { missing: o.missing }))}
+              </details>
+            </div>
+          );
+        })}
+        {byList.others.some(match) && (
+          <details className="effect-list-options" open={!!q || byList.others.some(r => on.has(r)) || !byList.sections.length}>
+            <summary className="effect-list-head">{byList.sections.length ? t("effects.otherRolls") : t("effects.sheetRolls")} ({byList.others.length})</summary>
+            {byList.others.filter(match).map(r => rollRow(r, `o:${r}`))}
+          </details>
+        )}
       </div>
       <small className="drawer-hint">{t("effects.resHint")}</small>
       {wrong && <p className="drawer-hint effect-wrong" role="alert">{wrong}</p>}

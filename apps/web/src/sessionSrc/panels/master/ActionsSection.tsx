@@ -24,7 +24,6 @@ import { InlineNotice } from "../../../ui/InlineNotice";
 import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { useSystem } from "./systemSource";
-import { EffectsSection } from "./EffectsSection";
 import { TurnsSection } from "./TurnsSection";
 import { t } from "../../../i18n/i18n";
 
@@ -58,7 +57,6 @@ export function ActionsSection() {
       </div>
     </Section>
     <TurnsSection />
-    <EffectsSection />
     <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
   </>);
 }
