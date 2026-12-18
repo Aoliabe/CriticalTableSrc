@@ -17,7 +17,7 @@ import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
 import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
-import { actionOf, type HitReaction } from "../../../shared/sheet/action";
+import { actionOf, timesOf, type HitReaction } from "../../../shared/sheet/action";
 import { pickEntry } from "./entryAction";
 import { mayEdit, noteSheetInit, table, tableRules } from "../../store/tableStore";
 
@@ -201,7 +201,9 @@ export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[];
 }
 
 /** A sheet entry its bearer may use when hit (Durão): what it does, how much, and its cost in the table's resources. */
-export type Reaction = { name: string; does: HitReaction; n?: number; costs: { res: number; n: number }[] };
+export type Reaction = { name: string; does: HitReaction; n?: number; costs: { res: number; n: number }[]; options?: ReactionOption[] };
+/** An option the bearer may take with it, up to `times`: each time adds `cost` to every cost and `adds` to the amount. */
+export type ReactionOption = { name: string; times: number; cost: number; adds: number };
 /** The "when hit" entries on the sheets of the character behind a token (one whose amount can't be worked out is left out). */
 export async function reactionsOfToken(id: string): Promise<Reaction[]> {
   const c = table.getState().tokens[id]?.character;
@@ -216,7 +218,11 @@ export async function reactionsOfToken(id: string): Promise<Reaction[]> {
         const r = resources.find(x => x.name.toLowerCase() === k.resource.toLowerCase());
         return r && k.value ? [{ res: r.id, n: k.value }] : [];
       });
-      out.push({ name: e.label, does: w.does, ...(w.n !== undefined ? { n: w.n } : {}), costs });
+      const options = (a!.options ?? []).flatMap(o => {
+        const times = timesOf(o), adds = w.does === "half" ? 0 : o.n?.hit ?? 0;
+        return o.n && times > 0 && adds ? [{ name: o.name, times, cost: costs.length ? o.n.cost : 0, adds }] : [];
+      });
+      out.push({ name: e.label, does: w.does, ...(w.n !== undefined ? { n: w.n } : {}), costs, ...(options.length ? { options } : {}) });
     }
   }
   return out;

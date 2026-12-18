@@ -166,3 +166,14 @@ describe("a kind's cost on a field the action leaves empty", () => {
     expect(line).not.toContain("PV");
   });
 });
+
+describe("options on a reaction when hit", () => {
+  it("an option raising the field the reduction names adds to it per time", () => {
+    const raw = { fields: { Redução: 10 }, steps: [{ do: "say", label: "Pedra" }], whenHit: { does: "cut", by: "%{Redução}" },
+      cost: [{ resource: "PM", formula: "1" }], options: [{ name: "Mais PM", cost: "1", fields: { Redução: "+10" }, max: "%Sabedoria-1" }] };
+    const sheet = cleanSheet({ name: "Druida", sections: [{ title: "", entries: [{ label: "Sabedoria", value: 4 }, { label: "Força dos Penhascos", action: raw }] }] });
+    const got = sheet.sections[0]!.entries[1]!.action!;
+    expect(got.whenHit!.n).toBe(10);
+    expect(got.options![0]!.n).toMatchObject({ cost: 1, max: 3, hit: 10 });
+  });
+});

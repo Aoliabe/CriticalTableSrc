@@ -234,6 +234,7 @@
 .actions-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .actions-row > .session-input-text { flex: 1 1 8em; min-width: 0; }
 .actions-row > .actions-num, .system-row > .actions-num { flex: 0 0 5em; width: 5em; }
+.actions-row > .actions-option-max { flex: 0 1 11em; width: 11em; min-width: 5em; }
 .actions-row > .actions-dice { flex: 0 1 9em; }
 .actions-kind { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px dashed #444; }
 .actions-kind > label:not(.system-row) { display: flex; flex-direction: column; gap: 4px; }

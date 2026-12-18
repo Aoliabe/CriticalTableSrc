@@ -1960,6 +1960,7 @@ gm.saveEffects.all,All the effects,Todos os efeitos
 gm.saveEffects.half,Effects for half the turns,Efeitos por metade dos turnos
 chat.element,Element,Elemento
 chat.saved,Saved,Resistiu
+chat.reactOptionHint,"How many times to take it: each adds to the cost and the amount","Quantas vezes usá-lo: cada vez soma ao custo e à quantia"
 gm.soak,Damage goes through (in order),O dano passa por (em ordem)
 gm.soakResource,Resource,Recurso
 gm.deathFaint,Death & Faint,Morte e desmaio

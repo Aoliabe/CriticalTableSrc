@@ -1950,6 +1950,8 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .chat-hits.waiting { opacity: 0.7; }
 .chat-hits-effects { margin: 2px 0; color: #ccc; font-size: 0.9em; }
 .chat-hits-save { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.chat-react-option { display: inline-flex; align-items: center; gap: 2px; font-size: 0.85em; }
+.chat-react-option input { width: 3.2em; }
 /* the pop-up's buttons, all the same height */
 .target-roll-actions { flex-wrap: wrap; justify-content: flex-end; }
 .target-roll-actions button { height: 32px; box-sizing: border-box; padding-block: 0; line-height: 1; white-space: nowrap; }

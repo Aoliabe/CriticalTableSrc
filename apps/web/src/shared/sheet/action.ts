@@ -98,7 +98,8 @@ export type ActionOption = {
   /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
   max?: number | string;
   text?: string;
-  n?: { cost: number; dc: number; dice: string; max?: number };
+  /** worked out on a sheet; `hit`: what one time adds to the action's "when hit" amount (its fields raised) */
+  n?: { cost: number; dc: number; dice: string; max?: number; hit?: number };
   wrong?: Wrong;
 };
 export const MAX_OPTION_TIMES = 9;
@@ -280,6 +281,18 @@ export function workOptions(a: Action, look: (ref: string) => number) {
       o.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
   }
+  // what one time of each option adds to the "when hit" amount, through the fields it raises (Redução: +10 → cut 10 more)
+  const by = a.whenHit?.by, base = a.whenHit?.n;
+  if (!by || base === undefined) return;
+  (a.options ?? []).forEach((o, i) => {
+    if (!o.n || !o.fields || timesOf(o) < 1) return;
+    try {
+      const once = withOptions(a, a.options!.map((_, j) => (j === i ? 1 : 0))).action;
+      const s = calc(by.replace(/^\s*=/, ""), actionLookup(once, look));
+      const hit = Math.round(s.k) - base;
+      if (!sumHasDice(s) && hit) o.n.hit = hit;
+    } catch { /* not usable when hit */ }
+  });
 }
 
 /** How many times an option may be taken: its number, or its formula worked out (0 when it can't be). */

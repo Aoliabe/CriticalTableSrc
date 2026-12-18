@@ -406,7 +406,7 @@ function CastOptions({ options, unit, set }: { options: CastOption[]; unit: stri
               <option value="heal">{t("gm.actions.do.heal")}</option>
             </select>
             {text(i, "dc", t("gm.actions.dc"))}
-            <input className="session-input-text actions-num" placeholder="1" title={t("gm.actions.option.max")} aria-label={t("gm.actions.option.max")}
+            <input className="session-input-text actions-num actions-option-max" placeholder="1" title={t("gm.actions.option.max")} aria-label={t("gm.actions.option.max")}
                    value={o.max ?? ""} onChange={e => { const v = e.target.value.trim(), n = Number(v);
                      put(i, { max: !v ? undefined : Number.isFinite(n) ? (n > 1 ? Math.min(MAX_OPTION_TIMES, Math.round(n)) : undefined) : v }); }} />
             <Remove onClick={() => set(without(options, i))} />

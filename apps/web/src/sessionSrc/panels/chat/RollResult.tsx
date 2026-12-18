@@ -45,12 +45,38 @@ export function reactionText(r: Reaction, resources: { id: number; name: string 
   return `${r.name}${cost ? ` (${cost})` : ""}: ${tr(`gm.actions.whenHit.${r.does}`)}${r.does !== "half" && r.n !== undefined ? ` ${r.n}` : ""}`;
 }
 
+/** The reaction with its options taken `times[i]` times: each adds to every cost and to the amount. */
+export function withReactionOptions(r: Reaction, times: readonly number[]): Reaction {
+  let cost = 0, adds = 0;
+  (r.options ?? []).forEach((o, i) => { const k = Math.max(0, Math.min(o.times, Math.round(times[i] ?? 0))); cost += o.cost * k; adds += o.adds * k; });
+  return { ...r, costs: r.costs.map(c => ({ ...c, n: Math.max(0, c.n + cost) })), ...(r.n !== undefined ? { n: Math.max(0, r.n + adds) } : {}) };
+}
+
+/** One reaction's button and, when it has options, how many times to take each. */
+function ReactionButton({ r, name, used, onUse }: { r: Reaction; name: string; used: boolean; onUse: (r: Reaction) => void }) {
+  const resources = useTable(s => s.resources), [times, setTimes] = useState<number[]>([]);
+  const now = withReactionOptions(r, times);
+  return (
+    <div className="chat-hits-save">
+      <button type="button" className="grey-button chat-hits-apply" aria-pressed={used} onClick={() => onUse(now)}>
+        {name}: {reactionText(now, resources)}
+      </button>
+      {!used && r.options?.map((o, i) => (
+        <label key={i} className="chat-react-option" title={tr("chat.reactOptionHint")}>
+          {o.name} ×<input type="number" min={0} max={o.times} value={times[i] ?? 0}
+                          onChange={e => { const v = [...times]; v[i] = Math.max(0, Math.min(o.times, Math.round(Number(e.target.value) || 0))); setTimes(v); }} />
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /**
  * A hit token's sheet entries for being hit (halve or cut the damage; raise its defense, when an attack hit it), for its controller:
- * one at a time, pressed again to take it off.
+ * one at a time, pressed again to take it off. Its options (pay more, cut more) are picked before pressing it.
  */
 function Reactions({ t, id, tk }: { t: Targeted; id: number; tk: string }) {
-  const [list, setList] = useState<Reaction[]>([]), resources = useTable(s => s.resources);
+  const [list, setList] = useState<Reaction[]>([]);
   const attacked = !!t.attack && !t.vs && t.hits.some(h => h.token === tk && h.outcome !== undefined);
   useEffect(() => { let on = true; reactionsOfToken(tk).then(r => on && setList(r.filter(x => x.does !== "save")), () => {}); return () => { on = false; }; }, [tk]);
   const used = t.hits.find(h => h.token === tk && h.react)?.react, name = t.hits.find(h => h.token === tk)?.name ?? "Token";
@@ -58,10 +84,9 @@ function Reactions({ t, id, tk }: { t: Targeted; id: number; tk: string }) {
   return (
     <>
       {list.filter(r => (used ? used.name.toLowerCase() === r.name.toLowerCase() : fits(r))).map(r => (
-        <button key={r.name} type="button" className="grey-button chat-hits-apply" aria-pressed={!!used}
-                onClick={() => reactToHit(id, tk, { name: r.name, does: r.does as HitReact["does"], ...(r.n !== undefined ? { n: r.n } : {}), costs: r.costs })}>
-          {name}: {reactionText(r, resources)}
-        </button>
+        <ReactionButton key={r.name} r={used ? { ...r, ...(used.n !== undefined ? { n: used.n } : {}), costs: used.costs ?? r.costs, options: undefined } : r}
+                        name={name} used={!!used}
+                        onUse={x => reactToHit(id, tk, { name: x.name, does: x.does as HitReact["does"], ...(x.n !== undefined ? { n: x.n } : {}), costs: x.costs })} />
       ))}
     </>
   );
