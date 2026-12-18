@@ -515,8 +515,14 @@ export function filledAction(a: Action, rules: ActionRules): Action {
   }
   const dc = kind.fields.find(f => f.role === "dc");
   const resist = a.resist && !a.resist.dc && dc && fields[dc.name] !== undefined ? { ...a.resist, dc: `%{${dc.name}}` } : a.resist;
+  // a cost naming a field the action left empty is left out (a power with no Custo PV costs no PV), as on the sheets
+  const empty = (text: string) => [...text.matchAll(/%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu)].some(m => {
+    const name = (m[1] ?? m[2]!).trim();
+    return kind.fields.some(f => same(f.name, name)) && !Object.keys(fields).some(k => same(k, name));
+  });
+  const costs = kind.costs.filter(c => !empty(c.formula));
   return { ...a, kind: kind.name, ...(Object.keys(fields).length ? { fields } : { fields: undefined }), ...(resist ? { resist } : {}),
-    ...(kind.costs.length ? { cost: kind.costs.map(c => ({ ...c })) } : {}) };
+    ...(costs.length ? { cost: costs.map(c => ({ ...c })) } : {}) };
 }
 
 /** An action of a sheet's kind section, as the table's system has its kind: the kind's defaults where it says nothing, its

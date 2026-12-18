@@ -156,3 +156,13 @@ describe("options adding and taken by formula", () => {
     expect(actionNumbers(cast.action)).toEqual({ Bônus: 3 });
   });
 });
+
+describe("a kind's cost on a field the action leaves empty", () => {
+  it("is left out of the summary (no Custo PV, no PV)", () => {
+    const rules = cleanActionRules({ kinds: [{ name: "Poder", fields: [{ name: "Custo PM", type: "number" }, { name: "Custo PV", type: "number" }],
+      costs: [{ resource: "PM", formula: "%{Custo PM}", most: "%Nível" }, { resource: "PV", formula: "%{Custo PV}", most: "%Nível" }] }] });
+    const line = actionLines("Inspiração", { kind: "Poder", fields: { "Custo PM": 2 }, steps: [] }, rules, "m").find(l => l.startsWith("Cost"))!;
+    expect(line).toContain("2 PM");
+    expect(line).not.toContain("PV");
+  });
+});
