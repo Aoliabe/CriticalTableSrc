@@ -1995,7 +1995,8 @@ gm.armorNpc,Monsters,Monstros
 gm.armorWay.auto,Automatic,Automático
 gm.armorWay.ask,Target's controller decides,Quem controla o alvo decide
 chat.useArmor,{name}: use armor,{name}: usar armadura
-chat.takeHit,{name}: take it,{name}: aceitar
+chat.takeHit,{name}: don't react,{name}: não reagir
+chat.reactShort,not enough {res},{res} insuficiente
 chat.reactWaiting,Reactions: {names},Reações: {names}
 chat.armorUsed,Armor,Armadura
 gm.attackFrom,Attack rolls from,Testes de ataque com
