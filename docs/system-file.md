@@ -154,6 +154,8 @@ How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players
 
 `guardLasts` says how long a reaction that raises the defense (*Armadura arcana*: `whenHit` `"defense"`) lasts: `"attack"` (default: only against the attack it answers) or `"turn"` (until the bearer's next turn begins: the token gets an effect with the bonus, and later attacks are compared to the raised defense too). Bonuses don't add up: the highest counts.
 
+`reactWait` (`true`/`false`, default `false`): a roll that hurts waits for each target it hits that stands for a character to use a reaction (`whenHit`) or press *take it*; a target whose sheet has no reaction that fits takes it at once. The master's **Apply** pushes it through.
+
 `ties` settles an opposed test (a roll to hit with "Opposed by": a maneuver) that ends equal: `"bonus"` (default: the higher bonus wins; equal bonuses roll again), `"roller"`, `"target"` or `"again"` (both roll again). In an opposed test the higher total wins: no defense, critical or miss chance.
 
 `types` are the damage types and `elements` the elements the master names (System → Damage, up to 20 each); a roll on targets may pick one of each. `rules` (up to 50) are what tokens follow while they have an effect of the rule's `name` (`name: ""`: every token, no effect needed):

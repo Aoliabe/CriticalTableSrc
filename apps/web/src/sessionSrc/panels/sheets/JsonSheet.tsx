@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
-import { withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
+import { fromLibraryChange, libraryOfKind, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
 import type { Rollable } from "../../../shared/sheet/types";
@@ -146,7 +146,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
-  if (editing) return <SheetForm sheet={sheet} name={name} save={save} />;
+  if (editing) return <SheetForm sheet={sheet} name={name} save={save} library={actionRules.library} />;
   return (
     <div className="json-sheet">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
@@ -208,7 +208,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
             {(() => {
-              const after = grow && <div className="json-adds"><SectionAdd title={s.title} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={(t, a) => void save(addedEntry(t, a))} /></div>;
+              const after = grow && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={(t, a) => void save(addedEntry(t, a))}
+                                                                         saved={libraryOfKind(actionRules.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} /></div>;
               return s.fields?.length ? <SheetTable section={s} rows={rows} cell={cell} after={after} /> : <SheetList section={s} rows={rows} after={after} />;
             })()}
           </section>

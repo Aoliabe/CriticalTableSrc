@@ -2,9 +2,9 @@
 // attribute, its training box…); entries added and taken out; the notes. Used at the tables (JsonSheet.tsx) and in the profile
 // (JsonSheetViewer.tsx). Changes are handed to `save` as the character's (shared/sheet/jsonEdits.ts).
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
-import type { SheetValue } from "@criticaltable/shared";
+import type { LibraryAction, SheetValue } from "@criticaltable/shared";
 import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonField, type JsonPart } from "../../shared/sheet/json";
-import { cellKey, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
+import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
@@ -80,7 +80,8 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
   );
 }
 
-export function SheetForm({ sheet, name, save }: { sheet: EditedSheet; name: string; save: Save }) {
+/** `library`: the system's saved actions (System -> Actions), for its kinds' sections. */
+export function SheetForm({ sheet, name, save, library }: { sheet: EditedSheet; name: string; save: Save; library?: LibraryAction[] }) {
   const drag = useEntryDrag(save);
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
@@ -95,7 +96,8 @@ export function SheetForm({ sheet, name, save }: { sheet: EditedSheet; name: str
             <ul className="json-edit-list">
               {s.entries.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
             </ul>
-            {grow && <SectionAdd title={s.title} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={add} />}
+            {grow && <SectionAdd title={s.title} kind={s.kind} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={add}
+                                 saved={libraryOfKind(library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
           </section>
         );
       })}
@@ -107,11 +109,21 @@ export function SheetForm({ sheet, name, save }: { sheet: EditedSheet; name: str
   );
 }
 
-/** + Entry (and + Attack in an empty section: it doesn't say what it holds, a model sheet's attacks…). */
-export function SectionAdd({ title, attacks, empty, add }: { title: string; attacks: boolean; empty: boolean; add: (title: string, attack: boolean) => void }) {
+/** + Entry (and + Attack in an empty section: it doesn't say what it holds, a model sheet's attacks…); in a kind's section, + the
+ *  kind's name (an entry of it) and one of the system's saved actions of that kind (`saved`, added by `addFrom`). */
+export function SectionAdd({ title, kind, attacks, empty, add, saved, addFrom }: {
+  title: string; kind?: string; attacks: boolean; empty: boolean; add: (title: string, attack: boolean) => void; saved?: LibraryAction[]; addFrom?: (label: string) => void;
+}) {
   return <>
-    <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, attacks)}>+ {tr("sheets.addEntry")}</button>
-    {empty && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, true)}>+ {tr("sheets.addAttack")}</button>}
+    <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, attacks)}>+ {kind || tr("sheets.addEntry")}</button>
+    {!kind && empty && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, true)}>+ {tr("sheets.addAttack")}</button>}
+    {!!saved?.length && addFrom && (
+      <select className="select-dropdown json-add json-add-from" aria-label={tr("sheets.addFromSystem")} title={tr("sheets.addFromSystem.hint")} value=""
+              onChange={ev => { if (ev.target.value) addFrom(ev.target.value); }}>
+        <option value="">+ {tr("sheets.addFromSystem")}</option>
+        {[...saved].sort((a, b) => a.label.localeCompare(b.label)).map(x => <option key={x.label} value={x.label}>{x.label}</option>)}
+      </select>
+    )}
   </>;
 }
 

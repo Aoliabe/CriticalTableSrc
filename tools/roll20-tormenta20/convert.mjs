@@ -342,8 +342,11 @@ function convertDoc(doc, fileName) {
 
   // Habilidades and Poderes: the Poder kind. Its type from the name ("(Bardo 2)" → Classe, "Origem - …" → Origem, a god's → Concedido);
   // what it costs and takes from the text ("você pode gastar uma ação de movimento e 2 PM"), or Jogo do Ano's own boxes.
-  const PODER = columns([['Tipo', 'choice', 'Poder'], ['Execução', 'choice', 'Execução'], ['Custo', 'number'], ['Pré-requisito', 'text'],
-    ['Efeito', 'choice', '@effects'], ['Cura', 'number'], ['Dano', 'number']]);
+  // the columns of the Poder kind as the Tormenta20 system file has them; a table's kind adds any it has more of
+  const PODER = columns([['Tipo', 'choice', 'Poder'], ['Execução', 'choice', 'Execução'], ['Custo PM', 'number'], ['Custo PV', 'number'],
+    ['Pré-requisito', 'text'], ['Efeito', 'choice', '@effects'], ['Cura', 'number'], ['Dano', 'number'], ['Dano Extra', 'number'],
+    ['Bônus Ataque', 'number'], ['Perícia utilizada', 'choice', '@attacks'], ['Resistência', 'choice', '@saves'],
+    ['Atributo no Dano', 'choice', 'Atributo'], ['Bônus', 'number'], ['Redução', 'number']]);
   const GODS = 'aharadak|allihanna|arsenal|azgher|hyninn|kallyadranoch|khalmyr|lena|lin-wu|marah|megalokk|nimb|oceano|sszzaas|tanna-toh|tenebra|thwor|thyatis|valkaria|wynna';
   const CLASSES = 'arcanista|barbaro|bardo|bucaneiro|cacador|cavaleiro|clerigo|druida|frade|guerreiro|inventor|ladino|lutador|nobre|paladino|treino|epico';
   const powerType = (label) => {
@@ -372,7 +375,8 @@ function convertDoc(doc, fileName) {
         const own = { Execução: given(r.skillexecucao) ? choose('Execução', r.skillexecucao) : '', Custo: num(r.skillpm) || '' };
         if (/^[\s\-=_*~#]{3,}|[\-=_*~#]{3,}\s*$/.test(name)) return entryOf(name, body, {}); // a divider: "--- Humano ---"
         const Custo = own.Custo || use.Custo, { Dano, Cura } = Custo ? rolled(body) : {}; // dice only of what's used (a natural weapon's aren't)
-        return entryOf(name, body, filled({ Tipo: powerType(name), Execução: own.Execução || use.Execução, Custo, Cura, Dano }));
+        const needs = /pr[ée]-requisitos?:\s*([^.\n]+)/i.exec(body ?? '')?.[1]?.trim(); // "Pré-requisito: 4º nível de druida."
+        return entryOf(name, body, filled({ Tipo: powerType(name), Execução: own.Execução || use.Execução, 'Custo PM': Custo, 'Pré-requisito': needs, Cura, Dano }));
       }),
     });
   };

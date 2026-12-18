@@ -94,6 +94,8 @@ export type Targeted = {
   /** an opposed roll: its targets roll one of these against the attack test (Luta, Atletismo); `ask`: those that haven't yet;
    *  `auto`: put on them once all have */
   vs?: { names: string[]; ask: string[]; auto?: true };
+  /** hit targets that may still use a reaction or take it (System -> Rolls "Hits wait for a reaction"); `auto`: put on them once all have */
+  reacting?: { ask: string[]; auto?: true };
   /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
   attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
     /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string } };

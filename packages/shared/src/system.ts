@@ -188,6 +188,8 @@ export type TargetRules = {
   saveBy: SaveBy;
   /** how long a reaction that raises the defense lasts */
   guardLasts: GuardLasts;
+  /** a roll that hurts waits for each target it hits (with a character) to use a reaction or take it */
+  reactWait: boolean;
   /** who wins an opposed roll's tie */
   ties: Ties;
   /** resources damage goes through in this order, by name (a shield, temp HP, HP): each takes what it has, the last the rest */
@@ -276,7 +278,7 @@ export const DEFAULT_SYSTEM: System = {
   turns: DEFAULT_TURNS,
   vision: { normal: null, twilight: null, dark: null },
   actions: DEFAULT_ACTIONS,
-  targets: { players: "apply", defense: [], beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], saveBy: "hand", guardLasts: "attack", ties: "bonus", soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
+  targets: { players: "apply", defense: [], beats: "ge", margin: 0, types: [], rules: [], order: "flat", elements: [], tags: [], save: "half", saveEffects: "none", attackFrom: [], damageFrom: [], stacking: "stack", saveFrom: [], saveBy: "hand", guardLasts: "attack", reactWait: false, ties: "bonus", soak: [], marks: { steps: [], below: 1, every: 0 }, armorDoes: "off", armorBy: "", armor: "", armorPc: "ask", armorNpc: "auto", down: { pc: { faint: "", dead: "" }, npc: { faint: "", dead: "" }, monster: { faint: "", dead: "" } } },
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -312,7 +314,7 @@ export const defenseOf = (list: string[], asked?: unknown) =>
   list.find(n => typeof asked === "string" && n.toLowerCase() === asked.trim().toLowerCase()) ?? list[0] ?? "";
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "reactWait" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -335,7 +337,7 @@ function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" |
   }
   return { types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
-    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", guardLasts: GUARD_LASTS.includes(raw?.guardLasts) ? raw.guardLasts : "attack", ties: TIES.includes(raw?.ties) ? raw.ties : "bonus", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
+    attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", guardLasts: GUARD_LASTS.includes(raw?.guardLasts) ? raw.guardLasts : "attack", reactWait: raw?.reactWait === true, ties: TIES.includes(raw?.ties) ? raw.ties : "bonus", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {
       steps: (Array.isArray(raw?.marks?.steps) ? raw.marks.steps : []).slice(0, MARK_LIMITS.steps)
         .map((s: any) => ({ at: line(s?.at, RULE_LIMITS.name), n: Math.round(clampNumber(s?.n, 0, MARK_LIMITS.n, 1)) })).filter((s: MarkStep) => s.at),

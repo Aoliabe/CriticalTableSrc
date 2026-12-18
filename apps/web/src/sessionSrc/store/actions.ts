@@ -17,7 +17,7 @@ import { liveSheet, type JsonSheet } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
 
-type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
+type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
   | `map:${"look" | "add" | "rename" | "move" | "copy" | "remove" | "show" | "light" | "lights" | "import"}`
   | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance"
   | `music:${"add" | "rename" | "move" | "remove" | "play" | "pause" | "stop" | "seek" | "skip" | "set"}`
@@ -282,6 +282,7 @@ export const answerSave = (id: number, token: string, dice: string) => ask("chat
 /** A target's roll against an opposed roll (a maneuver); `name`: the sheet roll it used. */
 export const answerOpposed = (id: number, token: string, dice: string, name?: string) => ask("chat:oppose", { id, token, dice, ...(name ? { name } : {}) });
 /** A target's controller uses a sheet entry's reaction to being hit (Durão); used again, it's taken off. */
+export const takeHit = (id: number, token: string) => ask("chat:take", { id, token });
 export const reactToHit = (id: number, token: string, r: HitReact) => { ask("chat:react", { id, token, ...r }).catch(err => toast((err as Error).message, "err")); };
 export const markSaved = (id: number, token: string, saved: boolean) => { ask("chat:saved", { id, token, saved }).catch(err => toast((err as Error).message, "err")); };
 /** Takes a message or roll off the chat, for everyone (owner, admin, master). */

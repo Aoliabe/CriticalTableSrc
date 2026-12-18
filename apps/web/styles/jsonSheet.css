@@ -82,6 +82,7 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-form textarea.je-text { display: block; width: 100%; box-sizing: border-box; min-height: 5em; margin: 4px 0 2px; resize: vertical; }
 .json-form textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; min-height: 10em; resize: vertical; }
 .json-add { margin-top: 2px; }
+.json-add-from { width: auto; max-width: 16em; padding: 2px 6px; }
 /* the bookmark: kept on the token card */
 .json-pin { opacity: 0.25; }
 .json-pin.on { opacity: 1; }

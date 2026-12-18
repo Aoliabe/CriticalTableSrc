@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canGrow, cleanSheet, jsonRollables } from "../src/shared/sheet/json";
-import { cellKey, entryIds, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
+import { cellKey, entryIds, fromLibraryChange, libraryOfKind, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
 
 const sheet = cleanSheet({
   name: "Adella",
@@ -69,4 +69,27 @@ it("table cells changed at the table: text, numbers, formulas, boxes, a choice o
   expect(s.sections.map(x => canGrow(s, x))).toEqual([true, false]);
   const none = cleanSheet({ name: "B", sections: [{ title: "x", addable: "yes", entries: [] }, { title: "y", entries: [] }] });
   expect(none.sections.map(x => canGrow(none, x))).toEqual([true, true]);
+});
+
+it("an entry added from the system's saved actions: its fields, options and when hit; a cell typed wins; a fix there reaches it", () => {
+  const rules = {
+    lists: [], kinds: [{ name: "Poder", fields: [{ name: "Custo PM", type: "number" as const }, { name: "Redução", type: "number" as const }],
+      costs: [{ resource: "PM", formula: "%{Custo PM}" }] }],
+    library: [{ label: "Força dos Rochedos", text: "Reduz dano.", action: { kind: "Poder", steps: [], fields: { "Custo PM": "1", Redução: "10" },
+      options: [{ name: "Aprimoramento", cost: "1", max: "%Sabedoria-1", fields: { Redução: "+10" } }], whenHit: { does: "cut", by: "%{Redução}" } } }],
+  };
+  const sheet = cleanSheet({ format: "criticaltable-sheet", name: "N", sections: [{ title: "Poderes", kind: "Poder", addable: true, fields: [], entries: [] }] });
+  const change = fromLibraryChange("Poderes", "força dos rochedos");
+  const id = Object.keys(change)[0].split("|")[0];
+  const e = withEdits(sheet, change as any, rules as any).sections[0].entries[0];
+  expect(e.text).toBe("Reduz dano.");
+  expect(e.action?.options?.[0]?.name).toBe("Aprimoramento");
+  expect(e.action?.whenHit?.does).toBe("cut");
+  expect(e.action?.fields?.["Redução"]).toBe("10");
+  const typed = withEdits(sheet, { ...change, [cellKey(id, "Redução")]: "20" } as any, rules as any).sections[0].entries[0];
+  expect(String(typed.action?.fields?.["Redução"])).toBe("20");
+  const fixed = { ...rules, library: [{ ...rules.library[0], action: { ...rules.library[0].action, fields: { "Custo PM": "2", Redução: "10" } } }] };
+  expect(withEdits(sheet, change as any, fixed as any).sections[0].entries[0].action?.fields?.["Custo PM"]).toBe("2");
+  expect(libraryOfKind(rules.library, "poder").length).toBe(1);
+  expect(libraryOfKind(rules.library, "Magia").length).toBe(0);
 });

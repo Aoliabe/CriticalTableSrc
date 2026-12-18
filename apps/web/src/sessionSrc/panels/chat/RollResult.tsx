@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { bestOf, mainDice, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
-import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, takeHit, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { toast } from "../../../shared/notice";
 import { aim, mayEdit } from "../../store/tableStore";
@@ -76,14 +76,18 @@ function ReactionButton({ r, name, used, onUse }: { r: Reaction; name: string; u
  * one at a time, pressed again to take it off. Its options (pay more, cut more) are picked before pressing it.
  */
 function Reactions({ t, id, tk }: { t: Targeted; id: number; tk: string }) {
-  const [list, setList] = useState<Reaction[]>([]);
+  const [list, setList] = useState<Reaction[] | null>(null);
   const attacked = !!t.attack && !t.vs && t.hits.some(h => h.token === tk && h.outcome !== undefined);
   useEffect(() => { let on = true; reactionsOfToken(tk).then(r => on && setList(r.filter(x => x.does !== "save")), () => {}); return () => { on = false; }; }, [tk]);
   const used = t.hits.find(h => h.token === tk && h.react)?.react, name = t.hits.find(h => h.token === tk)?.name ?? "Token";
   const fits = (r: Reaction) => (r.does === "defense" ? attacked : !t.noDamage && t.hits.some(h => h.token === tk && h.outcome !== "miss"));
+  // the roll waits for it (System -> Rolls): with no reaction that fits, it takes it at once
+  const asked = !t.applied && !!t.reacting?.ask.includes(tk), none = !!list && !list.some(fits);
+  useEffect(() => { if (asked && none) takeHit(id, tk).catch(() => {}); }, [asked, none, id, tk]);
   return (
     <>
-      {list.filter(r => (used ? used.name.toLowerCase() === r.name.toLowerCase() : fits(r))).map(r => (
+      {asked && !none && <button type="button" className="grey-button chat-hits-apply" onClick={() => takeHit(id, tk).catch(err => toast((err as Error).message, "err"))}>{tr("chat.takeHit", { name })}</button>}
+      {(list ?? []).filter(r => (used ? used.name.toLowerCase() === r.name.toLowerCase() : fits(r))).map(r => (
         <ReactionButton key={r.name} r={used ? { ...r, ...(used.n !== undefined ? { n: used.n } : {}), costs: used.costs ?? r.costs, options: undefined } : r}
                         name={name} used={!!used}
                         onUse={x => reactToHit(id, tk, { name: x.name, does: x.does as HitReact["does"], ...(x.n !== undefined ? { n: x.n } : {}), costs: x.costs })} />
@@ -145,6 +149,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {t.way === "hurt" && [...new Set(t.hits.filter(h => h.outcome !== "miss" || h.react).map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
         <Reactions key={tk} t={t} id={id} tk={tk} />
       ))}
+      {!t.applied && !!t.reacting?.ask.length && <p className="chat-hits-attack">{tr("chat.reactWaiting", { names: t.reacting.ask.map(nameOf).join(", ") })}</p>}
       {t.effects?.length ? <p className="chat-hits-effects">{t.effects.map(effectText).join("; ")}</p> : null}
       {vs && <p className="chat-hits-attack">{tr("chat.opposedAsked", { names: vs.names.join(", ") })}{vs.ask.length > 0 && ` · ${tr("chat.saveWaiting", { names: vs.ask.map(nameOf).join(", ") })}`}</p>}
       {vs && vs.ask.filter(tk => tokens[tk] && mayEdit(tokens[tk]!)).map(tk => (

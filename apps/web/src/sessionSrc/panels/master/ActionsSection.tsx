@@ -6,7 +6,7 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
-  FIELD_ROLES, FIELD_TYPES, GAME_LISTS, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
 } from "@criticaltable/shared";
 import {
@@ -173,7 +173,10 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 <select className="select-dropdown" aria-label={t("gm.actions.role")} title={t("gm.actions.role.hint")} value={f.role ?? ""}
                         onChange={e => putField(j, { role: (e.target.value || undefined) as ActionFieldDef["role"] })}>
                   <option value="">{t("gm.actions.role.none")}</option>
-                  {FIELD_ROLES.map(r => <option key={r} value={r}>{t(`gm.actions.role.${r}`)}</option>)}
+                  {FIELD_ROLES.filter(r => roleFits(r, f.type) || f.role === r).map(r => {
+                    const taken = f.role !== r && k.fields.some(x => x.role === r);   // a kind has one field per role
+                    return <option key={r} value={r} disabled={taken}>{t(`gm.actions.role.${r}`)}{taken ? ` (${t("gm.actions.role.taken")})` : ""}</option>;
+                  })}
                 </select>
                 </span>
                 <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!j} onClick={() => set(at(kinds, i, { fields: up(k.fields, j) }))}>↑</button>

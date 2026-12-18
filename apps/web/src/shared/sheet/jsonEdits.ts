@@ -9,12 +9,14 @@
 //   <entry>|check  true: it's a box that can be turned off; false: it isn't one (whatever the file says)
 //   <entry>|on     its box: turned on or off
 //   <entry>|new    on an added entry: its kind ("" or "attack")
+//   <entry>|from   on an added entry: the system's saved action it is (System -> Actions, by name): its fields, options, when hit
+//                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
 //   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
 //                  in a section of an action kind, the action's field of that name
 //   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
-import type { SheetValue, SheetValues } from "@criticaltable/shared";
+import type { LibraryAction, SheetValue, SheetValues } from "@criticaltable/shared";
 import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
 import { formulaLike, nameKey } from "./formula";
 
@@ -49,6 +51,15 @@ export const cellKey = (id: string, column: string) => `${id}|c:${column}`;
 /** A new entry's key in that section. */
 export const newEntryId = (section: string) => `${section}/+${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
+/** A new entry in that section that is the system's saved action of that name (`|from`). */
+export function fromLibraryChange(section: string, label: string): Record<string, SheetValue> {
+  const id = newEntryId(section);
+  return { [`${id}|new`]: "", [`${id}|from`]: label, [`${id}|label`]: label };
+}
+/** The system's saved actions a kind's section can take: those of its kind. */
+export const libraryOfKind = (library: readonly LibraryAction[] | undefined, kind: string | undefined) =>
+  !kind ? [] : (library ?? []).filter(x => typeof x.action.kind === "string" && nameKey(x.action.kind) === nameKey(kind));
+
 /** The notes as they're kept: pieces, and nulls for the pieces no longer needed. */
 export function notesChange(text: string): Record<string, SheetValue | null> {
   const out: Record<string, SheetValue | null> = {};
@@ -62,7 +73,7 @@ export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSe
 
 /** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet.
  *  `rules`: the table's system (cleanSheet). */
-export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRules): EditedSheet {
+export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRules & { library?: LibraryAction[] }): EditedSheet {
   const ids = entryIds(sheet);
   const text = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : undefined);
   const cellEdits = new Map<string, [string, SheetValue][]>();
@@ -75,6 +86,12 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
   const edit = (id: string, e: JsonEntry, kind?: string): (JsonEntry & { id: string }) | null => {
     if (values[`${id}|gone`] === true) return null;
     const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
+    const from = text(`${id}|from`), saved = from ? rules?.library?.find(x => nameKey(x.label) === nameKey(from)) : undefined;
+    if (saved) {                                                 // the system's action: its fields first, then what's typed
+      const a = saved.action as Record<string, unknown>;
+      out.action = { ...a, fields: { ...(a.fields as object | undefined) } };
+      if (saved.text && out.text === undefined) out.text = saved.text;
+    }
     for (const f of FIELDS) {
       const v = text(`${id}|${f}`);
       if (v === undefined) continue;

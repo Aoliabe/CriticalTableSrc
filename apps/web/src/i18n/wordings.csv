@@ -1063,7 +1063,8 @@ gm.actions.type.formula,Formula,Fórmula
 gm.actions.default,Default,Padrão
 gm.actions.formula,Formula,Fórmula
 gm.actions.role,Role,Papel
-gm.actions.role.hint,What the table uses this field for,Para que a mesa usa este campo
+gm.actions.role.hint,What the table uses this field for. Only the roles its type can take are listed.,Para que a mesa usa este campo. Só aparecem os papéis que seu tipo aceita.
+gm.actions.role.taken,another field has it,outro campo já tem
 gm.actions.role.none,—,—
 gm.actions.role.range,Range,Alcance
 gm.actions.role.dc,DC,CD
@@ -1357,6 +1358,8 @@ sheets.formulaDice,"Here dice can only be added, or multiplied by a number","Aqu
 sheets.addEntry,Add,Adicionar
 sheets.dragEntry,Drag to move,Arraste para mover
 sheets.addAttack,Attack,Ataque
+sheets.addFromSystem,From the system…,Do sistema…
+sheets.addFromSystem.hint,"A saved action of this kind (System → Actions). It follows changes made there; what you type here wins.","Uma ação salva deste tipo (Sistema → Ações). Segue as mudanças feitas lá; o que você digitar aqui vale mais."
 sheets.newEntry,New,Novo
 sheets.notes,Notes,Anotações
 sheets.fieldLabel,Name,Nome
@@ -1992,6 +1995,8 @@ gm.armorNpc,Monsters,Monstros
 gm.armorWay.auto,Automatic,Automático
 gm.armorWay.ask,Target's controller decides,Quem controla o alvo decide
 chat.useArmor,{name}: use armor,{name}: usar armadura
+chat.takeHit,{name}: take it,{name}: aceitar
+chat.reactWaiting,Reactions: {names},Reações: {names}
 chat.armorUsed,Armor,Armadura
 gm.attackFrom,Attack rolls from,Testes de ataque com
 gm.damageFrom,Damage adds from,Dano soma
@@ -2009,6 +2014,8 @@ gm.guardLasts.hint,"Armadura arcana and the like",Armadura arcana e afins
 gm.guardLasts.attack,for the attack only,só contra o ataque
 gm.guardLasts.turn,until next turn,até o próximo turno
 gm.ties,Opposed ties go to,Empates em testes opostos
+gm.reactWait,Hits wait for a reaction,Acertos esperam uma reação
+gm.reactWait.hint,"Damage goes on once each hit target with a sheet reacts or takes it",O dano entra quando cada alvo atingido com ficha reage ou aceita
 gm.ties.hint,When both totals are equal,Quando os totais são iguais
 gm.ties.bonus,higher bonus,maior bônus
 gm.ties.roller,the roller,quem rola

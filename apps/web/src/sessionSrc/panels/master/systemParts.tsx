@@ -114,6 +114,7 @@ export function RollsPart() {
         <label title={t("gm.guardLasts.hint")}>{t("gm.guardLasts")} <select className="select-dropdown" aria-label={t("gm.guardLasts")} value={tg.guardLasts} onChange={e => aiming({ guardLasts: e.target.value as GuardLasts })}>
           {GUARD_LASTS.map(x => <option key={x} value={x}>{t(`gm.guardLasts.${x}`)}</option>)}
         </select></label>
+        <label className="gp-check" title={t("gm.reactWait.hint")}><input type="checkbox" checked={tg.reactWait} onChange={e => aiming({ reactWait: e.target.checked })} /> {t("gm.reactWait")}</label>
         <label title={t("gm.ties.hint")}>{t("gm.ties")} <select className="select-dropdown" aria-label={t("gm.ties")} value={tg.ties} onChange={e => aiming({ ties: e.target.value as Ties })}>
           {TIES.map(x => <option key={x} value={x}>{t(`gm.ties.${x}`)}</option>)}
         </select></label>

@@ -214,6 +214,8 @@ export interface ClientToServerEvents {
   "chat:save": (d: { id: number; token: string; dice: string }, answer?: Answer) => void;
   "chat:oppose": (d: { id: number; token: string; dice: string; name?: string }, answer?: Answer) => void;
   "chat:react": (d: { id: number; token: string } & HitReact, answer?: Answer) => void;
+  /** a hit target takes it without a reaction, when hits wait for them */
+  "chat:take": (d: { id: number; token: string }, answer?: Answer) => void;
   "chat:reroll": (d: { id: number }, answer?: Answer) => void;
 
   // files, browser to browser

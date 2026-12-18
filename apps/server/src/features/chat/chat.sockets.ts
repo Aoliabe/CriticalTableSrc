@@ -24,6 +24,7 @@ export function chatSockets({ chat, targets, nameOf }: { chat: ChatService; targ
     socket.on("chat:save", (d, ack) => answer(ack, "Could not roll the save", () => targets.answer(seatOf(socket), d ?? {}, pace)));
     socket.on("chat:oppose", (d, ack) => answer(ack, "Could not roll it", () => targets.oppose(seatOf(socket), d ?? {}, pace)));
     socket.on("chat:react", (d, ack) => answer(ack, "Could not use it", () => targets.react(seatOf(socket), d ?? {})));
+    socket.on("chat:take", (d, ack) => answer(ack, "Could not take it", () => targets.take(seatOf(socket), d ?? {})));
     socket.on("chat:reroll", (d, ack) => answer(ack, "Could not roll it again", () => targets.reroll(seatOf(socket), d ?? {}, pace)));
     socket.on("area:enter", (d, ack) => answer(ack, "Could not reach that token", () => targets.enter(seatOf(socket), d ?? {})));
     socket.on("chat:apply", (d, ack) => answer(ack, "Could not change the roll", () => targets.set(seatOf(socket), d ?? {})));

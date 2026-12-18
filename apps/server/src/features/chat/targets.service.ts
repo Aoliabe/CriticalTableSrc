@@ -110,11 +110,16 @@ const byHand = (t: Targeted): Targeted => {
   let x = t;
   if (x.save?.auto) { const { auto: _a, ...save } = x.save; x = { ...x, save }; }
   if (x.vs?.auto) { const { auto: _a, ...vs } = x.vs; x = { ...x, vs }; }
+  if (x.reacting?.auto) { const { auto: _a, ...reacting } = x.reacting; x = { ...x, reacting }; }
   return x;
 };
-/** Who a roll still waits for (saves and opposed rolls), and whether it goes on by itself once none is left. */
-const waiting = (t: Targeted) => (t.save?.ask.length ?? 0) + (t.vs?.ask.length ?? 0);
-const auto = (t: Targeted) => !!(t.save?.auto || t.vs?.auto);
+/** Who a roll still waits for (saves, opposed rolls, reactions), and whether it goes on by itself once none is left. */
+const waiting = (t: Targeted) => (t.save?.ask.length ?? 0) + (t.vs?.ask.length ?? 0) + (t.reacting?.ask.length ?? 0);
+const auto = (t: Targeted) => !!(t.save?.auto || t.vs?.auto || t.reacting?.auto);
+/** The targets a roll that hurts waits for to react (System -> Rolls): those with a character it lands on; none for an opposed roll. */
+const mayReact = (t: Targeted, tokens: Token[], rules: TargetRules) =>
+  !rules.reactWait || t.way !== "hurt" || t.vs || (t.noDamage && !t.attack) ? []
+    : tokens.filter(k => k.character && t.hits.some(h => h.token === k.id && h.outcome !== "miss")).map(k => k.id);
 type Cost = { res: number; n: number; each?: boolean };
 /** What a roll costs its roller: resources there are, a whole number above 0, each resource and way once. */
 function costsOf(raw: unknown, all: Resource[]): Cost[] {
@@ -443,6 +448,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (asked) targeted = { ...targeted, save: { ...asked, ask, ...(ask.length && !waits ? { auto: true as const } : {}) } };
       // an opposed roll waits for every target's answer, then goes on by itself (unless the master approves it)
       if (vs.length) targeted = { ...targeted, vs: { names: vs, ask: tokens.map(t => t.id), ...(tokens.length && !waits ? { auto: true as const } : {}) } };
+      // hits wait for their targets' reactions (System -> Rolls), then go on by themselves (unless the master approves it)
+      const reacts = mayReact(targeted, tokens, rules);
+      if (reacts.length) targeted = { ...targeted, reacting: { ask: reacts, ...(!waits ? { auto: true as const } : {}) } };
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const label = nameLine(raw.label, 90);
       const body = noDamage ? label || "—"
@@ -513,8 +521,14 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (was.save) {
           const ask = [...new Set(hits.filter(h => h.outcome !== "miss" && !h.saved && !h.rolled).map(h => h.token))];
           targeted = { ...targeted, save: { ...was.save, ask } };
-          if (!ask.length && was.save.auto) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
         }
+        // its reactions: still asked of those it hits that hadn't answered, and of those it hits now and missed before
+        if (was.reacting) {
+          const before = new Set(was.hits.filter(h => h.outcome !== "miss").map(h => h.token));
+          const ask = [...new Set(hits.filter(h => h.outcome !== "miss" && (was.reacting!.ask.includes(h.token) || !before.has(h.token))).map(h => h.token))];
+          targeted = { ...targeted, reacting: { ...was.reacting, ask } };
+        }
+        if ((was.save || was.reacting) && auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
         const next: ChatMessage = { ...m, result: { ...result, label: m.result!.label, targeted } };
         await repo.setResult(seat.sessionId, m.id, next.result);
         await board.changed(seat.sessionId, next);
@@ -553,6 +567,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (was.save) { const { auto: _a, ...save } = was.save; targeted = { ...targeted, save: { ...save, ask, ...(ask.length && !waits ? { auto: true as const } : {}) } }; }
       // an opposed roll: it answers it too
       if (was.vs) targeted = { ...targeted, vs: { names: was.vs.names, ask: [t.id], ...(!waits ? { auto: true as const } : {}) } };
+      // its reaction, if the table waits for them
+      const { reacting: _r, ...rest } = targeted, reacts = mayReact(rest, [t], rules);
+      targeted = reacts.length ? { ...rest, reacting: { ask: reacts, ...(!waits ? { auto: true as const } : {}) } } : rest;
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, m.author, rules);
       await board.post(seat.sessionId, { author: m.author, name: m.name, kind: "roll", body: m.body, result: { ...m.result!, targeted }, mentions: [], ...(m.private ? { private: true } : {}) });
     },
@@ -660,8 +677,31 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const mine = targeted.hits.filter(h => h.token === token), hit = mine.some(h => h.outcome !== "miss"), answered = mine.some(h => h.saved || h.rolled);
           const ask = [...targeted.save.ask.filter(k => k !== token), ...(hit && !answered ? [token] : [])];
           targeted = { ...targeted, save: { ...targeted.save, ask } };
-          if (!ask.length && targeted.save!.auto) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
         }
+        // it answered: a waiting roll goes on once none is left
+        if (!t.applied) {
+          if (targeted.reacting) targeted = { ...targeted, reacting: { ...targeted.reacting, ask: targeted.reacting.ask.filter(k => k !== token) } };
+          if (auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
+        }
+        const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
+        await repo.setResult(seat.sessionId, m.id, next.result);
+        await board.changed(seat.sessionId, next);
+      });
+    },
+
+    /** A hit target takes the damage without a reaction (its controller, or those who run the table): a waiting roll goes on once none is left. */
+    async take(seat: Seat | null, raw: { id?: unknown; token?: unknown }) {
+      if (!seat) throw forbidden("You're not at this table");
+      const id = Number(raw.id), token = textOf(raw.token);
+      return inTurn(seat.sessionId, id, async () => {
+        const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
+        const t = m?.result?.targeted;
+        if (!m || !t?.reacting?.ask.includes(token)) return;                       // answered already
+        const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map), tk = scene?.tokens.get(token);
+        if (!scene || !tk) throw notFound("That token is gone");
+        if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
+        let targeted: Targeted = { ...t, reacting: { ...t.reacting, ask: t.reacting.ask.filter(k => k !== token) } };
+        if (!t.applied && auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, table.system.targets);
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
         await repo.setResult(seat.sessionId, m.id, next.result);
         await board.changed(seat.sessionId, next);
