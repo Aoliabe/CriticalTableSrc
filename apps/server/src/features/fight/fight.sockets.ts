@@ -38,5 +38,9 @@ export function fightSockets({ fight, nameOf, post }: FightEvents) {
       answer(ack, "Could not add the effect", () => say(() => fight.addEffect(seatOf(socket), id, name, turns))));
     socket.on("effect:remove", ({ id, effect }, ack) =>
       answer(ack, "Could not remove the effect", () => fight.removeEffect(seatOf(socket), id, effect)));
+    socket.on("effect:count", ({ id, effect, by }, ack) =>
+      answer(ack, "Could not change the effect", () => fight.countEffect(seatOf(socket), id, effect, by)));
+    socket.on("effect:use", ({ id, name, n, per }, ack) =>
+      answer(ack, "Could not use it", () => fight.use(seatOf(socket), id, name, n, per)));
   };
 }

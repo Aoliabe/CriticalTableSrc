@@ -7,7 +7,8 @@ import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
-import { adds, cleanEffectRes, cleanEffectValue, isUntil, type EffectRes, type EffectValue } from "./effectResources";
+import { EFFECT_TRIGGERS, EFFECT_WHEN, adds, cleanEffectRes, cleanEffectValue, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
+import type { Effect } from "./fight";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
 
 /**
@@ -86,7 +87,12 @@ export type EffectOptions = { duration?: string; save?: string; onSave?: string;
   miss?: MissChance;
   /** what the action putting it on may tell it ("Bônus", used as %Bônus in its values): the action's field of that name, else the
    *  caster's sheet value, else this default */
-  params?: EffectParam[] };
+  params?: EffectParam[];
+  /** a count it keeps (Imagem Espelhada: its images): one of its parameters, so its values may use it; +/− on the token moves it
+   *  by `step` (none: 1); at 0 it ends, unless it keeps */
+  count?: string; step?: number; keep?: boolean;
+  /** what it does by itself: when its bearer is hit or missed by an attack, or as its bearer's turn starts */
+  on?: EffectTrigger[] };
 export type EffectParam = { name: string; default?: number };
 export const EFFECT_PARAMS = { count: 6, name: 30, value: 999 } as const;
 export function cleanParams(raw: unknown): EffectParam[] {
@@ -117,6 +123,17 @@ function cleanMiss(raw: unknown): MissChance | undefined {
   const by = pct(r.by), at = pct(r.at);
   return by || at ? { ...(by ? { by } : {}), ...(at ? { at } : {}) } : undefined;
 }
+function cleanTriggers(raw: unknown, counted: boolean): EffectTrigger[] {
+  const out: EffectTrigger[] = [];
+  for (const x of Array.isArray(raw) ? raw : []) {
+    const when = (EFFECT_WHEN as readonly unknown[]).includes(x?.when) ? (x.when as EffectWhen) : null;
+    const n = counted ? Math.round(clampNumber(x?.count, -EFFECT_TRIGGERS.step, EFFECT_TRIGGERS.step, 0)) : 0;
+    const put = line(x?.put, LIMITS.effectName), end = x?.end === true, iff = line(x?.if, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
+    if (!when || (!n && !put && !end) || out.length >= EFFECT_TRIGGERS.count) continue;
+    out.push({ when, ...(n ? { count: n } : {}), ...(put ? { put } : {}), ...(end ? { end: true as const } : {}), ...(iff ? { if: iff } : {}) });
+  }
+  return out;
+}
 /** A cost of an effect to its caster: so much of a resource, once or each of their turns. */
 export type EffectCost = { resource: string; value: number; each?: boolean };
 export const EFFECT_COSTS = { count: 4, value: 999 } as const;
@@ -146,12 +163,23 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
   const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss), params = cleanParams(r.params);
+  // its count is one of its parameters
+  const count = params.find(p => p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
+  const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
     ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
-    ...(params.length ? { params } : {}) };
+    ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };
 }
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
+/**
+ * The effect a trigger puts on (an effect's "on"): lasting as the master's effect of that name says (`roll`: its dice), put on by
+ * whoever put on the one that fired, with its values.
+ */
+export function triggered(name: string, from: Effect, made: { name: string; duration?: string; params?: EffectParam[] } | undefined, id: string, roll: (dice: string) => number): Effect {
+  const lasts = made?.duration, until = isUntil(lasts) ? lasts : undefined, vars = withParams(from.vars, [made]);
+  return { id, name: made?.name ?? name, turns: until ? null : turnsOf(lasts, roll), by: from.by, ...(until ? { until } : {}), ...(vars ? { vars } : {}) };
+}
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {
   const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.replace(/\s/g, "") : "";
   if (/^\d+$/.test(text)) return clampNumber(Number(text), 1, LIMITS.effectTurns, 1);      // too many: as many as there may be

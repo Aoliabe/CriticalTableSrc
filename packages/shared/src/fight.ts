@@ -31,7 +31,16 @@ export type Effect = {
   from?: string;
   /** a reaction's: its bearer's defense is that much higher while it lasts (System -> Rolls "Reactions that raise the defense last") */
   guard?: number;
+  /** an action's uses (its "uses"): `left` of `n`, for each round (until its bearer's next turn), scene or day */
+  uses?: Uses;
 };
+/** How often an action may be used: each round, scene or day. */
+export const USES_PER = ["round", "scene", "day"] as const;
+export type UsesPer = (typeof USES_PER)[number];
+export type Uses = { n: number; left: number; per: UsesPer };
+export const USES_MAX = 99;
+/** The effect that counts an action's uses on its token: "◷ Fúria". */
+export const usesName = (label: string) => `◷ ${label.replace(/\s+/g, " ").trim()}`.slice(0, 24);
 
 /** Someone in the turn order: a token, once. */
 export type Fighter = { id: string; init: number | null };

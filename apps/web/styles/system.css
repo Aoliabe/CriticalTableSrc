@@ -285,3 +285,13 @@
 .named-from > .session-input-text { flex: 1 1 10em; min-width: 0; }
 .named-from > .session-input-text[readonly] { opacity: 0.75; }
 .named-from > .select-dropdown { flex: 0 0 auto; width: auto; max-width: 12em; }
+.effect-count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.effect-count-row .effect-list-head { margin-top: 0; }
+.effect-count-row input[type="number"] { width: 64px; box-sizing: border-box; }
+.effect-triggers { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.effect-trigger { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "when count x" "put if end"; gap: 6px; align-items: center;
+  padding-bottom: 6px; border-bottom: 1px dashed #444; }
+.effect-trigger > :nth-child(1) { grid-area: when; } .effect-trigger > :nth-child(2) { grid-area: count; } .effect-trigger > :nth-child(3) { grid-area: put; }
+.effect-trigger > :nth-child(4) { grid-area: end; white-space: nowrap; } .effect-trigger > :nth-child(5) { grid-area: if; } .effect-trigger > :nth-child(6) { grid-area: x; }
+.effect-trigger > * { min-width: 0; box-sizing: border-box; }
+.effect-trigger input:disabled { opacity: .5; }

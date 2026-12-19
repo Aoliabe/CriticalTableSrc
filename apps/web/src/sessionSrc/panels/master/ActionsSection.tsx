@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import {
   COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
+  USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
 import {
   HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
@@ -442,6 +443,16 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
                    onChange={e => put({ whenHit: { ...a.whenHit!, by: e.target.value || undefined } })} />
           )}
         </div>
+        <div className="actions-row" title={t("gm.actions.uses.hint")}>
+          <span>{t("gm.actions.uses")}</span>
+          <input type="number" className="session-input-text actions-num" min={0} max={USES_MAX} placeholder="—" aria-label={t("gm.actions.uses")} value={a.uses?.n ?? ""}
+                 onChange={e => { const n = Math.min(USES_MAX, Math.round(Number(e.target.value))); put({ uses: n >= 1 ? { n, per: a.uses?.per ?? "scene" } : undefined }); }} />
+          {a.uses && (
+            <select className="select-dropdown" aria-label={t("gm.actions.uses.per")} value={a.uses.per} onChange={e => put({ uses: { ...a.uses!, per: e.target.value as UsesPer } })}>
+              {USES_PER.map(p => <option key={p} value={p}>{t(`gm.actions.uses.${p}`)}</option>)}
+            </select>
+          )}
+        </div>
 
         <fieldset className="actions-list">
           <legend>{t("gm.actions.steps")}</legend>
@@ -672,7 +683,8 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, ...steps, ...options].filter(Boolean);
+  const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, uses, ...steps, ...options].filter(Boolean);
 }
 
 /** What a cost line pays with, as the action now says it (a field's resource as its value). */

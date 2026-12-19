@@ -125,11 +125,12 @@ export function createServerApp({
   // so each visitor has their own rate limit (and req.ip) instead of all sharing 127.0.0.1.
   app.set("trust proxy", "loopback");
   const httpServer = createServer(app);
-  const io: AppServer = new Server(httpServer, { cors: { origin: PAGES, methods: ["GET", "POST"], credentials: true } });
+  // a master's System tab sends the whole system (with its library of actions, up to a 4 MB file) in one message
+  const io: AppServer = new Server(httpServer, { cors: { origin: PAGES, methods: ["GET", "POST"], credentials: true }, maxHttpBufferSize: 5 * 1024 * 1024 });
 
   app.use(cors({ origin: PAGES, credentials: true }));
   app.use("/api/admin/newsletter", express.json({ limit: "5mb" }));     // it may carry attachments
-  app.use("/api/session-system", express.json({ limit: "3mb" }));        // a system file (up to 2 MB)
+  app.use("/api/session-system", express.json({ limit: "5mb" }));        // a system file (up to 4 MB)
   app.use(express.json());
   app.use(cookieParser());
 

@@ -1465,6 +1465,10 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .effect-chip b { color: #ffd54f; }
 .effect-chip button { background: none; border: none; padding: 0; color: #999; cursor: pointer; font-size: 14px; line-height: 1; }
 .effect-chip button:hover { color: #ff6b6b; }
+.effect-count { display: inline-flex; align-items: center; gap: 2px; }
+.effect-count i { font-style: normal; color: #9ad0ff; min-width: 1ch; text-align: center; }
+.effect-chip .effect-count button { font-weight: bold; }
+.effect-chip .effect-count button:hover { color: #ffd54f; }
 .effect-add { width: 20px; height: 20px; padding: 0; line-height: 1; background: none; border: 1px dashed #777; border-radius: 50%; color: #a67c00; font-weight: bold; cursor: pointer; }
 .effect-add:hover, .effect-add.active { border-color: #a67c00; color: #ffd54f; }
 .effect-new { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }

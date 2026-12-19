@@ -1,6 +1,6 @@
 // files.ts — where the workshop's systems live: the maker's Google Drive or OneDrive (through their library), a file on the
 // computer, or the shelf (systems others made public, cloned into your own cloud). Saved systems are marked "system" in the
-// library, so the shelf lists them once they're public. The file carries its converters and model sheets (up to 2 MB).
+// library, so the shelf lists them once they're public. The file carries its converters and model sheets (up to 4 MB).
 import { SYSTEM_FILE_BYTES, type ReadSystem } from "@criticaltable/shared";
 import { api } from "../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../shared/cloudSave";

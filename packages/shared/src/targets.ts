@@ -3,6 +3,7 @@
 import type { ChatMessage, RollPart } from "./chat";
 import type { ResourceValue } from "./tokens";
 import type { Vars } from "./effectResources";
+import type { Effect } from "./fight";
 import type { TurnCost } from "./turns";
 import { mathOf } from "./formula";
 
@@ -129,6 +130,10 @@ export type Targeted = {
   map: string;
   /** the effects it put, to take them back */
   placed?: { token: string; id: string }[];
+  /** the token that rolled it, when it may pay for it: effects its targets' effects put on whoever attacks them go on it */
+  roller?: string;
+  /** its targets' effects that acted as it hit or missed them, as they were before, to put them back */
+  fired?: { token: string; was: Effect[] }[];
   /** the tokens whose armor it spent (one each), to give back on undo */
   armored?: string[];
   /** a token that came into the kept area the roll was made with, after it */
@@ -197,7 +202,7 @@ export function forPlayers(m: ChatMessage): ChatMessage {
   const t = m.result?.targeted;
   if (!t) return m;
   const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
-  const { placed, ...rest } = t;
+  const { placed, fired: _f, ...rest } = t;
   return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}) } } };
 }
 

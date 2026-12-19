@@ -10,7 +10,7 @@ import { actionPicks, addedCost, castFacts, costResource, optionText, timesOf, w
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
-import { say } from "../../store/actions";
+import { say, spendUse } from "../../store/actions";
 import { aim, cast, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
@@ -63,17 +63,23 @@ export function CastPanel({ at }: { at: Cast }) {
 
   // started: the options taken and its resistance said, the words before the first roll said, that roll's pop-up opened (once)
   const started = useRef(false);
-  const begin = () => {
+  const begin = async () => {
     if (started.current) return;
     started.current = true;
     setBegun(true);
+    // used a few times each round, scene or day: one is spent first (none left: it isn't used)
+    const uses = at.action.uses;
+    if (uses) {
+      try { await spendUse(at.roller, at.label, uses.n, uses.per); }
+      catch (err) { toast((err as Error).message, "err"); cast(null); return; }
+    }
     const said = [applied.chosen.length && `${t("chat.cast.options")}: ${applied.chosen.join(", ")}`, facts.resist && `${t("gm.actions.resist")} ${resistText(facts.resist)}`].filter(Boolean);
     if (said.length) void say(`${at.label}: ${said.join(" · ")}`.slice(0, LIMITS.chatText)).catch(() => {});
     for (let i = 0; i < steps.length; i++) if (!run(i) || steps[i]!.do !== "say") break;
   };
   // on opening, unless there are options to tick first
   useEffect(() => {
-    if (!options.length) begin();
+    if (!options.length) void begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, []);
   const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(timesOf(options[i]!), n)) : x)));
@@ -104,6 +110,7 @@ export function CastPanel({ at }: { at: Cast }) {
         </p>
       )}
       {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}</p>}
+      {at.action.uses && <p className="cast-panel-facts">{t("gm.actions.uses")}: {at.action.uses.n}/{t(`gm.actions.uses.${at.action.uses.per}`)}</p>}
       {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}
       {options.length > 0 && (
         <ul className="cast-panel-options" aria-label={t("chat.cast.options")}>
@@ -125,7 +132,7 @@ export function CastPanel({ at }: { at: Cast }) {
       <ol className="cast-panel-steps">
         {steps.map((s, i) => (
           <li key={i}>
-            <button type="button" className={done.includes(i) ? "cast-step done" : i === next ? "cast-step next" : "cast-step"} onClick={() => (begun ? run(i) : begin())}
+            <button type="button" className={done.includes(i) ? "cast-step done" : i === next ? "cast-step next" : "cast-step"} onClick={() => (begun ? run(i) : void begin())}
                     title={s.wrong ? wrongText(s.wrong) : undefined}>
               {done.includes(i) ? "✓ " : ""}{t(`gm.actions.do.${s.do}`)} <span>{stepText(s)}</span>
             </button>

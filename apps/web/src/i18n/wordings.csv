@@ -686,6 +686,8 @@ adventure.tiedTo,{name}: with {with},{name}: junto com {with}
 adventure.turnsMore.one,{name}: {n} more turn,{name}: mais {n} turno
 adventure.turnsMore.other,{name}: {n} more turns,{name}: mais {n} turnos
 adventure.removeEffect,Remove {effect},Remover {effect}
+adventure.countDown,{effect}: −1,{effect}: −1
+adventure.countUp,{effect}: +1,{effect}: +1
 adventure.takeOutOf,Take {name} out of the order,Tirar {name} da ordem
 adventure.initiativeOf,Initiative of {name},Iniciativa de {name}
 adventure.initiativeModifierOf,Initiative modifier of {name},Modificador de iniciativa de {name}
@@ -1115,6 +1117,12 @@ gm.actions.whenHit.cut,reduces the damage by,reduz o dano em
 gm.actions.whenHit.defense,raises the defense by,aumenta a defesa em
 gm.actions.whenHit.save,adds to the save,soma ao teste de resistência
 gm.actions.whenHit.by,How much (a formula),Quanto (uma fórmula)
+gm.actions.uses,Uses,Usos
+gm.actions.uses.hint,"How many times it may be used each round, scene or day","Quantas vezes pode ser usado por rodada, cena ou dia"
+gm.actions.uses.per,Each,Por
+gm.actions.uses.round,round,rodada
+gm.actions.uses.scene,scene,cena
+gm.actions.uses.day,day,dia
 gm.actions.builder,Action builder,Construtor de ações
 gm.actions.steps,Steps,Passos
 gm.actions.step,Step,Passo
@@ -2197,6 +2205,8 @@ effects.rulesShort,{n} damage rules,{n} regras de dano
 effects.group,Group,Grupo
 effects.groupHint,"Effects of one group don't stack: only the biggest bonus and penalty count","Efeitos do mesmo grupo não se somam: só contam o maior bônus e a maior penalidade"
 effects.groupShort,group {name},grupo {name}
+effects.countShort,counts {name},conta {name}
+effects.onShort,{n} triggers,{n} gatilhos
 effects.includes,Includes,Inclui
 effects.includesHint,"Other effects it brings, with commas; they end with it","Outros efeitos que traz, com vírgulas; acabam com ele"
 effects.params,"Parameters, e.g. Bônus: 2","Parâmetros, ex.: Bônus: 2"
@@ -2218,6 +2228,28 @@ effects.missAt,Missed at %,Erram nele %
 effects.missAtHint,Chance attacks at its bearer miss,Chance de os ataques em quem o tem falharem
 effects.missByShort,its attacks miss {n}%,seus ataques falham {n}%
 effects.missAtShort,attacks at it miss {n}%,ataques nele falham {n}%
+effects.count,Count,Contagem
+effects.countHint,"A parameter it counts: +/− on the token change it, and it ends at 0","Um parâmetro que ele conta: +/− no token o muda, e ele acaba em 0"
+effects.countNone,No count,Sem contagem
+effects.step,Step,Passo
+effects.stepHint,How much each +/− moves the count,Quanto cada +/− move a contagem
+effects.keep,Stays at 0,Fica no 0
+effects.keepHint,It doesn't end when the count reaches 0,Não acaba quando a contagem chega a 0
+effects.on,Triggers,Gatilhos
+effects.onHint,"What it does when its bearer is hit, is missed, or starts a turn","O que faz quando quem o tem é atingido, é errado ou começa o turno"
+effects.on.hit,On a hit,Se atingido
+effects.on.missed,On a miss,Se errado
+effects.on.turn,Turn start,Início do turno
+effects.on.count,Count ±,Contagem ±
+effects.on.put,Puts on,Põe
+effects.on.putHint,"An effect put on the attacker (at turn start, on its bearer)","Um efeito posto no atacante (no início do turno, em quem o tem)"
+effects.on.end,Ends,Acaba
+effects.on.if,Only if,Só se
+effects.on.ifHint,Only while this parameter isn't 0,Só enquanto este parâmetro não for 0
+effects.on.always,Always,Sempre
+effects.on.ifParam,if {name},se {name}
+effects.on.add,Trigger,Gatilho
+effects.on.remove,Remove trigger,Remover gatilho
 gm.ruleByNumber,A number,Um número
 effects.changesRolls,changes {n} rolls,muda {n} rolagens
 effects.noSave,No save roll,Sem resistência
@@ -2456,7 +2488,7 @@ systemShop.about,System,Sistema
 systemShop.name,Name,Nome
 systemShop.nameIt,Give the system a name first.,Dê um nome ao sistema primeiro.
 systemShop.fileName,system,sistema
-systemShop.tooBig,The file passes 2 MB: use fewer or smaller model sheets.,O arquivo passa de 2 MB: use menos fichas modelo ou menores.
+systemShop.tooBig,The file passes 4 MB: use fewer or smaller model sheets.,O arquivo passa de 4 MB: use menos fichas modelo ou menores.
 systemShop.apply,Apply,Aplicar
 systemShop.kept,Kept in this system.,Guardado neste sistema.
 systemShop.shareHint,"Others find it on the shelf, to clone.","Outros a encontram na estante, para clonar."

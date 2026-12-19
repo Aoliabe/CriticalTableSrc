@@ -8,7 +8,7 @@ import { TOKEN_KINDS, type Resource, type ResourceDraft, type TokenKind } from "
 
 export const SYSTEM_FORMAT = "criticaltable-system";
 /** Bigger than any real one, with its converters and model sheets inside: a file this long isn't one. */
-export const SYSTEM_FILE_BYTES = 2 * 1024 * 1024;
+export const SYSTEM_FILE_BYTES = 4 * 1024 * 1024;
 
 /**
  * A model sheet carried inside the file, so the file works anywhere: the JSON sheet itself (checked as a sheet where it's used,

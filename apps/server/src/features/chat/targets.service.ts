@@ -7,7 +7,7 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
-  playEffects, withParams,
+  playEffects, withParams, fire, unfire, triggered,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -184,7 +184,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
 
   /** Puts the roll on its tokens (`on`), or takes it back: the deltas and the effects it placed. */
   async function apply(sessionId: string, scene: Scene, t: Targeted, on: boolean, by: string, rules: TargetRules): Promise<Targeted> {
-    const hits: Hit[] = [], placed: { token: string; id: string }[] = [];
+    const hits: Hit[] = [], placed: { token: string; id: string }[] = [], fired: NonNullable<Targeted["fired"]> = [];
     const touched = new Map<string, { res: Token["res"]; effects: Effect[] }>();
     const draft = (token: Token) => {
       let d = touched.get(token.id);
@@ -194,6 +194,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
     // an effect's stacking group: of the rules effects of one group give, only the biggest of each kind counts
     const groupOf = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase())?.group;
+    const find = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase());
     // what goes into the sheets: the hits (and armor slots), an effect's once-only heals; not what effects give while they last
     const sheets = new Map<string, SheetChange>();
     const snap = () => { for (const [id, d] of touched) sheets.set(id, sheetChange(scene.tokens.get(id)!.res, d.res, all)); };
@@ -270,6 +271,25 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     }
     if (on) {
       snap();
+      // its targets' effects that act as an attack hits or misses them (Imagem Espelhada: an image less); what they put goes on the attacker
+      const attacker = t.roller ? scene.tokens.get(t.roller) : undefined;
+      for (const id of t.attack && t.way === "hurt" ? new Set(t.hits.map(h => h.token)) : []) {
+        const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id);
+        const when = mine.some(h => lands(t, h)) ? "hit" : mine.some(h => h.outcome === "miss") ? "missed" : null;
+        if (!token || !when) continue;
+        const d = draft(token), f = fire(d, when, find, all);
+        d.res = f.res; d.effects = f.effects;
+        if (f.was.length) fired.push({ token: id, was: f.was });
+        for (const p of attacker ? f.put : []) {
+          const a = draft(attacker!);
+          if (a.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
+          const e = triggered(p.name, p.from, find(p.name), crypto.randomUUID(), dice => roll(dice).total);
+          if (e.turns !== null && scene.fight.turn === attacker!.id) e.fresh = true;
+          const b = putWith(a, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+          a.res = b.res; a.effects = b.effects;
+          placed.push({ token: attacker!.id, id: b.put[0]!.id });
+        }
+      }
       for (const id of new Set(t.hits.filter(h => lands(t, h)).map(h => h.token))) {
         const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && h.saved);
         if (!token) continue;
@@ -307,12 +327,17 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(p.token);
         if (token) { const d = draft(token), off = takeOff(d, e => e.id === p.id, all); d.res = off.res; d.effects = off.effects; }
       }
+      // its targets' effects that acted, as they were
+      for (const f of t.fired ?? []) {
+        const token = scene.tokens.get(f.token);
+        if (token) { const d = draft(token), b = unfire(d, f.was, find, all); d.res = b.res; d.effects = b.effects; }
+      }
     }
     // shields whose bars the damage emptied end
     for (const d of touched.values()) { const off = takeSpent(d, all); d.res = off.res; d.effects = off.effects; }
     for (const [id, d] of touched) await change(sessionId, scene, scene.tokens.get(id)!, d, sheets.get(id));
-    const { placed: _old, armored: _was, ...rest } = t;
-    return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}) };
+    const { placed: _old, armored: _was, fired: _f, ...rest } = t;
+    return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}), ...(fired.length ? { fired } : {}) };
   }
 
   /**
@@ -441,6 +466,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),
+        ...(mayPay ? { roller: roller!.id } : {}),
         ...(attack ? { attack: { ...(defense && rules.defense.length > 1 ? { defense: defense.name } : {}), expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}), ...(crit ? { crit } : {}) } } : {}),
         ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),

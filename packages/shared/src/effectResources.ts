@@ -96,8 +96,9 @@ export function fixedPart(roll: string): number {
   return (s.match(/[+-]?\d+/g) ?? []).reduce((sum, n) => sum + Number(n), 0);
 }
 /** Every value of a master's effect that may be a formula: what it adds to rolls, and to resources. */
-export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[] } | undefined): EffectValue[] =>
-  [...(made?.mods ?? []), ...(made?.res ?? [])].map(m => m.value);
+export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[]; count?: string; on?: { if?: string }[] } | undefined): EffectValue[] =>
+  [...(made?.mods ?? []), ...(made?.res ?? [])].map(m => m.value)
+    .concat([made?.count, ...(made?.on ?? []).map(x => x.if)].flatMap(n => (n ? [refText(n)] : [])));        // its count, and what its triggers ask
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
 export const formulasText = (made: { mods?: { rollable: string; value: EffectValue }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
   ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.rollable}`),
@@ -311,6 +312,79 @@ export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bea
 
 /** Takes off the effects whose shields are used up. */
 export const takeSpent = (b: Bearer, all: Kinds) => takeOff(b, e => !!e.spent && usedUp(b.res, e.gave, all), all);
+
+// ---------------------------------------------------------------- a count an effect keeps, and what it does by itself
+/** When an effect acts by itself: its bearer hit or missed by an attack, or its bearer's turn starting. */
+export const EFFECT_WHEN = ["hit", "missed", "turn"] as const;
+export type EffectWhen = (typeof EFFECT_WHEN)[number];
+/**
+ * What it does then: its count moves (-1 image), another of the master's effects goes on (on the attacker; at its turn, on its
+ * bearer), or it ends. `if`: only while that parameter of it isn't 0 (an option of the action that put it on set it).
+ */
+export type EffectTrigger = { when: EffectWhen; count?: number; put?: string; end?: true; if?: string };
+export const EFFECT_TRIGGERS = { count: 4, step: 99 } as const;
+/** What counting and triggers need of the master's effect. */
+export type EffectCounted = EffectMade & { name: string; count?: string; step?: number; keep?: boolean; on?: EffectTrigger[] };
+
+/** The count an effect keeps (its master's effect's "count" parameter); null: it keeps none. */
+export const countOf = (e: Pick<Effect, "vars">, made: { count?: string } | undefined): number | null =>
+  made?.count ? e.vars?.[varKey(made.count)] ?? 0 : null;
+/** Whether what an effect gives while it lasts goes by its count ("%Bônus"): then it's given again when the count moves. */
+const byCount = (made: EffectCounted | undefined) =>
+  !!made?.count && (made.res ?? []).some(r => refsOf(r.value).some(n => varKey(n) === varKey(made.count!)));
+
+/**
+ * Sets the values of effect `id` (its count moved): what it gives while it lasts goes back and is given again, when it goes by
+ * the count (once-only heals aren't). Not there: put back as `e` was (a roll taken back).
+ */
+export function recount(b: Bearer, e: Effect, made: EffectCounted | undefined, all: Kinds): Bearer {
+  const at = b.effects.findIndex(x => x.id === e.id), now = at >= 0 ? b.effects[at]! : undefined;
+  if (now && !byCount(made)) return { ...b, effects: b.effects.map((x, i) => (i === at ? { ...e, ...(now.gave ? { gave: now.gave } : {}), ...(now.spent ? { spent: true } : {}) } : x)) };
+  const res = now?.gave ? takeBack(b.res, now.gave, all) : b.res;
+  const given = give(res, made?.res?.filter(r => partOf(r) !== "now"), all, undefined, e.vars);
+  const gave = Object.keys(given.gave).length ? given.gave : null;
+  const { gave: _g, spent: _s, ...plain } = e;
+  const put: Effect = { ...plain, ...(gave ? { gave } : {}), ...(gave && made?.spent ? { spent: true } : {}) };
+  return { res: given.res, effects: now ? b.effects.map((x, i) => (i === at ? put : x)) : [...b.effects, put] };
+}
+
+/** Moves effect `e`'s count by `by`; at 0 or under it ends, unless it keeps (then it stays at 0). Returns its count, and what ended. */
+export function stepCount(b: Bearer, e: Effect, by: number, made: EffectCounted | undefined, all: Kinds): Bearer & { n: number; off: Effect[] } {
+  if (!made?.count) return { ...b, n: 0, off: [] };
+  const k = varKey(made.count), n = Math.max(made.keep ? 0 : -EFFECT_RES.value, Math.min(EFFECT_RES.value, (e.vars?.[k] ?? 0) + by));
+  if (n <= 0 && !made.keep) return { ...takeOff(b, x => x.id === e.id, all), n };
+  return { ...recount(b, { ...e, vars: { ...e.vars, [k]: n } }, made, all), n, off: [] };
+}
+
+/**
+ * What a bearer's effects do by themselves when `when` happens: their counts move, they end, they put others on. Returns the
+ * effects changed as they were before (to take it back), the effects to put on (and which effect put each), and what to say.
+ */
+export function fire(b: Bearer, when: EffectWhen, find: (name: string) => EffectCounted | undefined, all: Kinds):
+  Bearer & { was: Effect[]; put: { name: string; from: Effect }[]; off: Effect[]; said: string[] } {
+  const was: Effect[] = [], put: { name: string; from: Effect }[] = [], off: Effect[] = [], said: string[] = [];
+  for (const e of [...b.effects]) {
+    if (!b.effects.some(x => x.id === e.id)) continue;                // it ended with another
+    const made = find(e.name);
+    const on = (made?.on ?? []).filter(x => x.when === when && (!x.if || (e.vars?.[varKey(x.if)] ?? 0) !== 0));
+    if (!on.length) continue;
+    for (const x of on) if (x.put) put.push({ name: x.put, from: e });
+    const by = made?.count ? on.reduce((n, x) => n + (x.count ?? 0), 0) : 0;
+    if (!by && !on.some(x => x.end)) continue;
+    was.push(e);
+    const s = on.some(x => x.end) ? { ...takeOff(b, x => x.id === e.id, all), n: 0 } : stepCount(b, e, by, made, all);
+    b = { res: s.res, effects: s.effects };
+    off.push(...s.off);
+    said.push(s.off.length ? `${e.name} ended` : `${e.name}: ${s.n}`);
+  }
+  return { ...b, was, put, off, said };
+}
+
+/** Puts back effects as they were before they fired (a roll taken back): one that ended comes back, without what it brought. */
+export function unfire(b: Bearer, was: Effect[], find: (name: string) => EffectCounted | undefined, all: Kinds): Bearer {
+  for (const e of was) b = recount(b, e, find(e.name), all);
+  return b;
+}
 
 // ---------------------------------------------------------------- into the sheet
 /**

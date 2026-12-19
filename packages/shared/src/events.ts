@@ -160,6 +160,10 @@ export interface ClientToServerEvents {
   /** turns: null = until it's taken off */
   "effect:add": (d: { id: string; name: string; /** a number, or dice ("1d4") */ turns: number | string | null }, answer?: Answer) => void;
   "effect:remove": (d: { id: string; effect: string }, answer?: Answer) => void;
+  /** +1 or -1 to an effect's count (or to the uses left of an action) */
+  "effect:count": (d: { id: string; effect: string; by: number }, answer?: Answer) => void;
+  /** token `id` uses an action that may be used `n` times each round, scene or day: refused when none are left */
+  "effect:use": (d: { id: string; name: string; n: number; per: string }, answer?: Answer) => void;
 
   // drawing on the map one looks at
   "draw:add": (d: { drawing: NewDrawing }, answer?: Answer) => void;

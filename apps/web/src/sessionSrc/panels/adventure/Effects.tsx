@@ -1,13 +1,13 @@
 // Effects.tsx — what's on a token (blind, blessed…): each with how many turns it still lasts, and "+" to put on another.
 import { useState, type FormEvent } from "react";
-import { LIMITS, canAddEffects, canRemoveEffect, effectText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
+import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
 import deleteIcon from "../../../../assets/deleteIcon.png";
 import { effectLook, picturedEffects } from "../../../shared/effectLook";
 import { lastsText } from "../../../shared/effectText";
 import { IconButton } from "../../../ui/IconButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction } from "../../../ui/useAction";
-import { addEffect, removeEffect } from "../../store/actions";
+import { addEffect, countEffect, removeEffect } from "../../store/actions";
 import { useLight, useTable } from "../../store/useTable";
 import { t as tr, tn } from "../../../i18n/i18n";
 
@@ -16,32 +16,43 @@ export const knownEffects = (tokens: Token[]) =>
   [...new Set([...tokens.flatMap(t => t.effects ?? []).map(e => e.name.toLowerCase()), ...picturedEffects()])].sort();
 
 export function Effects({ token: t }: { token: Token }) {
-  const role = useTable(s => s.role), myKey = useTable(s => s.myKey), light = useLight();   // a light table has no effects
+  const role = useTable(s => s.role), myKey = useTable(s => s.myKey), light = useLight(), made = useTable(s => s.system.effects);   // a light table has no effects
   const [adding, setAdding] = useState(false);
   const { run, notice } = useAction((e: Effect) => removeEffect(t.id, e.id), err => err.message);
+  const counted = useAction((e: Effect, by: 1 | -1) => countEffect(t.id, e.id, by), err => err.message);
+  const countFor = (e: Effect) => (e.uses ? { n: e.uses.left, of: e.uses.n } : (n => (n === null ? undefined : { n }))(countOf(e, made.find(x => x.name.toLowerCase() === e.name.toLowerCase()))));
 
   return (
     <div className="effects">
-      {(t.effects ?? []).map(e => (
-        <Chip key={e.id} effect={e} tied={e.from ? t.effects?.find(x => x.id === e.from)?.name : undefined} onRemove={canRemoveEffect(role, myKey, t, e) ? () => void run(e) : undefined} />
-      ))}
+      {(t.effects ?? []).map(e => {
+        const may = canRemoveEffect(role, myKey, t, e);
+        return <Chip key={e.id} effect={e} tied={e.from ? t.effects?.find(x => x.id === e.from)?.name : undefined} count={countFor(e)}
+                     onStep={may ? by => void counted.run(e, by) : undefined} onRemove={may ? () => void run(e) : undefined} />;
+      })}
       {canAddEffects(role) && !light && (
         <button type="button" className={adding ? "effect-add active" : "effect-add"} title={tr("adventure.addEffect")}
                 aria-label={tr("adventure.addEffectTo", { name: t.name || tr("adventure.thisToken") })} aria-expanded={adding} onClick={() => setAdding(!adding)}>+</button>
       )}
       {adding && <NewEffect token={t} done={() => setAdding(false)} />}
-      <InlineNotice notice={notice} />
+      <InlineNotice notice={notice ?? counted.notice} />
     </div>
   );
 }
 
-/** `tied`: the effect that brought it, which it ends with. */
-function Chip({ effect: e, tied, onRemove }: { effect: Effect; tied?: string; onRemove?: () => void }) {
+/** `tied`: the effect that brought it, which it ends with. `count`: the count it keeps, or an action's uses left (of `of`). */
+function Chip({ effect: e, tied, count, onStep, onRemove }: { effect: Effect; tied?: string; count?: { n: number; of?: number }; onStep?: (by: 1 | -1) => void; onRemove?: () => void }) {
   const look = effectLook(e.name);
   return (
     <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name })}>
       {look.icon && <img src={look.icon} alt="" />}
       {e.name}{e.turns !== null && <b>{e.turns}</b>}
+      {count && (
+        <span className="effect-count">
+          {onStep && <button type="button" aria-label={tr("adventure.countDown", { effect: e.name })} title={tr("adventure.countDown", { effect: e.name })} onClick={() => onStep(-1)}>−</button>}
+          <i>{count.of === undefined ? count.n : `${count.n}/${count.of}`}</i>
+          {onStep && <button type="button" aria-label={tr("adventure.countUp", { effect: e.name })} title={tr("adventure.countUp", { effect: e.name })} onClick={() => onStep(1)}>+</button>}
+        </span>
+      )}
       {onRemove && <button type="button" aria-label={tr("adventure.removeEffect", { effect: effectText(e) })} title={tr("common.remove")} onClick={onRemove}>×</button>}
     </span>
   );

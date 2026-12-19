@@ -2,7 +2,7 @@
 
 A system file holds a table's rules: how its dice are rolled, what a critical does, how distances are measured, its resources and its effects. Save one from **Game master panel → System → Saved systems**, build one with no table at all in the **System workshop** (Profile → Create), or write your own, and load it on any table: drop it there, or pick it from your library, Google Drive, OneDrive or a link. The workshop's shelf lists the systems people shared, to clone.
 
-It is JSON. The file may end in `.json` or `.txt`, up to 2 MB (its converters and model sheets are inside it).
+It is JSON. The file may end in `.json` or `.txt`, up to 4 MB (its converters, model sheets and library of actions are inside it).
 
 New to it? [Building a game, step by step](guide-building-a-game.md) builds a D&D 5e system tab by tab, with the JSON of each step.
 
@@ -132,6 +132,10 @@ More an effect may have:
 | `turnRoll` | `{ "dice", "ends" }`: dice rolled at the start of its bearer's turn, said in the chat (may use the bearer's values: `"1d20+%Fort"`); a total at or over `ends` ends it |
 | `miss` | `{ "by", "at" }`: the % chance an attack misses anyway, for attacks its bearer makes (`by`) or attacks made at it (`at`); the biggest counts |
 | `params` | up to 6 `{ "name", "default" }` its values use as `%Name` (`"%Bônus"`): an action casting it passes its number fields of that name (after its options), else the caster's sheet entry, else `default` |
+| `count` | one of its `params` that the token keeps as a count: the effect's chip shows it with −/+ (for whoever may remove the effect), its values follow it, and it ends at 0 |
+| `step` | how much each −/+ moves the count (1–99, default 1) |
+| `keep` | `true`: it doesn't end at 0 (the count stays at 0) |
+| `on` | up to 4 triggers, each `{ "when", "count", "put", "end", "if" }`: `when` is `"hit"` (an attack hits its bearer), `"missed"` (an attack misses it) or `"turn"` (its bearer's turn starts); `count` moves the count (−99 to 99); `put` is an effect put on the attacker (at `"turn"`, on its bearer), lasting its own `duration` and using this effect's values; `end: true` ends it; `if` names a param: the trigger acts only while it isn't 0 |
 
 ```json
 [
@@ -139,6 +143,16 @@ More an effect may have:
   { "name": "Poisoned", "mods": [{ "rollable": "Attack rolls", "value": -2 }], "res": [{ "resource": "HP", "value": "-1d4", "when": "turn" }], "turnRoll": { "dice": "1d20+%Fort", "ends": 15 } }
 ]
 ```
+
+Mirror images: three images, +2 Defense each (`Bônus` 6), one lost to each miss; the attacker is dazzled when the caster took the flash (`Clarão` 1, passed by the action's option):
+
+```json
+{ "name": "Imagem Espelhada", "mods": [], "duration": "scene", "res": [{ "resource": "Defesa", "value": "%Bônus", "when": "while" }],
+  "params": [{ "name": "Bônus", "default": 6 }, { "name": "Clarão", "default": 0 }], "count": "Bônus", "step": 2,
+  "on": [{ "when": "missed", "count": -2 }, { "when": "missed", "put": "Ofuscado", "if": "Clarão" }] }
+```
+
+An undone roll gives the count back and takes off what its triggers put. A trigger's `if` and the count's param are sent with the cast like the others.
 
 A `rollable`, a `resource` or a turn `part` may name one of the action lists (`actions.lists`, like `"Perícias"`): it is each of that list's options, read when it is played, so editing the list changes the effect. A name written on its own wins over the same one from a list (`+2` on `"Perícias"` and `+4` on `"Furtividade"`: Furtividade gets +4). In the effects editor, each list that holds sheet rolls is a section: its "All" row is the list's name, then its options; a ⚠ marks an option no sheet has.
 
@@ -187,9 +201,11 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 |---|---|
 | `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
-| `library` | Up to 300 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
+| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields); the builder edits them under its steps. See the sheet's `action`.
+
+An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`, how many times it may be used each round, scene or day. Casting it spends one; with none left it isn't cast. Its bearer keeps what's left as an effect named `◷ ` and the action's name (`◷ Fúria`, shown `1/3`), gone (all back) at its bearer's next turn (`round`), at the scene's end (`scene`), or when the master removes it (`day`).
 
 A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own), or `"save"` (text or a choice like *Vontade anula*, *Fortitude metade*: the resistance, its first word the save and *metade/anula/parcial* what a success does; *nenhuma* or *-* removes it), `"defense"` (a choice from `"@defenses"`: what an attack is compared to), `"threat"` and `"times"` (a number or formula: an attack's critical range and multiplier, 19 and 3 for *19/x3*) or `"type"` (text or a choice: an attack's damage type, *Corte*, *Fogo*), `"react"` (text or a choice: what the entry does when its bearer is hit, in the maker's own words, *metade*, *reduz o dano em*, *aumenta a defesa em*, *teste*) and `"reactBy"` (a number or formula: how much, for all but *metade*). One of each per kind.
 

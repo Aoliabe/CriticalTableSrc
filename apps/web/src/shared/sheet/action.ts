@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, actionKind, actionList, listColumn, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay } from "@criticaltable/shared";
+import { aimedRoll, actionKind, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type UsesPer } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -73,6 +73,8 @@ export type Action = {
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
+  /** used at most `n` times each round, scene or day: its bearer keeps what is left as an effect ("◷ Name"), refused at 0 */
+  uses?: { n: number; per: UsesPer };
   steps: ActionStep[];
   /** its formula fields worked out on the sheet (filled by `settle`) */
   worked?: Record<string, number>;
@@ -217,6 +219,8 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (resource && formula && cost.length < LIMIT.costs) cost.push({ resource, formula, ...(most ? { most } : {}) });
   }
   if (cost.length) out.cost = cost;
+  const uses = Math.round(Number(r.uses?.n));
+  if (uses >= 1 && USES_PER.includes(r.uses?.per)) out.uses = { n: Math.min(uses, USES_MAX), per: r.uses.per };
   for (const s of Array.isArray(r.steps) ? r.steps.slice(0, LIMIT.steps) : []) {
     if (!s || !STEP_KINDS.includes(s.do)) continue;
     const step: ActionStep = { do: s.do };

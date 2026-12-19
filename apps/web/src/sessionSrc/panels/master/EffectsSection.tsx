@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect } from "@criticaltable/shared";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_COSTS, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectCost, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -128,6 +128,7 @@ function Effects() {
               e.includes?.length && t("effects.includesShort", { names: e.includes.join(", ") }), e.repeat && t("effects.repeatShort", { name: e.repeat }),
               e.turnRoll && (e.turnRoll.ends === undefined ? t("effects.turnRollShort", { dice: e.turnRoll.dice }) : t("effects.turnRollEndsShort", { dice: e.turnRoll.dice, n: e.turnRoll.ends })),
               e.miss?.by && t("effects.missByShort", { n: e.miss.by }), e.miss?.at && t("effects.missAtShort", { n: e.miss.at }),
+              e.count && t("effects.countShort", { name: e.count }), e.on?.length && t("effects.onShort", { n: e.on.length }),
             ].filter(Boolean).join(", ")}</small>
           </span>
           <button type="button" className="grey-button" disabled={busy} onClick={() => setEditing(e)}>{t("characters.editShort")}</button>
@@ -153,6 +154,12 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   // its parameters, %Name in its values: "Bônus: 2, Dados" (the action casting it passes them; else the caster's sheet, else the default)
   const [params, setParams] = useState((effect.params ?? []).map(p => (p.default === undefined ? p.name : `${p.name}: ${p.default}`)).join(", "));
   const [missBy, setMissBy] = useState(effect.miss?.by ? String(effect.miss.by) : ""), [missAt, setMissAt] = useState(effect.miss?.at ? String(effect.miss.at) : "");
+  // the parameter it counts (+/− on the token, ends at 0 unless kept), and what it does when its bearer is hit, missed, or starts a turn
+  const paramNames = params.split(",").map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
+  const [count, setCount] = useState(effect.count ?? ""), [step, setStep] = useState(effect.step ? String(effect.step) : ""), [keep, setKeep] = useState(!!effect.keep);
+  type TrigRow = { when: EffectWhen; count: string; put: string; end: boolean; if: string };
+  const [trigs, setTrigs] = useState<TrigRow[]>(() => (effect.on ?? []).map(x => ({ when: x.when, count: x.count ? String(x.count) : "", put: x.put ?? "", end: !!x.end, if: x.if ?? "" })));
+  const trig = (i: number, patch: Partial<TrigRow>) => setTrigs(all => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.map(m => [m.rollable, String(m.value)])));
   const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.map(m => m.rollable)));
   const [wrong, setWrong] = useState<string | null>(null);
@@ -245,15 +252,19 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const life = { ...(brings.length ? { includes: brings } : {}), ...(repeat.trim() && !same(repeat.trim(), name.trim()) ? { repeat: repeat.trim() } : {}),
       ...(dice ? { turnRoll: { dice, ...(ends !== undefined ? { ends } : {}) } } : {}), ...(miss.by || miss.at ? { miss } : {}) };
     const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, group: _g,
-      includes: _i, repeat: _e, turnRoll: _n, miss: _m, params: _q, ...rest } = effect;
+      includes: _i, repeat: _e, turnRoll: _n, miss: _m, params: _q, count: _k, step: _st, keep: _kp, on: _on, ...rest } = effect;
     const given = cleanParams(params.split(",").map(x => { const [n, d] = x.split(":"); return { name: n ?? "", ...(d?.trim() ? { default: Number(d) } : {}) }; }));
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));
+    const counts = count && given.some(p => same(p.name, count)) ? count : "", by = Math.round(Number(step) || 1);
+    const fires = trigs.map((x): EffectTrigger => ({ when: x.when, ...(counts && Math.round(Number(x.count)) ? { count: Math.round(Number(x.count)) } : {}),
+      ...(x.put.trim() ? { put: x.put.trim() } : {}), ...(x.end ? { end: true as const } : {}), ...(x.if ? { if: x.if } : {}) })).filter(x => x.count || x.put || x.end);
+    const counting = { ...(counts ? { count: counts, ...(by > 1 ? { step: by } : {}), ...(keep ? { keep: true } : {}) } : {}), ...(fires.length ? { on: fires } : {}) };
     onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}), ...(save.trim() ? { save: save.trim() } : {}), ...(onSave_.trim() ? { onSave: onSave_.trim() } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(paid.length ? { cost: paid } : {}), ...(self.trim() ? { self: self.trim() } : {}),
       ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}),
-      ...(group.trim() ? { group: group.trim() } : {}), ...(given.length ? { params: given } : {}), ...life }, rules);
+      ...(group.trim() ? { group: group.trim() } : {}), ...(given.length ? { params: given } : {}), ...life, ...counting }, rules);
   };
 
   return (
@@ -317,6 +328,41 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
                value={missBy} onChange={e => setMissBy(e.target.value)} />
         <input className="session-input-text" type="number" min={0} max={100} placeholder={t("effects.missAt")} aria-label={t("effects.missAt")} title={t("effects.missAtHint")}
                value={missAt} onChange={e => setMissAt(e.target.value)} />
+      </div>
+      <div className="effect-count-row" title={t("effects.countHint")}>
+        <span className="effect-list-head">{t("effects.count")}</span>
+        <select className="select-dropdown" aria-label={t("effects.count")} value={count} onChange={e => setCount(e.target.value)}>
+          <option value="">{t("effects.countNone")}</option>
+          {[...new Set([...paramNames, ...(count ? [count] : [])])].map(p => <option key={p} value={p}>{p}</option>)}
+        </select>
+        {count && <>
+          <input className="session-input-text" type="number" min={1} max={EFFECT_TRIGGERS.step} placeholder={t("effects.step")} aria-label={t("effects.step")} title={t("effects.stepHint")}
+                 value={step} onChange={e => setStep(e.target.value)} />
+          <label title={t("effects.keepHint")}><input type="checkbox" checked={keep} onChange={e => setKeep(e.target.checked)} /> {t("effects.keep")}</label>
+        </>}
+      </div>
+      <div className="effect-triggers" title={t("effects.onHint")}>
+        <span className="effect-list-head">{t("effects.on")}</span>
+        {trigs.map((x, i) => (
+          <span key={i} className="effect-trigger">
+            <select className="select-dropdown" aria-label={t("effects.on")} value={x.when} onChange={e => trig(i, { when: e.target.value as EffectWhen })}>
+              {EFFECT_WHEN.map(w => <option key={w} value={w}>{t(`effects.on.${w}`)}</option>)}
+            </select>
+            <input className="session-input-text" type="number" min={-EFFECT_TRIGGERS.step} max={EFFECT_TRIGGERS.step} placeholder={t("effects.on.count")} aria-label={t("effects.on.count")}
+                   title={t("effects.on.count")} value={x.count} disabled={!count} onChange={e => trig(i, { count: e.target.value })} />
+            <input className="session-input-text" list="effect-others" maxLength={LIMITS.effectName} placeholder={t("effects.on.put")} aria-label={t("effects.on.put")}
+                   title={t("effects.on.putHint")} value={x.put} onChange={e => trig(i, { put: e.target.value })} />
+            <label><input type="checkbox" checked={x.end} onChange={e => trig(i, { end: e.target.checked })} /> {t("effects.on.end")}</label>
+            <select className="select-dropdown" aria-label={t("effects.on.if")} title={t("effects.on.ifHint")} value={x.if} onChange={e => trig(i, { if: e.target.value })}>
+              <option value="">{t("effects.on.always")}</option>
+              {[...new Set([...paramNames, ...(x.if ? [x.if] : [])])].map(p => <option key={p} value={p}>{t("effects.on.ifParam", { name: p })}</option>)}
+            </select>
+            <button type="button" className="grey-button" aria-label={t("effects.on.remove")} onClick={() => setTrigs(all => all.filter((_, j) => j !== i))}>×</button>
+          </span>
+        ))}
+        {trigs.length < EFFECT_TRIGGERS.count && (
+          <button type="button" className="grey-button" onClick={() => setTrigs(all => [...all, { when: "hit", count: "", put: "", end: false, if: "" }])}>+ {t("effects.on.add")}</button>
+        )}
       </div>
       {resources.length > 0 && (
         <select className="select-dropdown effect-when" aria-label={t("effects.turnStart")} value={start ? "start" : "end"} disabled={!eachTurn}
