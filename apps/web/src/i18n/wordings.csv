@@ -1050,13 +1050,20 @@ gm.actions.dc,DC,CD
 gm.actions.lists,Lists,Listas
 gm.actions.lists.hint,"Choices a field can use, like activations or ranges. A number is optional, such as a distance.","Escolhas que um campo pode usar, como execuções ou alcances. O número é opcional, como uma distância."
 gm.actions.columns,Columns,Colunas
-gm.actions.columns.hint,"What each option has besides its number. Formulas read a number as %{Field:Column}; a save and an outcome make the resistance.","O que cada opção tem além do número. Fórmulas leem um número como %{Campo:Coluna}; um teste e um resultado fazem a resistência."
+gm.actions.columns.hint,"What each option has besides its number. Formulas read it as %{Field:Column}; a save and an outcome make the resistance; a damage or effects column makes the list's options outcomes.","O que cada opção tem além do número. Fórmulas leem como %{Campo:Coluna}; um teste e um resultado fazem a resistência; uma coluna de dano ou efeitos faz das opções resultados."
 gm.actions.column,Column,Coluna
 gm.actions.columnKind,Column kind,Tipo de coluna
 gm.actions.column.number,Number,Número
 gm.actions.column.text,Text or dice,Texto ou dados
 gm.actions.column.save,Save,Teste de resistência
 gm.actions.column.outcome,On a success,No sucesso
+gm.actions.column.list,From a list,De uma lista
+gm.actions.column.of,Which list,Qual lista
+gm.actions.column.damage,Damage left,Dano que sobra
+gm.actions.column.effects,Effects left,Efeitos que ficam
+gm.actions.effects.none,None,Nenhum
+gm.actions.effects.all,All,Todos
+gm.actions.effects.half,"All, half the turns","Todos, metade dos turnos"
 gm.actions.list,List,Lista
 gm.actions.option,Option,Opção
 gm.actions.number,Number,Número
@@ -1132,7 +1139,9 @@ gm.actions.option.dc,Added DC,CD a mais
 gm.actions.option.step,Dice go to,Dados vão para
 gm.actions.option.anyStep,Any roll,Qualquer rolagem
 gm.actions.option.max,"Times (a number or a formula: floor(%Nível/4))","Vezes (número ou fórmula: floor(%Nível/4))"
-gm.actions.option.fields,"Sets, e.g. Alcance: Longo; adds with a sign: Bônus: +1","Muda, ex.: Alcance: Longo; soma com sinal: Bônus: +1"
+gm.actions.option.prop,What it changes,O que muda
+gm.actions.option.value,"A value sets it; a sign adds (+1, +1d6)","Um valor define; com sinal soma (+1, +1d6)"
+gm.actions.option.add,Change,Mudança
 gm.actions.words,What it says,O que diz
 gm.actions.up,Move up,Subir
 gm.actions.text,Description,Descrição

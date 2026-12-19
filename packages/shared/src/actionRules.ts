@@ -32,13 +32,35 @@ export type OptionTurn = { role?: OptionRole; or?: string; takes?: { name: strin
 export type ActionOption = { name: string; value?: number; turn?: OptionTurn; cells?: Record<string, string | number> };
 /**
  * A list's column beyond its number: what each option has in it. Some the table reads: `save`, the test a resistance rolls
- * (Vontade); `outcome`, what a success does (none, half, partial). A `number` (or `text`, dice too) is read in formulas as
- * %{Field:Column}: the column of the option the field picked ("%{Tamanho:Dano}").
+ * (Vontade); `outcome`, what a success does (none, half, partial, or an option of an outcomes list). A `number` (or `text`,
+ * dice too) is read in formulas as %{Field:Column}: the column of the option the field picked ("%{Tamanho:Dano}"). `list`: one
+ * of another list's options (`list` names it). An outcomes list is one with a `damage` column (what's left of the damage on a
+ * success: "%Dano/2", any name not a resource being the damage) or an `effects` one (which of the attack's effects stay).
  */
-export const COLUMN_KINDS = ["number", "text", "save", "outcome"] as const;
+export const COLUMN_KINDS = ["number", "text", "list", "save", "outcome", "damage", "effects"] as const;
 export type ColumnKind = (typeof COLUMN_KINDS)[number];
 export const OUTCOMES = ["none", "half", "partial"] as const;
-export type ListColumn = { name: string; kind: ColumnKind };
+/** Which of the attack's effects stay on a success: none, all, half their turns (the table's rule when not said). */
+export const OUTCOME_EFFECTS = ["none", "all", "half"] as const;
+export type ListColumn = { name: string; kind: ColumnKind; list?: string };
+/** A resistance's success, as an outcomes list's option says it. */
+export type SaveOutcome = { name: string; left?: string; effects?: (typeof OUTCOME_EFFECTS)[number] };
+/** The lists whose options are outcomes: with a damage or an effects column. */
+export const outcomeLists = (r: Pick<ActionRules, "lists">) => r.lists.filter(l => l.columns?.some(c => c.kind === "damage" || c.kind === "effects"));
+/** An outcomes list's option by name: what's left of the damage and which effects stay. */
+export function saveOutcomeOf(r: Pick<ActionRules, "lists">, name: string | undefined): SaveOutcome | undefined {
+  const n = (name ?? "").trim().toLowerCase();
+  if (!n) return undefined;
+  for (const l of outcomeLists(r)) {
+    const o = l.options.find(x => x.name.toLowerCase() === n);
+    if (!o) continue;
+    const dmg = l.columns!.find(c => c.kind === "damage"), eff = l.columns!.find(c => c.kind === "effects");
+    const left = dmg && o.cells?.[dmg.name], effects = eff && o.cells?.[eff.name];
+    return { name: o.name, ...(typeof left === "string" || typeof left === "number" ? { left: String(left) } : {}),
+      ...(OUTCOME_EFFECTS.includes(effects as never) ? { effects: effects as SaveOutcome["effects"] } : {}) };
+  }
+  return undefined;
+}
 /** `pin`: shown in the roll pop-up, to pick one of its options for the roll (they go with it as tags the targets' rules may name). */
 export type ActionList = { name: string; options: ActionOption[]; pin?: boolean; columns?: ListColumn[] };
 export type ActionFieldDef = {
@@ -101,7 +123,9 @@ const bounded = (n: number) => Math.max(-ACTION_RULES.value, Math.min(Math.round
 function cell(kind: ColumnKind, v: unknown): string | number | undefined {
   if (kind === "number") { const n = toNumber(v); return n === undefined ? undefined : bounded(n); }
   const w = word(typeof v === "number" ? String(v) : v, ACTION_RULES.text);
-  if (kind === "outcome") return OUTCOMES.find(o => o === w.toLowerCase());
+  if (kind === "outcome") return OUTCOMES.find(o => o === w.toLowerCase()) ?? (w || undefined);   // or an outcomes list's option
+  if (kind === "effects") return OUTCOME_EFFECTS.find(o => o === w.toLowerCase());
+  if (kind === "damage") return word(typeof v === "number" ? String(v) : v, ACTION_RULES.formula) || undefined;
   return w || undefined;
 }
 const optionOf = (columns: ListColumn[]) => (x: any, name: string): ActionOption => {
@@ -133,7 +157,10 @@ export function cleanActionRules(raw: unknown): ActionRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
   const old = !Array.isArray(r.lists) && (Array.isArray(r.activations) || Array.isArray(r.ranges)) ? oldLists(r) : null;
   const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => {
-    const columns = named<ListColumn>(x.columns, ACTION_RULES.columns, (c, cname) => ({ name: cname, kind: COLUMN_KINDS.includes(c.kind) ? c.kind : "number" }))
+    const columns = named<ListColumn>(x.columns, ACTION_RULES.columns, (c, cname) => {
+      const kind: ColumnKind = COLUMN_KINDS.includes(c.kind) ? c.kind : "number", list = word(c.list);
+      return kind === "list" ? { name: cname, kind, ...(list ? { list } : {}) } : { name: cname, kind };
+    })
       .filter(c => !c.name.includes(":"));
     return { name, options: named(x.options, ACTION_RULES.options, optionOf(columns)), ...(x.pin === true ? { pin: true } : {}), ...(columns.length ? { columns } : {}) };
   });

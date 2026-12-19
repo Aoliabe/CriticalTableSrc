@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
+import { actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, optionText, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -133,13 +133,26 @@ describe("passives", () => {
     expect(got.options!.map(o => o.n)).toEqual([{ cost: 1, dc: 0, dice: "1d6" }, { cost: 0, dc: 0, dice: "" }, { cost: 0, dc: 2, dice: "" }]);
     const cast = withOptions(got, [2, 1, 1]);
     expect(cast.chosen).toEqual(["Aumentar dano x2", "Ampliar", "Penetrar"]);
-    expect(cast.extra).toBe(2);
+    expect(cast.extra).toEqual({ "": 2 });
     expect(cast.action.cost![0]!.value).toBe(3);
     expect(cast.action.resist!.n).toBe(16);
     expect(cast.action.steps.map(s => s.boost)).toEqual(["+1d6+1d6", undefined]);
     expect(cast.action.fields).toEqual({ Alcance: "Longo" });
     expect(got.cost![0]!.value).toBe(1);                       // the sheet's own is left as is
     expect(withOptions(got, [99]).chosen).toEqual(["Aumentar dano x9"]);
+  });
+
+  it("option rows: a cost row adds to its own line, a dice row is written after the field", () => {
+    const raw = { fields: { Dano: "6d6" }, cost: [{ resource: "PM", formula: "3" }, { resource: "PV", formula: "1" }], steps: [{ do: "atk", dice: "%{Dano}" }],
+      options: [{ name: "Mais", costs: { PV: "2" }, fields: { Dano: "+1d6" }, max: 3 }] };
+    const sheet = cleanSheet({ name: "x", sections: [{ title: "", entries: [{ label: "Bola", action: raw }] }] });
+    const got = sheet.sections[0]!.entries[0]!.action!;
+    expect(got.options![0]!.n).toEqual({ cost: 2, dc: 0, dice: "", costs: { PV: 2 } });
+    const cast = withOptions(got, [2]);
+    expect(cast.extra).toEqual({ PV: 4 });
+    expect(cast.action.cost!.map(c => c.value)).toEqual([3, 5]);
+    expect(cast.action.fields!.Dano).toBe("6d6+1d6+1d6");
+    expect(optionText(got.options![0]!, "PM")).toBe("+2 PV · Dano: +1d6");
   });
 });
 

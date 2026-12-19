@@ -4,20 +4,26 @@
 // is offered. The cost goes with the first pop-up (spent there, or changed there). An action with options (enhancements) waits
 // for them to be ticked: "Cast" (or a step) starts it, and they're said with the resistance.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LIMITS } from "@criticaltable/shared";
+import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, castFacts, costResource, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, addedCost, castFacts, costResource, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { say } from "../../store/actions";
-import { aim, cast, table, tableRules, type Cast } from "../../store/tableStore";
+import { aim, cast, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
 /** "Reflexos CD 15, metade": the resistance as the chat says it. */
 export const resistText = (r: NonNullable<ReturnType<typeof castFacts>["resist"]>) =>
-  `${r.save}${r.dc ? ` ${t("gm.actions.dc")} ${r.dc}` : ""}${r.onSuccess ? `, ${t(`gm.actions.onSuccess.${r.onSuccess}`)}` : ""}`;
+  `${r.save}${r.dc ? ` ${t("gm.actions.dc")} ${r.dc}` : ""}${r.onSuccess ? `, ${t(`gm.actions.onSuccess.${r.onSuccess}`)}` : r.outcome ? `, ${r.outcome}` : ""}`;
+
+/** The resistance as the roll pop-up takes it: an outcomes list's option worked out (what's left of the damage, which effects stay). */
+function resistFor(r: NonNullable<ReturnType<typeof castFacts>["resist"]>): NonNullable<Aim["resist"]> {
+  const { outcome, ...rest } = r, o = outcome ? saveOutcomeOf(tableRules(), outcome) : undefined;
+  return { ...rest, ...(o ? { outcome: o.name, ...(o.left ? { left: o.left } : {}), ...(o.effects ? { effects: o.effects } : {}) } : {}) };
+}
 
 const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
   : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label, s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ");
@@ -29,7 +35,7 @@ export function CastPanel({ at }: { at: Cast }) {
   const steps = applied.action.steps, facts = castFacts(applied.action);
   // worked out again (options changed its fields): the action's own costs; else the entry's, with what the options add
   const own = applied.reworked && applied.action.cost?.every(c => c.value !== undefined) ? applied.action.cost.map(c => ({ resource: costResource(c), value: c.value! })) : undefined;
-  const costs = own ?? at.costs?.map(c => ({ ...c, value: Math.max(0, c.value + applied.extra) }));
+  const costs = own ?? at.costs?.map((c, j) => ({ ...c, value: Math.max(0, c.value + addedCost(applied.extra, { resource: at.action.cost?.[j]?.resource ?? c.resource, of: c.resource }, j === 0)) }));
   const unit = (at.action.cost?.[0] && costResource(at.action.cost[0])) ?? at.costs?.[0]?.resource ?? "";
   const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
@@ -50,7 +56,7 @@ export function CastPanel({ at }: { at: Cast }) {
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
-      ...(!paid.current && costs ? { costs } : {}), ...(facts.resist ? { resist: facts.resist } : {}) });
+      ...(!paid.current && costs ? { costs } : {}), ...(facts.resist ? { resist: resistFor(facts.resist) } : {}) });
     open.current = i;
     return true;
   };

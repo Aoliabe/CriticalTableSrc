@@ -246,6 +246,20 @@ describe("rolls on targets", () => {
     expect(await effectsOf(orc.id)).toContain("Burning");
   });
 
+  it("a save's outcome from a list: what's left of the damage as a formula, which effects stay", async () => {
+    const { gm, ann, t, res, nor } = await party();
+    const effectsOf = async (id: string) => (await tokens(gm, t)).find(x => x.id === id).effects?.map((e: any) => [e.name, e.turns]) ?? [];
+    expect(await gm.ack("settings:set", { system: { targets: { saveBy: "targets" } } })).toEqual({ ok: true });
+    const before = await hp(gm, t, nor.id, res), said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "30", targets: [nor.id], resources: [res], effects: [{ name: "Burning", turns: 4 }],
+      save: { name: "Reflexos", dc: 10, outcome: "Um terço", left: "%Dano/3", effects: "half" } })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.save).toMatchObject({ outcome: "Um terço", left: "%Dano/3", effects: "half" });
+    expect(await ann.ack("chat:save", { id: m.id, token: nor.id, dice: "1d2+20" })).toEqual({ ok: true });
+    expect(await hp(gm, t, nor.id, res)).toBe(before - 10);
+    expect(await effectsOf(nor.id)).toEqual([["Burning", 2]]);
+  });
+
   it("an opposed roll (a maneuver): each target rolls against the test, the roll goes on those it beats once all have", async () => {
     const { gm, ann, t, res, orc, nor } = await party();
     const effectsOf = async (id: string) => (await tokens(gm, t)).find(x => x.id === id).effects?.map((e: any) => e.name) ?? [];

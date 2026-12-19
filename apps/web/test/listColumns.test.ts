@@ -76,3 +76,21 @@ describe("damage names from a list", () => {
     expect(gone.targets.elementsList).toBeUndefined();
   });
 });
+
+describe("outcome lists and list columns", () => {
+  it("keeps a column's list, picks outcomes from a list, and works out what a save leaves", async () => {
+    const { saveOutcomeOf, outcomeShare } = await import("@criticaltable/shared");
+    const r = cleanActionRules({ lists: [
+      { name: "Resultados", columns: [{ name: "Dano", kind: "damage" }, { name: "Efeitos", kind: "effects" }],
+        options: [{ name: "Um terço", cells: { Dano: "%Dano/3", Efeitos: "half" } }, { name: "Ruim", cells: { Efeitos: "talvez" } }] },
+      { name: "Resistência", columns: [{ name: "Teste", kind: "save" }, { name: "Sucesso", kind: "outcome" }, { name: "Elemento", kind: "list", list: "@damage" }],
+        options: [{ name: "Ref", cells: { Teste: "Reflexos", Sucesso: "Um terço", Elemento: "Fogo" } }] },
+    ] });
+    expect(r.lists[1]!.columns![2]).toEqual({ name: "Elemento", kind: "list", list: "@damage" });
+    expect(r.lists[1]!.options[0]!.cells).toEqual({ Teste: "Reflexos", Sucesso: "Um terço", Elemento: "Fogo" });
+    expect(r.lists[0]!.options[1]!.cells).toBeUndefined();                       // not one of the effects
+    expect(saveOutcomeOf(r, "um terço")).toEqual({ name: "Um terço", left: "%Dano/3", effects: "half" });
+    expect(outcomeShare("%Dano/3", 30, () => null)).toBe(1 / 3);
+    expect(outcomeShare("%Dano-%RD", 30, n => (n === "RD" ? 5 : null))).toBeCloseTo(25 / 30);
+  });
+});

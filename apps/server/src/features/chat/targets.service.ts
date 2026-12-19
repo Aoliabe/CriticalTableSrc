@@ -6,7 +6,7 @@ import {
   FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
-  bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, bonusOf, type Ties, type Outcome, type System, type RollSave,
+  bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, withParams,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
@@ -71,7 +71,9 @@ function saveAsked(raw: any): Omit<RollSave, "ask"> | null {
   const name = nameLine(raw?.name, 40), dc = Number(raw?.dc);
   if (!name || raw?.dc === "" || raw?.dc == null || !Number.isFinite(dc)) return null;
   const onSuccess = (SAVE_OUTCOMES as readonly string[]).includes(raw?.onSuccess) ? (raw.onSuccess as RollSave["onSuccess"]) : undefined;
-  return { name, dc: Math.round(clampNumber(dc, -999, 999, 0)), ...(onSuccess ? { onSuccess } : {}) };
+  const outcome = nameLine(raw?.outcome, 40), left = typeof raw?.left === "string" ? cleanMath(raw.left.slice(0, 120)) : null;
+  const effects = (SAVE_EFFECTS as readonly string[]).includes(raw?.effects) ? (raw.effects as RollSave["effects"]) : undefined;
+  return { name, dc: Math.round(clampNumber(dc, -999, 999, 0)), ...(onSuccess ? { onSuccess } : {}), ...(outcome ? { outcome } : {}), ...(left ? { left } : {}), ...(effects ? { effects } : {}) };
 }
 /** The sheet rolls an opposed roll's targets may roll against it (Luta, Atletismo): up to 6 names; none: it isn't opposed. */
 function vsAsked(raw: unknown): string[] {
@@ -206,7 +208,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id && lands(t, h));
         if (!token || !mine.length) continue;
         // a save leaves what the roll's own save says (nothing, half), else the table's share
-        const left = t.save?.onSuccess === "none" ? 0 : t.save?.onSuccess === "half" ? 0.5 : SAVE_FACTOR[rules.save];
+        // (an outcomes list's option: its formula of the damage, worked out on the target)
+        const resOf = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
+        const left = t.save?.left ? outcomeShare(t.save.left, damageParts(t).reduce((n, p) => n + p.amount, 0), resOf)
+          : t.save?.onSuccess === "none" ? 0 : t.save?.onSuccess === "half" ? 0.5 : SAVE_FACTOR[rules.save];
         const h = mine[0]!, rest = (h.factor ?? 1) * (h.saved ? left : 1), by = (h.times ?? 1) * rest;
         // a critical with its own damage: that, not multiplied, stands for the first part
         const critical = h.outcome === "crit" && t.critical ? t.critical : null;
@@ -269,7 +274,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && h.saved);
         if (!token) continue;
         // a target that saved gets the effect's own "on a save" effect, or the effect as the table says (System -> Rolls)
-        const put = (t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars }] : rules.saveEffects === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, rules.saveEffects) ?? null }]);
+        const put = (t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" || t.save?.effects === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars }]
+          : (t.save?.effects ?? rules.saveEffects) === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, t.save?.effects ?? rules.saveEffects) ?? null }]);
         if (!put.length) continue;
         const d = draft(token), once = sheets.get(id) ?? {};
         sheets.set(id, once);

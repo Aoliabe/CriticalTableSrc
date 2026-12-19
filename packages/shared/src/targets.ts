@@ -4,6 +4,7 @@ import type { ChatMessage, RollPart } from "./chat";
 import type { ResourceValue } from "./tokens";
 import type { Vars } from "./effectResources";
 import type { TurnCost } from "./turns";
+import { mathOf } from "./formula";
 
 /** Hurt takes away, heal gives back. */
 export type TargetWay = "hurt" | "heal";
@@ -67,7 +68,16 @@ export type SaveBy = (typeof SAVE_BY)[number];
 export const SAVE_OUTCOMES = ["none", "half", "partial"] as const;
 /** A roll's saving throw: its name ("Reflexos"), the DC to reach, what a save does; `ask`: the targets that haven't rolled it yet;
  *  `auto`: the roll is put on them once all have (no master approval needed). */
-export type RollSave = { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number]; ask: string[]; auto?: true };
+export type RollSave = { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number]; ask: string[]; auto?: true } & SaveOutcomeSaid;
+/** A success as an outcomes list says it (System -> Lists): its name, what's left of the damage ("%Dano/2": any name that isn't
+ *  one of the target's resources is the damage), which of the effects stay. */
+export type SaveOutcomeSaid = { outcome?: string; left?: string; effects?: SaveEffects };
+/** What a save leaves of `total` damage, as a share (`look`: the target's resources by name, null when it hasn't one). */
+export function outcomeShare(left: string, total: number, look: (name: string) => number | null): number {
+  if (total <= 0) return 1;
+  const f = mathOf(left, name => look(name) ?? total);
+  return f === null ? 1 : Math.max(0, Math.min(10, f / total));
+}
 /** Whether a saving throw made it: rolled under a number or in a pool, by its own goal (a pool's successes against the DC); else total ≥ DC. */
 export function saveMade(r: { total: number; goal?: { each?: true; passed: boolean } }, dc: number): boolean {
   if (r.goal?.each) return r.total >= Math.max(1, dc);
@@ -142,7 +152,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** when the table leaves it to each roll: false = type and element are counted apart */ stack?: boolean;
   /** the tokens that made their saving throw */ saved?: string[];
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
-  /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] }; label?: string; targets: string[]; resources: number[];
+  /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] } & SaveOutcomeSaid; label?: string; targets: string[]; resources: number[];
   /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null }[]; secret?: boolean;
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */

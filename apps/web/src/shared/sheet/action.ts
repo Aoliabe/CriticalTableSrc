@@ -68,7 +68,8 @@ export type Action = {
   /** its kind's fields, by name: a number, words, an option's name or a formula */
   fields?: Record<string, string | number>;
   /** `n`: its DC worked out on the sheet (filled by `settle`) */
-  resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; n?: number };
+  /** `outcome`: an outcomes list's option, what a success does when it isn't one of RESIST_OUTCOMES */
+  resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; outcome?: string; n?: number };
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
@@ -92,19 +93,22 @@ export type Action = {
 };
 
 /**
- * An enhancement ticked when the action is cast (T20's aprimoramentos, D&D's upcasting, metamagic): each time taken it adds `cost`
- * to every cost line, `dice` to the rolled steps (`step`: only attacks' or only healing's), `dc` to the resistance, and sets
- * `fields` ("Alcance": "Longo"), or adds to them when written with a sign ("Bônus": "+1"). Numbers are formulas of the action's
- * fields and the sheet; `n` holds them worked out.
+ * An enhancement ticked when the action is cast (aprimoramentos, upcasting, metamagic): rows, each changing one of the action's
+ * properties. `fields` sets one of its kind's fields ("Alcance": "Longo") or adds to it when written with a sign ("Bônus": "+1",
+ * "Dano": "+1d6"; on a choice "+1" is the list's next option); `costs` adds to the cost line of that resource, as its kind writes
+ * it ("PM": "1", "%{Espaço}": "1"). For actions with no kind: `cost` adds to the first cost line, `dice` to the rolled steps
+ * (`step`: only attacks' or only healing's), `dc` to the resistance. Each time taken adds again. Numbers are formulas of the
+ * action's fields and the sheet; `n` holds them worked out.
  */
 export type ActionOption = {
   name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string;
   fields?: Record<string, string | number>;
+  costs?: Record<string, string>;
   /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
   max?: number | string;
   text?: string;
   /** worked out on a sheet; `hit`: what one time adds to the action's "when hit" amount (its fields raised) */
-  n?: { cost: number; dc: number; dice: string; max?: number; hit?: number };
+  n?: { cost: number; dc: number; dice: string; max?: number; hit?: number; costs?: Record<string, number> };
   wrong?: Wrong;
 };
 export const MAX_OPTION_TIMES = 9;
@@ -122,7 +126,7 @@ export type Passive = {
   dice?: string; dc?: string; cost?: string; say?: string;
 };
 
-const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 4 };
+const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 6 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
 const isFormula = (v: string) => formulaLike(v);
@@ -200,8 +204,8 @@ export function cleanAction(raw: unknown): Action | undefined {
   if (Object.keys(fields).length) out.fields = fields;
   const save = str(r.resist?.save, LIMIT.word);
   if (save) {
-    const dc = str(r.resist.dc, LIMIT.formula), on = r.resist.onSuccess;
-    out.resist = { save, ...(dc ? { dc } : {}), ...(RESIST_OUTCOMES.includes(on) ? { onSuccess: on } : {}) };
+    const dc = str(r.resist.dc, LIMIT.formula), on = r.resist.onSuccess, outcome = str(r.resist.outcome, LIMIT.word);
+    out.resist = { save, ...(dc ? { dc } : {}), ...(RESIST_OUTCOMES.includes(on) ? { onSuccess: on } : outcome ? { outcome } : {}) };
   }
   if (HIT_REACTIONS.includes(r.whenHit?.does)) {
     const by = str(r.whenHit.by, LIMIT.formula);
@@ -261,12 +265,20 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
     }
     if (Object.keys(fields).length) out.fields = fields;
   }
+  if (r.costs && typeof r.costs === "object" && !Array.isArray(r.costs)) {
+    const costs: Record<string, string> = {};
+    for (const [k, v] of Object.entries(r.costs).slice(0, LIMIT.costs)) {
+      const n = str(k, LIMIT.word), x = str(v, LIMIT.formula).replace(TIGHT, tight);
+      if (n && x) costs[n] = x;
+    }
+    if (Object.keys(costs).length) out.costs = costs;
+  }
   const max = Math.round(Number(r.max)), maxText = typeof r.max === "string" ? str(r.max, LIMIT.formula).replace(TIGHT, tight) : "";
   if (Number.isFinite(max) && max > 1) out.max = Math.min(MAX_OPTION_TIMES, max);
   else if (maxText && !/^\s*-?\d+(\.\d+)?\s*$/.test(maxText)) out.max = maxText;
   const text = str(r.text, LIMIT.label);
   if (text) out.text = text;
-  return out.cost || out.dice || out.dc || out.fields || out.text ? out : undefined;
+  return out.cost || out.dice || out.dc || out.fields || out.costs || out.text ? out : undefined;
 }
 
 /** Its options' numbers worked out with `look` (`n`), or why not (`wrong`). */
@@ -280,8 +292,10 @@ export function workOptions(a: Action, look: (ref: string) => number) {
         if (sumHasDice(s)) throw new FormulaError("dice");
         return Math.round(s.k);
       };
-      o.n = { cost: num(o.cost), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "",
-        ...(typeof o.max === "string" ? { max: Math.max(0, Math.min(MAX_OPTION_TIMES, num(o.max))) } : {}) };
+      const costs = o.costs ? Object.fromEntries(Object.entries(o.costs).map(([k, f]) => [k, num(f)])) : undefined;
+      // `cost`: the first line's; with named lines too, all it adds (a reaction's cost, paid as one)
+      o.n = { cost: num(o.cost) + Object.values(costs ?? {}).reduce((x, y) => x + y, 0), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "",
+        ...(costs ? { costs } : {}), ...(typeof o.max === "string" ? { max: Math.max(0, Math.min(MAX_OPTION_TIMES, num(o.max))) } : {}) };
     } catch (err) {
       o.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
@@ -312,9 +326,20 @@ const fieldNumber = (a: Action, name: string) => {
 
 /** What an option adds once, as the builder and the cast panel say it: "+1 PM · +1d6 · CD +2 · Alcance: Longo". */
 export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
-  const cost = o.n?.cost ?? o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice;
-  return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, dice && dice !== "0" && signedDice(dice),
-    dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`, ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(" · ");
+  const named = Object.values(o.n?.costs ?? {}).reduce((x, y) => x + y, 0);
+  const cost = o.n ? o.n.cost - named : o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice;
+  const costs = Object.entries(o.costs ?? {}).map(([k, f]) => [costName(k), o.n?.costs?.[k] ?? f] as const).filter(([, v]) => v !== 0 && v !== "0");
+  return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, ...costs.map(([k, v]) => `${signedDice(String(v))} ${k}`),
+    dice && dice !== "0" && signedDice(dice), dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`,
+    ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(" · ");
+}
+/** A cost line's resource as said: "%{Espaço}" → "Espaço". */
+export const costName = (resource: string) => resource.trim().replace(/^%\{(.+)\}$|^%(.+)$/u, (_m, a?: string, b?: string) => (a ?? b)!);
+/** What the options add to a cost line (`first`: it's the first): `extra` is by resource as the kind writes it, "" for the first. */
+export function addedCost(extra: Record<string, number>, c: { resource: string; of?: string }, first: boolean): number {
+  let n = first ? extra[""] ?? 0 : 0;
+  for (const [k, v] of Object.entries(extra)) if (k && (same(k, c.resource) || same(costName(k), c.resource) || (c.of && same(k, c.of)))) n += v;
+  return n;
 }
 
 /**
@@ -324,7 +349,7 @@ export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
  * each option's own cost, DC and dice are added. `extra`: what the options add to each cost line, for costs kept apart (the
  * entry's); `reworked`: its costs were worked out again, so the action's own are the ones to spend. A copy: `a` is left as is.
  */
-export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: number; chosen: string[]; reworked: boolean } {
+export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: Record<string, number>; chosen: string[]; reworked: boolean } {
   let out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
     ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}),
     ...(a.picked ? { picked: { ...a.picked } } : {}) };
@@ -338,7 +363,10 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
       const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f, add = addsTo(v);
       const list = kind && how.rules ? listOf(how.rules, kind.fields.find(d => same(d.name, name))) : undefined, now = out.fields?.[name];
       const at = list && add !== undefined && typeof now === "string" ? list.options.findIndex(x => same(x.name, now)) : -1;
+      // dice (or a number) added to a dice field: written after it ("6d6" + "+1d6" twice → "6d6+1d6+1d6")
+      const dice = typeof v === "string" && /^\s*[+-]/.test(v) && (/\d*d\d/i.test(v) || (typeof now === "string" && /\d*d\d/i.test(now)));
       const next = at >= 0 ? list!.options[Math.max(0, Math.min(list!.options.length - 1, at + add! * k))]!.name
+        : dice ? `${now === undefined || String(now).trim() === "" ? "" : String(now).trim()}${v.replace(/\s+/g, "").repeat(k)}`.replace(/^\+/, "")
         : add === undefined ? v : fieldNumber(out, name) + add * k;
       out.fields = { ...out.fields, [name]: next };
       if (out.worked) delete out.worked[name];
@@ -349,16 +377,19 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
   if (changed.length && how.rules) repicked(out, how.rules, changed);
   const again = changed.length && how.rework ? how.rework(out) : undefined;
   if (again) out = again;
-  let extra = 0;
+  const extra: Record<string, number> = {};
+  const more = (key: string, n: number) => { if (n) extra[key] = (extra[key] ?? 0) + n; };
   (a.options ?? []).forEach((o, i) => {
     const k = taken[i]!;
     if (!k || !o.n) return;
-    extra += o.n.cost * k;
+    const named = o.n.costs ?? {};
+    more("", (o.n.cost - Object.values(named).reduce((x, y) => x + y, 0)) * k);
+    for (const [key, n] of Object.entries(named)) more(key, n * k);
     if (out.resist?.n !== undefined) out.resist.n += o.n.dc * k;
     if (o.n.dice && o.n.dice !== "0")
       for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
   });
-  if (extra) for (const c of out.cost ?? []) if (c.value !== undefined) c.value = Math.max(0, c.value + extra);
+  (out.cost ?? []).forEach((c, j) => { const n = addedCost(extra, c, j === 0); if (n && c.value !== undefined) c.value = Math.max(0, c.value + n); });
   return { action: out, extra, chosen, reworked: !!again };
 }
 
@@ -470,7 +501,7 @@ export function castFacts(a: Action) {
   // a cost worked out to 0 (a cantrip's slot, the slot of another level) isn't said; the roll pop-up still offers its row
   const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
-  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined, passives: (a.passives ?? []).map(p => p.label) };
+  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess, ...(r.outcome ? { outcome: r.outcome } : {}) } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }
 
 export function workCosts(a: Action, look: (ref: string) => number) {
@@ -653,13 +684,15 @@ function listPicks(kind: ActionKind, fields: Record<string, string | number>, ru
 
 /** The resistance its save field names: from the columns of the option it picked (the list's save and outcome), else read from
  *  the words ("Vontade anula"). null: none (an option with no save in a list that has them, "-"). */
-function saidResist(def: ActionFieldDef | undefined, v: string | number, rules: ListRules): ReturnType<typeof resistOf> {
+function saidResist(def: ActionFieldDef | undefined, v: string | number, rules: ListRules): ReturnType<typeof resistOf> & { outcome?: string } | null | undefined {
   const list = listOf(rules, def), o = list?.options.find(x => same(x.name, String(v)));
   const sc = listColumn(list, "save"), oc = listColumn(list, "outcome");
   if (!o || (!sc && !oc)) return resistOf(String(v));
   const words = resistOf(o.name), save = sc ? o.cells?.[sc.name] : words?.save, on = oc ? o.cells?.[oc.name] : words?.onSuccess;
   if (!save) return null;
-  return { save: String(save), ...(RESIST_OUTCOMES.includes(on as never) ? { onSuccess: on as (typeof RESIST_OUTCOMES)[number] } : {}) };
+  // one of the built-ins, else an outcomes list's option (the other left unset, so it replaces what the action said)
+  const built = RESIST_OUTCOMES.includes(on as never) ? on as (typeof RESIST_OUTCOMES)[number] : undefined;
+  return { save: String(save), onSuccess: built, outcome: !built && typeof on === "string" && on ? on : undefined };
 }
 
 /** After options changed its fields: its choices' numbers and columns, and the resistance its save field names, again. */

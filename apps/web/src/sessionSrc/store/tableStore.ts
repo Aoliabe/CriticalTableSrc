@@ -2,7 +2,7 @@
 // changes it like the React panels do (useTable.ts), and neither knows the other.
 import { createStore } from "zustand/vanilla";
 import {
-  DEFAULT_SYSTEM, gameLists, withGame,
+  DEFAULT_SYSTEM, gameLists, withGame, type SaveOutcomeSaid,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
 } from "@criticaltable/shared";
@@ -286,7 +286,7 @@ export type Aim = {
   /** an action's picks of the lists pinned to the pop-up (System -> Actions), by list name: "Execução" -> "Padrão" */
   picks?: Record<string, string>;
   /** an action's resistance: the targets' save, its DC (a number, or "" when unknown) and what a success does */
-  resist?: { save: string; dc?: string; onSuccess?: string };
+  resist?: { save: string; dc?: string; onSuccess?: string } & SaveOutcomeSaid;
   /** an opposed roll (a maneuver): the sheet rolls its targets roll against the test (Luta, Atletismo) */
   vs?: string[];
   /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it */

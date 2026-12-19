@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FACTORS, SAVE_OUTCOMES, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -24,7 +24,7 @@ import { socket } from "../../network/sockets";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
-import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, toggleTarget, type Aim } from "../../store/tableStore";
+import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
 import { costName } from "../../../shared/turnWords";
@@ -201,7 +201,15 @@ export function TargetRoll({ at }: { at: Aim }) {
   // the targets' save (System -> Rolls: rolled by the targets): its name, DC and what a success does; an action's resistance fills it
   const asksSave = from.saveBy === "targets";
   const [saveName, setSaveName] = useState(at.resist?.save ?? ""), [saveDc, setSaveDc] = useState(at.resist?.dc ?? "");
-  const [saveOn, setSaveOn] = useState(() => at.resist?.onSuccess === "none" || at.resist?.onSuccess === "half" ? at.resist.onSuccess : "");
+  // "" the table's rule, none, half, or "o:" and an outcomes list's option (System -> Lists)
+  const [saveOn, setSaveOn] = useState(() => at.resist?.onSuccess === "none" || at.resist?.onSuccess === "half" ? at.resist.onSuccess : at.resist?.outcome ? `o:${at.resist.outcome}` : "");
+  const outcomes = useMemo(() => { const names = outcomeLists(tableRules()).flatMap(l => l.options.map(o => o.name));
+    return at.resist?.outcome && !names.includes(at.resist.outcome) ? [at.resist.outcome, ...names] : names; }, [at.resist?.outcome]);
+  const saveOutcome = () => {
+    if (!saveOn.startsWith("o:")) return saveOn ? { onSuccess: saveOn as (typeof SAVE_OUTCOMES)[number] } : {};
+    const name = saveOn.slice(2), o = name === at.resist?.outcome ? { name, left: at.resist.left, effects: at.resist.effects } : saveOutcomeOf(tableRules(), name);
+    return o ? { outcome: o.name, ...(o.left ? { left: o.left } : {}), ...(o.effects ? { effects: o.effects } : {}) } : {};
+  };
   const targets = useTable(s => s.targets), tokens = useTable(s => s.tokens), drawings = useTable(s => s.drawings);
   const usable = useMemo(() => resources.filter(r => r.target), [resources]);
   // what it damages (or heals): one resource; one the system soaks first (Temp HP before HP) takes those before it along
@@ -387,7 +395,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: saved.filter(id => table.getState().targets.includes(id)), targets: table.getState().targets.slice(0, MAX_TARGETS), resources: picked,
       effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)), ...(at.secret ? { secret: true } : {}),
-      ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...(saveOn ? { onSuccess: saveOn as (typeof SAVE_OUTCOMES)[number] } : {}) } } : {}),
+      ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}),
       ...(keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
     }
@@ -503,6 +511,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             <select className="select-dropdown" aria-label={tr("gm.actions.onSuccess")} value={saveOn} onChange={e => setSaveOn(e.target.value)}>
               <option value="">{tr("chat.targetSave.rule")}</option>
               {SAVE_OUTCOMES.filter(x => x !== "partial").map(x => <option key={x} value={x}>{tr(`gm.actions.onSuccess.${x}`)}</option>)}
+              {outcomes.map(x => <option key={x} value={`o:${x}`}>{x}</option>)}
             </select>
             {came(saveDc)}
           </div>
