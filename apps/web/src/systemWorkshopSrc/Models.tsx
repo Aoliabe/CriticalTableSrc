@@ -36,7 +36,11 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
     setShelf(false);
     setDraft({ sheet, keep: keptByDefault(sheet), name: t("sheetModel.defaultName", { system: sheet.system || system.name || "" }).trim() });
   };
-  const read = async (id: number) => start((await convertWith(system.converters, await libText(id))).sheet);
+  /** The file `title` (from the library: named in what went wrong, for files with near names) as the model to start from. */
+  const read = async (id: number, title?: string) => {
+    try { start((await convertWith(system.converters, await libText(id))).sheet); }
+    catch (err) { throw new Error(title ? `${title}: ${(err as Error).message}` : (err as Error).message); }
+  };
   const add = () => {
     if (!draft) return;
     // for the kinds that have none yet (all taken: it takes them all)

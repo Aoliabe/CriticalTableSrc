@@ -5,6 +5,13 @@ import { t as tr } from "../../i18n/i18n";
 import { ConverterError, runConverter } from "./converter";
 import { SHEET_FORMAT, numberOnSheet, parseSheetJson, type JsonSheet } from "./json";
 
+/** CriticalTable's other JSON files, which no converter turns into a sheet: what to say when one is picked as a sheet. */
+const OTHER_FILES: Record<string, string> = {
+  "criticaltable-system": "sheets.isSystem",
+  "criticaltable-effects": "sheets.isEffects",
+  "criticaltable-scene": "sheets.isScene",
+};
+
 /**
  * A JSON character file as a sheet: one already written as a "criticaltable-sheet" as it is; any other (a Roll20 export…) through
  * `converters`, run sealed off (converter.ts). They're tried in order: one whose `accepts(data)` says no is passed over, one that
@@ -14,7 +21,9 @@ export async function convertWith(converters: SheetConverter[], text: string, ki
   let raw: any;
   try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error(tr("sheets.notJson")); }
   if (raw?.format === SHEET_FORMAT) return { sheet: parseSheetJson(text) };
-  if (!converters.length) throw new Error(tr("sheets.noConverter"));
+  const other = OTHER_FILES[String(raw?.format)];
+  if (other) throw new Error(tr(other));
+  if (!converters.length) throw new Error(tr(Array.isArray(raw?.attribs) ? "sheets.isRoll20" : "sheets.noConverter"));
   const failed: string[] = [];
   for (const c of convertersFor(converters, kind)) {            // those meant for this kind of token first
     let out: string;

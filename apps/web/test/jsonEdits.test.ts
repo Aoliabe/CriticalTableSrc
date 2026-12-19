@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canGrow, cleanSheet, jsonRollables } from "../src/shared/sheet/json";
-import { cellKey, entryIds, fromLibraryChange, libraryOfKind, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
+import { cellKey, entryIds, fromLibraryChange, libraryNamed, libraryOfKind, moveChange, notesChange, withEdits } from "../src/shared/sheet/jsonEdits";
 
 const sheet = cleanSheet({
   name: "Adella",
@@ -92,4 +92,41 @@ it("an entry added from the system's saved actions: its fields, options and when
   expect(withEdits(sheet, change as any, fixed as any).sections[0].entries[0].action?.fields?.["Custo PM"]).toBe("2");
   expect(libraryOfKind(rules.library, "poder").length).toBe(1);
   expect(libraryOfKind(rules.library, "Magia").length).toBe(0);
+});
+
+it("an entry of the file that names a saved action: its fields and text take the place of the file's; the rest stays", () => {
+  const rules = {
+    lists: [], kinds: [{ name: "Poder", fields: [{ name: "Custo PM", type: "number" as const }, { name: "Redução", type: "number" as const }], costs: [] }],
+    library: [{ label: "Força dos Rochedos", text: "Reduz dano.", action: { kind: "Poder", steps: [], fields: { "Custo PM": "1", Redução: "10" } } }],
+  };
+  const sheet = cleanSheet({ format: "criticaltable-sheet", name: "N", sections: [{ title: "Poderes", kind: "Poder", fields: [
+    { name: "Custo PM", type: "number" }, { name: "Redução", type: "number" }, { name: "Nota", type: "text" }], entries: [
+    { label: "Forca dos Rochedos", from: "Forca dos Rochedos", text: "Como no Roll20.", cells: { "Custo PM": 3, Nota: "minha" } },
+    { label: "Outro", from: "Nenhum assim", cells: { "Custo PM": 3 } },
+  ] }] });
+  expect(sheet.sections[0].entries[0].from).toBe("Forca dos Rochedos");
+  const [rock, other] = withEdits(sheet, {}, rules as any).sections[0].entries;
+  expect(rock.text).toBe("Reduz dano.");
+  expect(rock.action?.fields).toMatchObject({ "Custo PM": "1", Redução: "10", Nota: "minha" });
+  expect(rock.cells).toMatchObject({ "Custo PM": 1, Nota: "minha" });
+  const typed = withEdits(sheet, { [cellKey("Poderes/Forca dos Rochedos", "Custo PM")]: "2" }, rules as any).sections[0].entries[0];
+  expect(String(typed.action?.fields?.["Custo PM"])).toBe("2");
+  expect(other.action?.fields?.["Custo PM"]).toBe(3);                 // no such action at this table: the file's
+  expect(withEdits(sheet, {}).sections[0].entries[0].action?.fields?.["Custo PM"]).toBe(3);
+});
+
+it("finds a saved action by its name, without accents, or without its note", () => {
+  const act = (label: string, kind = "Poder") => ({ label, action: { kind, steps: [] } }) as any;
+  const library = [act("Eclético"), act("Conhecimento Mágico (Arcanista)"), act("Conhecimento Mágico (Clérigo)"), act("Bola de Fogo", "Magia"),
+    act("Autoridade Eclesiástica (Básico, Clérigo)"), act("Julgamento Divino: Zelo"), act("Tentáculos de Trevas", "Magia")];
+  expect(libraryNamed(library, "ecletico")?.label).toBe("Eclético");
+  expect(libraryNamed(library, "Eclético (Bardo)")?.label).toBe("Eclético");
+  expect(libraryNamed(library, "Conhecimento mágico (Clerigo)")?.label).toBe("Conhecimento Mágico (Clérigo)");
+  expect(libraryNamed(library, "Conhecimento mágico")).toBeUndefined();          // which of them: not said
+  expect(libraryNamed(library, "Autoridade Eclesiástica (Clérigo)")?.label).toBe("Autoridade Eclesiástica (Básico, Clérigo)");
+  expect(libraryNamed(library, "Bola de fogo (Arcanista)", "Magia")?.label).toBe("Bola de Fogo");
+  expect(libraryNamed(library, "Bola de fogo (Arcanista)", "Poder")).toBeUndefined();
+  expect(libraryNamed(library, "Bola de Fogo", "Poder")).toBeUndefined();                    // a spell's name in a powers' section
+  expect(libraryNamed(library, "Zelo")?.label).toBe("Julgamento Divino: Zelo");                 // past the label's prefix
+  expect(libraryNamed(library, "Tentáculo de Trevas")?.label).toBe("Tentáculos de Trevas");     // loosely
 });

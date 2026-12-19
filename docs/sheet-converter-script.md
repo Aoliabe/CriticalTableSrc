@@ -64,6 +64,9 @@ Tips:
   keep stale totals that the site recomputes, so recompute what you can from the base values.
 - Entries with `roll` become rollable, and `parts` let a total follow its pieces (an attribute, a trained box); see
   [character-sheet-json.md](character-sheet-json.md).
+- Spells, powers and the like: give each entry of a `kind` section the name of the system's saved action it is
+  (`"from": "Bola de Fogo"`). The script can't see the table's system, but the table can: one that has it fills the
+  entry from there, so clean the name of what players add (levels, costs, notes) and leave the rest to the table.
 - Keep it one file with no `import`: anything it needs (tables, formulas) goes inside it.
 
 ## Where it runs, and what it can't do

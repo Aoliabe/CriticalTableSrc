@@ -10,7 +10,8 @@
 //   <entry>|on     its box: turned on or off
 //   <entry>|new    on an added entry: its kind ("" or "attack")
 //   <entry>|from   on an added entry: the system's saved action it is (System -> Actions, by name): its fields, options, when hit
-//                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins
+//                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins. An entry of
+//                  the file may name one too (its `from`): then the saved action's fields and text take the place of the file's
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
 //   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
 //                  in a section of an action kind, the action's field of that name
@@ -56,6 +57,44 @@ export function fromLibraryChange(section: string, label: string): Record<string
   const id = newEntryId(section);
   return { [`${id}|new`]: "", [`${id}|from`]: label, [`${id}|label`]: label };
 }
+const NOTE = /^(.*?)\s*\(([^()]*)\)\s*$/;                        // "Eclético (Bardo)": the name, and what it says of it
+const SMALL = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "com"]);
+/** a name's key loosely: no accents, no small words, no plural s ("Tentáculos de Trevas" = "Tentáculo Trevas") */
+const loose = (name: string) => nameKey(name, true).split(/[\s/-]+/).filter(w => w && !SMALL.has(w)).map(w => w.replace(/s$/, "")).join(" ");
+type Index = Record<"exact" | "bare" | "base" | "loose", Map<string, LibraryAction[]>>;
+const indexes = new WeakMap<readonly LibraryAction[], Index>();
+function indexOf(library: readonly LibraryAction[]): Index {
+  let ix = indexes.get(library);
+  if (ix) return ix;
+  ix = { exact: new Map(), bare: new Map(), base: new Map(), loose: new Map() };
+  const add = (map: Map<string, LibraryAction[]>, key: string, x: LibraryAction) => { const had = map.get(key) ?? []; if (!had.includes(x)) map.set(key, [...had, x]); };
+  for (const x of library) {
+    add(ix.exact, nameKey(x.label), x);
+    add(ix.bare, nameKey(x.label, true), x);
+    const base = NOTE.exec(x.label)?.[1] ?? x.label, tail = /^[^:]+:\s*(.+)$/.exec(base)?.[1];   // "Julgamento Divino: Zelo" is also Zelo
+    for (const b of tail ? [base, tail] : [base]) { add(ix.base, nameKey(b, true), x); add(ix.loose, loose(b), x); }
+  }
+  indexes.set(library, ix);
+  return ix;
+}
+/** The system's saved action of that name: as written, else without accents; else of the name without its note ("Eclético
+ *  (Bardo)" → "Eclético"), or past the label's own prefix ("Zelo" → "Julgamento Divino: Zelo"), or loosely ("Tentáculo de
+ *  Trevas" → "Tentáculos de Trevas"): the one there is, or, of several, the one whose note says the same ("Conhecimento Mágico
+ *  (Clérigo)"). `kind`: only one of that kind, as a section's picker offers only those. */
+export function libraryNamed(library: readonly LibraryAction[] | undefined, name: string, kind?: string): LibraryAction | undefined {
+  if (!library?.length || !name.trim()) return undefined;
+  const ix = indexOf(library), ofKind = (x: LibraryAction) => !kind || typeof x.action.kind !== "string" || nameKey(x.action.kind) === nameKey(kind);
+  const sure = ix.exact.get(nameKey(name))?.find(ofKind) ?? ix.bare.get(nameKey(name, true))?.find(ofKind);
+  if (sure) return sure;
+  const m = NOTE.exec(name), base = m ? m[1]! : name, note = m ? nameKey(m[2]!, true) : "";
+  for (const found of [ix.base.get(nameKey(base, true)), ix.loose.get(loose(base))]) {
+    const same = (found ?? []).filter(ofKind);
+    if (same.length === 1) return same[0];
+    const noted = note ? same.find(x => { const n = NOTE.exec(x.label)?.[2]; return !!n && nameKey(n, true).split(/\s*,\s*/).includes(note); }) : undefined;
+    if (noted || same.length) return noted;
+  }
+  return undefined;
+}
 /** The system's saved actions a kind's section can take: those of its kind. */
 export const libraryOfKind = (library: readonly LibraryAction[] | undefined, kind: string | undefined) =>
   !kind ? [] : (library ?? []).filter(x => typeof x.action.kind === "string" && nameKey(x.action.kind) === nameKey(kind));
@@ -86,11 +125,16 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
   const edit = (id: string, e: JsonEntry, kind?: string): (JsonEntry & { id: string }) | null => {
     if (values[`${id}|gone`] === true) return null;
     const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
-    const from = text(`${id}|from`), saved = from ? rules?.library?.find(x => nameKey(x.label) === nameKey(from)) : undefined;
+    const from = text(`${id}|from`) ?? e.from, saved = from ? libraryNamed(rules?.library, from, kind) : undefined;
     if (saved) {                                                 // the system's action: its fields first, then what's typed
-      const a = saved.action as Record<string, unknown>;
-      out.action = { ...a, fields: { ...(a.fields as object | undefined) } };
-      if (saved.text && out.text === undefined) out.text = saved.text;
+      const a = saved.action as Record<string, unknown>, fields = { ...(a.fields as Record<string, unknown> | undefined) };
+      out.action = { ...a, fields };
+      if (saved.text) out.text = saved.text;
+      const theirs = new Set(Object.keys(fields).map(k => nameKey(k)));   // the file's cells of those fields were its guesses
+      for (const k of ["cells", "cellFormulas"] as const) {
+        if (!out[k]) continue;
+        out[k] = Object.fromEntries(Object.entries(out[k]).filter(([name]) => !theirs.has(nameKey(name))));
+      }
     }
     for (const f of FIELDS) {
       const v = text(`${id}|${f}`);

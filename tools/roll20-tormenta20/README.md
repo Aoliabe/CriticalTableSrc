@@ -38,18 +38,30 @@ average around 10 and modifiers around 2. Converting from the command line warns
 
 | CriticalTable | Roll20 |
 |---|---|
-| Personagem | `playername`, `trace`, `torigin`, `tlevel` (class), `charnivel` (Nível, a number). Atributo-chave: `=%<attribute>` (Jogo do Ano: `cdatributo`; older sheet: the attribute its spells' CDs name most, else the highest of Int/Sab/Car) |
+| Personagem | as the Tormenta20 model sheet: Jogador `playername`, Raça `trace`, Origem `torigin`, Classe `tlevel` (each even when empty), Nível `charnivel` and Experiência `xp` (Jogo do Ano; said in the chat). Atributo-chave: `=%<attribute>` (Jogo do Ano: `cdatributo`; older sheet: the attribute its spells' CDs name most, else the highest of Int/Sab/Car) |
 | PV / PM | `vida` / `vidatotal + vidatemp`, `mana` / `manatotal + manatemp` |
-| Defesa | (parts in its `text`) 10 + `armaduradefesa1` + `armaduradefesa2` + `defesaoutros` + an attribute. Older sheet: Destreza when `defesadestreza` is Sim (1, the default). Jogo do Ano: `modatributodefesa` (Destreza by default) when `defesaatributo` is 1 |
+| Defesa | a formula, `=10+%Destreza+%Armadura+%Escudo+N` (the attribute when Roll20 counts it; N the rest), so taking off the armor lowers it; Roll20's parts in its `text`: 10 + `armaduradefesa1` + `armaduradefesa2` + `defesaoutros` + an attribute. Older sheet: Destreza when `defesadestreza` is Sim (1, the default). Jogo do Ano: `modatributodefesa` (Destreza by default) when `defesaatributo` is 1 |
 | CD de magia | Jogo do Ano only: `cdtotal` formula |
 | Atributos | numbers. Older sheet: the score, modifier = floor(score / 2) − 5 (9 → −1, 26 → +8). Jogo do Ano: the value is the modifier |
 | Perícias | `parts`: the attribute (`of` its Atributos entry), ½ nível, treino (a box, ticked when trained), outros, and any armor penalty or other adjustment; the table adds them up, so a changed attribute or ticked box moves the total. Iniciativa is `kind: initiative` |
 | Ataques | `kind: Ataque` (the system's attack kind, its fields as columns; the kind rolls hit and damage): Bônus Ataque `bonusataque`; Dano `danoataque` (the weapon's: a critical multiplies its dice); Dano Extra `dadoextraataque` + `danoextraataque` as written (`1d8+1d8+4`, a formula the player may edit; added once); Atributo no dano; Crítico `margemcriticoataque`; Multiplicador `multiplicadorcriticoataque`; Perícia utilizada the skill of `ataquepericia`; Tipo de Dano; Alcance; text `ataquedescricao`. One with no dice is the hit alone (its own steps). Divider rows are skipped |
-| Habilidades, Poderes | `kind: Poder`: Tipo from the name ("(Bardo 2)" → Classe, "Origem - …" → Origem, "Raça - …" → Raça, a god or Devoção → Concedido); Custo PM and Execução from Jogo do Ano's `skillpm`/`skillexecucao`, else from the text ("pode gastar uma ação de movimento e 2 PM"); Pré-requisito from "Pré-requisito: …" in the text; with a Custo PM, Dano or Cura from "N pontos de dano/vida". Rows with no letters and "--- dividers ---" get no cells |
-| Magias 1–5 | sections "Magias de Nº círculo" of `kind: Magia`: cells Círculo, Escola, Execução, Alcance, Duração (the system's list names: "padrão" → Padrão, "(Necromancia)" → Necromancia), Alvo or Área (linha, cone, esfera…), Resistência ("Fortitude reduz à metade" → Fortitude Metade), Dano or Cura (dice in the text before the "+N PM:" improvements). The PM cost and the save come from the kind. CD: left to the kind's (10 + ½ nível + Atributo-chave) when it's that; otherwise the older sheet's `spellcd` as a formula (`[[12+@{metade_do_nivel}+@{int_mod}]]` → `=12+floor(%Nível/2)+%Inteligência`), Jogo do Ano's `=%{CD de magia}+spellcd`. "-" counts as none |
-| Armadura e Escudo | armor and shield, ticked when worn: value = Defesa bonus, cell Penalidade |
-| Equipamento | `repeating_equipment` (addable): cells Quantidade (`equipquantity`) and Espaços (`equipweight` on the older sheet, `equipslot` on Jogo do Ano; totaled); Carga, `ts` (T$), `to` (TO) |
+| Habilidades, Poderes | `kind: Poder`: Tipo from the name ("(Bardo 2)" → Classe, "Origem - …" → Origem, "Raça - …" → Raça, a god or Devoção → Concedido); Custo PM and Execução from Jogo do Ano's `skillpm`/`skillexecucao`, else from the text ("pode gastar uma ação de movimento e 2 PM"); Pré-requisito from "Pré-requisito: …" in the text; with a Custo PM, Dano or Cura from "N pontos de dano/vida". Rows with no letters and "--- dividers ---" get no cells. Each names its saved action (`from`, below) |
+| Magias 1–5 | sections "Magias de Nº círculo" of `kind: Magia`: cells Círculo, Escola, Execução, Alcance, Duração (the system's list names: "padrão" → Padrão, "(Necromancia)" → Necromancia), Alvo or Área (linha, cone, esfera…), Resistência ("Fortitude reduz à metade" → Fortitude Metade), Dano or Cura (dice in the text before the "+N PM:" improvements). The PM cost and the save come from the kind. CD: left to the kind's (10 + ½ nível + Atributo-chave) when it's that; otherwise the older sheet's `spellcd` as a formula (`[[12+@{metade_do_nivel}+@{int_mod}]]` → `=12+floor(%Nível/2)+%Inteligência`), Jogo do Ano's `=%{CD de magia}+spellcd`. "-" counts as none. All five sections are there, empty ones too, to add spells to. Each names its saved action (`from`) |
+| Armadura e Escudo | always the entries Armadura (`armadura1`) and Escudo (`armadura2`), ticked when worn: value = Defesa bonus, the item's name in the text, cell Penalidade (totaled) |
+| Equipamento | `repeating_equipment` (addable): cells Quantidade (`equipquantity`) and Espaços (`equipweight` on the older sheet, `equipslot` on Jogo do Ano; totaled) |
+| Dinheiro | T$ `ts`, TO$ `to`, Joias `joia` when there are; a value that isn't a number goes in the Moeda cell |
 | Notes | proficiencies, `charnotes`, the Roll20 macros (not imported as rolls) |
+
+### Powers and spells from the system
+
+Each power and spell names the system's saved action it is (`from`, docs/character-sheet-json.md), its name cleaned of
+what players add on Roll20: "Nv2: Autoridade 1PM" → Autoridade, "Treinamento: Zelo" → Zelo, "Médico de Campo - Origem" →
+Médico de Campo, "Bola de fogo (Mago 5) *" → "Bola de fogo (Arcanista)" (a class in parentheses is kept, as the classes'
+powers of one name have it: "Conhecimento Mágico (Arcanista)"; Mago, Bruxo and Feiticeiro are Arcanista). At a table whose
+system has it, the entry's fields, steps and text are the saved action's; elsewhere the cells read here stay. The table
+finds it by name, without accents, without the label's prefix ("Julgamento Divino: Zelo") and loosely ("Tentáculos de
+Trevas"), of the section's kind only. On the sample sheets, about 6 in 10 are found; the rest are items, notes and
+homebrew written as powers.
 
 Recomputed instead of trusted (sheet-worker values, often stale or duplicated in exports — Roll20 then shows modifiers
 of 0): attribute modifiers, `bonus_treino` (2 / 4 from level 7 / 6 from level 15 / 8 from level 22),

@@ -32,6 +32,9 @@ export type JsonEntry = AttackSetup & {
   use?: string;
   /** what using it does, step by step (action.ts): takes the place of `use` when both are written */
   action?: Action;
+  /** in a kind's section: the system's saved action it is, by name ("Bola de Fogo"). At a table whose system has it, its fields,
+   *  steps and text take the place of the file's (a converted sheet's guesses); a table without it uses the file's */
+  from?: string;
   /** what it changes in the sheet's actions while it counts (no box, or ticked): `{ "kind": "Magia", "dc": "+2" }` (action.ts) */
   passive?: Passive;
   /** what its roll adds up from (a skill: attribute, training, others…); when given, `roll` is their sum */
@@ -173,6 +176,8 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       if (useParts(use)) { if (use.includes("%")) out.formulas = { ...out.formulas, use }; else out.use = use; }
       const action = cleanAction(e.action);
       if (action) out.action = action;
+      const from = kind ? str(e.from, LIMIT.label) : "";
+      if (from) out.from = from;
       const passive = cleanPassive(e.passive);
       if (passive) out.passive = passive;
       const parts: JsonPart[] = [];

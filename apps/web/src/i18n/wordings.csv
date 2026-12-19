@@ -1362,6 +1362,10 @@ sheets.useIt,Roll it,Rolar
 sheets.hideText,Hide what it says,Esconder a descrição
 sheets.notJson,That file isn't valid JSON.,Esse arquivo não é um JSON válido.
 sheets.noConverter,"This JSON isn't a CriticalTable sheet, and this table has no converter script (Game master panel → System → Sheets).","Este JSON não é uma ficha do CriticalTable, e esta mesa não tem script conversor (Painel do mestre → Sistema → Fichas)."
+sheets.isSystem,"That's a system file, not a sheet.","Esse é um arquivo de sistema, não uma ficha."
+sheets.isEffects,"That's an effects file, not a sheet.","Esse é um arquivo de efeitos, não uma ficha."
+sheets.isScene,"That's a scene file, not a sheet.","Esse é um arquivo de cena, não uma ficha."
+sheets.isRoll20,"That's a Roll20 character, and this table has no converter script for it (Game master panel → System → Sheets).","Esse é um personagem do Roll20, e esta mesa não tem script conversor para ele (Painel do mestre → Sistema → Fichas)."
 sheets.noConverterTook,None of this table's converters takes this file (Game master panel → System → Sheets).,Nenhum conversor desta mesa aceita este arquivo (Painel do mestre → Sistema → Fichas).
 sheets.converterSlow,it took too long (over 5 seconds),demorou demais (mais de 5 segundos)
 sheets.converterFailed,"The converter {name} failed: {why}","O conversor {name} falhou: {why}"
