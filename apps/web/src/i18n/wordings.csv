@@ -945,7 +945,6 @@ gm.stop,Stop,Parar
 gm.everyoneSVolume,Everyone's volume,Volume de todos
 gm.nobodyHereHasFile,Nobody here has this file.,Ninguém aqui tem este arquivo.
 gm.where,Where it is,Onde está
-gm.sheetNumbers,Numbers on the sheets,Números das fichas
 files.kind.video,a video,um vídeo
 files.kind.audio,an audio file,um áudio
 files.kind.json,a JSON or text file,um arquivo JSON ou de texto
@@ -1023,7 +1022,7 @@ gm.turnSpeed.hint,"The token resource that says how far one move goes. Going far
 gm.turnSpeedNone,"Count moves, not distance","Contar movimentos, não distância"
 gm.turnBonus,Bonus action,Ação bônus
 gm.turnList,Turn list,Lista de turno
-gm.turnList.hint,"An action list whose options are the turn's parts (Actions → Lists). Built-in: movement, action, bonus, reaction.","Uma lista de ações cujas opções são as partes do turno (Ações → Listas). Embutida: movimento, ação, bônus, reação."
+gm.turnList.hint,"An action list whose options are the turn's parts (Lists tab). Built-in: movement, action, bonus, reaction.","Uma lista de ações cujas opções são as partes do turno (aba Listas). Embutida: movimento, ação, bônus, reação."
 gm.turnListNone,Built-in,Embutida
 gm.turnListParts,"Each option is a part: its number is how many per turn (empty: unlimited).","Cada opção é uma parte: o número é quantas por turno (vazio: ilimitado)."
 gm.turnRole,Is,É
@@ -1046,9 +1045,18 @@ gm.actions.kinds,Kinds,Tipos
 gm.actions.kind,Kind,Tipo
 gm.actions.name,Name,Nome
 gm.actions.resource,Pays with,Paga com
+gm.actions.resourceField,The resource a field names,O recurso que um campo nomeia
 gm.actions.dc,DC,CD
 gm.actions.lists,Lists,Listas
 gm.actions.lists.hint,"Choices a field can use, like activations or ranges. A number is optional, such as a distance.","Escolhas que um campo pode usar, como execuções ou alcances. O número é opcional, como uma distância."
+gm.actions.columns,Columns,Colunas
+gm.actions.columns.hint,"What each option has besides its number. Formulas read a number as %{Field:Column}; a save and an outcome make the resistance.","O que cada opção tem além do número. Fórmulas leem um número como %{Campo:Coluna}; um teste e um resultado fazem a resistência."
+gm.actions.column,Column,Coluna
+gm.actions.columnKind,Column kind,Tipo de coluna
+gm.actions.column.number,Number,Número
+gm.actions.column.text,Text or dice,Texto ou dados
+gm.actions.column.save,Save,Teste de resistência
+gm.actions.column.outcome,On a success,No sucesso
 gm.actions.list,List,Lista
 gm.actions.option,Option,Opção
 gm.actions.number,Number,Número
@@ -2022,10 +2030,10 @@ gm.ties.bonus,higher bonus,maior bônus
 gm.ties.roller,the roller,quem rola
 gm.ties.target,the target,o alvo
 gm.ties.again,roll again,rolar de novo
-gm.addFromSheets,Add from the sheets,Adicionar das fichas
+gm.typeName,"Type a name, or pick one from the sheets","Digite um nome, ou escolha um das fichas"
 gm.lookingAtSheets,Reading the sheets…,Lendo as fichas…
-gm.pickSheetRoll,Pick a roll,Escolha um teste
-gm.noSheetRolls,No new rolls on the table's sheets,Nenhum teste novo nas fichas da mesa
+gm.fromList,+ A list's options,+ Opções de uma lista
+gm.notOnSheets,No sheet here has this name yet; click to remove,Nenhuma ficha aqui tem este nome ainda; clique para remover
 chat.save,Saving throw,Teste de resistência
 chat.saveWith,Save with,Resistir com
 chat.saveTest,Saving throw roll,Teste de resistência

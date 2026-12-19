@@ -1,6 +1,6 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, readRoll, type Luck } from "@criticaltable/shared";
-import { signed, type Felt } from "../../../shared/sheet/json";
+import { reworkAction, signed, type Felt } from "../../../shared/sheet/json";
 import { actionOf, actionPicks, castable, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
@@ -27,7 +27,7 @@ export function attackEntry(character: string, token: string, rollables: Rollabl
 /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
 export function shareAndUse(character: string, token: string, live: Live, e: EditedEntry) {
   void shareEntry(character, e, live.felt.get(e)).catch(err => toast((err as Error).message, "err"));
-  takeAction(character, token, e);
+  takeAction(character, token, e, live);
 }
 
 /** An entry whose action rolls something (a spell that attacks, a cure): the dice icon opens it without saying it first. */
@@ -44,14 +44,15 @@ export function stepAimed(s: ActionStep, action?: Action, name = "") {
 
 /** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the
  *  chat's roll pop-up, this token rolling. */
-export function takeAction(character: string, token: string, e: EditedEntry) {
+export function takeAction(character: string, token: string, e: EditedEntry, live?: Live) {
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
   // an action with more to it than one roll (steps, a resistance, its fields): the cast panel, which rolls its steps in turn
   const action = actionOf(e), name = `${character}: ${e.label}`.slice(0, 90);
   // the sheet's passives that change it, with words to say (a trigger the players play)
   for (const p of action?.passives ?? []) if (p.say) void say(`${name} · ${p.label}: ${p.say}`.slice(0, LIMITS.chatText)).catch(() => {});
   if (action && castable(action)) {
-    cast({ label: name, roller: token, action, ...(e.cost ? { costs: e.cost } : {}) });
+    // options that change its fields work it out again on the sheet (its costs, DC and dice follow them)
+    cast({ label: name, roller: token, action, ...(e.cost ? { costs: e.cost } : {}), ...(live && e.action ? { rework: (a: Action) => reworkAction(live.sheet, live.fx, e, a) } : {}) });
     openChat(true);
     return;
   }

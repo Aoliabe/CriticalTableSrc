@@ -6,12 +6,12 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useState } from "react";
 import {
-  FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, type TurnEconomy, ACTION_RULES,
+  COLUMN_KINDS, OUTCOMES, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES,
 } from "@criticaltable/shared";
 import {
   HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
-  type ActionOption as CastOption, type ActionStep,
+  type ActionOption as CastOption, type ActionStep, type ActionCost, costResource,
 } from "../../../shared/sheet/action";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
 import { SavedInput } from "../../../ui/SavedField";
@@ -24,7 +24,6 @@ import { InlineNotice } from "../../../ui/InlineNotice";
 import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { useSystem } from "./systemSource";
-import { TurnsSection } from "./TurnsSection";
 import { t } from "../../../i18n/i18n";
 
 type Resist = NonNullable<Action["resist"]>;
@@ -43,22 +42,41 @@ const Add = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button type="button" className="grey-button btn-compact" onClick={onClick}>+ {label}</button>
 );
 
+/** System -> Lists: the lists of words the kinds' fields pick from (activations, ranges…), each option with its columns. */
+export function ListsSection() {
+  const { system, setSystem } = useSystem();
+  const a = system.actions;
+  return (
+    <Section id="system-lists" title={t("gm.actions.lists")}>
+      <div className="system-form actions-rules">
+        <p className="drawer-hint">{t("gm.actions.lists.hint")}</p>
+        <Lists lists={a.lists} turnList={system.turns.list}
+               set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists }), ...(turnList === undefined ? {} : { turns: { ...system.turns, list: turnList } }) }))} />
+      </div>
+    </Section>
+  );
+}
+
+/** System -> Kinds: what sorts of actions the game has, each with its fields, costs and steps. */
+export function KindsSection() {
+  const { system, setSystem } = useSystem();
+  const a = system.actions;
+  return (
+    <Section id="system-kinds" title={t("gm.actions.kinds")}>
+      <div className="system-form actions-rules">
+        <p className="drawer-hint">{t("gm.actions.hint")}</p>
+        <Kinds kinds={a.kinds} lists={a.lists} set={kinds => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, kinds }) }))} />
+      </div>
+    </Section>
+  );
+}
+
+/** System -> Actions: the game's list of actions and the builder that makes them. */
 export function ActionsSection() {
   const { system, setSystem, resources } = useSystem();
   const a = system.actions;
-  const set = (patch: Partial<ActionRules>, turns?: Partial<TurnEconomy>) =>
-    setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, ...patch }), ...(turns ? { turns: { ...system.turns, ...turns } } : {}) }));
-  return (<>
-    <Section id="system-actions" title={t("gm.actions")}>
-      <div className="system-form actions-rules">
-        <p className="drawer-hint">{t("gm.actions.hint")}</p>
-        <Lists lists={a.lists} turnList={system.turns.list} set={(lists, turnList) => set({ lists }, turnList === undefined ? undefined : { list: turnList })} />
-        <Kinds kinds={a.kinds} lists={a.lists} set={kinds => set({ kinds })} />
-      </div>
-    </Section>
-    <TurnsSection />
-    <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit} keep={library => set({ library })} />
-  </>);
+  return <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit}
+                        keep={library => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, library }) }))} />;
 }
 
 const same = (x: string, y: string) => x.toLowerCase() === y.toLowerCase();
@@ -76,10 +94,57 @@ const renamed = (options: ActionOption[], j: number, name: string): ActionOption
 };
 
 /** `turnList`: the list System -> Turn economy counts the turn by; renaming it renames that too (`set`'s second argument). */
+/** A list's columns: each named, of a kind; renaming one moves its cells, removing one drops them. */
+function Columns({ list, set }: { list: ActionList; set: (patch: Partial<ActionList>) => void }) {
+  const cols = list.columns ?? [];
+  const put = (j: number, c: ListColumn) => set({
+    columns: at(cols, j, c),
+    options: list.options.map(o => {
+      const was = cols[j]!.name, v = o.cells?.[was];
+      if (v === undefined || (c.name === was && c.kind === cols[j]!.kind)) return o;
+      const { [was]: _, ...rest } = o.cells!;
+      return { ...o, cells: c.kind === cols[j]!.kind ? { ...rest, [c.name]: v } : rest };
+    }),
+  });
+  const drop = (j: number) => set({ columns: without(cols, j), options: list.options.map(o => { if (!o.cells) return o; const { [cols[j]!.name]: _, ...rest } = o.cells; return { ...o, cells: rest }; }) });
+  return (
+    <div className="actions-row actions-sub actions-columns" title={t("gm.actions.columns.hint")}>
+      <span className="actions-label">{t("gm.actions.columns")}</span>
+      {cols.map((c, j) => (
+        <span key={j} className="actions-column">
+          <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={c.name} onSave={v => v.trim() && !v.includes(":") && put(j, { ...c, name: v.trim() })} />
+          <select className="select-dropdown" aria-label={t("gm.actions.columnKind")} value={c.kind} onChange={e => put(j, { ...c, kind: e.target.value as ListColumn["kind"] })}>
+            {COLUMN_KINDS.map(k => <option key={k} value={k}>{t(`gm.actions.column.${k}`)}</option>)}
+          </select>
+          <Remove onClick={() => drop(j)} />
+        </span>
+      ))}
+      {cols.length < ACTION_RULES.columns && <Add label={t("gm.actions.column")} onClick={() => set({ columns: [...cols, { name: newName(t("gm.actions.column"), cols), kind: "number" }] })} />}
+    </div>
+  );
+}
+
+/** An option's cell in one of its list's columns. */
+function Cell({ col, value, onSave }: { col: ListColumn; value: string | number | undefined; onSave: (v: string | number | undefined) => void }) {
+  if (col.kind === "outcome") return (
+    <select className="select-dropdown" aria-label={col.name} title={col.name} value={String(value ?? "")} onChange={e => onSave(e.target.value || undefined)}>
+      <option value="">—</option>
+      {OUTCOMES.map(o => <option key={o} value={o}>{t(`gm.actions.onSuccess.${o}`)}</option>)}
+    </select>
+  );
+  return (
+    <SavedInput className={col.kind === "number" ? "session-input-text actions-num" : "session-input-text"} type={col.kind === "number" ? "number" : "text"} step="any"
+                aria-label={col.name} title={col.name} placeholder={col.name} list={col.kind === "save" ? "actions-saves" : undefined} value={value === undefined ? "" : String(value)}
+                onSave={v => onSave(v.trim() === "" ? undefined : col.kind === "number" ? Number(v) : v.trim())} />
+  );
+}
+
 function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string; set: (l: ActionList[], turnList?: string) => void }) {
+  const { system } = useSystem();
   return (
     <fieldset className="actions-list actions-lists">
       <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
+      <datalist id="actions-saves">{system.targets.saveFrom.map(n => <option key={n} value={n} />)}</datalist>
       {lists.map((l, i) => {
         const turns = !!turnList && same(l.name, turnList);
         const putTurn = (j: number, patch: Partial<OptionTurn>) => {
@@ -97,6 +162,7 @@ function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string
             <Remove onClick={() => set(without(lists, i))} />
           </div>
           {turns && <span className="actions-label">{t("gm.actions.turnList")}</span>}
+          <Columns list={l} set={patch => set(at(lists, i, patch))} />
           {l.options.map((o, j) => (
             <div key={j} className={turns ? "actions-turn-option" : undefined}>
             <div className="actions-row actions-sub">
@@ -106,6 +172,10 @@ function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string
                           title={t(turns ? "gm.turnListParts" : "gm.actions.number.hint")} placeholder={turns ? "∞" : undefined}
                           value={o.value === undefined ? "" : String(o.value)}
                           onSave={v => set(at(lists, i, { options: at(l.options, j, { value: v === "" ? undefined : Number(v) }) }))} />
+              {(l.columns ?? []).map(c => (
+                <Cell key={c.name} col={c} value={o.cells?.[c.name]}
+                      onSave={v => { const { [c.name]: _, ...rest } = o.cells ?? {}; set(at(lists, i, { options: at(l.options, j, { cells: v === undefined ? rest : { ...rest, [c.name]: v } }) })); }} />
+              ))}
               <Remove onClick={() => set(at(lists, i, { options: without(l.options, j) }))} />
             </div>
             {turns && (
@@ -191,8 +261,13 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
               <div key={j} className="actions-row actions-sub">
                 <span className="actions-cells">
                 <select className="select-dropdown" aria-label={t("gm.actions.resource")} value={c.resource} onChange={e => putCost(j, { resource: e.target.value })}>
-                  {!resources.some(r => r.name === c.resource) && <option value={c.resource}>{c.resource}</option>}
+                  {!resources.some(r => r.name === c.resource) && !k.fields.some(f => `%{${f.name}}` === c.resource) && <option value={c.resource}>{c.resource}</option>}
                   {resources.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
+                  {k.fields.some(f => f.type === "choice" || f.type === "text") && (
+                    <optgroup label={t("gm.actions.resourceField")}>
+                      {k.fields.filter(f => f.type === "choice" || f.type === "text").map(f => <option key={f.name} value={`%{${f.name}}`}>{f.name}</option>)}
+                    </optgroup>
+                  )}
                 </select>
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.formula")} placeholder="pick(%Círculo, 1, 3, 6, 10, 15)" value={c.formula}
                             onSave={v => putCost(j, { formula: v })} />
@@ -357,7 +432,7 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
           ))}
           <Add label={t("gm.actions.step")} onClick={() => put({ steps: [...a.steps, { do: "atk" }] })} />
         </fieldset>
-        <CastOptions options={a.options ?? []} unit={filledAction(a, rules).cost?.[0]?.resource ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
+        <CastOptions options={a.options ?? []} unit={costOf(filledAction(a, rules).cost?.[0]) ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
         <label>{t("gm.actions.text")}
           <textarea className="session-input-text" rows={3} value={b.text} maxLength={2000} onChange={e => setB(x => ({ ...x, text: e.target.value }))} />
         </label>
@@ -507,12 +582,15 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
     return `${f.name}: ${f.type === "formula" ? worked(v) : v}${n ? ` (${n} ${unit})` : ""}`;
   });
   workCosts(a, look);
-  const cost = (a.cost ?? []).map(c => `${c.value ?? c.formula} ${c.resource}${c.most ? ` (${t("gm.actions.most")}: ${c.max ?? c.most})` : ""}`).join(", ");
+  const cost = (a.cost ?? []).map(c => `${c.value ?? c.formula} ${costResource(c)}${c.most ? ` (${t("gm.actions.most")}: ${c.max ?? c.most})` : ""}`).join(", ");
   const dcField = kind?.fields.find(f => f.role === "dc" && a.resist?.dc === `%{${f.name}}`);
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
-  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, a.cost?.[0]?.resource ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
+  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, ...steps, ...options].filter(Boolean);
 }
+
+/** What a cost line pays with, as the action now says it (a field's resource as its value). */
+const costOf = (c: ActionCost | undefined) => (c ? costResource(c) : undefined);

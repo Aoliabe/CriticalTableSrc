@@ -295,7 +295,8 @@ export type Aim = {
   given?: Record<string, number>;
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
-export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; id: number };
+/** `rework`: the action worked out again on its sheet, its fields as options changed them. */
+export type Cast = { label: string; roller: string; action: Action; costs?: EffectCost[]; rework?: (a: Action) => Action | undefined; id: number };
 /** The system's action rules with the game's own lists at hand (its resources, damage types, saves, effects). Memoized on what makes them. */
 let rulesMade: { a: unknown; t: unknown; r: unknown; e: unknown; out: ReturnType<typeof withGame<System["actions"]>> } | null = null;
 export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) {

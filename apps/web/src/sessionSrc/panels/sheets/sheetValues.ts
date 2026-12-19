@@ -17,7 +17,7 @@ import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
 import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
-import { actionOf, timesOf, type HitReaction } from "../../../shared/sheet/action";
+import { actionOf, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
 import { pickEntry } from "./entryAction";
 import { mayEdit, noteSheetInit, table, tableRules } from "../../store/tableStore";
 
@@ -215,7 +215,7 @@ export async function reactionsOfToken(id: string): Promise<Reaction[]> {
       const a = e.wrong ? undefined : actionOf(e), w = a?.whenHit;
       if (!w || (w.does !== "half" && w.n === undefined) || out.some(x => x.name.toLowerCase() === e.label.toLowerCase())) continue;
       const costs = (a!.cost ?? []).flatMap(k => {
-        const r = resources.find(x => x.name.toLowerCase() === k.resource.toLowerCase());
+        const r = resources.find(x => x.name.toLowerCase() === costResource(k).toLowerCase());
         return r && k.value ? [{ res: r.id, n: k.value }] : [];
       });
       const options = (a!.options ?? []).flatMap(o => {

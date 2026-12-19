@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, actionKind, actionList, type ActionRules, type AimWay } from "@criticaltable/shared";
+import { aimedRoll, actionKind, actionList, listColumn, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -57,8 +57,11 @@ export function reactionOf(text: string): HitReaction | undefined {
   return /metade|half|halve/.test(s) ? "half" : /defes|defens|armor|armadura|\bca\b|\bac\b/.test(s) ? "defense"
     : /resist|save|teste/.test(s) ? "save" : /reduz|reduc|cut|corta|absorv|rd\b/.test(s) ? "cut" : undefined;
 }
-/** What using it costs: a resource and a formula; `value` and `most` worked out against the sheet. */
-export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; wrong?: Wrong };
+/** What using it costs: a resource (or a field naming one: "%{Espaço}") and a formula; `value` and `most` worked out against the
+ *  sheet, `of`: the resource the field names. */
+export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; of?: string; wrong?: Wrong };
+/** The resource a cost line spends: the one its field names, or the one it says. */
+export const costResource = (c: Pick<ActionCost, "resource" | "of">) => c.of ?? c.resource;
 export type Action = {
   /** what sort it is, in the system's words: "Magia", "Poder"… */
   kind?: string;
@@ -80,6 +83,8 @@ export type Action = {
   options?: ActionOption[];
   /** filled from its kind: the numbers of its choice fields' options (a range's distance), by field */
   picked?: Record<string, number>;
+  /** filled from its kind: what its choice fields' options have in their lists' columns, by field, then column (%{Tamanho:Dano}) */
+  cells?: Record<string, Record<string, string | number>>;
   /** filled from its kind: the fields that hold its critical, by role */
   roles?: { threat?: string; times?: string };
   /** its critical worked out on the sheet (filled by `settle`) */
@@ -313,37 +318,64 @@ export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
 }
 
 /**
- * The action as cast with these options (`times[i]`: how many times the i-th is taken): its costs, DC and steps' dice raised,
- * its fields set. `extra`: what the options add to each cost line, for costs kept apart (the entry's). A copy: `a` is left as is.
+ * The action as cast with these options (`times[i]`: how many times the i-th is taken). First its fields are set ("Alcance":
+ * "Longo") or raised ("Círculo": "+1"; on a choice, "+1" is the list's next option); with `rules`, its choices' numbers and columns
+ * and its resistance follow them, and `rework` (the sheet behind it) works its formulas out again: costs, DC, dice, fields. Then
+ * each option's own cost, DC and dice are added. `extra`: what the options add to each cost line, for costs kept apart (the
+ * entry's); `reworked`: its costs were worked out again, so the action's own are the ones to spend. A copy: `a` is left as is.
  */
-export function withOptions(a: Action, times: readonly number[]): { action: Action; extra: number; chosen: string[] } {
-  const out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
-    ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}) };
-  let extra = 0;
-  const chosen: string[] = [];
+export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: number; chosen: string[]; reworked: boolean } {
+  let out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
+    ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}),
+    ...(a.picked ? { picked: { ...a.picked } } : {}) };
+  const chosen: string[] = [], changed: string[] = [], taken = (a.options ?? []).map((o, i) => (o.n ? Math.max(0, Math.min(timesOf(o), Math.round(times[i] ?? 0))) : 0));
+  const kind = how.rules && actionKind(how.rules, a.kind);
   (a.options ?? []).forEach((o, i) => {
-    const k = Math.max(0, Math.min(timesOf(o), Math.round(times[i] ?? 0)));
-    if (!k || !o.n) return;
+    const k = taken[i]!;
+    if (!k) return;
     chosen.push(k > 1 ? `${o.name} x${k}` : o.name);
+    for (const [f, v] of Object.entries(o.fields ?? {})) {
+      const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f, add = addsTo(v);
+      const list = kind && how.rules ? listOf(how.rules, kind.fields.find(d => same(d.name, name))) : undefined, now = out.fields?.[name];
+      const at = list && add !== undefined && typeof now === "string" ? list.options.findIndex(x => same(x.name, now)) : -1;
+      const next = at >= 0 ? list!.options[Math.max(0, Math.min(list!.options.length - 1, at + add! * k))]!.name
+        : add === undefined ? v : fieldNumber(out, name) + add * k;
+      out.fields = { ...out.fields, [name]: next };
+      if (out.worked) delete out.worked[name];
+      if (out.picked?.[name] !== undefined) { const { [name]: _, ...rest } = out.picked; out.picked = rest; }
+      if (!changed.includes(name)) changed.push(name);
+    }
+  });
+  if (changed.length && how.rules) repicked(out, how.rules, changed);
+  const again = changed.length && how.rework ? how.rework(out) : undefined;
+  if (again) out = again;
+  let extra = 0;
+  (a.options ?? []).forEach((o, i) => {
+    const k = taken[i]!;
+    if (!k || !o.n) return;
     extra += o.n.cost * k;
     if (out.resist?.n !== undefined) out.resist.n += o.n.dc * k;
     if (o.n.dice && o.n.dice !== "0")
       for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
-    for (const [f, v] of Object.entries(o.fields ?? {})) {
-      const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f, add = addsTo(v);
-      out.fields = { ...out.fields, [name]: add === undefined ? v : fieldNumber(out, name) + add * k };
-      if (out.worked) delete out.worked[name];
-      if (out.picked?.[name] !== undefined) { const { [name]: _, ...rest } = out.picked; out.picked = rest; }
-    }
   });
   if (extra) for (const c of out.cost ?? []) if (c.value !== undefined) c.value = Math.max(0, c.value + extra);
-  return { action: out, extra, chosen };
+  return { action: out, extra, chosen, reworked: !!again };
+}
+
+/** "Tamanho:Dano": the column of the option a choice field picked; undefined when the action has no such field or column. */
+function columnCell(a: Action, ref: string): string | number | undefined {
+  const at = ref.indexOf(":");
+  if (at < 1 || !a.cells) return undefined;
+  const f = Object.keys(a.cells).find(k => same(k, ref.slice(0, at))), row = f !== undefined ? a.cells[f]! : undefined;
+  const c = row && Object.keys(row).find(k => same(k, ref.slice(at + 1)));
+  return c !== undefined ? row![c] : undefined;
 }
 
 /** A step's formula with the action's dice fields put in its place ("%{Dano}" → "(1d8+%Força)"): a field gives a number
  *  to other formulas, but a step's dice may take its dice. */
 export function withDiceFields(text: string, a: Action): string {
-  const dice = Object.entries(a.fields ?? {}).filter((x): x is [string, string] => typeof x[1] === "string" && /\d*d\d/i.test(x[1]));
+  const dice = [...Object.entries(a.fields ?? {}), ...Object.entries(a.cells ?? {}).flatMap(([f, row]) => Object.entries(row).map(([c, v]) => [`${f}:${c}`, v] as const))]
+    .filter((x): x is [string, string] => typeof x[1] === "string" && /\d*d\d/i.test(x[1]));
   if (!dice.length) return text;
   const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let out = text;
@@ -377,7 +409,13 @@ export function actionLookup(a: Action, sheet: (ref: string) => number, options?
   const busy = new Set<string>();
   const look = (ref: string): number => {
     const name = Object.keys(a.fields ?? {}).find(k => k.toLowerCase() === ref.toLowerCase());
-    if (name === undefined) return sheet(ref);
+    if (name === undefined) {
+      const c = columnCell(a, ref);
+      if (c === undefined) return sheet(ref);
+      const n = typeof c === "number" ? c : /^\s*-?\d+(\.\d+)?\s*$/.test(c) ? Number(c) : NaN;
+      if (!Number.isFinite(n)) throw new FormulaError(/\d*d\d/i.test(String(c)) ? "dice" : "number", ref);
+      return n;
+    }
     const v = a.fields![name]!;
     if (typeof v === "number") return v;
     if (/^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
@@ -430,14 +468,20 @@ export function workFields(a: Action, look: (ref: string) => number) {
 export function castFacts(a: Action) {
   const fields = Object.entries(a.fields ?? {}).map(([name, v]) => ({ name, value: String(a.worked?.[name] ?? v) }));
   // a cost worked out to 0 (a cantrip's slot, the slot of another level) isn't said; the roll pop-up still offers its row
-  const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: c.resource, value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
+  const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
   return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }
 
 export function workCosts(a: Action, look: (ref: string) => number) {
   for (const c of a.cost ?? []) {
-    delete c.wrong; delete c.value; delete c.max;
+    delete c.wrong; delete c.value; delete c.max; delete c.of;
+    const field = /^%\{(.+)\}$|^%([\p{L}\p{N}_]+)$/u.exec(c.resource.trim());
+    if (field) {
+      const k = Object.keys(a.fields ?? {}).find(x => same(x, (field[1] ?? field[2])!)), v = k !== undefined ? String(a.fields![k]).trim() : "";
+      if (!v) { c.wrong = { why: "name", ref: c.resource }; continue; }
+      c.of = v;
+    }
     try {
       for (const [f, to] of [["formula", "value"], ["most", "max"]] as const) {
         const text = c[f];
@@ -533,8 +577,9 @@ export function filledAction(a: Action, rules: ActionRules): Action {
     const name = (m[1] ?? m[2]!).trim();
     return kind.fields.some(f => same(f.name, name)) && !Object.keys(fields).some(k => same(k, name));
   });
-  const costs = kind.costs.filter(c => !empty(c.formula));
+  const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource)), { picked, cells } = listPicks(kind, fields, rules);
   return { ...a, kind: kind.name, ...(Object.keys(fields).length ? { fields } : { fields: undefined }), ...(resist ? { resist } : {}),
+    ...(picked ? { picked } : {}), ...(cells ? { cells } : {}),
     ...(costs.length ? { cost: costs.map(c => ({ ...c })) } : {}) };
 }
 
@@ -550,7 +595,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   }
   const dc = kind.fields.find(f => f.role === "dc"), dcName = dc && Object.keys(fields).find(k => same(k, dc.name));
   const save = kind.fields.find(f => f.role === "save"), saveName = save && Object.keys(fields).find(k => same(k, save.name));
-  const said = saveName ? resistOf(String(fields[saveName])) : undefined;
+  const said = saveName ? saidResist(save, fields[saveName]!, rules) : undefined;
   const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
   const { resist: _, ...rest } = a;
@@ -583,17 +628,52 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     ? { does, ...(does !== "half" ? { by: `%{${by}}` } : {}) } : undefined;
   const roles: NonNullable<Action["roles"]> = {};
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
-  // the numbers of its choice fields' options
-  const picked: Record<string, number> = {};
-  if (rules.lists) for (const f of kind.fields) {
-    const k = f.type === "choice" ? Object.keys(fields).find(x => same(x, f.name)) : undefined, v = k !== undefined ? fields[k] : undefined;
-    const n = typeof v === "string" ? actionList({ lists: rules.lists, game: rules.game }, f.list)?.options.find(o => same(o.name, v))?.value : undefined;
-    if (n !== undefined) picked[k!] = n;
-  }
+  const { picked, cells } = listPicks(kind, fields, rules);
+  const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
   return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
-    ...(!a.cost?.length && kind.costs.some(c => !empty(c.formula)) ? { cost: kind.costs.filter(c => !empty(c.formula)).map(c => ({ ...c })) } : {}),
-    ...(Object.keys(roles).length ? { roles } : {}), ...(Object.keys(picked).length ? { picked } : {}) };
+    ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
+    ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };
+}
+
+type ListRules = Pick<ActionRules, "kinds"> & Partial<Pick<ActionRules, "lists" | "game">>;
+const listOf = (rules: ListRules, def: ActionFieldDef | undefined) => (def?.type === "choice" && (rules.lists || rules.game) ? actionList({ lists: rules.lists ?? [], game: rules.game }, def.list) : undefined);
+
+/** Its choice fields' options in the system's lists: each one's number (a range's distance) and what it has in the list's columns. */
+function listPicks(kind: ActionKind, fields: Record<string, string | number>, rules: ListRules) {
+  const picked: Record<string, number> = {}, cells: Record<string, Record<string, string | number>> = {};
+  for (const f of kind.fields) {
+    const k = f.type === "choice" ? Object.keys(fields).find(x => same(x, f.name)) : undefined, v = k !== undefined ? fields[k] : undefined;
+    const o = typeof v === "string" ? listOf(rules, f)?.options.find(x => same(x.name, v)) : undefined;
+    if (o?.value !== undefined) picked[k!] = o.value;
+    if (o?.cells && Object.keys(o.cells).length) cells[k!] = { ...o.cells };
+  }
+  return { picked: Object.keys(picked).length ? picked : undefined, cells: Object.keys(cells).length ? cells : undefined };
+}
+
+/** The resistance its save field names: from the columns of the option it picked (the list's save and outcome), else read from
+ *  the words ("Vontade anula"). null: none (an option with no save in a list that has them, "-"). */
+function saidResist(def: ActionFieldDef | undefined, v: string | number, rules: ListRules): ReturnType<typeof resistOf> {
+  const list = listOf(rules, def), o = list?.options.find(x => same(x.name, String(v)));
+  const sc = listColumn(list, "save"), oc = listColumn(list, "outcome");
+  if (!o || (!sc && !oc)) return resistOf(String(v));
+  const words = resistOf(o.name), save = sc ? o.cells?.[sc.name] : words?.save, on = oc ? o.cells?.[oc.name] : words?.onSuccess;
+  if (!save) return null;
+  return { save: String(save), ...(RESIST_OUTCOMES.includes(on as never) ? { onSuccess: on as (typeof RESIST_OUTCOMES)[number] } : {}) };
+}
+
+/** After options changed its fields: its choices' numbers and columns, and the resistance its save field names, again. */
+function repicked(a: Action, rules: ListRules, changed: string[]) {
+  const kind = actionKind(rules, a.kind);
+  if (!kind || !a.fields) return;
+  const { picked, cells } = listPicks(kind, a.fields, rules);
+  if (picked) a.picked = picked; else delete a.picked;
+  if (cells) a.cells = cells; else delete a.cells;
+  const save = kind.fields.find(f => f.role === "save"), name = save && changed.find(k => same(k, save.name));
+  if (!name) return;
+  const said = saidResist(save, a.fields[name] ?? "", rules);
+  if (said === null) delete a.resist;
+  else if (said) a.resist = { ...a.resist, ...said, ...(a.resist?.dc ? {} : (() => { const dc = kind.fields.find(f => f.role === "dc"), k = dc && Object.keys(a.fields!).find(x => same(x, dc.name)); return k ? { dc: `%{${k}}` } : {}; })()) };
 }
 
 /**

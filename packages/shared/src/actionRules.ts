@@ -28,10 +28,19 @@ export const OPTION_ROLES = ["move", "reaction"] as const;
 export type OptionRole = (typeof OPTION_ROLES)[number];
 export type OptionTurn = { role?: OptionRole; or?: string; takes?: { name: string; n: number }[] };
 /** A list's option, with a number when it stands for one (a range's distance in the table's unit; of the turn list, how many a
- *  turn has, none for as many as wanted). */
-export type ActionOption = { name: string; value?: number; turn?: OptionTurn };
+ *  turn has, none for as many as wanted); `cells`: what it has in the list's columns, by column name. */
+export type ActionOption = { name: string; value?: number; turn?: OptionTurn; cells?: Record<string, string | number> };
+/**
+ * A list's column beyond its number: what each option has in it. Some the table reads: `save`, the test a resistance rolls
+ * (Vontade); `outcome`, what a success does (none, half, partial). A `number` (or `text`, dice too) is read in formulas as
+ * %{Field:Column}: the column of the option the field picked ("%{Tamanho:Dano}").
+ */
+export const COLUMN_KINDS = ["number", "text", "save", "outcome"] as const;
+export type ColumnKind = (typeof COLUMN_KINDS)[number];
+export const OUTCOMES = ["none", "half", "partial"] as const;
+export type ListColumn = { name: string; kind: ColumnKind };
 /** `pin`: shown in the roll pop-up, to pick one of its options for the roll (they go with it as tags the targets' rules may name). */
-export type ActionList = { name: string; options: ActionOption[]; pin?: boolean };
+export type ActionList = { name: string; options: ActionOption[]; pin?: boolean; columns?: ListColumn[] };
 export type ActionFieldDef = {
   name: string;
   type: FieldType;
@@ -71,7 +80,7 @@ export function gameLists(targets: { types: string[]; elements: string[]; saveFr
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
 export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
-export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999,
+export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999, columns: 6,
   library: 300, label: 80, ruleText: 1500, action: 4000, steps: 6 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -86,10 +95,23 @@ function named<T extends { name: string }>(raw: unknown, count: number, make: (x
   }
   return out;
 }
-const option = (x: any, name: string): ActionOption => {
-  const n = Number(x.value), has = x.value !== undefined && x.value !== null && x.value !== "" && isFinite(n);
-  const turn = optionTurn(x.turn);
-  return { name, ...(has ? { value: Math.max(-ACTION_RULES.value, Math.min(Math.round(n * 10) / 10, ACTION_RULES.value)) } : {}), ...(turn ? { turn } : {}) };
+const toNumber = (v: unknown) => { const n = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v); return v !== undefined && v !== null && v !== "" && isFinite(n) ? n : undefined; };
+const bounded = (n: number) => Math.max(-ACTION_RULES.value, Math.min(Math.round(n * 10) / 10, ACTION_RULES.value));
+/** A cell as its column takes it: a number, one of the outcomes, words; nothing when it doesn't fit. */
+function cell(kind: ColumnKind, v: unknown): string | number | undefined {
+  if (kind === "number") { const n = toNumber(v); return n === undefined ? undefined : bounded(n); }
+  const w = word(typeof v === "number" ? String(v) : v, ACTION_RULES.text);
+  if (kind === "outcome") return OUTCOMES.find(o => o === w.toLowerCase());
+  return w || undefined;
+}
+const optionOf = (columns: ListColumn[]) => (x: any, name: string): ActionOption => {
+  const n = toNumber(x.value), turn = optionTurn(x.turn), cells: Record<string, string | number> = {};
+  for (const c of columns) {
+    const k = x.cells && typeof x.cells === "object" ? Object.keys(x.cells).find(y => y.toLowerCase() === c.name.toLowerCase()) : undefined;
+    const v = k !== undefined ? cell(c.kind, x.cells[k]) : undefined;
+    if (v !== undefined) cells[c.name] = v;
+  }
+  return { name, ...(n !== undefined ? { value: bounded(n) } : {}), ...(turn ? { turn } : {}), ...(Object.keys(cells).length ? { cells } : {}) };
 };
 function optionTurn(raw: any): OptionTurn | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -110,7 +132,11 @@ const isOldKind = (k: Record<string, any>) => Array.isArray(k.costByCircle) || "
 export function cleanActionRules(raw: unknown): ActionRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
   const old = !Array.isArray(r.lists) && (Array.isArray(r.activations) || Array.isArray(r.ranges)) ? oldLists(r) : null;
-  const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => ({ name, options: named(x.options, ACTION_RULES.options, option), ...(x.pin === true ? { pin: true } : {}) }));
+  const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => {
+    const columns = named<ListColumn>(x.columns, ACTION_RULES.columns, (c, cname) => ({ name: cname, kind: COLUMN_KINDS.includes(c.kind) ? c.kind : "number" }))
+      .filter(c => !c.name.includes(":"));
+    return { name, options: named(x.options, ACTION_RULES.options, optionOf(columns)), ...(x.pin === true ? { pin: true } : {}), ...(columns.length ? { columns } : {}) };
+  });
   const kinds = named<ActionKind>(r.kinds, ACTION_RULES.kinds, (k, name) => {
     const roles = new Set<FieldRole>(), was = isOldKind(k);
     const fields = named<ActionFieldDef>(was ? oldFields(k, lists) : k.fields, ACTION_RULES.fields, (f, fname) => {
@@ -192,6 +218,8 @@ function oldCost(k: Record<string, any>): ActionCostRule[] {
 export const hasActionRules = (a: ActionRules) => !!(a.lists.length || a.kinds.length || a.library.length);
 /** A kind by name, any case. */
 export const actionKind = (rules: Pick<ActionRules, "kinds">, name: string | undefined) => (name ? rules.kinds.find(k => k.name.toLowerCase() === name.toLowerCase()) : undefined);
+/** A list's column of a kind (its saves, its outcomes), when it has one. */
+export const listColumn = (l: ActionList | undefined, kind: ColumnKind) => l?.columns?.find(c => c.kind === kind);
 /** A list by name, any case (one of the game's, "@damage", when the rules have them at hand). */
 export const actionList = (rules: Pick<ActionRules, "lists" | "game">, name: string | undefined) => {
   if (!name) return undefined;

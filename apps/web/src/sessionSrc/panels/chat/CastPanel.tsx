@@ -6,12 +6,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, castFacts, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, castFacts, costResource, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { say } from "../../store/actions";
-import { aim, cast, table, type Cast } from "../../store/tableStore";
+import { aim, cast, table, tableRules, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
@@ -25,10 +25,12 @@ const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
 export function CastPanel({ at }: { at: Cast }) {
   const options = at.action.options ?? [];
   const [times, setTimes] = useState<number[]>(() => options.map(() => 0));
-  const applied = useMemo(() => withOptions(at.action, times), [at.action, times]);
+  const applied = useMemo(() => withOptions(at.action, times, { rules: tableRules(), rework: at.rework }), [at.action, at.rework, times]);
   const steps = applied.action.steps, facts = castFacts(applied.action);
-  const costs = at.costs?.map(c => ({ ...c, value: Math.max(0, c.value + applied.extra) }));
-  const unit = at.action.cost?.[0]?.resource ?? at.costs?.[0]?.resource ?? "";
+  // worked out again (options changed its fields): the action's own costs; else the entry's, with what the options add
+  const own = applied.reworked && applied.action.cost?.every(c => c.value !== undefined) ? applied.action.cost.map(c => ({ resource: costResource(c), value: c.value! })) : undefined;
+  const costs = own ?? at.costs?.map(c => ({ ...c, value: Math.max(0, c.value + applied.extra) }));
+  const unit = (at.action.cost?.[0] && costResource(at.action.cost[0])) ?? at.costs?.[0]?.resource ?? "";
   const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
   const paid = useRef(!costs?.length);

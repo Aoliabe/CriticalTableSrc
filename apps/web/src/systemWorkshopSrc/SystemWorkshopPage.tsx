@@ -18,7 +18,8 @@ import { useHash } from "../ui/useHash";
 import { useLoad } from "../ui/useLoad";
 import { ResourceEditor } from "../sessionSrc/panels/drawer/ResourceEditor";
 import { Section } from "../sessionSrc/panels/drawer/Section";
-import { ActionsSection } from "../sessionSrc/panels/master/ActionsSection";
+import { ActionsSection, KindsSection, ListsSection } from "../sessionSrc/panels/master/ActionsSection";
+import { TurnsSection } from "../sessionSrc/panels/master/TurnsSection";
 import { EffectsSection } from "../sessionSrc/panels/master/EffectsSection";
 import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
@@ -50,11 +51,11 @@ export function SystemWorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="system-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "actions", "resources", "shelf"] as const;
+const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = {
   basics: "gm.sysBasics", sheets: "systemShop.tab.sheets", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth",
-  effects: "gm.effects", actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
+  effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
 };
 
 type Kept = { draft: Draft; origin: Origin; dirty: boolean };
@@ -123,6 +124,7 @@ function Workshop({ me }: { me: Me }) {
             </div>
           </Section>
           <MeasuresSection />
+          <TurnsSection />
         </section>
         <section {...pane("sheets")}>
           <SheetStandard model={sample => (
@@ -133,6 +135,8 @@ function Workshop({ me }: { me: Me }) {
         <section {...pane("damage")}><DamagePart /></section>
         <section {...pane("health")}><HealthPart /></section>
         <section {...pane("effects")}><EffectsSection /></section>
+        <section {...pane("lists")}><ListsSection /></section>
+        <section {...pane("kinds")}><KindsSection /></section>
         <section {...pane("actions")}><ActionsSection /></section>
         <section {...pane("resources")}><ResourceEditor /></section>
       </SystemProvider>

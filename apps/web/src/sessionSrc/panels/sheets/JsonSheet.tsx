@@ -124,7 +124,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
   const share = (e: EditedEntry) => shareAndUse(c.name, token, live, e);
   /** An action's rolls (a spell that attacks): the cast panel or the roll pop-up, without saying it in the chat first. */
-  const act = (e: EditedEntry) => takeAction(c.name, token, e);
+  const act = (e: EditedEntry) => takeAction(c.name, token, e, live);
   /** An entry turned on or off (Mage armor cast, the armor taken off): kept for the character, and said in the chat. */
   const turn = (e: EditedEntry) => {
     const on = isOff(e);

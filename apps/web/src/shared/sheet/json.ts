@@ -4,7 +4,7 @@
 import { actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, formulaLike, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
-import { TIGHT, tight, actionLookup, cleanAction, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -501,7 +501,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       if (e.action.options) workOptions(e.action, look);
       // the passives that count now (a box unticked turns one off)
       workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map(p => ({ label: p.label, passive: p.passive! })), look);
-      if (e.action.cost?.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: c.resource, value: c.value! }));
+      if (e.action.cost?.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: costResource(c), value: c.value! }));
     }
     for (const p of e.parts ?? []) {
       if (!p.formula) continue;
@@ -602,15 +602,28 @@ export type Felt = { own: SheetFx[]; through: string[] };
  * The sheet as the token's effects leave it, worked out again: the base stays as it is. `felt`: each changed entry of the copy,
  * with its base (the same entry of `sheet`) and what changed it.
  */
-export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet: S; felt: Map<S["sections"][number]["entries"][number], Felt & { base: JsonEntry }> } {
-  if (!fx.length) return { sheet, felt: new Map() };
+export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet: S; fx: SheetFx[]; felt: Map<S["sections"][number]["entries"][number], Felt & { base: JsonEntry }> } {
+  if (!fx.length) return { sheet, fx, felt: new Map() };
   const copy = structuredClone(sheet) as S, felt = new Map<JsonEntry, Felt>();
   // formulas are worked out again from what they say (and may go wrong again); the rest stays as it's written
   for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
   settle(copy, fx, felt);
   const out = new Map<JsonEntry, Felt & { base: JsonEntry }>();
   copy.sections.forEach((s, i) => s.entries.forEach((e, j) => { const f = felt.get(e); if (f) out.set(e, { ...f, base: sheet.sections[i]!.entries[j]! }); }));
-  return { sheet: copy, felt: out as never };
+  return { sheet: copy, fx, felt: out as never };
+}
+
+/** The action of `entry` (one of `sheet`'s, as `liveSheet` left it) as `action` has it now (options changed its fields), worked
+ *  out again on a copy of the sheet: its steps' dice, its fields, costs, DC. Undefined when the entry isn't on it. */
+export function reworkAction(sheet: JsonSheet, fx: SheetFx[], entry: JsonEntry, action: Action): Action | undefined {
+  const i = sheet.sections.findIndex(s => s.entries.includes(entry));
+  if (i < 0) return undefined;
+  const j = sheet.sections[i]!.entries.indexOf(entry), copy = structuredClone(sheet);
+  for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
+  const e = copy.sections[i]!.entries[j]!;
+  e.action = structuredClone(action);
+  settle(copy, fx);
+  return e.action;
 }
 
 /** Rollables point at a field; a JSON sheet has none on a page. */

@@ -1,9 +1,10 @@
 // SystemTab.tsx — the table's own rules (and the files they're kept in, SystemFiles.tsx), as far as its rolls and distances go, and what its tokens track. No game is named: the master sets them.
-// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, effects, actions, resources.
+// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, effects, lists, kinds, actions, resources.
 // The parts (systemParts.tsx and the sections) edit the table's rules through tableSystem.ts; the system workshop shows them on a draft.
 import { useState } from "react";
 import { ResourceEditor } from "../drawer/ResourceEditor";
-import { ActionsSection } from "./ActionsSection";
+import { ActionsSection, KindsSection, ListsSection } from "./ActionsSection";
+import { TurnsSection } from "./TurnsSection";
 import { EffectsSection } from "./EffectsSection";
 import { CellDistance } from "./GridTab";
 import { ModelSheet } from "./ModelSheet";
@@ -15,10 +16,10 @@ import { useTableSystem } from "./tableSystem";
 import { t } from "../../../i18n/i18n";
 
 /** The System tab's parts, one shown at a time; each person's last one is remembered in their browser. */
-const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "effects", "actions", "resources"] as const;
+const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources"] as const;
 type SystemPart = (typeof SYSTEM_PARTS)[number];
 const PART_NAMES: Record<SystemPart, string> = {
-  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", actions: "gm.actions", resources: "common.resources",
+  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources",
 };
 const PART_KEY = "ct-system-part";
 function lastPart(): SystemPart {
@@ -53,11 +54,14 @@ function Parts() {
       <SystemFiles />
       <SheetStandard model={sample => <ModelSheet sample={sample} />} />
       <MeasuresSection more={<CellDistance row />} />
+      <TurnsSection />
     </div>
     <div {...pane("rolls")}><RollsPart /></div>
     <div {...pane("damage")}><DamagePart /></div>
     <div {...pane("health")}><HealthPart /></div>
     <div {...pane("effects")}><EffectsSection /></div>
+    <div {...pane("lists")}><ListsSection /></div>
+    <div {...pane("kinds")}><KindsSection /></div>
     <div {...pane("actions")}><ActionsSection /></div>
     <div {...pane("resources")}><ResourceEditor /></div>
   </>);
