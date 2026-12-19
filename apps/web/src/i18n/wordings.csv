@@ -2179,6 +2179,9 @@ gm.ruleExcept,Except,Exceto
 gm.ruleGone,effect gone,efeito removido
 gm.ruleEffectsHint,An effect's own rules are in its card (Effects).,As regras de um efeito ficam no seu cartão (Efeitos).
 gm.attackTags,Attack tags,Marcadores de ataque
+gm.namesFrom,Where the {name} come from,De onde vêm os {name}
+gm.typedHere,Typed here,Digitados aqui
+gm.fromListHint,"The list's options; change them in the Lists tab","As opções da lista; mude-as na aba Listas"
 gm.attackTagsHint,"A roll may have any of them; rules may be about them, or let them past (RD 5, except magic)","Uma rolagem pode ter vários; regras podem tratar deles, ou deixá-los passar (RD 5, exceto mágico)"
 effects.rules,Damage taken,Dano recebido
 effects.rulesShort,{n} damage rules,{n} regras de dano

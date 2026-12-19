@@ -23,15 +23,9 @@ export function DamageForm() {
   const { tg, set } = useTargets();
   return (
     <div className="system-form">
-      <label>{t("gm.damageTypes")}
-        <SavedInput className="session-input-text" aria-label={t("gm.damageTypes")} placeholder="slashing, piercing" value={tg.types.join(", ")} onSave={v => set({ types: list(v) })} />
-      </label>
-      <label>{t("gm.elements")}
-        <SavedInput className="session-input-text" aria-label={t("gm.elements")} placeholder="fire, cold" value={tg.elements.join(", ")} onSave={v => set({ elements: list(v) })} />
-      </label>
-      <label title={t("gm.attackTagsHint")}>{t("gm.attackTags")}
-        <SavedInput className="session-input-text" aria-label={t("gm.attackTags")} placeholder="melee, ranged, magic" value={tg.tags.join(", ")} onSave={v => set({ tags: list(v) })} />
-      </label>
+      <Named label={t("gm.damageTypes")} placeholder="slashing, piercing" names={tg.types} list={tg.typesList} set={(types, typesList) => set({ types, typesList })} />
+      <Named label={t("gm.elements")} placeholder="fire, cold" names={tg.elements} list={tg.elementsList} set={(elements, elementsList) => set({ elements, elementsList })} />
+      <Named label={t("gm.attackTags")} hint={t("gm.attackTagsHint")} placeholder="melee, ranged, magic" names={tg.tags} list={tg.tagsList} set={(tags, tagsList) => set({ tags, tagsList })} />
       <SheetNames title={t("gm.damageFrom")} value={tg.damageFrom} onChange={damageFrom => set({ damageFrom })} />
       <label>{t("gm.stacking")} <select className="select-dropdown" aria-label={t("gm.stacking")} value={tg.stacking} onChange={e => set({ stacking: e.target.value as DamageStacking })}>
         {DAMAGE_STACKING.map(k => <option key={k} value={k}>{t(`gm.stacking.${k}`)}</option>)}
@@ -40,6 +34,28 @@ export function DamageForm() {
         <option value="flat">{t("gm.flatFirst")}</option><option value="percent">{t("gm.percentFirst")}</option>
       </select></label>
     </div>
+  );
+}
+
+/** Damage types, elements or attack tags: typed here, or a list's options (System -> Lists), which then follow the list. */
+function Named({ label, hint, placeholder, names, list: from, set }: { label: string; hint?: string; placeholder: string; names: string[]; list?: string;
+                                                                       set: (names: string[], list: string | undefined) => void }) {
+  const { system } = useSystem(), lists = system.actions.lists;
+  return (
+    <label title={hint}>{label}
+      <span className="named-from">
+        {from
+          ? <input className="session-input-text" aria-label={label} title={t("gm.fromListHint")} readOnly value={names.join(", ")} />
+          : <SavedInput className="session-input-text" aria-label={label} placeholder={placeholder} value={names.join(", ")} onSave={v => set(list(v), undefined)} />}
+        {(lists.length > 0 || from) && (
+          <select className="select-dropdown" aria-label={t("gm.namesFrom", { name: label.toLowerCase() })} title={t("gm.namesFrom", { name: label.toLowerCase() })} value={from ?? ""}
+                  onChange={e => set(names, e.target.value || undefined)}>
+            <option value="">{t("gm.typedHere")}</option>
+            {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+          </select>
+        )}
+      </span>
+    </label>
   );
 }
 

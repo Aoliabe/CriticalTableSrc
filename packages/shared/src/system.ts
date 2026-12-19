@@ -174,6 +174,8 @@ export type TargetRules = {
   elements: string[];
   /** attack tags (melee, ranged, magic…): a roll may have any of them, and rules may be about them or let them past ("DR 5/magic") */
   tags: string[];
+  /** an action list (System -> Lists) whose options are the damage types, elements or attack tags, in place of typed names */
+  typesList?: string; elementsList?: string; tagsList?: string;
   /** what a saving throw leaves of the damage */
   save: SaveRule;
   /** what a saving throw does to the effects the roll puts */
@@ -314,7 +316,7 @@ export const defenseOf = (list: string[], asked?: unknown) =>
   list.find(n => typeof asked === "string" && n.toLowerCase() === asked.trim().toLowerCase()) ?? list[0] ?? "";
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "reactWait" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] = []): Pick<TargetRules, "typesList" | "elementsList" | "tagsList" | "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "reactWait" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -323,7 +325,11 @@ function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" |
     }
     return out;
   };
-  const types = names(raw?.types), elements = names(raw?.elements), tags = names(raw?.tags), known = [...types, ...elements, ...tags, ...picks];
+  // a list named for them gives their names (its options), so the list's edits reach them; a list no longer there falls back to the names typed
+  const listed = (key: "typesList" | "elementsList" | "tagsList") => { const n = line(raw?.[key], RULE_LIMITS.name).toLowerCase(); return n ? lists.find(l => l.name.toLowerCase() === n) : undefined; };
+  const typesList = listed("typesList"), elementsList = listed("elementsList"), tagsList = listed("tagsList");
+  const fromList = (l: ActionRules["lists"][number] | undefined, typed: unknown) => names(l ? l.options.map(o => o.name) : typed);
+  const types = fromList(typesList, raw?.types), elements = fromList(elementsList, raw?.elements), tags = fromList(tagsList, raw?.tags), known = [...types, ...elements, ...tags, ...picks];
   const kinds = (asked: unknown[]) => [...new Set(asked.map(a => known.find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
   const rules: TargetRule[] = [];
   for (const r of Array.isArray(raw?.rules) ? raw.rules : []) {
@@ -335,7 +341,8 @@ function cleanRules(raw: any, picks: string[] = []): Pick<TargetRules, "types" |
     const by = kind === "immune" || kind === "max" ? "" : line(r?.by, RULE_LIMITS.by);
     rules.push({ name, kind, types: of, value, ...(by ? { by } : {}), ...(except.length ? { except } : {}) });
   }
-  return { types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
+  return { ...(typesList ? { typesList: typesList.name } : {}), ...(elementsList ? { elementsList: elementsList.name } : {}), ...(tagsList ? { tagsList: tagsList.name } : {}),
+    types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none",
     attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", guardLasts: GUARD_LASTS.includes(raw?.guardLasts) ? raw.guardLasts : "attack", reactWait: raw?.reactWait === true, ties: TIES.includes(raw?.ties) ? raw.ties : "bonus", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {
@@ -412,7 +419,7 @@ export function cleanSystem(raw: any): System {
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
       defense: defenses(raw?.targets?.defense), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),
-      ...cleanRules(raw?.targets, pinnedPicks(actions)),
+      ...cleanRules(raw?.targets, pinnedPicks(actions), actions.lists),
     },
     criticals: {
       threat: whole(c.threat, from, to, bestOf(rolls)), sheetThreat: bool(c.sheetThreat, d.sheetThreat),

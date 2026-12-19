@@ -1,5 +1,6 @@
 /* sheetWorkshop.css — the sheet workshop page (on top of profile.css): wider than the profile, the editor beside the sheet it makes. */
-.workshop-page.page-container { width: auto; max-width: 1500px; margin: 0 auto; padding: 0 24px; }
+/* room under the last section, so it can scroll up to where the eye is, not stay pinned to the bottom edge */
+.workshop-page.page-container { width: auto; max-width: 1500px; margin: 0 auto; padding: 0 24px 40vh; }
 .workshop-back { text-decoration: none; display: inline-block; }
 .workshop-title { margin: 0 0 12px; color: #e0b84c; font-size: 1.5em; }
 .workshop-asking { margin: 0 0 12px; }

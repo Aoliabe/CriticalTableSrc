@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import {
   COLUMN_KINDS, OUTCOMES, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES,
+  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
 } from "@criticaltable/shared";
 import {
   HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
@@ -51,10 +51,18 @@ export function ListsSection() {
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.lists.hint")}</p>
         <Lists lists={a.lists} turnList={system.turns.list}
-               set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists }), ...(turnList === undefined ? {} : { turns: { ...system.turns, list: turnList } }) }))} />
+               set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists }), targets: renamedIn(system.targets, a.lists, lists),
+                                                              ...(turnList === undefined ? {} : { turns: { ...system.turns, list: turnList } }) }))} />
       </div>
     </Section>
   );
+}
+
+/** The damage names a list gives follow it when it's renamed (a list is renamed in place: same count, same spot). */
+function renamedIn(tg: TargetRules, was: ActionList[], now: ActionList[]): TargetRules {
+  if (was.length !== now.length) return tg;
+  const to = (name: string | undefined) => { const i = name === undefined ? -1 : was.findIndex(l => l.name === name); return i >= 0 ? now[i]!.name : name; };
+  return { ...tg, typesList: to(tg.typesList), elementsList: to(tg.elementsList), tagsList: to(tg.tagsList) };
 }
 
 /** System -> Kinds: what sorts of actions the game has, each with its fields, costs and steps. */

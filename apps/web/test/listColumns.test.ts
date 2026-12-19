@@ -61,3 +61,18 @@ describe("list columns", () => {
     expect(withOptions(e.action!, [0, 0, 3], { rules }).action.fields?.Slot).toBe("Espaço 3");
   });
 });
+
+describe("damage names from a list", () => {
+  it("takes the list's options, follows its edits, and keeps the names when the list goes", async () => {
+    const { cleanSystem } = await import("@criticaltable/shared");
+    const lists = [{ name: "Elementos", options: [{ name: "Fogo" }, { name: "Frio" }] }];
+    const s = cleanSystem({ actions: { lists }, targets: { types: ["Corte"], elements: ["velho"], elementsList: "elementos", tagsList: "Nada" } });
+    expect(s.targets).toMatchObject({ types: ["Corte"], elements: ["Fogo", "Frio"], elementsList: "Elementos" });
+    expect(s.targets.tagsList).toBeUndefined();
+    const more = cleanSystem({ ...s, actions: { ...s.actions, lists: [{ name: "Elementos", options: [{ name: "Fogo" }, { name: "Ácido" }] }] } });
+    expect(more.targets.elements).toEqual(["Fogo", "Ácido"]);
+    const gone = cleanSystem({ ...more, actions: { ...more.actions, lists: [] } });
+    expect(gone.targets).toMatchObject({ elements: ["Fogo", "Ácido"] });
+    expect(gone.targets.elementsList).toBeUndefined();
+  });
+});
