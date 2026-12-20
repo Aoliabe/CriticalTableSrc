@@ -112,7 +112,8 @@ export type Targeted = {
   reacting?: { ask: string[]; auto?: true };
   /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
   attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
-    /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string } };
+    /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string };
+    /** with no targets: what its dice alone made of it (a critical and its multiplier, a natural miss) */ outcome?: Outcome; times?: number };
   /** how many times its roller (or the master) rolled it again while it waited */
   again?: number;
   /** a critical's own damage, rolled once: on a target the attack crits, it stands for the first part (`amount`), not multiplied */

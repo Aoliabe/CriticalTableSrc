@@ -383,7 +383,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (areaId && (!area || (area.owner !== key && !runsTable(seat.role)))) throw notFound("That area is gone");
       const laterIds = new Set(area && Array.isArray(raw.later) ? raw.later.map((x: unknown) => textOf(x)) : []);
       const tokens = seen.filter(t => !laterIds.has(t.id)), later = seen.filter(t => laterIds.has(t.id));
-      if (!tokens.length && !later.length) throw notFound("Pick a target first");
+      // an attack with no targets: its test and damage are rolled and shown (a critical on its own), nothing is changed
+      const alone = !tokens.length && !later.length;
+      if (alone && !(way === "hurt" && textOf(raw.attack).trim() && !vsAsked(raw.vs).length)) throw notFound("Pick a target first");
       const all = await resources(seat.sessionId);
       // what it costs the roller's token, now (and each of its turns while it lasts)
       const roller = scene.tokens.get(textOf(raw.roller));
@@ -393,7 +395,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       for (const [id, n] of sums(costs)) if (valueOf(roller!.res[id]) < n) throw invalid("Your token hasn't enough to pay for it");
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
       const res = [...new Set((Array.isArray(raw.resources) ? raw.resources : []).map(Number))].filter(id => usable.has(id));
-      if (!res.length) throw invalid("Pick a resource it changes");
+      if (!res.length && !alone) throw invalid("Pick a resource it changes");
       const effects: RollEffect[] = [], selves: TableEffect[] = [];
       if (Array.isArray(raw.effects) && raw.effects.length) {
         if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
@@ -432,9 +434,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const attack = attackText ? roll(attackText) : null;
       if (attack?.goal) throw invalid("An attack is dice and numbers, without a target number");
       // the attack's own critical (the pop-up fills it from the system, or the sheet's attack): its main dice, and how much it multiplies
-      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls) : null, shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && defense ? shown : null;
+      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls) : null, shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && (defense || alone) ? shown : null;
       const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
       const times = crit?.times ?? system.criticals.times;
+      // with no targets: a critical (or a natural miss) by its dice alone
+      const own = alone && attack ? judge(attack.total, shown, threatened, times, null, false, system) : {};
       // a miss chance (its effects: Blinded, Concealed): rolled once per target the attack would hit; the biggest of the roller's and the target's counts
       const missBy = attack && roller ? missOf(roller.effects, system.effects, "by") : 0;
       const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance" | "against"> => {
@@ -469,14 +473,14 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const outcomes = new Map(tokens.map(t => [t.id, outcome(t)]));
       // the critical's own damage (the pop-up fills it by the system's rule): rolled once, only when some target took a critical;
       // it stands for the first part on those targets, not multiplied
-      const critRoll = crit?.dice && !noDamage && [...outcomes.values()].some(o => o.outcome === "crit") ? roll(crit.dice, true) : null;
+      const critRoll = crit?.dice && !noDamage && [own, ...outcomes.values()].some(o => o.outcome === "crit") ? roll(crit.dice, true) : null;
       if (critRoll?.goal) throw invalid("That's not damage or healing");
       const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),
         ...(mayPay ? { roller: roller!.id } : {}),
-        ...(attack ? { attack: { ...(defense && rules.defense.length > 1 ? { defense: defense.name } : {}), expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}), ...(crit ? { crit } : {}) } } : {}),
+        ...(attack ? { attack: { ...(defense && rules.defense.length > 1 ? { defense: defense.name } : {}), expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}), ...(crit ? { crit } : {}), ...own } } : {}),
         ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
         ...(second ? { second: { expression: second.expression, total: second.total, ...(rules.rules.some(r => r.kind === "max") ? { max: Math.max(0, maxOf(second)) } : {}) } } : {}),

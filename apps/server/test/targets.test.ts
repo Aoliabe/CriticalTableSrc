@@ -146,6 +146,26 @@ describe("rolls on targets", () => {
     expect((await said).result.targeted.hits[0].outcome).toBe("hit");
   });
 
+  it("an attack with no targets rolls its test and damage, crits on its own, changes nothing; anything else needs a target", async () => {
+    const { gm, ann, t, res, orc } = await party();
+    let said = gm.next("chat:message");
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1", attack: "1d20+5", crit: { threat: 1, times: 3, dice: "7" }, targets: [], resources: [] })).toEqual({ ok: true });
+    const m = await said, attack = m.result.targeted.attack;
+    expect(m.result.targeted).toMatchObject({ hits: [], amount: 1 });
+    if (attack.total === 6) expect(attack).toMatchObject({ outcome: "miss" });            // a natural 1
+    else {
+      expect(attack).toMatchObject({ outcome: "crit", times: 3, natural: attack.total - 5 });
+      expect(m.result.targeted.critical).toMatchObject({ total: 7 });
+    }
+    said = gm.next("chat:message");                                                    // a plain one: no outcome
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1", attack: "1d20+5", targets: [] })).toEqual({ ok: true });
+    expect((await said).result.targeted.attack.outcome ?? "hit").not.toBe("crit");
+    expect(await hp(gm, t, orc.id, res)).toBe(20);
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1", targets: [], resources: [res] })).toMatchObject({ ok: false, error: "Pick a target first" });
+    expect(await ann.ack("chat:target", { way: "heal", dice: "1", attack: "1d20", targets: [], resources: [res] })).toMatchObject({ ok: false, error: "Pick a target first" });
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "1", attack: "1d20", vs: ["Luta"], targets: [], resources: [res] })).toMatchObject({ ok: false, error: "Pick a target first" });
+  });
+
   it("a critical with its own damage takes that, not the damage multiplied; a hit takes the damage", async () => {
     const { gm, t, res, orc, ghost } = await party();
     expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 10 } } })).toEqual({ ok: true });

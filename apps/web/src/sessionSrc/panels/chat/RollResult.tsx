@@ -150,11 +150,11 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {!t.second && !t.more?.length && (t.type || t.element || t.tags?.length) && <p className="chat-hits-attack">{[t.type, t.element, ...(t.tags ?? [])].filter(Boolean).join(" · ")}</p>}
       {(t.second || !!t.more?.length) && !!t.tags?.length && <p className="chat-hits-attack">{t.tags.join(" · ")}</p>}
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
-      <ul>
+      {t.hits.length > 0 && <ul>
         {t.hits.map((h, i) => (
           <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(vs ? `chat.opposed.${h.outcome === "miss" ? "resisted" : "won"}` : `chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.opposed && t.hits.find(x => x.token === h.token) === h && <small title={h.opposed.expression}>{h.opposed.name ?? ""} {h.opposed.total}{h.opposed.ties ? ` · ${tr("chat.opposed.ties", { n: h.opposed.ties, mine: h.opposed.mine ?? "" })}` : ""}</small>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage || (vs && !h.outcome) ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
         ))}
-      </ul>
+      </ul>}
       {t.applied && [...new Set(t.hits.filter(h => h.armor === "can").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
         <button key={tk} type="button" className="grey-button chat-hits-apply" onClick={() => spendArmor(id, tk)}>{tr("chat.useArmor", { name: t.hits.find(h => h.token === tk)!.name })}</button>
       ))}
@@ -186,7 +186,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {!t.applied && <small>{tr("chat.notApplied")}</small>}
       {!!t.again && <small>{tr("chat.rolledAgain", { n: t.again })}</small>}
       {!t.applied && (runs || mine) && <button type="button" className="grey-button chat-hits-apply" onClick={() => rerollRoll(id)}>{tr("chat.rollAgain")}</button>}
-      {runs && <button type="button" className="grey-button chat-hits-apply" onClick={() => applyRoll(id, !t.applied)}>{t.applied ? tr("chat.undo") : tr("chat.apply")}</button>}
+      {runs && t.hits.length > 0 && <button type="button" className="grey-button chat-hits-apply" onClick={() => applyRoll(id, !t.applied)}>{t.applied ? tr("chat.undo") : tr("chat.apply")}</button>}
     </div>
   );
 }
@@ -205,6 +205,12 @@ function Parts({ parts, goal, math }: { parts: Roll["parts"]; goal?: Roll["goal"
   ))}</>;
 }
 
+/** An attack's damage on a critical with no target: its own critical damage for the first part, else the parts times its multiplier. */
+const critTotal = (t: Targeted) => {
+  const parts = damageParts(t), k = t.attack?.times ?? 1;
+  return Math.floor((t.critical ? t.critical.total : parts[0]!.amount * k) + parts.slice(1).reduce((n, p) => n + p.amount * k, 0));
+};
+
 /** A roll: each die, and the total. */
 export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; author?: string }) {
   const rolls = useTable(s => s.system.rolls), n = natural(r, rolls), { goal } = r;
@@ -213,6 +219,7 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
       {r.targeted?.attack && <>
         <p className="chat-hits-attack">{tr("chat.attackTest")}: {r.targeted.attack.expression} = <strong>{r.targeted.attack.total}</strong>{r.targeted.attack.defense && ` ${tr("chat.target.vs", { name: r.targeted.attack.defense })}`}{r.targeted.attack.natural !== undefined && ` (${tr("chat.naturalCritical", { n: r.targeted.attack.natural })})`}</p>
         {r.targeted.attack.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} /></div>}
+        {r.targeted.attack.outcome && <p className="chat-hits-attack" data-outcome={r.targeted.attack.outcome}><em>{tr(`chat.${r.targeted.attack.outcome}`)}{r.targeted.attack.times ? ` ×${r.targeted.attack.times}` : ""}</em>{r.targeted.attack.outcome === "crit" && !r.targeted.noDamage && <> <strong>{critTotal(r.targeted)}</strong></>}</p>}
       </>}
       <div className="chat-roll-top">
         <span className="chat-roll-expr">{r.targeted?.noDamage ? tr(!r.targeted.attack && r.targeted.effects?.length ? "chat.effects" : r.targeted.way === "hurt" ? "chat.noDamage" : "chat.noHealing") : <>{r.targeted && `${(r.targeted.second || r.targeted.more?.length) && (r.targeted.type || r.targeted.element) ? r.targeted.type || r.targeted.element : tr(r.targeted.way === "hurt" ? "chat.damage" : "chat.healing")}: `}{r.expression}</>}</span>
