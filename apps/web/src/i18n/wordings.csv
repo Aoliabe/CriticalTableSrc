@@ -932,7 +932,11 @@ gm.grid,Grid,Grade
 gm.fogWar,Fog of war,Névoa de guerra
 gm.vision,Vision,Visão
 gm.addToken,Add a token,Adicionar um token
-gm.map,On this map,Neste mapa
+gm.map,In the scenes,Nas cenas
+gm.tokensWhere,Which tokens,Quais tokens
+gm.thisMap,This scene,Esta cena
+gm.allMaps,All scenes,Todas as cenas
+gm.youAreHere,You are here,Você está aqui
 gm.pause,Pause,Pausar
 gm.play,Play,Tocar
 gm.delete3,Delete {title},Excluir {title}

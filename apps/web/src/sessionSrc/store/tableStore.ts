@@ -210,8 +210,8 @@ const { getState: get, setState: set } = table;
 /** A light table: the page shows less (the server refuses the rest). */
 export const isLight = () => isLightTable(get().mode);
 export const mayEdit = (t: Token) => canEditToken(get().role, get().myKey, t);
-const ownerRole = (t: Token) => get().members.find(m => m.k === t.owner)?.role;
-export const kindHere = (t: Token): TokenKind => kindOf(t, ownerRole(t));
+const ownerRole = (t: Pick<Token, "owner">) => get().members.find(m => m.k === t.owner)?.role;
+export const kindHere = (t: Pick<Token, "owner" | "character" | "kind">): TokenKind => kindOf(t, ownerRole(t));
 /** A monster, or an NPC. */
 export const isMonsterHere = (t: Token) => kindHere(t) !== "pc";
 /** Hides or reveals it: not a player's; what's hidden can always be revealed. */
