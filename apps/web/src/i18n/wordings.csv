@@ -672,6 +672,7 @@ adventure.stopEscape,Stop (Escape),Parar (Esc)
 adventure.stopUsingTool,Stop using the tool,Parar de usar a ferramenta
 adventure.backTurnBefore,Back to the turn before,Voltar ao turno anterior
 adventure.begin,Begin,Começar
+adventure.endTurn,End turn,Encerrar turno
 adventure.round,Round {round},Rodada {round}
 adventure.endTimedEffectsEnd,End it? Timed effects end too.,Encerrar? Os efeitos com duração também terminam.
 adventure.end,End,Encerrar

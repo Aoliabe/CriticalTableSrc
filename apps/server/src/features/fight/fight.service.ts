@@ -335,10 +335,13 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (now) await call(sessionId, scene, now);
     },
 
-    /** Begins, or ends the turn of `turn`. */
+    /** Begins, or ends the turn of `turn`: who runs the table, or a player ending their own token's turn. */
     async next(from: Seat | null, turn: unknown) {
-      const seat = runner(from), { sessionId } = seat, scene = await scenes.at(seat), { fight } = scene;
+      if (!from) throw forbidden("You're not at this table");
+      const seat = from, { sessionId } = seat, scene = await scenes.at(seat), { fight } = scene;
       const now = fight.turn ? scene.tokens.get(fight.turn) : null;
+      if (!canRunFight(seat.role) && !(now && (textOf(turn) || null) === fight.turn && actsFor(seat, now)))
+        throw forbidden("You can only end your own turn");
       if (!fight.order.length) throw invalid("Nobody is in the turn order yet");
       if ((textOf(turn) || null) !== fight.turn) return;                    // someone else was faster
       const ended: Said[] = [];

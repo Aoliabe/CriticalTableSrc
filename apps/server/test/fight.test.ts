@@ -133,17 +133,19 @@ describe("the turns", () => {
     expect((await messages(p.gm, p.t))[0].mentions).toHaveLength(1);                 // kept
   });
 
-  it("are ended only by who runs the table, even on a player's own turn; and only once", async () => {
+  it("are ended by who runs the table, or by the player on their own token's turn; and only once", async () => {
     const p = await fighting();
-    expect(await next(p.ann, p)).toMatchObject({ ok: false, error: "Only the owner, an admin or the master can do that" });
+    expect(await next(p.ann, p)).toMatchObject({ ok: false, error: "You can only end your own turn" });   // the goblin's
     expect(await next(p.gm, p)).toEqual({ ok: true });
-    expect(await next(p.ann, p)).toMatchObject({ ok: false });                         // her own turn
-    expect(await next(p.bob, p)).toMatchObject({ ok: false });
+    expect(await next(p.bob, p)).toMatchObject({ ok: false });                         // Nortella's, not his
     expect(await next(p.watcher, p)).toMatchObject({ ok: false });
-    // pressed twice at the same moment
-    const both = { turn: p.nortella.id };
-    expect(await Promise.all([p.gm.ack("fight:next", both), p.gm.ack("fight:next", both)])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await p.ann.ack("fight:next", { turn: p.boris.id })).toMatchObject({ ok: false });   // not hers, by name
+    expect(await next(p.ann, p)).toEqual({ ok: true });                                // her own turn
     expect((await fight(p.gm, p.t)).turn).toBe(p.boris.id);
+    // pressed twice at the same moment, by him and the master
+    const both = { turn: p.boris.id };
+    expect(await Promise.all([p.bob.ack("fight:next", both), p.gm.ack("fight:next", both)])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await fight(p.gm, p.t)).toMatchObject({ turn: p.goblin.id, round: 2 });
   });
 
   it("begin, go back and end only by who runs the table", async () => {
