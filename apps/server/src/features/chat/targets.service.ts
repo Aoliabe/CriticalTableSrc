@@ -7,7 +7,7 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
-  playEffects, withParams, withTexts, cleanTexts, fire, unfire, triggered,
+  playEffects, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -217,7 +217,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         // a critical with its own damage: that, not multiplied, stands for the first part
         const critical = h.outcome === "crit" && t.critical ? t.critical : null;
         const look = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
-        const kindsOf = (kinds: string[]) => rulesFor(rules.rules, token.effects, kinds, look, groupOf);
+        const worded = rulesWithWords(rules.rules, token.effects), kindsOf = (kinds: string[]) => rulesFor(worded, token.effects, kinds, look, groupOf);
         const part = (amount: number, max: number | undefined, kinds: string[], k = by) =>
           ruled(Math.floor(amount * k), max === undefined ? undefined : Math.floor(max * k), t.way, kindsOf(kinds), rules.order);
         const scaled = (amount: number, max: number | undefined, kinds: string[], k = by) =>

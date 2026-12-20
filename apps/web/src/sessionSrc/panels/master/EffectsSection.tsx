@@ -156,6 +156,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const [missBy, setMissBy] = useState(effect.miss?.by ? String(effect.miss.by) : ""), [missAt, setMissAt] = useState(effect.miss?.at ? String(effect.miss.at) : "");
   // the parameter it counts (+/− on the token, ends at 0 unless kept), and what it does when its bearer is hit, missed, or starts a turn
   // (its number parameters: one of words, "Elemento: fogo", is neither counted nor checked)
+  const wordNames = params.split(",").filter(x => { const d = x.split(":")[1]?.trim(); return !!d && !Number.isFinite(Number(d)); }).map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
   const paramNames = params.split(",").filter(x => { const d = x.split(":")[1]?.trim(); return !d || Number.isFinite(Number(d)); }).map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
   const [count, setCount] = useState(effect.count ?? ""), [step, setStep] = useState(effect.step ? String(effect.step) : ""), [keep, setKeep] = useState(!!effect.keep);
   type TrigRow = { when: EffectWhen; count: string; put: string; end: boolean; if: string };
@@ -420,7 +421,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
       <div className="effect-rules target-rules" role="list" aria-label={t("effects.rules")}>
         <span className="effect-list-head">{t("effects.rules")}</span>
         {rules.map((r, i) => (
-          <RuleCard key={i} rule={r} onChange={x => setRules(all => all.map((y, j) => (j === i ? x : y)))} onRemove={() => setRules(all => all.filter((_, j) => j !== i))} />
+          <RuleCard key={i} rule={r} words={wordNames} onChange={x => setRules(all => all.map((y, j) => (j === i ? x : y)))} onRemove={() => setRules(all => all.filter((_, j) => j !== i))} />
         ))}
         <button type="button" className="grey-button" onClick={() => setRules(all => [...all, { name: name.trim(), kind: "resist", types: [], value: 50 }])}>+ {t("gm.rule")}</button>
       </div>

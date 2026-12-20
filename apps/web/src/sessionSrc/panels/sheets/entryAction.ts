@@ -5,6 +5,7 @@ import { actionLasts, actionOf, actionPicks, castable, rolledSteps, stepAim, typ
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
+import { t } from "../../../i18n/i18n";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
 import { aim, cast, openChat, table, tableRules } from "../../store/tableStore";
@@ -38,6 +39,9 @@ export const rolledAction = (e: EditedEntry) => !e.wrong && !!e.action && rolled
 export function stepAimed(s: ActionStep, action?: Action, name = "") {
   const a = stepAim(s, action);
   if (!a) return a;
+  // an effect named that the table hasn't (a typo, "teste" for "Teste"): said, else it would go quietly unput
+  const book = table.getState().system.effects;
+  for (const x of a.setup?.effects ?? []) if (!book.some(e => e.name === x.name)) toast(t("chat.effectMissing", { name: x.name }), "err");
   const lasts = a.setup?.effects?.length || a.way === "effect" ? actionLasts(tableRules(), action) : undefined;
   const label = [a.label || (a.way === "save" ? "" : name), s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ").slice(0, 90);
   return { ...a, label, ...(lasts !== undefined ? { lasts } : {}), ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };

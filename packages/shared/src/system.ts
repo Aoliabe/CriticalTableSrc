@@ -363,7 +363,9 @@ function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] 
   const typesList = listed("typesList"), elementsList = listed("elementsList"), tagsList = listed("tagsList");
   const fromList = (l: ActionRules["lists"][number] | undefined, typed: unknown) => names(l ? l.options.map(o => o.name) : typed);
   const types = fromList(typesList, raw?.types), elements = fromList(elementsList, raw?.elements), tags = fromList(tagsList, raw?.tags), known = [...types, ...elements, ...tags, ...picks];
-  const kinds = (asked: unknown[]) => [...new Set(asked.map(a => known.find(x => x.toLowerCase() === line(a, RULE_LIMITS.name).toLowerCase())).filter((x): x is string => !!x))];
+  // a known type, or an effect's word param ("%Elemento": the element its effect was told, System -> Effects)
+  const word = (s: string) => (/^%(\{[^{}%]{1,28}\}|[\p{L}\p{N}_]{1,28})$/u.test(s) ? s : undefined);
+  const kinds = (asked: unknown[]) => [...new Set(asked.map(a => { const s = line(a, RULE_LIMITS.name); return known.find(x => x.toLowerCase() === s.toLowerCase()) ?? word(s); }).filter((x): x is string => !!x))];
   const rules: TargetRule[] = [];
   for (const r of Array.isArray(raw?.rules) ? raw.rules : []) {
     const name = line(r?.name, RULE_LIMITS.name), kind = RULE_KINDS.includes(r?.kind) ? r.kind as RuleKind : null;

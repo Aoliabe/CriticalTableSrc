@@ -2147,6 +2147,7 @@ chat.heals,Heals,Cura
 chat.dropTarget,Drop this target,Tirar este alvo
 chat.effectName,Effect,Efeito
 chat.turns,Turns,Turnos
+chat.effectMissing,"No effect named “{name}” (System → Effects; capitals count)","Nenhum efeito chamado “{name}” (Sistema → Efeitos; maiúsculas contam)"
 chat.effectWords,"The effect's words (several: commas)","Palavras do efeito (várias: vírgulas)"
 chat.removeEffect,Remove the effect,Remover o efeito
 chat.effect,Effect,Efeito

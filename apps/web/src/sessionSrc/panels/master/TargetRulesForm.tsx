@@ -60,9 +60,10 @@ function Named({ label, hint, placeholder, names, list: from, set }: { label: st
 }
 
 /** One rule's card: its kind, amount (a number, or the token's resources and numbers: "DR + 2"), what damage it's about, and what goes past it. */
-export function RuleCard({ rule: r, onChange, onRemove, head }: { rule: TargetRule; onChange: (r: TargetRule) => void; onRemove: () => void; head?: ReactNode }) {
+export function RuleCard({ rule: r, onChange, onRemove, head, words = [] }: { rule: TargetRule; onChange: (r: TargetRule) => void; onRemove: () => void; head?: ReactNode;
+                                                                         /** its effect's word params ("Elemento"): "%Elemento" may be picked, the element it was told */ words?: string[] }) {
   const { system: { targets: tg }, resources } = useSystem(), id = useId();
-  const known = [...tg.types, ...tg.elements, ...tg.tags], except = r.except ?? [];
+  const known = [...tg.types, ...tg.elements, ...tg.tags, ...words.map(w => (/^[\p{L}\p{N}_]+$/u.test(w) ? `%${w}` : `%{${w}}`))], except = r.except ?? [];
   const amount = (v: string) => {
     const text = v.trim(), { by: _b, ...rest } = r;
     onChange(/^\d*$/.test(text) ? { ...rest, value: Number(text || 0) } : { ...rest, by: text.slice(0, RULE_LIMITS.by) });

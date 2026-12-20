@@ -1,12 +1,22 @@
 // Batch 2 of the effects: words told to an effect ("Elemento: fogo"), the action's duration, and formulas that multiply or divide.
 import { describe, expect, it } from "vitest";
-import { cleanParams, durationOfText, resolveValue, textsIn, withTexts, cleanTexts, type TableEffect } from "@criticaltable/shared";
+import { cleanParams, durationOfText, resolveValue, textsIn, withTexts, cleanTexts, rulesWithWords, rulesFor, type TableEffect, type TargetRule } from "@criticaltable/shared";
 import { member, table, useServer, user } from "./support/server";
 
 useServer();
 
 describe("an effect's parameters of words", () => {
   const ward: TableEffect = { name: "Ward", mods: [{ rollable: "RD %Elemento", value: 5 }], params: [{ name: "Elemento", text: "fogo" }] };
+
+  it("damage-taken rules take the words their effect on the token was told", () => {
+    const r: TargetRule = { name: "Ward", kind: "reduce", types: ["%Elemento"], value: 10 };
+    const on = [{ name: "Ward", texts: { elemento: "fogo, frio" } }];
+    const worded = rulesWithWords([r], on);
+    expect(worded[0]!.types).toEqual(["fogo", "frio"]);
+    expect(rulesFor(worded, on, ["Frio"])).toHaveLength(1);
+    expect(rulesFor(worded, on, ["ácido"])).toHaveLength(0);
+    expect(rulesWithWords([r], [{ name: "Other", texts: { elemento: "fogo" } }])[0]!.types).toEqual(["%Elemento"]);
+  });
 
   it("a default in words makes a parameter of words", () => {
     expect(cleanParams([{ name: "Elemento", default: "fogo" }, { name: "Bônus", default: 2 }])).toEqual([{ name: "Elemento", text: "fogo" }, { name: "Bônus", default: 2 }]);

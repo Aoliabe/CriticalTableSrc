@@ -89,3 +89,20 @@ export function textsIn<T extends Worded>(e: T | undefined, texts: Texts | undef
 
 /** "fogo, frio": the words an effect on a token was told, to show by its name. */
 export const textsText = (texts: Texts | undefined) => Object.values(texts ?? {}).join(" · ");
+
+/** `s` with the words told in ("%Elemento" told "fogo, frio": both); `s` itself when it calls none of them. */
+export function wordsIn(s: string, texts: Texts | undefined): string[] {
+  if (!texts || !s.includes("%")) return [s];
+  return fill(s, new Map(Object.entries(texts).map(([k, v]) => [k, words(v)])));
+}
+
+/** Damage-taken rules (System -> Effects: "Reduction 10 against %Elemento") with the words their effect on the token was told. */
+export function rulesWithWords<R extends { name: string; types: string[]; except?: string[] }>(rules: R[], effects: readonly { name: string; texts?: Texts }[] | undefined): R[] {
+  if (!effects?.some(e => e.texts) || !rules.some(r => r.types.some(x => x.includes("%")) || r.except?.some(x => x.includes("%")))) return rules;
+  return rules.map(r => {
+    const e = r.name ? effects.find(x => x.texts && x.name.toLowerCase() === r.name.toLowerCase()) : undefined;
+    if (!e) return r;
+    const all = (list: string[]) => [...new Set(list.flatMap(x => wordsIn(x, e.texts)))];
+    return { ...r, types: all(r.types), ...(r.except ? { except: all(r.except) } : {}) };
+  });
+}
