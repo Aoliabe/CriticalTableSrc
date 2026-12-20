@@ -1,6 +1,6 @@
 // Sheets.tsx — the sheets of characters linked to tokens, in windows floating over the table. A sheet's settings (picture,
 // files, who can see it) are at the bottom, folded away.
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import editIcon from "../../../../assets/editIcon.png";
 import type { CharacterFile, Luck, SheetCharacter } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
@@ -26,14 +26,15 @@ export function Sheets() {
 }
 
 function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
-  const { character: id, token, opened } = sheet;
+  const { character: id, token, opened, file: askedFile } = sheet;
   const base = `/api/session-character/${encodeURIComponent(useTable(s => s.sessionId))}/${id}`;
   const { data, setData, error, reload } = useLoad(async () => (await api.get<{ character: SheetCharacter }>(base)).character, [base, opened]);
   const c = error ? null : data;
   const tokenName = useTable(s => s.tokens[token]?.name);
   const fileUrl = (f: CharacterFile) => `${base}/file/${f.id}`;
 
-  const [shown, setShown] = useState<number | null>(null);
+  const [shown, setShown] = useState<number | null>(askedFile ?? null);
+  useEffect(() => { if (askedFile !== undefined) { setShown(askedFile); showSheet(id, askedFile); } }, [askedFile, opened, id]);   // a file asked for from outside
   const file = c && (c.files.find(f => f.id === shown) ?? currentSheet(id, c.files));
   const { zoom, setZoom, tools: zoomTools } = useZoom();
   const advantage = useTable(s => s.system.rolls.advantage && s.system.rolls.way !== "pool"), [asked, setLuck] = useState<Luck>(null), luck = advantage ? asked : null;

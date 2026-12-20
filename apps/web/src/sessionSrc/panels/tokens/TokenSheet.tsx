@@ -5,7 +5,7 @@ import type { CharacterFile, Token } from "@criticaltable/shared";
 import { libPreview } from "../../../shared/libCache";
 import { SheetFiles } from "../../../ui/files/SheetFiles";
 import { useLoad } from "../../../ui/useLoad";
-import { reloadSheet } from "../../store/tableStore";
+import { openCharacterSheet, reloadSheet } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { LinkCharacter } from "./TokenCard";
 import { myCharacters } from "./myCharacters";
@@ -30,6 +30,7 @@ export function TokenSheet({ token: t, editable }: { token: Token; editable: boo
             </span>
             {character && (
               <SheetFiles characterId={character.id} files={character.files} openUrl={(f: CharacterFile) => libPreview(f.id)}
+                          view={f => openCharacterSheet(character.id, f.id, t.id)}
                           changed={c => { setData(c); void myCharacters(true); reloadSheet(c.id); }} />
             )}
           </>}

@@ -1,10 +1,14 @@
-// SheetFiles.tsx — a character's sheet: one line per file (open · Replace · Remove). With no file yet, the full picker shows
-// right there; once there is one, only the lines (plus a small "Add another file").
+// SheetFiles.tsx — a character's sheet: one line per file (its name, then icons: open · replace · remove). With no file yet, the full
+// picker shows right there; once there is one, only the lines (plus a small "Add another file").
 import { useState } from "react";
 import type { Character, CharacterFile } from "@criticaltable/shared";
+import characterSheetsIcon from "../../../assets/characterSheetsIcon.png";
+import removeIcon from "../../../assets/removeIcon.png";
+import rotateLeftIcon from "../../../assets/rotateLeftIcon.png";
 import { api } from "../../shared/api";
 import type { Kind } from "../../shared/library";
 import { ActionButton } from "../ActionButton";
+import { IconButton } from "../IconButton";
 import { FilePicker } from "./FilePicker";
 import { PickModal } from "./PickModal";
 import { t } from "../../i18n/i18n";
@@ -20,16 +24,20 @@ type Props = {
   view?: (f: CharacterFile) => void;
   /** the character as it is now */
   changed: (c: Character) => void;
+  /** false: only the lines (the caller has its own way to add one) */
+  adds?: boolean;
 };
 
-export function SheetFiles({ characterId, files, openUrl, view, changed }: Props) {
+export function SheetFiles({ characterId, files, openUrl, view, changed, adds = true }: Props) {
   const [dialog, setDialog] = useState<"add" | CharacterFile | null>(null);
   const url = `/api/characters/${characterId}/files`;
   const add = async (asset: number) => (await api.post<Answer>(url, { asset })).character;
   const remove = async (f: CharacterFile) => (await api.delete<Answer>(`${url}/${f.id}`)).character;
   const used = files.map(f => f.id);
 
-  if (!files.length) return (
+  const open = (f: CharacterFile) => (view && (f.type === "pdf" || f.type === "json") ? view(f) : void window.open(openUrl(f), "_blank", "noopener"));
+
+  if (!files.length) return adds && (
     <>
       <p className="drawer-hint">{t("common.noSheetYet")}</p>
       <FilePicker kinds={KINDS} dropText={t("files.dropSheetPdfImage")} exclude={used} onPick={async id => changed(await add(id))} />
@@ -44,14 +52,15 @@ export function SheetFiles({ characterId, files, openUrl, view, changed }: Props
             {view && (f.type === "pdf" || f.type === "json")
               ? <button type="button" className="link-button char-file-open" title={t("sheets.openSheet")} onClick={() => view(f)}>{f.title || t("files.file2", { id: f.id })}</button>
               : <a href={openUrl(f)} target="_blank" rel="noopener" title={t("common.openNewTab")}>{f.title || t("files.file2", { id: f.id })}</a>}
-            <button type="button" className="grey-button btn-compact" title={t("files.putAnotherFileNewer")}
-                    onClick={() => setDialog(f)}>{t("files.replace")}</button>
-            <ActionButton className="red-button btn-compact" confirm={{ question: t("files.removeFromSheetStays"), yes: t("common.remove") }}
-                          act={async () => changed(await remove(f))}>{t("common.remove")}</ActionButton>
+            <IconButton className="icon-button char-file-icon" icon={characterSheetsIcon} title={t("sheets.openSheet")} onClick={() => open(f)} />
+            <IconButton className="icon-button char-file-icon" icon={rotateLeftIcon} title={t("files.putAnotherFileNewer")} onClick={() => setDialog(f)} />
+            <ActionButton className="icon-button char-file-icon btn-compact" title={t("common.remove")} aria-label={t("common.remove")}
+                          confirm={{ question: t("files.removeFromSheetStays"), yes: t("common.remove") }}
+                          act={async () => changed(await remove(f))}><img src={removeIcon} alt="" /></ActionButton>
           </li>
         ))}
       </ul>
-      <button type="button" className="link-button" title={t("files.eGSecondPage")} onClick={() => setDialog("add")}>{t("files.addAnotherFile")}</button>
+      {adds && <button type="button" className="link-button" title={t("files.eGSecondPage")} onClick={() => setDialog("add")}>{t("files.addAnotherFile")}</button>}
       {dialog === "add" && (
         <PickModal title={t("files.addSheetFile")} kinds={KINDS} exclude={used} onClose={() => setDialog(null)}
                    onSave={async ({ assetId }) => { if (typeof assetId === "number") changed(await add(assetId)); }} />

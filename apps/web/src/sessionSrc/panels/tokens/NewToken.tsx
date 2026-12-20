@@ -186,7 +186,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
                 title={t("token.emptySheetHint", { name: model.title })}>+ {t("token.emptySheet")}</button>
       )}
       <CharacterSelect picked={form.character} onPick={c => void start(c)} />
-      {loggedIn && !light && <SheetField sheet={sheet} file={sheetFile} character={who} onPick={(s, name) => {
+      {loggedIn && !light && <SheetField sheet={sheet} file={sheetFile} character={who} onChanged={setWho} onPick={(s, name) => {
         setSheet(s);
         setSheetFile(null);
         if (s && name === undefined) void fromSheets([s]);

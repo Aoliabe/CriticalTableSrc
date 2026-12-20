@@ -25,8 +25,9 @@ export type AdventureTab = "turns" | "characters" | "tools";
 export type ScreenPoint = { clientX: number; clientY: number };
 /** A picture to start a new token from. `lib`: it's from the user's own library. */
 export type TokenSeed = { file?: File; at?: ScreenPoint; lib?: number; /** a PDF: its character's sheet */ sheet?: File };
-/** An open sheet. `opened` grows each time it's asked for again; the highest `front` is on top. */
-export type OpenSheet = { character: number; token: string; opened: number; front: number };
+/** An open sheet. `opened` grows each time it's asked for again; the highest `front` is on top. `token` is "" for a character
+ *  with no token on this map; `file`: the file asked for (else the one in use). */
+export type OpenSheet = { character: number; token: string; opened: number; front: number; file?: number };
 
 /** What the mouse draws on the fog. */
 export type FogTool = "rect" | "poly" | "brush" | "eraser";
@@ -332,7 +333,7 @@ export const openCard = (id: string) => set(s => (s.tokens[id] ? { card: id, qui
 export const closeCard = () => set({ card: null });
 export const openQuick = (id: string) => set(s => (s.tokens[id] && s.card !== id ? { quick: id } : {}));
 /** What a token's sheet says its initiative is. */
-export const noteSheetInit = (id: string, roll: string) => set(s => (s.sheetInit[id] === roll ? {} : { sheetInit: { ...s.sheetInit, [id]: roll } }));
+export const noteSheetInit = (id: string, roll: string) => set(s => (!id || s.sheetInit[id] === roll ? {} : { sheetInit: { ...s.sheetInit, [id]: roll } }));
 export const closeQuick = () => { if (get().quick) set({ quick: null }); };
 export const openDetails = (id: string) => set(s => ({ details: id, side: tokenSide(s.role), card: null }));
 export const closeDetails = () => set({ details: null });
@@ -349,12 +350,18 @@ export const openMasterTab = (masterTab: MasterTab) => { if (seesHidden(get().ro
 /** Opens the sheet of the character behind a token, or brings its window back. */
 export function openSheet(tokenId: string) {
   const character = get().tokens[tokenId]?.character;
-  if (!character) return;
+  if (character) openCharacterSheet(character, undefined, tokenId);
+}
+/** Opens a character's sheet (on that file, if given), as the token's; with no token named, one of its tokens on this map, mine first. */
+export function openCharacterSheet(character: number, file?: number, tokenId?: string) {
+  const { tokens, myKey } = get(), on = Object.values(tokens).filter(t => t.character === character);
+  const token = tokenId ?? (on.find(t => t.owner === myKey) ?? on[0])?.id ?? "";
+  const asked = file === undefined ? {} : { file };
   set(s => ({
     card: null,
     sheets: s.sheets.some(x => x.character === character)
-      ? s.sheets.map(x => (x.character === character ? { ...x, token: tokenId, opened: x.opened + 1, front: topOf(s.sheets) } : x))
-      : [...s.sheets, { character, token: tokenId, opened: 1, front: topOf(s.sheets) }],
+      ? s.sheets.map(x => (x.character === character ? { ...x, token: token || x.token, ...asked, opened: x.opened + 1, front: topOf(s.sheets) } : x))
+      : [...s.sheets, { character, token, ...asked, opened: 1, front: topOf(s.sheets) }],
   }));
 }
 /** An open sheet shows its files again (they changed somewhere else). */
