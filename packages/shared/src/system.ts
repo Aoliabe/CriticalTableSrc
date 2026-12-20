@@ -9,6 +9,7 @@ import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { EFFECT_TRIGGERS, EFFECT_WHEN, adds, cleanEffectRes, cleanEffectValue, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
+import { withTexts } from "./effectTexts";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
 
 /**
@@ -56,7 +57,7 @@ export type Rolls = {
  * The table keeps them so everyone at it may put one on a token.
  */
 export type TableEffect = { name: string; mods: { rollable: string; value: EffectValue }[] } & EffectOptions;
-export const TABLE_EFFECTS = { effects: 200, mods: 40, rollable: 80, value: 999 };
+export const TABLE_EFFECTS = { effects: 600, mods: 40, rollable: 80, value: 999 };
 /**
  * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4");
  * the saving throw its targets are asked for (a sheet roll's name: "Fortitude"); and the effect left on those who make it.
@@ -86,20 +87,24 @@ export type EffectOptions = { duration?: string; save?: string; onSave?: string;
   /** the chance (%) that an attack misses anyway: the attacks its bearer makes (`by`), the attacks made at it (`at`); the biggest counts */
   miss?: MissChance;
   /** what the action putting it on may tell it ("Bônus", used as %Bônus in its values): the action's field of that name, else the
-   *  caster's sheet value, else this default */
+   *  caster's sheet value, else this default. One with `text` is words ("Elemento": fogo), put where its names are (effectTexts.ts) */
   params?: EffectParam[];
   /** a count it keeps (Imagem Espelhada: its images): one of its parameters, so its values may use it; +/− on the token moves it
    *  by `step` (none: 1); at 0 it ends, unless it keeps */
   count?: string; step?: number; keep?: boolean;
   /** what it does by itself: when its bearer is hit or missed by an attack, or as its bearer's turn starts */
   on?: EffectTrigger[] };
-export type EffectParam = { name: string; default?: number };
-export const EFFECT_PARAMS = { count: 6, name: 30, value: 999 } as const;
+/** `text`: a parameter of words, this by default ("" none); else a number, `default` when none is told. */
+export type EffectParam = { name: string; default?: number; text?: string };
+export const EFFECT_PARAMS = { count: 6, name: 30, value: 999, text: 60 } as const;
 export function cleanParams(raw: unknown): EffectParam[] {
   const out: EffectParam[] = [];
   for (const p of Array.isArray(raw) ? raw : []) {
     const name = line(typeof p === "string" ? p : p?.name, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
     if (!name || out.length >= EFFECT_PARAMS.count || out.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+    // words: said so, or a default that isn't a number ("Elemento": "fogo")
+    const words = typeof p?.text === "string" ? p.text : typeof p?.default === "string" && p.default.trim() && !Number.isFinite(Number(p.default)) ? p.default : undefined;
+    if (words !== undefined) { out.push({ name, text: line(words, EFFECT_PARAMS.text) }); continue; }
     const d = p?.default === undefined || p?.default === null || p?.default === "" ? NaN : Number(p.default);
     out.push({ name, ...(Number.isFinite(d) ? { default: Math.round(clampNumber(d, -EFFECT_PARAMS.value, EFFECT_PARAMS.value, 0)) } : {}) });
   }
@@ -163,8 +168,8 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
   const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss), params = cleanParams(r.params);
-  // its count is one of its parameters
-  const count = params.find(p => p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
+  // its count is one of its number parameters
+  const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
@@ -177,8 +182,8 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
  * whoever put on the one that fired, with its values.
  */
 export function triggered(name: string, from: Effect, made: { name: string; duration?: string; params?: EffectParam[] } | undefined, id: string, roll: (dice: string) => number): Effect {
-  const lasts = made?.duration, until = isUntil(lasts) ? lasts : undefined, vars = withParams(from.vars, [made]);
-  return { id, name: made?.name ?? name, turns: until ? null : turnsOf(lasts, roll), by: from.by, ...(until ? { until } : {}), ...(vars ? { vars } : {}) };
+  const lasts = made?.duration, until = isUntil(lasts) ? lasts : undefined, vars = withParams(from.vars, [made]), texts = withTexts(from.texts, [made]);
+  return { id, name: made?.name ?? name, turns: until ? null : turnsOf(lasts, roll), by: from.by, ...(until ? { until } : {}), ...(vars ? { vars } : {}), ...(texts ? { texts } : {}) };
 }
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {
   const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.replace(/\s/g, "") : "";

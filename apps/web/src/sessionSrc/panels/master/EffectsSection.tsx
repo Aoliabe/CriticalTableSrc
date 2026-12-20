@@ -152,10 +152,11 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const [includes, setIncludes] = useState((effect.includes ?? []).join(", ")), [repeat, setRepeat] = useState(effect.repeat ?? "");
   const [rollDice, setRollDice] = useState(effect.turnRoll?.dice ?? ""), [rollEnds, setRollEnds] = useState(effect.turnRoll?.ends === undefined ? "" : String(effect.turnRoll.ends));
   // its parameters, %Name in its values: "Bônus: 2, Dados" (the action casting it passes them; else the caster's sheet, else the default)
-  const [params, setParams] = useState((effect.params ?? []).map(p => (p.default === undefined ? p.name : `${p.name}: ${p.default}`)).join(", "));
+  const [params, setParams] = useState((effect.params ?? []).map(p => (p.text !== undefined ? `${p.name}: ${p.text.replace(/\s*,\s*/g, " / ")}` : p.default === undefined ? p.name : `${p.name}: ${p.default}`)).join(", "));
   const [missBy, setMissBy] = useState(effect.miss?.by ? String(effect.miss.by) : ""), [missAt, setMissAt] = useState(effect.miss?.at ? String(effect.miss.at) : "");
   // the parameter it counts (+/− on the token, ends at 0 unless kept), and what it does when its bearer is hit, missed, or starts a turn
-  const paramNames = params.split(",").map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
+  // (its number parameters: one of words, "Elemento: fogo", is neither counted nor checked)
+  const paramNames = params.split(",").filter(x => { const d = x.split(":")[1]?.trim(); return !d || Number.isFinite(Number(d)); }).map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
   const [count, setCount] = useState(effect.count ?? ""), [step, setStep] = useState(effect.step ? String(effect.step) : ""), [keep, setKeep] = useState(!!effect.keep);
   type TrigRow = { when: EffectWhen; count: string; put: string; end: boolean; if: string };
   const [trigs, setTrigs] = useState<TrigRow[]>(() => (effect.on ?? []).map(x => ({ when: x.when, count: x.count ? String(x.count) : "", put: x.put ?? "", end: !!x.end, if: x.if ?? "" })));
@@ -253,7 +254,9 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
       ...(dice ? { turnRoll: { dice, ...(ends !== undefined ? { ends } : {}) } } : {}), ...(miss.by || miss.at ? { miss } : {}) };
     const { duration: _d, save: _s, onSave: _o, res: _r, spent: _p, cost: _c, self: _f, start: _t, turn: _u, light: _l, group: _g,
       includes: _i, repeat: _e, turnRoll: _n, miss: _m, params: _q, count: _k, step: _st, keep: _kp, on: _on, ...rest } = effect;
-    const given = cleanParams(params.split(",").map(x => { const [n, d] = x.split(":"); return { name: n ?? "", ...(d?.trim() ? { default: Number(d) } : {}) }; }));
+    const given = cleanParams(params.split(",").map(x => { const [n, d] = x.split(":"), v = d?.trim() ?? "";
+      // a number, or words ("Elemento: fogo"; several: "fogo / frio")
+      return { name: n ?? "", ...(!v ? {} : Number.isFinite(Number(v)) ? { default: Number(v) } : { text: v.split("/").map(w => w.trim()).filter(Boolean).join(", ") }) }; }));
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const paid = costs.filter(c => c.resource && c.value > 0).map(c => ({ resource: c.resource, value: c.value, ...(c.each ? { each: true } : {}) }));

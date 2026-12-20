@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -255,7 +255,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   /** A sheet attack's effects, those the table has (by name), when this person may put effects on; turns as the sheet says, or the effect's own. */
   const effectsOf = (list?: SheetEffect[]): Picked[] => (canAddEffects(role) ? (list ?? []).flatMap(x => {
     const k = known.find(y => same(y.name, x.name));
-    return k ? [{ name: k.name, turns: x.turns ?? k.duration ?? "" }] : [];
+    return k ? [{ name: k.name, turns: x.turns ?? at.lasts ?? k.duration ?? "" }] : [];
   }).slice(0, 5) : []);
   const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects));
   const firstEffect = () => {
@@ -263,7 +263,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); costsOfEffect(name); }
   };
   useEffect(() => { if (way === "effect") firstEffect(); }, [way]);
-  const lasts = (name: string) => known.find(k => k.name === name)?.duration ?? "";
+  const lasts = (name: string) => at.lasts ?? known.find(k => k.name === name)?.duration ?? "";
   /** An effect picked brings what the master says it costs its caster (rows not there yet). */
   const costsOfEffect = (name: string) => setCosts(all => {
     const out = [...all];
@@ -288,6 +288,11 @@ export function TargetRoll({ at }: { at: Aim }) {
   };
   /** a parameter's default, when neither the action nor the sheet gives it */
   const byDefault = (ref: string, name: string) => [made(name), made(made(name)?.onSave ?? "")].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
+  // the effects' parameters of words ("Elemento"): typed here, else the action's field of that name, else the parameter's own
+  const [said, setSaid] = useState<Record<string, string>>({});
+  const wordsOf = (name: string) => textParams(made(name));
+  const wordOf = (p: string, name: string) => said[varKey(p)] ?? Object.entries(at.texts ?? {}).find(([k]) => same(k, p))?.[1] ?? wordsOf(name).find(x => same(x.name, p))?.text ?? "";
+  const textsFor = (names: string[]) => Object.fromEntries(names.flatMap(name => wordsOf(name).map(p => [varKey(p.name), wordOf(p.name, name)] as const)).filter(([, v]) => v.trim()));
   const varsOf = (names: string[]): Vars => Object.fromEntries(names.flatMap(name => refs(name).flatMap(n => { const v = valueOf(n) ?? byDefault(n, name); return v === undefined ? [] : [[varKey(n), v]]; })));
   /** What's typed in a dice box, with the roller's numbers in it ("1d20+%Luta" → "1d20+12"); without a % it's as typed. */
   const solve = (text: string): string => {
@@ -394,7 +399,8 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: saved.filter(id => table.getState().targets.includes(id)), targets: table.getState().targets.slice(0, MAX_TARGETS), resources: picked,
-      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)), ...(at.secret ? { secret: true } : {}),
+      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)),
+      ...(Object.keys(textsFor(effects.map(e => e.name))).length ? { texts: textsFor(effects.map(e => e.name)) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}),
       ...(keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
@@ -598,6 +604,10 @@ export function TargetRoll({ at }: { at: Aim }) {
                 <input className="session-input-text target-roll-turns" maxLength={12} aria-label={tr("chat.turns")} placeholder={tr("chat.turns")} title={tr("effects.duration")}
                        value={e.turns} onChange={v => fx(i, { turns: v.target.value })} />
                 <button type="button" className="grey-button" aria-label={tr("chat.removeEffect")} onClick={() => setEffects(all => all.filter((_, j) => j !== i))}>×</button>
+                {wordsOf(e.name).map(p => (
+                  <input key={p.name} className="session-input-text target-roll-words" maxLength={60} aria-label={p.name} placeholder={p.name} title={tr("chat.effectWords")}
+                         value={wordOf(p.name, e.name)} onChange={v => setSaid(s => ({ ...s, [varKey(p.name)]: v.target.value }))} />
+                ))}
                 {refs(e.name).length > 0 && (() => {
                   const lacks = [...new Set(refs(e.name).filter(n => valueOf(n) === undefined && byDefault(n, e.name) === undefined))];
                   return <small className={lacks.length ? "target-roll-formula lacks" : "target-roll-formula"} title={lacks.length ? tr("chat.formulaLacks", { names: lacks.join(", ") }) : undefined}>

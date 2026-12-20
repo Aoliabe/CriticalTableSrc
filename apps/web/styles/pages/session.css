@@ -1463,6 +1463,7 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .effect-chip.tied { border-style: dashed; }
 .effect-chip img { width: 16px; height: 16px; object-fit: contain; }
 .effect-chip b { color: #ffd54f; }
+.effect-chip .effect-words { color: #9cc; font-size: 0.85em; }
 .effect-chip button { background: none; border: none; padding: 0; color: #999; cursor: pointer; font-size: 14px; line-height: 1; }
 .effect-chip button:hover { color: #ff6b6b; }
 .effect-count { display: inline-flex; align-items: center; gap: 2px; }
@@ -1986,6 +1987,7 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-roll-effects > .grey-button { width: 100%; }
 /* an effect picked: its name as wide as the row lets it, turns and × as they are */
 .target-roll-effect { justify-content: flex-start; }
+.target-roll-words { width: 9em; }
 .target-roll-effect > .select-dropdown { flex: 1 1 0; min-width: 0; width: auto; margin: 0; }
 .target-roll-effect > .target-roll-turns, .target-roll-effect > .grey-button { flex: none; }
 .model-sheet .td-sheet-file, .sheet-scripts-row { gap: 6px; }

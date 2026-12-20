@@ -4,7 +4,7 @@ import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
-  playEffects, withParams, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted,
+  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { roll } from "../chat/dice";
@@ -124,7 +124,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const made = !e.fresh ? book.find(x => x.name.toLowerCase() === e.name.toLowerCase()) : undefined;
       if (!made?.res?.some(r => r.when === "turn") || !!made.start !== start) continue;
       if (e.within && !scene.drawings.find(d => d.id === e.within)?.inside?.includes(t.id)) continue;
-      const r = eachTurn(res, made.res, all, undefined, e.vars);
+      const r = eachTurn(res, textsIn(made, e.texts).res, all, undefined, e.vars);
       res = r.res;
       for (const [id, n] of Object.entries(r.changed)) {
         turned[id] = (turned[id] ?? 0) + n;
@@ -222,6 +222,8 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     const book = playEffects((await scenes.table(seat.sessionId)).system), find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     const given = withParams(undefined, [find(name)]);         // its parameters at their defaults (no action told it any)
     if (given) e.vars = given;
+    const words = withTexts(undefined, [find(name)]);
+    if (words) e.texts = words;
     const once: SheetChange = {};
     const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId), () => crypto.randomUUID(), once, LIMITS.effects);
     await bear(seat.sessionId, scene, t, b, once);

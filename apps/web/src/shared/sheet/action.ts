@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, actionKind, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type UsesPer } from "@criticaltable/shared";
+import { aimedRoll, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type UsesPer } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -547,11 +547,11 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] }; given?: Record<string, number> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] }; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
-  const given = a && (onHit || s.do === "effect") ? actionNumbers(a) : {};
-  return { ...(Object.keys(given).length ? { given } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+  const given = a && (onHit || s.do === "effect") ? actionNumbers(a) : {}, texts = a && (onHit || s.do === "effect") ? actionTexts(a) : {};
+  return { ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
@@ -568,6 +568,21 @@ export function actionNumbers(a: Action): Record<string, number> {
     if (n !== undefined && Number.isFinite(n)) out[k] = Math.round(n);
   }
   return out;
+}
+
+/** The action's fields that are words (Elemento: "fogo"): what the effects it puts on are told (their %Elemento). */
+export function actionTexts(a: Action): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(a.fields ?? {}))
+    if (typeof v === "string" && v.trim() && !/^\s*[+-]?\d+(\.\d+)?\s*$/.test(v) && a.worked?.[k] === undefined && a.picked?.[k] === undefined) out[k] = v.trim().slice(0, 60);
+  return out;
+}
+
+/** How long the effects the action puts on last, by its kind's duration field (System -> Actions) as its options left it:
+ *  "scene", "3", "1d4", "" (until taken off); undefined: each lasts its own. */
+export function actionLasts(rules: ActionRules, a: Action | undefined): string | undefined {
+  const f = a && actionKind(rules, a.kind)?.fields.find(x => x.role === "duration"), k = f && Object.keys(a!.fields ?? {}).find(x => same(x, f.name));
+  return k ? durationOfText(String(a!.fields![k])) : undefined;
 }
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */

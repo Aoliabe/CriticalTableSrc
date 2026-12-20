@@ -12,15 +12,35 @@ export type FieldType = (typeof FIELD_TYPES)[number];
  *  itself ("Vontade anula": the test, and what a success does); an attack's critical (from what number, and what it multiplies);
  *  its damage's type or element; the defense its attacks are compared to (one of the table's, `targets.defense`); what it does
  *  when its bearer is hit ("reduz à metade", "aumenta a defesa": its "when hit") and by how much. */
-export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type", "defense", "react", "reactBy"] as const;
+export const FIELD_ROLES = ["range", "dc", "save", "threat", "times", "type", "defense", "react", "reactBy", "duration"] as const;
 /** Whether a field of this type can take this role: a range is a pick or a number, a DC a number, a resistance or what's done
  *  when hit words or a pick, a critical or how much is cut a number. */
 export function roleFits(role: string, type: string): boolean {
   return role === "range" ? type === "choice" || type === "number" : role === "dc" ? type === "formula" || type === "number"
-    : role === "save" || role === "type" || role === "defense" || role === "react" ? type === "text" || type === "choice"
+    : role === "save" || role === "type" || role === "defense" || role === "react" || role === "duration" ? type === "text" || type === "choice"
     : role === "threat" || role === "times" || role === "reactBy" ? type === "number" || type === "formula" : false;
 }
 export type FieldRole = (typeof FIELD_ROLES)[number];
+/**
+ * How long the effects an action puts on last, read off its duration field ("Cena", "3 rodadas", "1d4 rounds", "1 minuto"): a
+ * duration as effects have it ("scene", "3", "1d4"; a minute is 10 rounds), "" for until taken off (hours, days, permanent), or
+ * undefined when it doesn't say (instantaneous, sustained, see the text): then each effect lasts its own.
+ */
+export function durationOfText(raw: unknown): string | undefined {
+  const s = typeof raw === "string" ? raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() : "";
+  if (!s) return undefined;
+  if (/\b(cena|scene|encounter|encontro)\b/.test(s)) return "scene";
+  if (/\b(combate|luta|fight|combat|batalha|battle)\b/.test(s)) return "fight";
+  const n = /(\d{0,2}d\d{1,3}(?:[+-]\d{1,2})?|\d{1,3})\s*(rodadas?|turnos?|rounds?|turns?|minutos?|minutes?|min)\b/.exec(s);
+  if (n) {
+    if (/d/.test(n[1]!)) return /^min/.test(n[2]!) ? undefined : n[1]!;
+    const k = Number(n[1]) * (/^min/.test(n[2]!) ? 10 : 1);
+    return k > 0 ? String(Math.min(99, k)) : undefined;
+  }
+  if (/^(rodada|turno|round|turn)$/.test(s)) return "1";
+  if (/\b(horas?|hours?|dias?|days?|semanas?|weeks?|permanente|permanent|ate ser dissipad|until dispelled)\b/.test(s)) return "";
+  return undefined;
+}
 /** What an option of the turn list (System -> Actions, `turns.list`) is to the turn: the part moving spends, or the one acting out
  *  of turn spends; the part it falls back on when none of it is left (a move from an action); what it takes of other parts instead
  *  of itself (a full action: a standard one and a move). */

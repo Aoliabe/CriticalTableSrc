@@ -263,7 +263,7 @@ describe("effects", () => {
     await p.ann.ack("token:update", { id: p.nortella.id, patch: { effects: [{ id: "x", name: "god", turns: null, by: "" }], initRoll: "99d99" } });
     expect((await tokens(p.gm, p.t)).find(x => x.id === p.nortella.id)).not.toHaveProperty("effects");
     await p.ann.ack("effect:add", { id: p.nortella.id, name: "<b>" + "x".repeat(50), turns: 5000 });
-    expect(await effects(p, p.nortella.id)).toEqual([["b" + "x".repeat(23), 99]]);
+    expect(await effects(p, p.nortella.id)).toEqual([["b" + "x".repeat(39), 99]]);
     for (let i = 0; i < 99; i++) {                              // the gm too, and waiting when told to slow down
       const by = i % 2 ? p.gm : p.ann;
       let r = await by.ack("effect:add", { id: p.nortella.id, name: "e" + i, turns: null });

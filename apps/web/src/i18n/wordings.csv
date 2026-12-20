@@ -1092,6 +1092,7 @@ gm.actions.role.type,Damage type,Tipo de dano
 gm.actions.role.defense,Attacks against,Ataques contra
 gm.actions.role.react,When hit,Ao ser atingido
 gm.actions.role.reactBy,When hit: how much,Ao ser atingido: quanto
+gm.actions.role.duration,Effects last,Duração dos efeitos
 gm.actions.gameLists,The game's,Do jogo
 gm.actions.gameLists.hint,"A list of this system's, or one the game keeps elsewhere (resources, damage types, saves, effects)","Uma lista deste sistema, ou uma que o jogo guarda em outro lugar (recursos, tipos de dano, resistências, efeitos)"
 gm.actions.game.resources,Resources,Recursos
@@ -2146,6 +2147,7 @@ chat.heals,Heals,Cura
 chat.dropTarget,Drop this target,Tirar este alvo
 chat.effectName,Effect,Efeito
 chat.turns,Turns,Turnos
+chat.effectWords,"The effect's words (several: commas)","Palavras do efeito (várias: vírgulas)"
 chat.removeEffect,Remove the effect,Remover o efeito
 chat.effect,Effect,Efeito
 chat.effects,Effects,Efeitos
@@ -2214,7 +2216,7 @@ effects.onShort,{n} triggers,{n} gatilhos
 effects.includes,Includes,Inclui
 effects.includesHint,"Other effects it brings, with commas; they end with it","Outros efeitos que traz, com vírgulas; acabam com ele"
 effects.params,"Parameters, e.g. Bônus: 2","Parâmetros, ex.: Bônus: 2"
-effects.paramsHint,"%Name in its values, with commas. The action casting it passes them, else the caster's sheet, else the default after the colon","%Nome nos valores, com vírgulas. A ação que o lança os passa; senão a ficha de quem lança; senão o padrão após os dois-pontos"
+effects.paramsHint,"%Name in its values, with commas. The action casting it passes them, else the caster's sheet, else the default after the colon. A word default (Elemento: fogo) goes into names: RD %Elemento","%Nome nos valores, com vírgulas. A ação que o lança os passa; senão a ficha de quem lança; senão o padrão após os dois-pontos. Um padrão em palavras (Elemento: fogo) entra nos nomes: RD %Elemento"
 effects.includesShort,+ {names},+ {names}
 effects.repeat,"Again, becomes","De novo, vira"
 effects.repeatHint,"Put on again, it turns into this effect","Posto de novo, vira este efeito"

@@ -1,6 +1,6 @@
 // effectMods.ts — what the effects on a token add to or take from one of its sheet's rolls: the master's effects
 // (System -> Effects, kept on the table as `system.effects`) are matched by name, and their changes by the roll's name.
-import { adds, resolveValue, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
+import { adds, resolveValue, textsIn, type Texts, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
 import type { SheetFx } from "./sheet/json";
 
 /** `bonus`: the numbers, added up; `dice`: the dice the effects add ("+1d4", "-1d6"), rolled with the roll. */
@@ -33,12 +33,12 @@ function grouped(changes: { group?: string; key: string; value: EffectValue }[])
  * `names`: every name the roll goes by (a damage roll's is said differently in each language). Each effect counts once,
  * however often it's on the token; of effects in one group (System -> Effects), only the biggest bonus and penalty.
  */
-export function effectBonus(onToken: { name: string; vars?: Vars }[], made: TableEffect[], names: string[]): Bonus {
+export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], names: string[]): Bonus {
   const these = new Set(names.map(n => n.trim().toLowerCase()));
   const book = new Map(made.map(e => [e.name.toLowerCase(), e]));
   const seen = new Set<string>(), all: { e: TableEffect; group?: string; key: string; value: EffectValue }[] = [];
-  for (const { name, vars } of onToken) {
-    const key = name.trim().toLowerCase(), e = book.get(key);
+  for (const { name, vars, texts } of onToken) {
+    const key = name.trim().toLowerCase(), e = textsIn(book.get(key), texts);   // "RD %Elemento": RD fogo
     if (!e || seen.has(key)) continue;
     seen.add(key);
     // a formula ("+%CHA"): with the values of whoever put it on, as they were then
@@ -84,12 +84,12 @@ export const withEffectsRoll = (roll: string, b: Pick<Bonus, "bonus" | "dice">) 
  * when it's rolled), and what one gives a resource while it lasts to the entry of that name (a bar's max; with "both", its now too).
  * `skip`: names that are every roll of a kind ("Attack rolls"), not an entry.
  */
-export function sheetFx(onToken: { name: string; vars?: Vars; gave?: Record<string, number> }[], made: TableEffect[], resources: Resource[], skip: string[] = []): SheetFx[] {
+export function sheetFx(onToken: { name: string; vars?: Vars; texts?: Texts; gave?: Record<string, number> }[], made: TableEffect[], resources: Resource[], skip: string[] = []): SheetFx[] {
   const book = new Map(made.map(e => [e.name.toLowerCase(), e])), seen = new Set<string>(), out: SheetFx[] = [];
   const skipped = new Set(skip.map(n => n.trim().toLowerCase()));
   const mods: { ref: string; name: string; group?: string; key: string; value: number }[] = [];
-  for (const { name, vars, gave } of onToken) {
-    const key = name.trim().toLowerCase(), e = book.get(key);
+  for (const { name, vars, texts, gave } of onToken) {
+    const key = name.trim().toLowerCase(), e = textsIn(book.get(key), texts);
     if (!e || seen.has(key)) continue;
     seen.add(key);
     for (const m of e.mods) {

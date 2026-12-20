@@ -4,7 +4,7 @@
 import { LIMITS as TABLE, cleanEffectOptions, cleanEffectValue, type EffectOptions, type EffectValue } from "@criticaltable/shared";
 
 export const FORMAT = "criticaltable-effects";
-export const LIMITS = { rollables: 2000, effects: 500, mods: 200, name: 80, value: 999 };
+export const LIMITS = { rollables: 2000, effects: 600, mods: 200, name: 80, value: 999 };
 
 export type Mod = { rollable: string; value: EffectValue };
 /** An effect: its name, its options (duration, save roll, the effect left on a save), and what it changes. */

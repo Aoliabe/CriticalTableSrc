@@ -4,6 +4,7 @@
 // Plain values only: the server puts them on tokens, and the tests try them here.
 import type { Effect } from "./fight";
 import type { Resource, ResourceValue } from "./tokens";
+import { textsIn } from "./effectTexts";
 
 export const EFFECT_RES_WHEN = ["while", "turn"] as const;
 export type EffectResWhen = (typeof EFFECT_RES_WHEN)[number];
@@ -38,10 +39,13 @@ export function cleanEffectValue(raw: unknown, max: number): EffectValue | null 
   return Number.isFinite(n) && n !== 0 && raw !== "" && raw !== null && typeof raw !== "boolean" ? Math.max(-max, Math.min(max, n)) : null;
 }
 // ---------------------------------------------------------------- formulas: the caster's values, by name
-/** One term of a formula: a number, dice, or a value of the caster's (a resource, or a sheet roll's fixed part). */
-type Term = { minus: boolean; n?: number; dice?: { n: number; s: number }; ref?: string };
-export const FORMULA = { terms: 8, ref: 40, text: 120 } as const;
+/** One term of a formula: a number, dice, or a value of the caster's (a resource, or a sheet roll's fixed part); a number or a
+ *  value may be times or over others ("%Imagens*2", "%Nível/2": over rounds down). */
+type Factor = { div: boolean; n?: number; ref?: string };
+type Term = { minus: boolean; n?: number; dice?: { n: number; s: number }; ref?: string; by?: Factor[] };
+export const FORMULA = { terms: 8, ref: 40, text: 120, factors: 2 } as const;
 const TERM = /\s*([+-])?\s*(?:(\d{0,2})d(\d{1,3})(?![\p{L}\p{N}_])|(\d{1,4})(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
+const FACTOR = /\s*([*/])\s*(?:(\d{1,4})(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
 
 function termsOf(raw: string): Term[] | null {
   if (raw.length > FORMULA.text) return null;
@@ -51,23 +55,33 @@ function termsOf(raw: string): Term[] | null {
     const at = TERM.lastIndex, m = TERM.exec(raw);
     if (!m || (out.length && !m[1]) || TERM.lastIndex === at || out.length >= FORMULA.terms) return null;
     const minus = m[1] === "-";
-    if (m[3]) { if (Number(m[3]) < 1 || m[2] === "0" || m[2] === "00") return null; out.push({ minus, dice: { n: Number(m[2]) || 1, s: Number(m[3]) } }); }
-    else if (m[4]) out.push({ minus, n: Number(m[4]) });
-    else out.push({ minus, ref: (m[5] ?? m[6])!.replace(/\s+/g, " ") });
+    if (m[3]) { if (Number(m[3]) < 1 || m[2] === "0" || m[2] === "00") return null; out.push({ minus, dice: { n: Number(m[2]) || 1, s: Number(m[3]) } }); continue; }
+    const t: Term = m[4] ? { minus, n: Number(m[4]) } : { minus, ref: (m[5] ?? m[6])!.replace(/\s+/g, " ") };
+    // times or over: "*2", "/%Nível"
+    for (FACTOR.lastIndex = TERM.lastIndex; FACTOR.lastIndex < raw.length;) {
+      const f = FACTOR.exec(raw);
+      if (!f) break;
+      if ((t.by ??= []).length >= FORMULA.factors) return null;
+      t.by.push({ div: f[1] === "/", ...(f[2] ? { n: Number(f[2]) } : { ref: (f[3] ?? f[4])!.replace(/\s+/g, " ") }) });
+      TERM.lastIndex = FACTOR.lastIndex;
+    }
+    out.push(t);
   }
   return out.length && out.filter(t => t.dice).length <= 1 ? out : null;
 }
 /** How a value is called in a formula: %CHA, or %{Armor class} with spaces. */
 export const refText = (name: string) => (/^[\p{L}\p{N}_]+$/u.test(name) ? `%${name}` : `%{${name}}`);
-/** A formula as it's kept: "5+%CHA", "-%{Armor class}"; null when it isn't one (no value of the caster's in it, or not plain + and −). */
+const termRefs = (t: Term) => [...(t.ref ? [t.ref] : []), ...(t.by ?? []).flatMap(f => (f.ref ? [f.ref] : []))];
+/** A formula as it's kept: "5+%CHA", "-%{Armor class}", "%Imagens*2"; null when it isn't one (no value of the caster's in it). */
 export function cleanFormula(raw: string): string | null {
   const terms = termsOf(raw);
-  if (!terms?.some(t => t.ref)) return null;
-  return terms.map((t, i) => `${t.minus ? "-" : i ? "+" : ""}${t.dice ? `${t.dice.n}d${t.dice.s}` : t.ref ? refText(t.ref) : t.n}`).join("");
+  if (!terms?.some(t => termRefs(t).length)) return null;
+  const one = (x: { n?: number; ref?: string }) => (x.ref ? refText(x.ref) : String(x.n));
+  return terms.map((t, i) => `${t.minus ? "-" : i ? "+" : ""}${t.dice ? `${t.dice.n}d${t.dice.s}` : one(t)}${(t.by ?? []).map(f => `${f.div ? "/" : "*"}${one(f)}`).join("")}`).join("");
 }
 export const isFormula = (v: EffectValue | null | undefined): v is string => typeof v === "string" && v.includes("%");
 /** The caster's values a formula asks for, as written ("CHA", "Armor class"). */
-export const refsOf = (v: EffectValue | null | undefined): string[] => (isFormula(v) ? (termsOf(v) ?? []).flatMap(t => (t.ref ? [t.ref] : [])) : []);
+export const refsOf = (v: EffectValue | null | undefined): string[] => (isFormula(v) ? (termsOf(v) ?? []).flatMap(termRefs) : []);
 /** The caster's values, by name in lower case. */
 export type Vars = Record<string, number>;
 export const varKey = (name: string) => name.trim().replace(/\s+/g, " ").normalize("NFC").toLowerCase();
@@ -79,8 +93,10 @@ export const varKey = (name: string) => name.trim().replace(/\s+/g, " ").normali
 export function resolveValue(v: EffectValue, vars: Vars | undefined, max = EFFECT_RES.value): EffectValue {
   if (!isFormula(v)) return v;
   let k = 0, dice: Term["dice"], minus = false;
+  const of = (x: { n?: number; ref?: string }) => (x.ref ? vars?.[varKey(x.ref)] ?? 0 : x.n ?? 0);
   for (const t of termsOf(v) ?? []) {
-    const n = t.ref ? vars?.[varKey(t.ref)] ?? 0 : t.n ?? 0;
+    let n = of(t);
+    for (const f of t.by ?? []) { const d = of(f); n = f.div ? (d ? Math.floor(n / d) : 0) : n * d; }
     if (t.dice) { dice = t.dice; minus = t.minus; } else k += t.minus ? -n : n;
   }
   k = Math.max(-max, Math.min(max, Math.trunc(k)));
@@ -247,6 +263,7 @@ export type EffectMade = { res?: EffectRes[]; spent?: boolean } | undefined;
  * `once`: what it gives once (a heal) is added there, for the sheet.
  */
 export function putOn(b: Bearer, e: Effect, made: EffectMade, all: Kinds, once?: SheetChange): Bearer {
+  made = textsIn(made, e.texts);
   const same = b.effects.filter(x => x.name.toLowerCase() === e.name.toLowerCase());
   const back = takeOff(b, x => same.includes(x), all), given = give(back.res, made?.res, all, undefined, e.vars, once);
   const gave = Object.keys(given.gave).length ? given.gave : null;
@@ -283,14 +300,14 @@ export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBook
       if (b.effects.some(x => same(x.name, name))) continue;
       const m = find(name);
       const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.vars ? { vars: parent.vars } : {}),
-        ...(parent.within ? { within: parent.within } : {}) };
+        ...(parent.texts ? { texts: parent.texts } : {}), ...(parent.within ? { within: parent.within } : {}) };
       b = putOn(b, child, m, all, once);
       const kept = b.effects[b.effects.length - 1]!;
       put.push(kept);
-      bring(kept, m, depth + 1);
+      bring(kept, textsIn(m, kept.texts), depth + 1);
     }
   };
-  bring(put[0]!, made, 1);
+  bring(put[0]!, textsIn(made, e.texts), 1);
   return { ...b, put };
 }
 
@@ -338,6 +355,7 @@ const byCount = (made: EffectCounted | undefined) =>
  * the count (once-only heals aren't). Not there: put back as `e` was (a roll taken back).
  */
 export function recount(b: Bearer, e: Effect, made: EffectCounted | undefined, all: Kinds): Bearer {
+  made = textsIn(made, e.texts);
   const at = b.effects.findIndex(x => x.id === e.id), now = at >= 0 ? b.effects[at]! : undefined;
   if (now && !byCount(made)) return { ...b, effects: b.effects.map((x, i) => (i === at ? { ...e, ...(now.gave ? { gave: now.gave } : {}), ...(now.spent ? { spent: true } : {}) } : x)) };
   const res = now?.gave ? takeBack(b.res, now.gave, all) : b.res;

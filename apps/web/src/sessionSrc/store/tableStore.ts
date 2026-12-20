@@ -293,6 +293,10 @@ export type Aim = {
   answer?: { msg: number; token: string; vs?: string[] };
   /** the numbers of the action it comes from (its fields: Bônus 2): the effects it puts on read them first (%Bônus) */
   given?: Record<string, number>;
+  /** its fields of words (Elemento: "fogo"): the effects' parameters of words read them first (%Elemento) */
+  texts?: Record<string, string>;
+  /** how long its effects last, by its duration field ("scene", "3", "" until taken off); none: each its own */
+  lasts?: string;
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 /** `rework`: the action worked out again on its sheet, its fields as options changed them. */

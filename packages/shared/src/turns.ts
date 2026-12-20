@@ -6,6 +6,8 @@
 import { cleanGrid, roundCell, type Grid } from "./grid";
 import type { Point } from "./tokens";
 import type { ActionRules, OptionRole } from "./actionRules";
+import { textsIn, type Texts } from "./effectTexts";
+import type { EffectParam } from "./system";
 
 export const TURN_MODES = ["off", "count", "warn", "block"] as const;
 /** off: nothing counted; count: shown only; warn: the chat says when a token goes over; block: players can't go over */
@@ -200,9 +202,9 @@ export function cleanTurnChanges(raw: unknown): TurnChange[] {
  * a "set" overrules them (several: the lowest wins, so Paralyzed beats Hasted; unlimited counts as the highest). Never below 0 nor
  * above 9; an unlimited part stays unlimited whatever is added to it. Changes of parts the plan hasn't do nothing.
  */
-export function economyOf(plan: TurnPlan, on: readonly { name: string }[] | undefined, book: readonly { name: string; turn?: TurnChange[] }[]): TurnPlan {
+export function economyOf(plan: TurnPlan, on: readonly { name: string; texts?: Texts }[] | undefined, book: readonly { name: string; turn?: TurnChange[]; params?: EffectParam[] }[]): TurnPlan {
   if (!on?.length) return plan;
-  const changes = on.flatMap(x => book.find(b => b.name.toLowerCase() === x.name.toLowerCase())?.turn ?? []).map(c => ({ ...c, part: OLD_PART[c.part] ?? c.part }));
+  const changes = on.flatMap(x => textsIn(book.find(b => b.name.toLowerCase() === x.name.toLowerCase()), x.texts)?.turn ?? []).map(c => ({ ...c, part: OLD_PART[c.part] ?? c.part }));
   if (!changes.length) return plan;
   return { ...plan, parts: plan.parts.map(p => {
     if (p.takes) return p;

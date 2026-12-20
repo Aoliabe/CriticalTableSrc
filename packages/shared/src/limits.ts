@@ -20,7 +20,7 @@ export const LIMITS = {
   chatText: 1000,
   /** on one token */
   effects: 100,
-  effectName: 24,
+  effectName: 40,
   /** what a master calls a table's rules (System tab), kept in its file */
   systemName: 60,
   effectTurns: 99,

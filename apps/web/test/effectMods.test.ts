@@ -43,11 +43,12 @@ describe("effects on a token's rolls", () => {
 });
 
 describe("formulas with the caster's values", () => {
-  it("are kept as written, with only + and −, one dice at most, and a value of the caster's", () => {
+  it("are kept as written, with + and − (and * or / after a value), one dice at most, and a value of the caster's", () => {
     expect(cleanEffectValue("+5 + %CHA", 9999)).toBe("5+%CHA");
+    expect(cleanEffectValue("%Imagens * 2", 9999)).toBe("%Imagens*2");
     expect(cleanEffectValue("1d4+%{ Armor  class }", 9999)).toBe("1d4+%{Armor class}");
     expect(cleanEffectValue("-%Defense", 9999)).toBe("-%Defense");
-    for (const bad of ["5*%CHA", "1d4+1d6+%CHA", "%", "%{}", "5 %CHA", "%CHA+"]) expect(cleanEffectValue(bad, 9999)).toBeNull();
+    for (const bad of ["5**%CHA", "1d4*2", "1d4+1d6+%CHA", "%", "%{}", "5 %CHA", "%CHA+"]) expect(cleanEffectValue(bad, 9999)).toBeNull();
   });
   it("come to a number or dice with the caster's values; one it hasn't counts 0", () => {
     expect(resolveValue("5+%CHA", { cha: 4 })).toBe(9);

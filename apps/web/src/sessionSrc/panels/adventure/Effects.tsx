@@ -1,6 +1,6 @@
 // Effects.tsx — what's on a token (blind, blessed…): each with how many turns it still lasts, and "+" to put on another.
 import { useState, type FormEvent } from "react";
-import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
+import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, textsText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
 import deleteIcon from "../../../../assets/deleteIcon.png";
 import { effectLook, picturedEffects } from "../../../shared/effectLook";
 import { lastsText } from "../../../shared/effectText";
@@ -45,7 +45,7 @@ function Chip({ effect: e, tied, count, onStep, onRemove }: { effect: Effect; ti
   return (
     <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name })}>
       {look.icon && <img src={look.icon} alt="" />}
-      {e.name}{e.turns !== null && <b>{e.turns}</b>}
+      {e.name}{e.texts && Object.keys(e.texts).length > 0 && <small className="effect-words">{textsText(e.texts)}</small>}{e.turns !== null && <b>{e.turns}</b>}
       {count && (
         <span className="effect-count">
           {onStep && <button type="button" aria-label={tr("adventure.countDown", { effect: e.name })} title={tr("adventure.countDown", { effect: e.name })} onClick={() => onStep(-1)}>−</button>}

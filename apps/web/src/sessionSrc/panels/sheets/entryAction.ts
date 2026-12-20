@@ -1,13 +1,13 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, readRoll, type Luck } from "@criticaltable/shared";
 import { reworkAction, signed, type Felt } from "../../../shared/sheet/json";
-import { actionOf, actionPicks, castable, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
+import { actionLasts, actionOf, actionPicks, castable, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
-import { aim, cast, openChat, table } from "../../store/tableStore";
+import { aim, cast, openChat, table, tableRules } from "../../store/tableStore";
 
 type Live = ReturnType<typeof liveOf<EditedSheet>>;
 
@@ -38,8 +38,9 @@ export const rolledAction = (e: EditedEntry) => !e.wrong && !!e.action && rolled
 export function stepAimed(s: ActionStep, action?: Action, name = "") {
   const a = stepAim(s, action);
   if (!a) return a;
+  const lasts = a.setup?.effects?.length || a.way === "effect" ? actionLasts(tableRules(), action) : undefined;
   const label = [a.label || (a.way === "save" ? "" : name), s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ").slice(0, 90);
-  return { ...a, label, ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };
+  return { ...a, label, ...(lasts !== undefined ? { lasts } : {}), ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };
 }
 
 /** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the

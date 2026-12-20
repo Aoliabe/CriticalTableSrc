@@ -2,7 +2,8 @@
 // targetable (System -> Resources). Nothing here knows "HP": a resource is whatever the master named.
 import type { ChatMessage, RollPart } from "./chat";
 import type { ResourceValue } from "./tokens";
-import type { Vars } from "./effectResources";
+import type { EffectUntil, Vars } from "./effectResources";
+import type { Texts } from "./effectTexts";
 import type { Effect } from "./fight";
 import type { TurnCost } from "./turns";
 import { mathOf } from "./formula";
@@ -94,7 +95,9 @@ export type Beats = "ge" | "gt";
  * `onSave`: the effect put instead on a target that made it.
  */
 /** `vars`: the caster's values its formulas ask for ("5+%CHA"), sent with the roll. */
-export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null }; vars?: Vars };
+export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null; until?: EffectUntil }; vars?: Vars;
+  /** until the fight ends or the token leaves (the action's duration, else the effect's own) */ until?: EffectUntil;
+  /** the words its parameters of words were told ("Elemento": fogo) */ texts?: Texts };
 /** What a roll did to its targets. `applied`: false while the master hasn't approved it, or after it was undone. */
 export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
@@ -154,6 +157,8 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   cost?: TurnCost;
   /** the roller's values the effects' formulas ask for ("5+%CHA"), by name */
   vars?: Vars;
+  /** the words the effects' parameters of words are told ("Elemento": "fogo, frio"), by name */
+  texts?: Record<string, string>;
   /** when the table leaves it to each roll: false = type and element are counted apart */ stack?: boolean;
   /** the tokens that made their saving throw */ saved?: string[];
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];

@@ -3,6 +3,7 @@ import { canEditToken, plays, runsTable, type Role } from "./roles";
 import type { Token } from "./tokens";
 import type { Spent } from "./turns";
 import type { EffectUntil, Vars } from "./effectResources";
+import type { Texts } from "./effectTexts";
 
 export type Effect = {
   id: string;
@@ -21,6 +22,8 @@ export type Effect = {
   spent?: boolean;
   /** the values of whoever put it on that its formulas ask for ("5+%CHA"), by name in lower case: kept as they were then */
   vars?: Vars;
+  /** the words its parameters of words were told ("Elemento": fogo), by name in lower case (effectTexts.ts) */
+  texts?: Texts;
   /** what its bearer pays at the end of each of their turns to keep it going (resource id -> amount); it ends when they can't */
   upkeep?: Record<string, number>;
   /** the kept area (drawing id) it goes with: the area goes when it ends, and it ends when the area goes */
@@ -67,6 +70,9 @@ export const canRemoveEffect = (role: AnyRole, key: string, token: Pick<Token, "
   canEditToken(role, key, token) || (plays(role) && effect.by === key);
 
 /** "blind (2)" */
-export const effectText = (e: Pick<Effect, "name" | "turns">) => (e.turns === null ? e.name : `${e.name} (${e.turns})`);
+export const effectText = (e: Pick<Effect, "name" | "turns" | "texts">) => {
+  const name = e.texts && Object.keys(e.texts).length ? `${e.name} [${Object.values(e.texts).join(" · ")}]` : e.name;   // "Proteção [fogo]"
+  return e.turns === null ? name : `${name} (${e.turns})`;
+};
 /** Whether an effect ends with the fight: it counts turns, or lasts until then. */
 export const endsWithFight = (e: Pick<Effect, "turns" | "until">) => e.turns !== null || e.until === "fight";
