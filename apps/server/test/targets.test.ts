@@ -630,7 +630,7 @@ describe("what a roll costs its caster, and kept areas", () => {
     await gm.ack("fight:next", { turn: me.id });                                    // nothing left to pay with
     now = await nor(gm, t, me.id);
     expect(now.res[mana].v).toBe(0);
-    expect(now.effects.map((e: any) => e.name)).toEqual(["Reckless"]);
+    expect([now.effects ?? [], now.res[def].v]).toEqual([[], 10]);                  // the trade-off is for as long: it ends too
   });
 
   it("a kept area reaches the targets out of it once they come in, and its upkeep ends with it", async () => {
@@ -679,5 +679,96 @@ describe("what a roll costs its caster, and kept areas", () => {
     expect(await ann.ack("chat:target", { way: "heal", dice: "", label: "Aura", noDamage: true, targets: [orc.id], later: [orc.id], area, resources: [res], roller: me.id,
       effects: [{ name: "Blessed", turns: null }] })).toEqual({ ok: true });
     expect((await held).effects).toEqual(["Blessed"]);
+  });
+});
+
+describe("what a caster keeps going (System -> Effects \"Held by the caster\")", () => {
+  // three systems: Tormenta20's sustained (paid each turn, a second is refused), 5e's concentration (the newest ends the oldest, falling
+  // ends it), and a dice pool game's binds (two at once, no turns or costs)
+  const holds = [{ name: "Sustained", max: 1, over: "refuse" }, { name: "Concentration", max: 1, over: "oldest", down: true }, { name: "Bind", max: 2, over: "oldest" }];
+  async function holding() {
+    const p = await party();
+    const list = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    expect(await p.gm.ack("resources:save", { session_id: p.t, resources: [...list, { name: "Mana", color: "#888888", kind: "value" }, { name: "Defense", color: "#888888", kind: "value" }] })).toEqual({ ok: true });
+    const all = (await p.gm.ask("resources:list", { session_id: p.t }, "resources:data")).resources as any[];
+    const mana = all.find(r => r.name === "Mana").id as number, def = all.find(r => r.name === "Defense").id as number;
+    expect(await p.gm.ack("settings:set", { system: { holds, targets: { soak: [list[0].name], down: { pc: { faint: "0" }, npc: { faint: "0" }, monster: { faint: "0" } } } },
+      effects: { put: [{ name: "Blessed", mods: [], res: [{ resource: "Defense", value: 2, when: "while" }] }, { name: "Slowed", mods: [] }, { name: "Marked", mods: [] }] } })).toEqual({ ok: true });
+    expect(await p.ann.ack("token:update", { id: p.nor.id, patch: { res: { [p.res]: { v: 5, m: 12 }, [mana]: { v: 2, m: null } } } })).toEqual({ ok: true });
+    expect(await p.gm.ack("token:update", { id: p.orc.id, patch: { res: { [p.res]: { v: 20, m: 20 }, [def]: { v: 10, m: null } } } })).toEqual({ ok: true });
+    const cast = (effect: string, hold: string | undefined, targets: string[], more: object = {}) => p.ann.ack("chat:target", { way: "heal", dice: "", noDamage: true, label: effect, targets, resources: [p.res],
+      effects: [{ name: effect, turns: null }], roller: p.nor.id, ...(hold ? { hold } : {}), ...more });
+    const on = async (id: string) => ((await tokens(p.gm, p.t)).find(x => x.id === id).effects ?? []).map((e: any) => e.name);
+    const defOf = async (id: string) => (await tokens(p.gm, p.t)).find(x => x.id === id).res[def].v;
+    return { ...p, mana, cast, on, defOf };
+  }
+
+  it("ends on every target when the caster stops, with what it gave them", async () => {
+    const { gm, ann, t, orc, ghost, nor, cast, on, defOf } = await holding();
+    expect(await cast("Blessed", "concentration", [orc.id])).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id), await defOf(orc.id)]).toEqual([["⟳ Blessed"], ["Blessed"], 12]);
+    const mine = (await tokens(gm, t)).find(x => x.id === nor.id).effects[0], theirs = (await tokens(gm, t)).find(x => x.id === orc.id).effects[0];
+    expect([mine.hold, theirs.held]).toEqual(["Concentration", mine.id]);
+    expect(await gm.ack("effect:add", { id: ghost.id, name: "Blessed", turns: null })).toEqual({ ok: true });      // put by hand: nobody's
+    expect(await ann.ack("effect:remove", { id: nor.id, effect: mine.id })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id), await on(ghost.id), await defOf(orc.id)]).toEqual([[], [], ["Blessed"], 10]);
+  });
+
+  it("one more ends the oldest, or is refused, by the table's rules", async () => {
+    const { orc, nor, cast, on } = await holding();
+    await cast("Blessed", "Concentration", [orc.id]);
+    expect(await cast("Slowed", "Concentration", [orc.id])).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed"], ["Slowed"]]);
+    expect(await cast("Blessed", "Sustained", [orc.id])).toEqual({ ok: true });                    // another hold: both stay
+    expect(await cast("Marked", "Sustained", [orc.id])).toMatchObject({ ok: false, error: expect.stringContaining("already has Sustained") });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed", "⟳ Blessed"], ["Slowed", "Blessed"]]);
+  });
+
+  it("two at once where the table lets it, with no turns or costs", async () => {
+    const { orc, nor, cast, on } = await holding();
+    for (const e of ["Blessed", "Slowed", "Marked"]) expect(await cast(e, "Bind", [orc.id])).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed", "⟳ Marked"], ["Slowed", "Marked"]]);
+  });
+
+  it("ends when the caster can't pay for it any more, and taking the turn back brings it all back", async () => {
+    const { gm, t, orc, nor, mana, cast, on, defOf } = await holding();
+    expect(await cast("Blessed", "Sustained", [orc.id], { costs: [{ res: mana, n: 1, each: true }] })).toEqual({ ok: true });
+    expect(await gm.ack("fight:set", { id: nor.id, init: 10 })).toEqual({ ok: true });
+    for (const turn of [null, nor.id]) expect(await gm.ack("fight:next", { turn })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Blessed"]);
+    expect(await gm.ack("fight:next", { turn: nor.id })).toEqual({ ok: true });
+    const after = [await on(nor.id), await on(orc.id), await defOf(orc.id)];
+    expect(after).toEqual([[], [], 10]);
+    expect(await gm.ack("fight:back", { turn: nor.id })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id), await defOf(orc.id)]).toEqual([["⟳ Blessed"], ["Blessed"], 12]);
+    expect((await tokens(gm, t)).find(x => x.id === nor.id).res[mana].v).toBe(0);
+  });
+
+  it("ends when the caster falls, for the holds that say so, or leaves the table", async () => {
+    const { gm, ann, res, orc, nor, cast, on } = await holding();
+    await cast("Blessed", "Concentration", [orc.id]);
+    await cast("Slowed", "Bind", [orc.id]);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "50", targets: [nor.id], resources: [res] })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed"], ["Slowed"]]);
+    expect(await ann.ack("token:remove", { id: nor.id })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual([]);
+  });
+
+  it("the master's undo takes the effects off, and gives back what a newer one ended", async () => {
+    const { gm, orc, nor, cast, on } = await holding();
+    await cast("Blessed", "Concentration", [orc.id]);
+    const said = gm.listen("chat:message");
+    await cast("Slowed", "Concentration", [orc.id]);
+    const m = said.find((x: any) => x.result?.targeted) as any;
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed"], []]);          // the caster's own stays: they stop it themselves
+    expect(await gm.ack("chat:apply", { id: m.id, on: true })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Slowed"]);
+  });
+
+  it("a hold the table doesn't have is no hold", async () => {
+    const { orc, nor, cast, on } = await holding();
+    expect(await cast("Blessed", "Nonsense", [orc.id])).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([[], ["Blessed"]]);
   });
 });

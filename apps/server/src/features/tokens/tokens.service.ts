@@ -26,11 +26,13 @@ export type TokenNeeds = {
   fog: { cover(sessionId: string, scene: Scene, t: Token): Promise<boolean> };
   /** a token is leaving the table */
   gone(sessionId: string, scene: Scene, id: string): Promise<void>;
+  /** told once it's off the table: what it kept going ends */
+  left?(sessionId: string, scene: Scene, t: Token): Promise<void>;
   /** a move costs part of the token's turn: throws when it may not; call what it returns once it moved */
   turn?(seat: Seat, scene: Scene, t: Token, use: TurnUse, to?: Point): Promise<() => Promise<void>>;
 };
 
-export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, gone, turn }: TokenNeeds) {
+export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, gone, left, turn }: TokenNeeds) {
   const mayEdit = (seat: Seat, t: Token) => canEditToken(seat.role, personKey(seat.who), t);
   /** What they can't see isn't there for them. */
   const find = async (seat: Seat | null, id: string) => {
@@ -158,6 +160,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       await gone(seat.sessionId, scene, id);                    // while it's still known whether it was hidden
       scene.tokens.delete(id);
       scenes.saveSoon(seat.sessionId, scene);
+      await left?.(seat.sessionId, scene, t);
       return scene;
     },
 

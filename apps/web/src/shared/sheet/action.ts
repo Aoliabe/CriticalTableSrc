@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
+import { aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -77,6 +77,8 @@ export type Action = {
   cost?: ActionCost[];
   /** what it costs too on each of its caster's turns, while what it put on lasts */
   upkeep?: ActionCost[];
+  /** kept going by its caster, as one of the system's holds (System -> Effects "Held by the caster"): "Concentration"; what it put on ends with it */
+  hold?: string;
   /** used at most `n` times each round, scene or day: its bearer keeps what is left as an effect ("◷ Name"), refused at 0 */
   uses?: { n: number; per: UsesPer };
   steps: ActionStep[];
@@ -215,6 +217,8 @@ export function cleanAction(raw: unknown): Action | undefined {
   }
   const resisted = str(r.resisted, LIMIT.label);
   if (resisted) out.resisted = resisted;
+  const hold = str(r.hold, LIMIT.word);
+  if (hold) out.hold = hold;
   if (HIT_REACTIONS.includes(r.whenHit?.does)) {
     const by = str(r.whenHit.by, LIMIT.formula);
     out.whenHit = { does: r.whenHit.does, ...(by && r.whenHit.does !== "half" ? { by } : {}) };
@@ -546,20 +550,21 @@ export const upkeepOf = (a: Action): EffectCost[] => (a.upkeep ?? []).flatMap(c 
 
 /**
  * What the system's library says of an action of that name: its resistance (the DC as a formula the sheet works out), the effect left
- * on who resists, its costs, once and each turn. For an effect put on by hand, and for a sheet's action that doesn't say.
+ * on who resists, how its caster keeps it going, its costs, once and each turn. For an effect put on by hand, and for a sheet's action that doesn't say.
  */
-export function saidInLibrary(rules: ActionRules, label: string, look: (ref: string) => number): { resist?: Action["resist"]; resisted?: string; costs: EffectCost[] } | undefined {
+export function saidInLibrary(rules: ActionRules, label: string, look: (ref: string) => number, holds: Hold[] = []): { resist?: Action["resist"]; resisted?: string; hold?: string; costs: EffectCost[] } | undefined {
   const raw = rules.library.find(x => same(x.label, label)), clean = raw && cleanAction(raw.action);
   if (!clean) return undefined;
   const a = kindFilled(clean, rules);
   workCosts(a, actionLookup(a, look, optionNumber(rules, a)));
+  const hold = holdOf(rules, holds, a);
   // the DC's own fields, written out: what is left are the sheet's names
   const out = (text: string, deep = 0): string => text.replace(/%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu, (m, x?: string, y?: string) => {
     const k = deep > 3 ? undefined : Object.keys(a.fields ?? {}).find(f => same(f, (x ?? y)!));
     return k === undefined ? m : `(${out(String(a.fields![k]).replace(/^\s*=/, ""), deep + 1)})`;
   });
   const dc = a.resist?.dc && out(a.resist.dc.replace(/^\s*=/, "")), plain = dc && /^\((-?\d+)\)$/.exec(dc)?.[1];
-  return { ...(a.resist ? { resist: { ...a.resist, ...(dc ? { dc: plain || dc } : {}) } } : {}), ...(a.resisted ? { resisted: a.resisted } : {}),
+  return { ...(a.resist ? { resist: { ...a.resist, ...(dc ? { dc: plain || dc } : {}) } } : {}), ...(a.resisted ? { resisted: a.resisted } : {}), ...(hold ? { hold } : {}),
     costs: [...(a.cost ?? []).flatMap(c => (c.value ? [{ resource: costResource(c), value: c.value }] : [])), ...upkeepOf(a)] };
 }
 
@@ -610,12 +615,20 @@ export function actionTexts(a: Action): Record<string, string> {
   return out;
 }
 
+/** What the action's duration field says (its kind's, by role), as its options left it. */
+function durationSaid(rules: ActionRules, a: Action | undefined): string | undefined {
+  const f = a && actionKind(rules, a.kind)?.fields.find(x => x.role === "duration"), k = f && Object.keys(a!.fields ?? {}).find(x => same(x, f.name));
+  return k ? String(a!.fields![k]) : undefined;
+}
 /** How long the effects the action puts on last, by its kind's duration field (System -> Actions) as its options left it:
  *  "scene", "3", "1d4", "" (until taken off); undefined: each lasts its own. */
 export function actionLasts(rules: ActionRules, a: Action | undefined): string | undefined {
-  const f = a && actionKind(rules, a.kind)?.fields.find(x => x.role === "duration"), k = f && Object.keys(a!.fields ?? {}).find(x => same(x, f.name));
-  return k ? durationOfText(String(a!.fields![k])) : undefined;
+  const said = durationSaid(rules, a);
+  return said === undefined ? undefined : durationOfText(said);
 }
+/** The system's hold its caster keeps it going by: the one it names, or a duration that is one's name ("Sustentada"). */
+export const holdOf = (rules: ActionRules, holds: Hold[], a: Action | undefined): string | undefined =>
+  a && (holdNamed(holds, a.hold) ?? holdNamed(holds, durationSaid(rules, a)?.trim()))?.name;
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");

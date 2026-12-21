@@ -4,7 +4,7 @@ import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
-  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted,
+  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, recount, holdNamed,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { roll } from "../chat/dice";
@@ -25,7 +25,11 @@ type Step = { id: string; was: Effect[]; ended: Effect[];
   /** the resources its effects changed (each turn, and what ended), as they were before */
   res?: Token["res"];
   /** the next token's, changed by its effects as its turn began, as they were before */
-  next?: { id: string; res: Token["res"]; effects?: Effect[] } };
+  next?: { id: string; res: Token["res"]; effects?: Effect[] };
+  /** what ended on other tokens with what kept it going */
+  released?: Released[] };
+/** Effects that ended with what kept them going, and on which token. */
+type Released = { map: string; token: string; effects: Effect[] };
 
 export type FightNeeds = {
   scenes: SceneStore;
@@ -111,9 +115,40 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     await bear(sessionId, scene, t, takeOff({ res: t.res, effects: t.effects ?? [] }, off, await kinds(sessionId)));
     await dropped(sessionId, scene, gone);
   }
-  /** The kept areas whose upkeep ended go with it. */
-  async function dropped(sessionId: string, scene: Scene, ended: Effect[]) {
-    for (const e of ended) if (e.upkeep && e.area) await dropArea?.(sessionId, scene, e.area);
+  /**
+   * What casters kept going ended: its kept area goes with it (on whatever map it is), and what it kept on others. `say`: what that
+   * ended is said there, instead of at once. Returns it, to take it back.
+   */
+  async function dropped(sessionId: string, scene: Scene, ended: Effect[], say?: Said[]): Promise<Released[]> {
+    for (const e of ended) if ((e.upkeep || e.hold !== undefined) && e.area) {
+      const at = (await scenes.table(sessionId)).maps.find(m => m.drawings.some(d => d.id === e.area)) ?? scene;
+      await dropArea?.(sessionId, at, e.area);
+    }
+    return ended.some(e => e.hold !== undefined) ? release(sessionId, say) : [];
+  }
+  /** Ends the effects whose caster no longer keeps them going (no token at the table, on any map, has what held them). */
+  async function release(sessionId: string, say?: Said[]): Promise<Released[]> {
+    const { maps } = await scenes.table(sessionId), out: Released[] = [];
+    const every = maps.flatMap(m => [...m.tokens.values()].flatMap(t => t.effects ?? []));
+    if (!every.some(e => e.held)) return out;
+    const alive = new Set(every.map(e => e.id)), all = await kinds(sessionId);
+    const lines = new Map<string, { names: string[]; effect: string; private: boolean }>();       // one line for each effect, however many had it
+    for (const m of maps) for (const t of [...m.tokens.values()]) {
+      const over = (e: Effect) => !!e.held && !alive.has(e.held);
+      if (!t.effects?.some(over)) continue;
+      const off = takeOff({ res: t.res, effects: t.effects }, over, all);
+      await bear(sessionId, m, t, off);
+      out.push({ map: m.id, token: t.id, effects: off.off });
+      for (const e of off.off.filter(over)) {
+        const hidden = !!(await event(sessionId, m, t, "")).private, k = `${hidden}:${e.name.toLowerCase()}`, line = lines.get(k);
+        if (line) line.names.push(nameOf(t)); else lines.set(k, { names: [nameOf(t)], effect: e.name, private: hidden });
+      }
+    }
+    for (const l of lines.values()) {
+      const said: Said = { kind: "event", body: `${l.names.join(", ")}: ${l.effect} ended`, result: null, ...(l.private ? { private: true } : {}) };
+      if (say) say.push(said); else await announce(sessionId, said.body, { private: said.private });
+    }
+    return out;
   }
   /**
    * What `t`'s effects do each turn to `res`, at the start of its turn or at its end: not one put on during it, nor one from a kept
@@ -181,7 +216,8 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       ...Object.keys(b.res).filter(id => JSON.stringify(b.res[id]) !== JSON.stringify(t.res[id]))]);
     if (undo && last) last.next = { id: t.id, res: Object.fromEntries([...ids].filter(id => t.res[id]).map(id => [id, t.res[id]!])), ...(moved || guards.length ? { effects: orig } : {}) };
     await change(sessionId, scene, t, { ...(b.res !== t.res ? { res: b.res } : {}), ...(moved ? { effects: b.effects } : {}) }, sheet);
-    await dropped(sessionId, scene, offs);
+    const freed = await dropped(sessionId, scene, offs);
+    if (undo && last && freed.length) last.released = [...(last.released ?? []), ...freed];
     return about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${said.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) });
   }
   async function call(sessionId: string, scene: Scene, t: Token) {
@@ -376,9 +412,11 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         const past = steps.get(scene.id) ?? [];
         steps.set(scene.id, [...past, { id: now.id, was, ended: after.ended, ...(ids.size ? { res: before } : {}) }].slice(-MAX_STEPS));
         if (was.some(e => e.turns !== null || e.fresh) || changedRes || broke.length) await change(sessionId, scene, now, { effects: after.left, ...(changedRes ? { res: off.res } : {}) }, sheet);
-        await dropped(sessionId, scene, after.ended);
+        const others: Said[] = [], released = await dropped(sessionId, scene, after.ended, others);
+        if (released.length) steps.get(scene.id)!.slice(-1)[0]!.released = released;
         if (said.length) ended.push(await about(sessionId, scene, now, { kind: "event", body: `${nameOf(now)}: ${said.join(", ")}`, result: null, ...(await playersOwn(sessionId, now) ? {} : { private: true }) }));
         for (const e of after.ended) if (!e.from) ended.push(await event(sessionId, scene, now, `${nameOf(now)}: ${e.name} ended`));
+        ended.push(...others);
       }
       if (scene.fight.turn !== fight.turn) return;
       const called = set(sessionId, scene, forward(scene.fight));
@@ -399,11 +437,43 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const t = scene.tokens.get(step.id);
       // the resources its effects changed, as they were (unless they're gone since)
       const res = t && step.res ? { ...t.res, ...Object.fromEntries(Object.keys(step.res).filter(id => t.res[id]).map(id => [id, step.res![id]!])) } : null;
-      if (t && (step.was.some(e => e.turns !== null) || res)) await change(sessionId, scene, t, { effects: beforeTurn(t.effects ?? [], step.was, step.ended), ...(res ? { res } : {}) });
+      if (t && (step.was.some(e => e.turns !== null) || step.ended.length || res)) await change(sessionId, scene, t, { effects: beforeTurn(t.effects ?? [], step.was, step.ended), ...(res ? { res } : {}) });
       // what the next token's effects did as its turn began
       const n = step.next && scene.tokens.get(step.next.id);
       if (n) await change(sessionId, scene, n, { res: { ...n.res, ...Object.fromEntries(Object.keys(step.next!.res).filter(id => n.res[id]).map(id => [id, step.next!.res[id]!])) },
         ...(step.next!.effects ? { effects: step.next!.effects } : {}) });
+      // what ended with what kept it going, back on those who had it (what it gave them too)
+      if (!step.released) return;
+      const { maps, system } = await scenes.table(sessionId), book = playEffects(system), all = await kinds(sessionId);
+      for (const r of step.released) {
+        const m = maps.find(x => x.id === r.map), k = m?.tokens.get(r.token);
+        if (!m || !k) continue;
+        let b: Bearer = { res: k.res, effects: k.effects ?? [] };
+        for (const e of r.effects) if (!b.effects.some(x => x.id === e.id)) b = recount(b, e, book.find(x => x.name.toLowerCase() === e.name.toLowerCase()), all);
+        await bear(sessionId, m, k, b);
+      }
+      await release(sessionId);                       // unless what kept them going didn't come back
+    },
+
+    /** Ends what nobody keeps going any more. */
+    async release(sessionId: string) { await release(sessionId); },
+
+    /** A token that's gone from the table: what it kept going ends. */
+    async left(sessionId: string, scene: Scene, t: Token) { await dropped(sessionId, scene, t.effects ?? []); },
+
+    /** A token that fell (fainted or died): what it kept going ends, when the table's rules say so (System -> Effects "Held by the caster"). */
+    async fell(sessionId: string, mapId: string, t: Token) {
+      if (!t.effects?.some(e => e.hold)) return;
+      const { maps, system } = await scenes.table(sessionId), scene = maps.find(m => m.id === mapId);
+      if (scene) await strip(sessionId, scene, t, e => !!holdNamed(system.holds, e.hold)?.down);
+    },
+
+    /** Before a token keeps one more going: at the most the table lets it, the oldest ends. */
+    async makeRoom(sessionId: string, scene: Scene, t: Token, name: string) {
+      const hold = holdNamed((await scenes.table(sessionId)).system.holds, name);
+      if (!hold?.max) return;
+      const had = (t.effects ?? []).filter(e => e.hold?.toLowerCase() === hold.name.toLowerCase()), extra = had.slice(0, Math.max(0, had.length - hold.max + 1));
+      if (extra.length) await strip(sessionId, scene, t, e => extra.some(x => x.id === e.id));
     },
 
     /** Effects that count turns end with it. */
@@ -420,8 +490,9 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     },
 
     /** Kept areas that are gone: the effects that went with them end. */
-    async areaGone(sessionId: string, scene: Scene, ids: string[]) {
-      for (const t of scene.tokens.values()) await strip(sessionId, scene, t, e => (!!e.area && ids.includes(e.area)) || (!!e.within && ids.includes(e.within)));
+    async areaGone(sessionId: string, _scene: Scene, ids: string[]) {
+      // on every map: whoever keeps it going may be on another
+      for (const m of (await scenes.table(sessionId)).maps) for (const t of m.tokens.values()) await strip(sessionId, m, t, e => (!!e.area && ids.includes(e.area)) || (!!e.within && ids.includes(e.within)));
     },
 
     async addEffect(from: Seat | null, id: unknown, name: unknown, turns: unknown): Promise<Said> {

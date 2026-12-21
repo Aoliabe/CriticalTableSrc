@@ -103,6 +103,8 @@ export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
   /** its effects work only inside this kept area (drawing id) */
   within?: string;
+  /** the effect on its roller that keeps its effects going (its id): they end with it, and don't go on once it's over */
+  held?: string;
   /** the saving throw it asks of its targets (System -> Rolls "Saving throws are rolled by": the targets); it waits for them */
   save?: RollSave;
   /** an opposed roll: its targets roll one of these against the attack test (Luta, Atletismo); `ask`: those that haven't yet;
@@ -168,6 +170,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
   costs?: RollCost[];
+  /** the table's hold (its name) the roller keeps its effects with: concentration, sustained… */ hold?: string;
   /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
 export type RollCost = { res: number; n: number; each?: boolean };

@@ -78,14 +78,14 @@ export async function exportSystem(rawName: string) {
 
 /**
  * The table plays by `file` from now on: the rules it has (those it leaves out stay as they are) and its name. `replace`: its
- * resources, effects and converters, when it has any, take the place of the table's; else they're added (one of the same name
+ * resources, effects, holds and converters, when it has any, take the place of the table's; else they're added (one of the same name
  * takes the file's). Resources of the same name keep their values on tokens. Its model sheets are kept in the master's cloud and
  * used for the kinds they're for; false when there's no cloud to keep them in (the rest is loaded).
  */
 export async function applySystem(file: ReadSystem, replace = true): Promise<boolean> {
   const s = table.getState();
   const models = file.models?.length ? await withFileModels(file, s.system.models) : s.system.models;
-  const base = replace ? { ...s.system, effects: [], converters: file.converters?.length ? [] : s.system.converters } : s.system;
+  const base = replace ? { ...s.system, effects: [], holds: file.holds?.length ? [] : s.system.holds, converters: file.converters?.length ? [] : s.system.converters } : s.system;
   chooseSystem({ ...systemOf(file, base), effects: s.system.effects, models: models ?? s.system.models });
   if (file.resources.length) {
     const named = new Set(file.resources.map(r => r.name.toLowerCase()));

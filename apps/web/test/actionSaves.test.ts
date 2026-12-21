@@ -1,7 +1,7 @@
 // actionSaves.test.ts — what an action says for the effects it puts on: who resists, what's left on who does, what it costs each turn.
 import { describe, expect, it } from "vitest";
 import { cleanSystem } from "@criticaltable/shared";
-import { cleanAction, saidInLibrary, upkeepOf } from "../src/shared/sheet/action";
+import { cleanAction, holdOf, saidInLibrary, upkeepOf } from "../src/shared/sheet/action";
 
 const sleep = { resist: { save: "Will" }, resisted: "Drowsy", upkeep: [{ resource: "MP", formula: "1" }], steps: [{ do: "effect", label: "Asleep" }] };
 
@@ -20,6 +20,16 @@ describe("an action's save and costs", () => {
     expect(said.resisted).toBe("Drowsy");
     expect(said.costs).toEqual([expect.objectContaining({ resource: "MP", value: 1, each: true })]);
     expect(saidInLibrary(actions, "nothing", () => 0)).toBeUndefined();
+  });
+  it("is held by its caster as it says, or as its duration names", () => {
+    const { actions, holds } = cleanSystem({ holds: [{ name: "Sustentada", max: 1, over: "refuse" }, { name: "Concentration", max: 1, over: "oldest", down: true }],
+      actions: { kinds: [{ name: "Magia", fields: [{ name: "Duração", type: "text", role: "duration" }], costs: [] }], library: [{ label: "Bless", action: { hold: "concentration", steps: [{ do: "effect", label: "Blessed" }] } }] } } as any);
+    const lasting = (d: string, more = {}) => cleanAction({ kind: "Magia", fields: { Duração: d }, steps: [{ do: "effect", label: "X" }], ...more });
+    expect(holdOf(actions, holds, lasting("sustentada"))).toBe("Sustentada");
+    expect(holdOf(actions, holds, lasting("Cena"))).toBeUndefined();
+    expect(holdOf(actions, holds, lasting("Concentration, up to 1 minute", { hold: "Concentration" }))).toBe("Concentration");
+    expect(holdOf(actions, holds, lasting("Cena", { hold: "Unknown" }))).toBeUndefined();
+    expect(saidInLibrary(actions, "bless", () => 0, holds)!.hold).toBe("Concentration");
   });
   it("aren't an effect's", () => {
     const { effects, actions } = cleanSystem({ effects: [{ name: "Asleep", mods: [], save: "Will", onSave: "Drowsy", cost: [{ resource: "MP", value: 1 }] }] } as any);

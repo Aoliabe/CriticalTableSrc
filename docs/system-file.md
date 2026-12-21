@@ -157,6 +157,23 @@ A `rollable`, a `resource` or a turn `part` may name one of the action lists (`a
 
 Effects merge by name with the table's: one with the same name takes the file's mods, new ones are added, and the table's others stay. They also go into the master's effects file, when they have a cloud.
 
+## holds
+
+What a caster keeps going (concentration, sustained spells), up to 6: `{ "name", "max", "over", "down" }`. While it lasts the caster's token has an effect named `⟳ ` and the action's name; what the action put on others ends with it: when the caster takes it off, can't pay its `upkeep`, or leaves the table.
+
+| Field | What it is |
+|---|---|
+| `name` | What it's called; an action names it in its `hold`, or by a duration field (role `"duration"`) that says just this name (`"Sustentada"`) |
+| `max` | How many one token keeps at once (0, the default: any number) |
+| `over` | What one more does: `"refuse"` (default: it can't be used until one ends) or `"oldest"` (the oldest ends) |
+| `down` | `true`: it ends when the caster faints or dies (see `targets.down`) |
+
+```json
+"holds": [{ "name": "Concentration", "max": 1, "over": "oldest", "down": true }]
+```
+
+Tormenta20's is `{ "name": "Sustentada", "max": 1, "over": "refuse" }`, with the cost in each action's `upkeep`. They merge by name with the table's, the file's first.
+
 ## targets
 
 How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players` is `apply` (their rolls change the targets at once) or `approve` (a roll on tokens they can't edit waits until the master applies it from the chat). Default `apply`.
@@ -204,7 +221,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields); the builder edits them under its steps. See the sheet's `action`.
 
-An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts).
+An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `hold` (the name of one of the system's `holds`: its caster keeps it going), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts).
 
 An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`, how many times it may be used each round, scene or day. Casting it spends one; with none left it isn't cast. Its bearer keeps what's left as an effect named `◷ ` and the action's name (`◷ Fúria`, shown `1/3`), gone (all back) at its bearer's next turn (`round`), at the scene's end (`scene`), or when the master removes it (`day`).
 

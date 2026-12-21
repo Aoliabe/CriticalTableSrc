@@ -286,7 +286,20 @@ export const CONVERTERS = { count: 6, chars: 400_000 } as const;
 export type SheetModel = { asset: number; title: string; type: "pdf" | "json" };
 /** A model sheet for each kind of token: a short sheet for monsters, a full one for characters. */
 export type SheetModels = Partial<Record<TokenKind, SheetModel>>;
+/**
+ * A way of keeping what was cast going (concentration, sustained): the caster wears it while it lasts, and what it keeps on others
+ * ends with it. `max`: how many one token may keep at once (0: any number), and what one more does (`over`): it's refused, or
+ * the oldest ends. `down`: it ends when whoever keeps it falls (System -> Damage "Down").
+ */
+export type Hold = { name: string; max: number; over: "refuse" | "oldest"; down?: true };
+export const HOLDS = { count: 6, max: 20 } as const;
+/** The table's hold of that name. */
+export const holdNamed = (holds: Hold[] | undefined, name: string | undefined): Hold | undefined => {
+  const n = name?.trim().toLowerCase();
+  return n ? holds?.find(h => h.name.toLowerCase() === n) : undefined;
+};
 export type System = { name: string; rolls: Rolls; criticals: Criticals; measures: Measures; effects: TableEffect[]; targets: TargetRules; converters: SheetConverter[]; models: SheetModels;
+  /** what casters keep going, and how many at once */ holds: Hold[];
   /** how much a token may do each turn */ turns: TurnEconomy;
   /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision;
   /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules };
@@ -306,6 +319,7 @@ export const DEFAULT_SYSTEM: System = {
   criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false },
   measures: { unit: "ft", diagonals: "one" },
   effects: [],
+  holds: [],
   converters: [],
   models: {},
   turns: DEFAULT_TURNS,
@@ -315,6 +329,16 @@ export const DEFAULT_SYSTEM: System = {
 };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+/** What casters keep going, within limits: named, each name once. */
+export function cleanHolds(raw: unknown): Hold[] {
+  const out: Hold[] = [];
+  for (const h of Array.isArray(raw) ? raw : []) {
+    const name = line(h?.name, LIMITS.effectName);
+    if (out.length >= HOLDS.count || !name || holdNamed(out, name)) continue;
+    out.push({ name, max: Math.round(clampNumber(h.max, 0, HOLDS.max, 0)), over: h.over === "oldest" ? "oldest" : "refuse", ...(h.down === true ? { down: true as const } : {}) });
+  }
+  return out;
+}
 /** The master's effects, within limits: named, each name once, each with something it changes. */
 export function cleanTableEffects(raw: unknown): TableEffect[] {
   const out: TableEffect[] = [], seen = new Set<string>();
@@ -444,6 +468,7 @@ export function cleanSystem(raw: any): System {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },
     effects: cleanTableEffects(raw?.effects),
+    holds: cleanHolds(raw?.holds),
     converters: cleanConverters(raw?.converters, raw?.converter),
     models: cleanSheetModels(raw?.models, raw?.model),
     turns: cleanTurns(raw?.turns),

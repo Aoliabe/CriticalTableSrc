@@ -42,7 +42,7 @@ export function sceneRoutes({ scene, sendFile, access, resources }: Needs) {
     const now = await scene.system(sessionId);
     const models: SheetModels = sheet ? Object.fromEntries(TOKEN_KINDS.map(k => [k, sheet])) : now.models;
     if (file) {
-      const base = { ...now, effects: [], converters: file.converters?.length ? [] : now.converters };
+      const base = { ...now, effects: [], holds: file.holds?.length ? [] : now.holds, converters: file.converters?.length ? [] : now.converters };
       await scene.choose(seat, { system: { ...systemOf(file, base), models }, effects: { set: file.effects.length ? file.effects : now.effects } });
       if (file.resources.length) {
         const list = await resources.list(sessionId, who);

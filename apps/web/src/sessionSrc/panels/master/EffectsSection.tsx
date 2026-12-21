@@ -1,12 +1,13 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
+import { HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
 import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
+import { SavedInput } from "../../../ui/SavedField";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
 import { WARM, lastsText } from "../../../shared/effectText";
@@ -47,9 +48,46 @@ function ValueInput({ names, value, label, onChange }: { names: string[]; value:
 
 export function EffectsSection() {
   return (
-    <Section id="system-effects" title={t("gm.effects")}>
-      <Effects />
-    </Section>
+    <>
+      <Section id="system-effects" title={t("gm.effects")}>
+        <Effects />
+      </Section>
+      <Section id="system-holds" title={t("gm.holds")}>
+        <Holds />
+      </Section>
+    </>
+  );
+}
+
+/** The ways a caster keeps an action going (concentration, sustained): how many at once, what one more does, whether falling ends them. */
+function Holds() {
+  const { system, setSystem } = useSystem(), holds = system.holds;
+  const save = (next: Hold[]) => setSystem(cleanSystem({ ...system, holds: next }));
+  const put = (i: number, patch: Partial<Hold>) => save(holds.map((h, j) => (j === i ? { ...h, ...patch } : h)));
+  const add = () => { let n = holds.length + 1; while (holds.some(h => same(h.name, t("gm.holds.new", { n })))) n++; save([...holds, { name: t("gm.holds.new", { n }), max: 1, over: "oldest" }]); };
+  return (
+    <div className="system-form holds">
+      <p className="drawer-hint">{t("gm.holds.hint")}</p>
+      {holds.map((h, i) => (
+        <div key={i} className="hold-row">
+          <SavedInput className="session-input-text" maxLength={40} aria-label={t("gm.holds.name")} value={h.name} onSave={v => { if (v.trim()) put(i, { name: v }); }} />
+          <label title={t("gm.holds.max.hint")}>{t("gm.holds.max")}
+            <SavedInput type="number" className="session-input-text actions-num" min={0} max={HOLDS.max} aria-label={t("gm.holds.max")} value={String(h.max)} onSave={v => put(i, { max: Number(v) })} />
+          </label>
+          {h.max > 0 && (
+            <label>{t("gm.holds.over")}
+              <select className="select-dropdown" aria-label={t("gm.holds.over")} value={h.over} onChange={e => put(i, { over: e.target.value as Hold["over"] })}>
+                <option value="oldest">{t("gm.holds.over.oldest")}</option>
+                <option value="refuse">{t("gm.holds.over.refuse")}</option>
+              </select>
+            </label>
+          )}
+          <label className="gp-check"><input type="checkbox" checked={!!h.down} onChange={e => put(i, { down: e.target.checked || undefined })} /> {t("gm.holds.down")}</label>
+          <button type="button" className="grey-button" onClick={() => save(holds.filter((_, j) => j !== i))}>{t("common.remove")}</button>
+        </div>
+      ))}
+      {holds.length < HOLDS.count && <button type="button" className="grey-button" onClick={add}>+ {t("gm.holds.add")}</button>}
+    </div>
   );
 }
 

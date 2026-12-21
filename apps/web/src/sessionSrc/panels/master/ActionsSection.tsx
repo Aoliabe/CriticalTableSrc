@@ -359,7 +359,7 @@ function keptBuilt(): Built {
 }
 
 function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules: ActionRules; saves: string[]; unit: string; effects: string[]; resources: string[]; keep: (l: LibraryAction[]) => void }) {
-  const [b, setB] = useState<Built>(keptBuilt);
+  const [b, setB] = useState<Built>(keptBuilt), { holds } = useSystem().system;
   const library = rules.library, same = (x: LibraryAction) => x.label.toLowerCase() === b.label.trim().toLowerCase();
   const kept = library.some(same);
   const save = () => {
@@ -446,6 +446,12 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
                    put({ upkeep: all.length ? all : undefined }); }} />
           {a.upkeep?.[0] && pick(a.upkeep[0].resource, resources, v => put({ upkeep: v ? at(a.upkeep!, 0, { resource: v }) : undefined }), t("chat.spendResource"))}
         </div>
+        {(!!a.hold || holds.length > 0) && (
+          <div className="actions-row" title={t("gm.actions.hold.hint")}>
+            <span>{t("gm.actions.hold")}</span>
+            {pick(a.hold, holds.map(h => h.name), v => put({ hold: v }), t("gm.actions.hold"))}
+          </div>
+        )}
         <div className="actions-row" title={t("gm.actions.whenHit.hint")}>
           <span>{t("gm.actions.whenHit")}</span>
           <select className="select-dropdown" aria-label={t("gm.actions.whenHit")} value={a.whenHit?.does ?? ""}
@@ -700,7 +706,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, a.hold ? `${t("gm.actions.hold")}: ${a.hold}` : "", resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);
 }
 
 /** What a cost line pays with, as the action now says it (a field's resource as its value). */

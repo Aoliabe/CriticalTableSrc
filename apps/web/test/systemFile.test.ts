@@ -136,6 +136,17 @@ describe("converters", () => {
   });
 });
 
+describe("holds", () => {
+  it("are read, cleaned, and merged by name", () => {
+    const own = cleanSystem({ holds: [{ name: "Concentration", max: 99, over: "oldest", down: true }, { name: "concentration" }, { name: " " }, { name: "Bind", max: 2, over: "x", down: 1 }] } as any);
+    expect(own.holds).toEqual([{ name: "Concentration", max: 20, over: "oldest", down: true }, { name: "Bind", max: 2, over: "refuse" }]);
+    const file = readSystemFile(JSON.stringify({ ...systemFile("New", DEFAULT_SYSTEM, []), holds: [{ name: "bind", max: 3, over: "oldest" }] }))!;
+    expect(systemOf(file, own).holds).toEqual([{ name: "bind", max: 3, over: "oldest" }, own.holds[0]]);
+    expect(systemOf(systemFile("None", DEFAULT_SYSTEM, []), own).holds).toEqual(own.holds);
+    expect(systemFile("Mine", own, []).holds).toEqual(own.holds);
+  });
+});
+
 describe("importing some sections of a system", () => {
   const text = JSON.stringify({
     format: SYSTEM_FORMAT, version: 1, name: "Mine",

@@ -290,6 +290,8 @@ export type Aim = {
   resist?: { save: string; dc?: string; onSuccess?: string } & SaveOutcomeSaid;
   /** the effect left on a target that resists, instead of the action's */
   resisted?: string;
+  /** the system's hold its roller keeps what it puts on going by (concentration) */
+  hold?: string;
   /** the action it comes from, by its name: what it says of costs is all there is (an effect put on by hand has its library action's) */
   action?: string;
   /** an opposed roll (a maneuver): the sheet rolls its targets roll against the test (Luta, Atletismo) */

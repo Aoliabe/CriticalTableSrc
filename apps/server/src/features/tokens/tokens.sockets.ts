@@ -37,6 +37,7 @@ export function tokenSockets({ tokens, views, sight, live, nameOf }: TokenEvents
       const seen = sight.check(sessionId, scene);
       await views.tellPlayers(sessionId, mapId, token, changes, p => p.id === socket.id || seen.isNew(p.key, id));
       await seen.finish();
+      if (changes.down) await views.downed(sessionId, mapId, token);
     }));
 
     socket.on("token:remove", ({ id }, ack) => answer(ack, "Could not remove the token", async () => {

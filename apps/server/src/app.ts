@@ -54,7 +54,7 @@ import { createChannelService } from "./features/discord/channel.service";
 import { createWebhooks, type Webhooks } from "./features/discord/webhooks";
 import { createDrawingService } from "./features/drawings/drawings.service";
 import { drawingSockets } from "./features/drawings/drawings.sockets";
-import { createFightService } from "./features/fight/fight.service";
+import { createFightService, type FightService } from "./features/fight/fight.service";
 import { fightSockets } from "./features/fight/fight.sockets";
 import { createFriendRepository } from "./features/friends/friends.repository";
 import { friendRoutes } from "./features/friends/friends.routes";
@@ -206,7 +206,7 @@ export function createServerApp({
   const resourceRepo = createResourceRepository(db);
   const views = createTokenViews({
     scenes, access, live, bars: async id => (await resourceRepo.list(id)).filter(r => r.kind === "bar").map(r => r.id), resources: id => resourceRepo.list(id),
-    knowers: (...a) => sight.knowers(...a),
+    knowers: (...a) => sight.knowers(...a), fell: (...a) => fight.fell(...a),
   });
   const sight: SightService = createSightService({ scenes, access, live, views, order: shown });
   live.onRole(sight.know);
@@ -228,7 +228,7 @@ export function createServerApp({
   hooks.on("chat", ({ sessionId, message }) => channel.said(sessionId, message));
   const board = createBoard({ repo: chatRepo, live, hooks });
   startExtensions(process.env.EXTENSIONS, { hooks, announce: (sessionId, body) => board.announce(sessionId, body) });
-  const fight = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
+  const fight: FightService = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
     dropArea: (...a) => drawings.drop(...a) });
   const fog: FogService = createFogService({ scenes, access, live, sight });
   const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset });
@@ -242,9 +242,10 @@ export function createServerApp({
       isOwn: async (who, id) => (who.guest ? tutorial.granted(`g:${who.guest.id}`, id) : characters.isOwn(who.userId, id)),
     },
     gone: async (...a) => { await drawings.forget(...a); await fight.forget(...a); },
+    left: (...a) => fight.left(...a),
     turn: (...a) => fight.take(...a),
   });
-  const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, turn: (...a) => fight.take(...a),
+  const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: sight.refresh });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });

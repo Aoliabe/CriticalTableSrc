@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, addedCost, castFacts, costResource, optionText, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, addedCost, castFacts, costResource, holdOf, optionText, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
@@ -40,7 +40,8 @@ export function CastPanel({ at }: { at: Cast }) {
   const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
   const paid = useRef(!costs?.length);
-  // what it takes each turn goes with the first step that puts an effect on (there it can last)
+  const holds = useTable(s => s.system.holds), hold = holdOf(tableRules(), holds, applied.action);
+  // what it takes each turn, and what keeps it going, go with the first step that puts an effect on (there it can last)
   const lasting = steps.findIndex(s => s.do === "effect" || !!s.effect);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
@@ -60,7 +61,7 @@ export function CastPanel({ at }: { at: Cast }) {
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
       ...(costsNow.length ? { costs: costsNow } : {}), ...(facts.resist ? { resist: resistFor(facts.resist) } : {}),
-      ...(facts.resisted ? { resisted: facts.resisted } : {}), action: at.name ?? "" });
+      ...(facts.resisted ? { resisted: facts.resisted } : {}), ...(hold && (i === lasting || lasting < 0) ? { hold } : {}), action: at.name ?? "" });
     open.current = i;
     return true;
   };
@@ -114,6 +115,7 @@ export function CastPanel({ at }: { at: Cast }) {
         </p>
       )}
       {facts.upkeep.length > 0 && <p className="cast-panel-facts">{t("gm.actions.upkeep")}: {facts.upkeep.map(c => `${c.value ?? "?"} ${c.resource}`).join(", ")}</p>}
+      {hold && <p className="cast-panel-facts">{t("gm.actions.hold")}: {hold}</p>}
       {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}{facts.resisted && ` · ${t("gm.actions.resisted")}: ${facts.resisted}`}</p>}
       {at.action.uses && <p className="cast-panel-facts">{t("gm.actions.uses")}: {at.action.uses.n}/{t(`gm.actions.uses.${at.action.uses.per}`)}</p>}
       {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}

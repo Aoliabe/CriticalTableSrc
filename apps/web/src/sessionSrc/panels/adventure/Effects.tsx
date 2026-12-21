@@ -17,6 +17,10 @@ export const knownEffects = (tokens: Token[]) =>
 
 export function Effects({ token: t }: { token: Token }) {
   const role = useTable(s => s.role), myKey = useTable(s => s.myKey), light = useLight(), made = useTable(s => s.system.effects);   // a light table has no effects
+  // who keeps an effect going, if their token is on this screen
+  const holder = useTable(s => { const by = new Set((t.effects ?? []).flatMap(e => (e.held ? [e.held] : [])));
+    return !by.size ? "" : JSON.stringify(Object.fromEntries(Object.values(s.tokens).flatMap(k => (k.effects ?? []).filter(e => by.has(e.id)).map(e => [e.id, k.name || tr("adventure.thisToken")])))); });
+  const heldBy: Record<string, string> = holder ? JSON.parse(holder) : {};
   const [adding, setAdding] = useState(false);
   const { run, notice } = useAction((e: Effect) => removeEffect(t.id, e.id), err => err.message);
   const counted = useAction((e: Effect, by: 1 | -1) => countEffect(t.id, e.id, by), err => err.message);
@@ -26,7 +30,7 @@ export function Effects({ token: t }: { token: Token }) {
     <div className="effects">
       {(t.effects ?? []).map(e => {
         const may = canRemoveEffect(role, myKey, t, e);
-        return <Chip key={e.id} effect={e} tied={e.from ? t.effects?.find(x => x.id === e.from)?.name : undefined} count={countFor(e)}
+        return <Chip key={e.id} effect={e} tied={e.from ? t.effects?.find(x => x.id === e.from)?.name : undefined} heldBy={e.held && heldBy[e.held]} count={countFor(e)}
                      onStep={may ? by => void counted.run(e, by) : undefined} onRemove={may ? () => void run(e) : undefined} />;
       })}
       {canAddEffects(role) && !light && (
@@ -39,11 +43,12 @@ export function Effects({ token: t }: { token: Token }) {
   );
 }
 
-/** `tied`: the effect that brought it, which it ends with. `count`: the count it keeps, or an action's uses left (of `of`). */
-function Chip({ effect: e, tied, count, onStep, onRemove }: { effect: Effect; tied?: string; count?: { n: number; of?: number }; onStep?: (by: 1 | -1) => void; onRemove?: () => void }) {
+/** `tied`: the effect that brought it, which it ends with. `heldBy`: who keeps it going. `count`: the count it keeps, or an action's uses left (of `of`). */
+function Chip({ effect: e, tied, heldBy, count, onStep, onRemove }: { effect: Effect; tied?: string; heldBy?: string; count?: { n: number; of?: number }; onStep?: (by: 1 | -1) => void; onRemove?: () => void }) {
   const look = effectLook(e.name);
+  const lasts = tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name });
   return (
-    <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name })}>
+    <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={[lasts, e.hold, heldBy && tr("adventure.heldBy", { name: heldBy })].filter(Boolean).join(" · ")}>
       {look.icon && <img src={look.icon} alt="" />}
       {e.name}{e.texts && Object.keys(e.texts).length > 0 && <small className="effect-words">{textsText(e.texts)}</small>}{e.turns !== null && <b>{e.turns}</b>}
       {count && (

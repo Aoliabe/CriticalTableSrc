@@ -244,6 +244,14 @@
       "mods": []
     }
   ],
+  "holds": [
+    {
+      "name": "Concentration",
+      "max": 1,
+      "over": "oldest",
+      "down": true
+    }
+  ],
   "targets": {
     "players": "apply",
     "defense": "AC",
@@ -874,6 +882,23 @@
             "Duration": "1 round",
             "Effect": "Shield"
           },
+          "steps": []
+        }
+      },
+      {
+        "label": "Bless",
+        "text": "Up to three creatures add 1d4 to attack rolls and saving throws. Concentration, up to 1 minute.",
+        "action": {
+          "kind": "Spell",
+          "fields": {
+            "Level": 1,
+            "School": "Enchantment",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Duration": "Concentration, up to 1 minute",
+            "Effect": "Blessed"
+          },
+          "hold": "Concentration",
           "steps": []
         }
       },

@@ -14,13 +14,15 @@ export type ViewNeeds = {
   resources(sessionId: string): Promise<Resource[]>;
   /** the players who have that token on their screen */
   knowers(sessionId: string, mapId: string, id: string): Player[];
+  /** told once a token fainted or died */
+  fell?(sessionId: string, mapId: string, t: Token): Promise<void>;
 };
 
 const SENSITIVE: (keyof TokenPatch)[] = ["res", "notes", "initRoll", "hpView", "character", "kind", "owner"];
 /** Whether players may have to get something else. */
 export const sensitive = (patch: TokenPatch) => SENSITIVE.some(k => k in patch);
 
-export function createTokenViews({ scenes, access, live, bars, resources, knowers }: ViewNeeds) {
+export function createTokenViews({ scenes, access, live, bars, resources, knowers, fell }: ViewNeeds) {
   async function forPlayers(sessionId: string, tokens: Token[]): Promise<Token[]> {
     const roles = new Map<string, Role | null>();
     for (const owner of new Set(tokens.map(t => t.owner))) roles.set(owner, await access.roleOf(sessionId, identityOf(owner)));
@@ -56,6 +58,7 @@ export function createTokenViews({ scenes, access, live, bars, resources, knower
         scenes.saveSoon(sessionId, m);
         live.onMap(sessionId, m.id).toRunners.emit("token:updated", { id: t.id, patch: { down: patch.down } });
         await views.tellPlayers(sessionId, m.id, t, { down: patch.down });
+        await views.downed(sessionId, m.id, t);
       }
     },
 
@@ -79,12 +82,16 @@ export function createTokenViews({ scenes, access, live, bars, resources, knower
      * (resources whose changes do, `all`), written there by one connection only.
      */
     async tell(sessionId: string, mapId: string, t: Token, patch: TokenPatch, sheet?: SheetChange, all: Resource[] = []) {
-      await views.settle(sessionId, t, patch);
+      const changed = await views.settle(sessionId, t, patch);
       live.onMap(sessionId, mapId).toRunners.emit("token:updated", { id: t.id, patch });
       await views.tellPlayers(sessionId, mapId, t, patch);
       const change = t.character ? forSheet(sheet, all) : null;
       if (change) (await live.writer(sessionId, t.owner))?.emit("token:sheet", { id: t.id, change });
+      if (changed) await views.downed(sessionId, mapId, t);
     },
+
+    /** Once everyone heard whether a token fell: what it kept going may end. */
+    async downed(sessionId: string, mapId: string, t: Token) { if (t.down) await fell?.(sessionId, mapId, t); },
   };
   return views;
 }

@@ -683,6 +683,7 @@ adventure.roll,Roll,Rolar
 adventure.hidden,Hidden,Escondido
 adventure.addEffectTo,Add an effect to {name},Adicionar um efeito a {name}
 adventure.thisToken,this token,este token
+adventure.heldBy,held by {name},mantido por {name}
 adventure.tiedTo,{name}: with {with},{name}: junto com {with}
 adventure.turnsMore.one,{name}: {n} more turn,{name}: mais {n} turno
 adventure.turnsMore.other,{name}: {n} more turns,{name}: mais {n} turnos
@@ -1046,6 +1047,17 @@ gm.actions.pin.hint,"Pick one of its options in the roll pop-up; the targets' ru
 gm.actions.turnList,Turn list,Lista de turno
 turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
 gm.effects,Effects,Efeitos
+gm.holds,Held by the caster,Mantido por quem usa
+gm.holds.hint,"Concentration, sustained: what an action put on ends when its caster stops.","Concentração, sustentada: o que a ação colocou acaba quando quem usou para."
+gm.holds.new,Hold {n},Manter {n}
+gm.holds.name,Name,Nome
+gm.holds.max,At once,Ao mesmo tempo
+gm.holds.max.hint,0: any number,0: sem limite
+gm.holds.over,One more,Mais uma
+gm.holds.over.oldest,ends the oldest,encerra a mais antiga
+gm.holds.over.refuse,isn't allowed,não é permitida
+gm.holds.down,Ends if the caster falls,Acaba se quem usa cair
+gm.holds.add,Add,Adicionar
 gm.actions,Actions,Ações
 gm.actions.hint,"How spells, powers and skills are used in this game. Sheets' actions pick from these.","Como magias, poderes e perícias são usados neste jogo. As ações das fichas escolhem daqui."
 gm.actions.kinds,Kinds,Tipos
@@ -1120,6 +1132,8 @@ gm.actions.resisted,If resisted,Se resistir
 gm.actions.resisted.hint,Effect left on who saves,Efeito que fica em quem resiste
 gm.actions.upkeep,Each turn,A cada turno
 gm.actions.upkeep.hint,What its caster pays each turn while its effect lasts,O que quem usa paga a cada turno enquanto o efeito durar
+gm.actions.hold,Held as,Mantido como
+gm.actions.hold.hint,Its effects end when the caster stops,Seus efeitos acabam quando quem usa para
 gm.actions.whenHit,When hit,Ao ser atingido
 gm.actions.whenHit.hint,"Its bearer may use it when hit, paying its cost","Quem o tem pode usá-lo ao ser atingido, pagando seu custo"
 gm.actions.whenHit.half,halves the damage,reduz o dano à metade
@@ -1247,6 +1261,7 @@ systems.part.measures,Measuring,Medidas
 systems.part.turns,Turn economy,Economia de turno
 systems.part.resources,Resources,Recursos
 systems.part.effects,Effects,Efeitos
+systems.part.holds,Held by the caster,Mantido por quem usa
 systems.part.converters,Sheet converters,Conversores de ficha
 systems.part.actions,Actions (spells and powers),Ações (magias e poderes)
 systems.part.models,Model sheets,Fichas modelo

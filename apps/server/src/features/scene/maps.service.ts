@@ -22,7 +22,7 @@ export type MapNeeds = {
   access: Access;
   live: Live;
   sight: Pick<SightService, "enter" | "party" | "check">;
-  fight: Pick<FightService, "forget" | "finish">;
+  fight: Pick<FightService, "forget" | "finish" | "release">;
   fog: Pick<FogService, "cover">;
   cleanAsset(who: Identity, raw: unknown): Promise<AssetMeta>;
 };
@@ -282,6 +282,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, clea
       if (m.id === t.active) throw invalid("The players are on this map");
       for (const x of m.tokens.values()) if (await isPlayers(sessionId, x)) throw invalid(`${x.name || "A player's token"} is on this map: drag it to another one first`);
       await scenes.removeMap(sessionId, m);
+      await fight.release(sessionId);                            // what its monsters kept going
       await live.moveViewers(sessionId, m.id, t.active);
       live.onMap(sessionId, t.active).toRunners.emit("map:enter", await stateOf(sessionId, await scenes.of(sessionId), null));
     },

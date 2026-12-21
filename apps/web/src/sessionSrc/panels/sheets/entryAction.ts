@@ -1,7 +1,7 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, readRoll, type Luck } from "@criticaltable/shared";
 import { reworkAction, signed, type Felt } from "../../../shared/sheet/json";
-import { actionLasts, actionOf, actionPicks, castable, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
+import { actionLasts, actionOf, actionPicks, castable, holdOf, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
@@ -66,9 +66,9 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   if (step?.wrong) return toast(`${e.label}: ${wrongText(step.wrong)}`, "err");
   const a = step ? stepAimed(step, action, name) : null;
   if (!a) return;
-  const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list);
+  const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list), hold = holdOf(tableRules(), system.holds, action);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
-    ...(e.action ? { action: e.label } : {}), ...(action?.resisted ? { resisted: action.resisted } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
+    ...(e.action ? { action: e.label } : {}), ...(action?.resisted ? { resisted: action.resisted } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }
 

@@ -30,6 +30,10 @@ export type Effect = {
   area?: string;
   /** a kept area (drawing id) it came from that works only inside: its "each turn" changes skip turns its bearer is out of it; it ends when the area goes */
   within?: string;
+  /** on whoever keeps a cast going: the name of the table's hold it counts as (System -> Effects "Held by the caster"; "": none), and what it keeps ends with it */
+  hold?: string;
+  /** the effect on its caster that keeps it going (its id): it ends once no token at the table has that one */
+  held?: string;
   /** the effect that brought it (its "includes"): it ends with that one */
   from?: string;
   /** a reaction's: its bearer's defense is that much higher while it lasts (System -> Rolls "Reactions that raise the defense last") */

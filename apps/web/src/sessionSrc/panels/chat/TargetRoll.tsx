@@ -206,6 +206,8 @@ export function TargetRoll({ at }: { at: Aim }) {
   const [saveOn, setSaveOn] = useState(() => at.resist?.onSuccess === "none" || at.resist?.onSuccess === "half" ? at.resist.onSuccess : at.resist?.outcome ? `o:${at.resist.outcome}` : "");
   // the effect left on who resists, instead of the roll's
   const [resisted, setResisted] = useState(at.resisted ?? "");
+  // the roller keeps it going (System -> Effects "Held by the caster"): what it puts on ends with that
+  const holds = useTable(s => s.system.holds), [hold, setHold] = useState(at.hold ?? "");
   const outcomes = useMemo(() => { const names = outcomeLists(tableRules()).flatMap(l => l.options.map(o => o.name));
     return at.resist?.outcome && !names.includes(at.resist.outcome) ? [at.resist.outcome, ...names] : names; }, [at.resist?.outcome]);
   const saveOutcome = () => {
@@ -278,7 +280,8 @@ export function TargetRoll({ at }: { at: Aim }) {
   const filledSave = useRef<{ save: string; dc: string; on: string; resisted: string } | null>(null);
   const saidOf = (name: string, picked: boolean) => {
     const rules = tableRules(), look = (ref: string) => { const v = valueOf(ref); if (v === undefined) throw new FormulaError("name", ref); return v; };
-    const own = at.action ? saidInLibrary(rules, at.action, look) : undefined, said = own ?? saidInLibrary(rules, name, look);
+    const own = at.action ? saidInLibrary(rules, at.action, look, holds) : undefined, said = own ?? saidInLibrary(rules, name, look, holds);
+    if (picked) setHold(said?.hold ?? ""); else if (said?.hold && at.action !== undefined) setHold(h => h || said.hold!);
     // what an effect picked before filled goes with it
     const was = filledSave.current, mine = !!was && was.save === saveName && was.resisted === resisted;
     if (!saveName.trim() || mine) {
@@ -431,7 +434,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...saveFor })), vars: varsOf(effects.map(e => e.name)),
       ...(Object.keys(textsFor(effects.map(e => e.name))).length ? { texts: textsFor(effects.map(e => e.name)) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
-      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}),
+      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}),
       ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
     }
     close();
@@ -695,6 +698,16 @@ export function TargetRoll({ at }: { at: Aim }) {
             {costs.length < MAX_COSTS && (
               <button type="button" className="grey-button" onClick={() => setCosts(all => [...all, { n: 0, res: resources[0]!.id, each: false }])}>+ {tr("chat.cost")}</button>
             )}
+          </div>
+        )}
+        {big && roller && lasting && holds.length > 0 && (
+          <div className="target-roll-row target-roll-picks">
+            <label className="target-roll-field" title={tr("gm.actions.hold.hint")}>{tr("gm.actions.hold")}
+              <select className="select-dropdown" aria-label={tr("gm.actions.hold")} value={hold} onChange={e => setHold(e.target.value)}>
+                <option value="">{tr("chat.pickNone")}</option>
+                {holds.map(h => <option key={h.name} value={h.name}>{h.name}</option>)}
+              </select>
+            </label>
           </div>
         )}
         {way !== "save" && pinned.length > 0 && (
