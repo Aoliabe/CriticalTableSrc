@@ -7,7 +7,7 @@ import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
-import { EFFECT_TRIGGERS, EFFECT_WHEN, adds, cleanEffectRes, cleanEffectValue, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
+import { EFFECT_TRIGGERS, EFFECT_WHEN, EFFECT_WORDS, adds, cleanEffectRes, cleanEffectValue, cleanWords, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
 import { withTexts } from "./effectTexts";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
@@ -80,6 +80,10 @@ export type EffectOptions = { duration?: string;
   includes?: string[];
   /** put on a token that has it already, it turns into this other effect (Shaken twice: Frightened) */
   repeat?: string;
+  /** words others may call it by besides its name ("Magic", "Fear"), to end it or be immune to it: any number of effects share one */
+  tags?: string[];
+  /** its bearer can't have the effects of these names or tags: they don't go on, and those that are on end as it goes on */
+  immune?: string[];
   /** dice rolled at the start of its bearer's turn, said in the chat (%HP: its bearer's values); a total at or over `ends` ends it */
   turnRoll?: TurnRoll;
   /** the chance (%) that an attack misses anyway: the attacks its bearer makes (`by`), the attacks made at it (`at`); the biggest counts */
@@ -132,8 +136,9 @@ function cleanTriggers(raw: unknown, counted: boolean): EffectTrigger[] {
     const when = (EFFECT_WHEN as readonly unknown[]).includes(x?.when) ? (x.when as EffectWhen) : null;
     const n = counted ? Math.round(clampNumber(x?.count, -EFFECT_TRIGGERS.step, EFFECT_TRIGGERS.step, 0)) : 0;
     const put = line(x?.put, LIMITS.effectName), end = x?.end === true, iff = line(x?.if, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
-    if (!when || (!n && !put && !end) || out.length >= EFFECT_TRIGGERS.count) continue;
-    out.push({ when, ...(n ? { count: n } : {}), ...(put ? { put } : {}), ...(end ? { end: true as const } : {}), ...(iff ? { if: iff } : {}) });
+    const remove = cleanWords(x?.remove, LIMITS.effectName);
+    if (!when || (!n && !put && !end && !remove.length) || out.length >= EFFECT_TRIGGERS.count) continue;
+    out.push({ when, ...(n ? { count: n } : {}), ...(put ? { put } : {}), ...(end ? { end: true as const } : {}), ...(remove.length ? { remove } : {}), ...(iff ? { if: iff } : {}) });
   }
   return out;
 }
@@ -165,13 +170,14 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const group = line(r.group, LIMITS.effectName);
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
+  const tags = cleanWords(r.tags, LIMITS.effectName, EFFECT_WORDS.tags), immune = cleanWords(r.immune, LIMITS.effectName);
   const repeat = line(r.repeat, LIMITS.effectName), turnRoll = cleanTurnRoll(r.turnRoll), miss = cleanMiss(r.miss), params = cleanParams(r.params);
   // its count is one of its number parameters
   const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
-    ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
+    ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(tags.length ? { tags } : {}), ...(immune.length ? { immune } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
     ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };
 }
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */

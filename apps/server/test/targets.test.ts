@@ -772,3 +772,52 @@ describe("what a caster keeps going (System -> Effects \"Held by the caster\")",
     expect([await on(nor.id), await on(orc.id)]).toEqual([[], ["Blessed"]]);
   });
 });
+
+describe("effects ended by a roll, and immunity", () => {
+  async function curing(effects: object[], targets: object = {}) {
+    const p = await party();
+    expect(await p.gm.ack("settings:set", { system: { targets }, effects: { put: effects } })).toEqual({ ok: true });
+    const said = p.gm.listen("chat:message");
+    const has = async (id: string, ...names: string[]) => { for (const name of names) expect(await p.gm.ack("effect:add", { id, name, turns: null })).toEqual({ ok: true }); };
+    const on = async (id: string) => ((await tokens(p.gm, p.t)).find(x => x.id === id).effects ?? []).map((e: any) => e.name);
+    const cast = (targets: string[], more: object) => p.gm.ack("chat:target", { way: "heal", dice: "", noDamage: true, label: "Cast", targets, resources: [p.res], effects: [], ...more });
+    const last = () => said.filter((x: any) => x.result?.targeted).at(-1) as any;
+    return { ...p, has, on, cast, last };
+  }
+
+  it("Tormenta20: a cure ends a tag and heals on one roll; undone, they're back", async () => {
+    const { gm, orc, has, on, cast, last } = await curing([{ name: "Fatigado", mods: [], tags: ["Cansaço"] }, { name: "Exausto", mods: [], tags: ["Cansaço"] }, { name: "Cego", mods: [] }]);
+    await has(orc.id, "Fatigado", "Exausto", "Cego");
+    expect(await cast([orc.id], { dice: "2", noDamage: false, remove: ["cansaço"] })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Cego"]);
+    const m = last();
+    expect(m.result.targeted).toMatchObject({ remove: ["cansaço"], did: [{ token: orc.id, off: ["Fatigado", "Exausto"] }] });
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect((await on(orc.id)).sort()).toEqual(["Cego", "Exausto", "Fatigado"]);
+    expect(await gm.ack("chat:apply", { id: m.id, on: true })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Cego"]);
+  });
+
+  it("D&D 5e: Heroism ends Frightened and keeps it off, by a roll and by hand", async () => {
+    const { gm, orc, has, on, cast, last } = await curing([{ name: "Frightened", mods: [] }, { name: "Heroism", mods: [], immune: ["Frightened"] }]);
+    await has(orc.id, "Frightened");
+    expect(await cast([orc.id], { effects: [{ name: "Heroism", turns: null }] })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Heroism"]);
+    const heroic = last();
+    expect(heroic.result.targeted.did).toEqual([{ token: orc.id, off: ["Frightened"] }]);
+    expect(await cast([orc.id], { way: "hurt", effects: [{ name: "Frightened", turns: null }] })).toEqual({ ok: true });
+    expect(last().result.targeted.did).toEqual([{ token: orc.id, kept: [{ name: "Frightened", by: "Heroism" }] }]);
+    await has(orc.id, "Frightened");
+    expect(await on(orc.id)).toEqual(["Heroism"]);
+    expect(await gm.ack("chat:apply", { id: heroic.id, on: false })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Frightened"]);
+  });
+
+  it("a dice-pool game: a hex broken puts its own mark, and an effect that ends itself isn't said to", async () => {
+    const { orc, has, on, cast, last } = await curing([{ name: "Hexed", mods: [], tags: ["Curse"] }, { name: "Scarred", mods: [], tags: ["Curse"] }]);
+    await has(orc.id, "Hexed");
+    expect(await cast([orc.id], { remove: "Curse", effects: [{ name: "Scarred", turns: null }] })).toEqual({ ok: true });
+    expect(await on(orc.id)).toEqual(["Scarred"]);                       // what goes, goes first
+    expect(last().result.targeted.did).toEqual([{ token: orc.id, off: ["Hexed"] }]);
+  });
+});

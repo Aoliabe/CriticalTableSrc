@@ -7,7 +7,7 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
-  playEffects, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
+  playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -200,7 +200,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
 
   /** Puts the roll on its tokens (`on`), or takes it back: the deltas and the effects it placed. */
   async function apply(sessionId: string, scene: Scene, t: Targeted, on: boolean, by: string, rules: TargetRules): Promise<Targeted> {
-    const hits: Hit[] = [], placed: { token: string; id: string }[] = [], fired: NonNullable<Targeted["fired"]> = [];
+    const hits: Hit[] = [], placed: { token: string; id: string }[] = [], fired: NonNullable<Targeted["fired"]> = [], did: NonNullable<Targeted["did"]> = [];
     const touched = new Map<string, { res: Token["res"]; effects: Effect[] }>();
     const draft = (token: Token) => {
       let d = touched.get(token.id);
@@ -305,7 +305,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (e.turns !== null && scene.fight.turn === attacker!.id) e.fresh = true;
           const b = putWith(a, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
           a.res = b.res; a.effects = b.effects;
-          placed.push({ token: attacker!.id, id: b.put[0]!.id });
+          if (b.off.length) fired.push({ token: attacker!.id, was: b.off });
+          if (b.put[0]) placed.push({ token: attacker!.id, id: b.put[0].id });
         }
       }
       for (const id of new Set(t.hits.filter(h => lands(t, h)).map(h => h.token))) {
@@ -315,9 +316,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const put = (over ? [] : t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" || t.save?.effects === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars, texts: e.texts }]
           : (t.save?.effects ?? rules.saveEffects) === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, t.save?.effects ?? rules.saveEffects) ?? null }])
           .filter((e, i, all) => !saved || all.findIndex(x => x.name.toLowerCase() === e.name.toLowerCase()) === i);      // "if resisted" is one for all the action puts
-        if (!put.length) continue;
-        const d = draft(token), once = sheets.get(id) ?? {};
+        const ends = !over && !saved ? t.remove : undefined;
+        if (!put.length && !ends) continue;
+        const d = draft(token), once = sheets.get(id) ?? {}, off: Effect[] = [], blocked: { name: string; by: string }[] = [];
         sheets.set(id, once);
+        // what it ends goes first: a cure that leaves a blessing
+        if (ends) { const b = takeCalled(d, ends, find, all); d.res = b.res; d.effects = b.effects; off.push(...b.off); }
         for (const e of put) {
           const others = d.effects.filter(x => x.name.toLowerCase() !== e.name.toLowerCase());
           if (others.length >= LIMITS.effects) continue;
@@ -327,10 +331,15 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const effect: Effect = { id: crypto.randomUUID(), name: e.name, turns: until ? null : e.turns, by, ...(until ? { until } : {}), ...(e.vars ? { vars: e.vars } : {}),
             ...(e.texts ? { texts: e.texts } : {}), ...(t.within ? { within: t.within } : {}), ...(t.held ? { held: t.held } : {}) };
           // it may turn into another (on repeat), and bring others along; undoing the roll takes it off, and they go with it
-          const b = putWith(d, effect, n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all, () => crypto.randomUUID(), once, LIMITS.effects);
+          const b = putWith(d, effect, find, all, () => crypto.randomUUID(), once, LIMITS.effects);
           d.res = b.res; d.effects = b.effects;
-          placed.push({ token: id, id: b.put[0]!.id });
+          off.push(...b.off);
+          if (b.put[0]) placed.push({ token: id, id: b.put[0].id }); else if (b.by) blocked.push({ name: e.name, by: b.by.name });
         }
+        // what this same roll put and ended isn't put back on undo
+        const was = off.filter(e => token.effects?.some(x => x.id === e.id));
+        if (was.length) fired.push({ token: id, was });
+        if (was.length || blocked.length) did.push({ token: id, ...(was.length ? { off: [...new Set(was.map(e => e.name))] } : {}), ...(blocked.length ? { kept: blocked } : {}) });
       }
     } else {
       const back = rules.armor ? named(rules.armor) : undefined;
@@ -375,10 +384,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     await fight?.release(sessionId);
     if (on && kept.size) {                                        // all that ended with this roll, to put back when it's taken back
       const now = await keptAt(sessionId);
-      for (const [id, { token, map, e }] of kept) if (!now.has(id) && map === scene) fired.push({ token, was: [e] });
+      for (const [id, { token, map, e }] of kept) if (!now.has(id) && map === scene && !fired.some(f => f.was.some(w => w.id === id))) fired.push({ token, was: [e] });
     }
-    const { placed: _old, armored: _was, fired: _f, ...rest } = t;
-    return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}), ...(fired.length ? { fired } : {}) };
+    const { placed: _old, armored: _was, fired: _f, did: _d, ...rest } = t;
+    return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}), ...(fired.length ? { fired } : {}), ...(did.length ? { did } : {}) };
   }
 
   /**
@@ -459,6 +468,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (name && self && !selves.includes(self)) selves.push(self);
         }
       }
+      // the effects it ends on its targets, by name or tag
+      const remove = cleanWords(raw.remove, LIMITS.effectName);
+      if (remove.length && !canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
       // kept going by the roller (concentration, sustained): one more than the table lets it is refused, or ends the oldest
       const hold = mayPay && (effects.length || area) ? holdNamed((await scenes.table(seat.sessionId)).system.holds, textOf(raw.hold)) : undefined;
       if (hold?.max && hold.over === "refuse") {
@@ -522,7 +534,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
-      let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(within ? { within } : {}),
+      let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(remove.length ? { remove } : {}), ...(within ? { within } : {}),
         ...(mayPay ? { roller: roller!.id } : {}),
         ...(attack ? { attack: { ...(defense && rules.defense.length > 1 ? { defense: defense.name } : {}), expression: attack.expression, total: attack.total, parts: attack.parts, ...(threatened ? { natural: natural! } : {}), ...(crit ? { crit } : {}), ...own } } : {}),
         ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),

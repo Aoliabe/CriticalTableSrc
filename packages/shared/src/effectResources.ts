@@ -273,42 +273,80 @@ export function putOn(b: Bearer, e: Effect, made: EffectMade, all: Kinds, once?:
 }
 
 /** What putting an effect on needs of the master's effect of that name. */
-export type EffectBookEntry = EffectMade & { name: string; includes?: string[]; repeat?: string };
+export type EffectBookEntry = EffectMade & EffectCalled & { name: string; includes?: string[]; repeat?: string };
+/** How others may call an effect besides its name: its tags ("Magic", "Fear"); and the names and tags its bearer is immune to. */
+export type EffectCalled = { tags?: string[]; immune?: string[] };
+export const EFFECT_WORDS = { tags: 8, words: 12 } as const;
+/** Names or tags, each once in any case, within `max`; from a list, or words apart by commas ("Fear, Charm"). */
+export function cleanWords(raw: unknown, length: number, max: number = EFFECT_WORDS.words): string[] {
+  const out: string[] = [];
+  for (const x of Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : []) {
+    const w = typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, length).trim() : "";
+    if (w && out.length < max && !out.some(y => y.toLowerCase() === w.toLowerCase())) out.push(w);
+  }
+  return out;
+}
+/** Whether an effect is called by one of these words: its name, or a tag the master's effect of that name has. */
+export function calledBy(name: string, words: readonly string[] | undefined, find: (name: string) => EffectCalled | undefined): boolean {
+  if (!words?.length) return false;
+  const mine = [name, ...(find(name)?.tags ?? [])].map(x => x.toLowerCase());
+  return words.some(w => mine.includes(w.toLowerCase()));
+}
+/** The effect that keeps one called `name` off a bearer (another, immune to it); none: it may go on. */
+export const immuneBy = (effects: readonly Effect[] | undefined, name: string, find: (name: string) => EffectCalled | undefined): Effect | undefined =>
+  (effects ?? []).find(e => e.name.toLowerCase() !== name.toLowerCase() && calledBy(name, find(e.name)?.immune, find));
+/** Takes off the effects these words call, and what they brought. */
+export const takeCalled = (b: Bearer, words: readonly string[] | undefined, find: (name: string) => EffectCalled | undefined, all: Kinds) =>
+  takeOff(b, e => calledBy(e.name, words, find), all);
 /**
  * Puts `e` on as the master's effects say: on a token that has it already it may turn into its "on repeat" effect (Shaken twice:
  * Frightened); the effects it includes come with it, tied to it (they end with it), unless the token has them already.
  * `newId`: ids for those; `max`: the most effects a token may have. Returns what's put, the first being `e` (or what it turned into).
+ * One its bearer is immune to isn't put (`put` empty, `by`: the effect that keeps it off), nor brought. One that makes its bearer
+ * immune ends those that are on (`off`, as they were).
  */
 export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBookEntry | undefined, all: Kinds, newId: () => string,
-  once?: SheetChange, max = Infinity): Bearer & { put: Effect[] } {
-  const same = (a: string, z: string) => a.toLowerCase() === z.toLowerCase();
+  once?: SheetChange, max = Infinity): Bearer & { put: Effect[]; off: Effect[]; by?: Effect } {
+  const same = (a: string, z: string) => a.toLowerCase() === z.toLowerCase(), off: Effect[] = [];
+  const by = immuneBy(b.effects, e.name, find);
+  if (by) return { ...b, put: [], off, by };
+  // what it makes its bearer immune to ends, but for itself and what it's tied to
+  const clear = (p: Effect) => {
+    const words = find(p.name)?.immune;
+    if (!words) return;
+    const s = takeOff(b, x => x.id !== p.id && x.id !== p.from && !same(x.name, p.name) && calledBy(x.name, words, find), all);
+    b = { res: s.res, effects: s.effects };
+    off.push(...s.off);
+  };
   let made = find(e.name);
   const up = made?.repeat ? find(made.repeat) : undefined;
-  if (up && b.effects.some(x => same(x.name, e.name))) {
+  if (up && !immuneBy(b.effects, up.name, find) && b.effects.some(x => same(x.name, e.name))) {
     b = takeOff(b, x => same(x.name, e.name), all);
     e = { ...e, name: up.name };
     made = up;
   }
   b = putOn(b, e, made, all, once);
   const put = [b.effects[b.effects.length - 1]!];
+  clear(put[0]!);
   // what it brings, and what that brings (not round and round)
   const seen = new Set([e.name.toLowerCase()]);
   const bring = (parent: Effect, entry: EffectBookEntry | undefined, depth: number) => {
     for (const name of entry?.includes ?? []) {
       if (depth > 3 || seen.has(name.toLowerCase()) || b.effects.length >= max) continue;
       seen.add(name.toLowerCase());
-      if (b.effects.some(x => same(x.name, name))) continue;
+      if (b.effects.some(x => same(x.name, name)) || immuneBy(b.effects, name, find)) continue;
       const m = find(name);
       const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.vars ? { vars: parent.vars } : {}),
         ...(parent.texts ? { texts: parent.texts } : {}), ...(parent.within ? { within: parent.within } : {}) };
       b = putOn(b, child, m, all, once);
       const kept = b.effects[b.effects.length - 1]!;
       put.push(kept);
+      clear(kept);
       bring(kept, textsIn(m, kept.texts), depth + 1);
     }
   };
   bring(put[0]!, textsIn(made, e.texts), 1);
-  return { ...b, put };
+  return { ...b, put: put.filter(p => b.effects.some(x => x.id === p.id)), off };
 }
 
 /** The biggest miss chance (%) a token's effects give: on the attacks it makes (`by`), or on those made at it (`at`). */
@@ -336,12 +374,12 @@ export const EFFECT_WHEN = ["hit", "missed", "turn"] as const;
 export type EffectWhen = (typeof EFFECT_WHEN)[number];
 /**
  * What it does then: its count moves (-1 image), another of the master's effects goes on (on the attacker; at its turn, on its
- * bearer), or it ends. `if`: only while that parameter of it isn't 0 (an option of the action that put it on set it).
+ * bearer), it ends, or it ends others on its bearer (`remove`: their names or tags). `if`: only while that parameter of it isn't 0 (an option of the action that put it on set it).
  */
-export type EffectTrigger = { when: EffectWhen; count?: number; put?: string; end?: true; if?: string };
+export type EffectTrigger = { when: EffectWhen; count?: number; put?: string; end?: true; remove?: string[]; if?: string };
 export const EFFECT_TRIGGERS = { count: 4, step: 99 } as const;
 /** What counting and triggers need of the master's effect. */
-export type EffectCounted = EffectMade & { name: string; count?: string; step?: number; keep?: boolean; on?: EffectTrigger[] };
+export type EffectCounted = EffectMade & EffectCalled & { name: string; count?: string; step?: number; keep?: boolean; on?: EffectTrigger[] };
 
 /** The count an effect keeps (its master's effect's "count" parameter); null: it keeps none. */
 export const countOf = (e: Pick<Effect, "vars">, made: { count?: string } | undefined): number | null =>
@@ -387,9 +425,16 @@ export function fire(b: Bearer, when: EffectWhen, find: (name: string) => Effect
     const on = (made?.on ?? []).filter(x => x.when === when && (!x.if || (e.vars?.[varKey(x.if)] ?? 0) !== 0));
     if (!on.length) continue;
     for (const x of on) if (x.put) put.push({ name: x.put, from: e });
+    const gone = takeCalled({ res: b.res, effects: b.effects.filter(x => x.id !== e.id) }, on.flatMap(x => x.remove ?? []), find, all);
+    if (gone.off.length) {
+      b = { res: gone.res, effects: b.effects.filter(x => !gone.off.some(y => y.id === x.id)) };
+      was.push(...gone.off.filter(x => !was.some(y => y.id === x.id)));
+      off.push(...gone.off);
+      said.push(...gone.off.map(x => `${x.name} ended`));
+    }
     const by = made?.count ? on.reduce((n, x) => n + (x.count ?? 0), 0) : 0;
     if (!by && !on.some(x => x.end)) continue;
-    was.push(e);
+    if (!was.some(x => x.id === e.id)) was.push(e);
     const s = on.some(x => x.end) ? { ...takeOff(b, x => x.id === e.id, all), n: 0 } : stepCount(b, e, by, made, all);
     b = { res: s.res, effects: s.effects };
     off.push(...s.off);

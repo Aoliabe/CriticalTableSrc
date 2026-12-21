@@ -1161,6 +1161,8 @@ gm.actions.extra,Extra damage,Dano extra
 gm.actions.extra.hint,"Added once; a critical doesn't multiply it","Somado uma vez; o crítico não multiplica"
 gm.actions.vs,Opposed by,Oposto por
 gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
+gm.actions.removes,"Removes","Remove"
+gm.actions.removes.hint,"Effects it ends on those it lands on, by name or tag (Poisoned, Disease)","Efeitos que acaba em quem é afetado, por nome ou etiqueta (Envenenado, Doença)"
 gm.actions.onHit,Effect on hit,Efeito ao acertar
 gm.actions.onHit.hint,"An effect put on the targets it hits (Caído)","Efeito posto nos alvos atingidos (Caído)"
 gm.actions.label,Label,Rótulo
@@ -2169,6 +2171,12 @@ chat.dropTarget,Drop this target,Tirar este alvo
 chat.effectName,Effect,Efeito
 chat.turns,Turns,Turnos
 chat.effectMissing,"No effect named “{name}” (System → Effects; capitals count)","Nenhum efeito chamado “{name}” (Sistema → Efeitos; maiúsculas contam)"
+chat.removeMissing,"No effect or tag “{name}” (System → Effects)","Nenhum efeito ou etiqueta “{name}” (Sistema → Efeitos)"
+chat.removes,"Removes","Remove"
+chat.removes.hint,"Effects it ends on its targets, by name or tag, with commas","Efeitos que acaba nos alvos, por nome ou etiqueta, com vírgulas"
+chat.removeEffects,"Remove","Remover"
+chat.effectsEnded,"ended {names}","acabou {names}"
+chat.effectImmune,"immune to {name} ({by})","imune a {name} ({by})"
 chat.effectWords,"The effect's words (several: commas)","Palavras do efeito (várias: vírgulas)"
 chat.removeEffect,Remove the effect,Remover o efeito
 chat.effect,Effect,Efeito
@@ -2233,6 +2241,12 @@ effects.rulesShort,{n} damage rules,{n} regras de dano
 effects.group,Group,Grupo
 effects.groupHint,"Effects of one group don't stack: only the biggest bonus and penalty count","Efeitos do mesmo grupo não se somam: só contam o maior bônus e a maior penalidade"
 effects.groupShort,group {name},grupo {name}
+effects.tags,"Tags","Etiquetas"
+effects.tagsHint,"Words that others call it by (Poison, Curse), with commas","Palavras pelas quais outros o chamam (Veneno, Maldição), com vírgulas"
+effects.tagsShort,"tags {names}","etiquetas {names}"
+effects.immune,"Immune to","Imune a"
+effects.immuneHint,"Effects its bearer can't have while it lasts, by name or tag","Efeitos que quem o tem não pode ter enquanto durar, por nome ou etiqueta"
+effects.immuneShort,"immune to {names}","imune a {names}"
 effects.countShort,counts {name},conta {name}
 effects.onShort,{n} triggers,{n} gatilhos
 effects.includes,Includes,Inclui
@@ -2271,6 +2285,8 @@ effects.on.turn,Turn start,Início do turno
 effects.on.count,Count ±,Contagem ±
 effects.on.put,Puts on,Põe
 effects.on.putHint,"An effect put on the attacker (at turn start, on its bearer)","Um efeito posto no atacante (no início do turno, em quem o tem)"
+effects.on.removes,"Removes","Remove"
+effects.on.removesHint,"Other effects it ends on its bearer, by name or tag","Outros efeitos que acaba em quem o tem, por nome ou etiqueta"
 effects.on.end,Ends,Acaba
 effects.on.if,Only if,Só se
 effects.on.ifHint,Only while this parameter isn't 0,Só enquanto este parâmetro não for 0

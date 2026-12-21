@@ -206,8 +206,10 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (b.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
       const made = book.find(x => x.name.toLowerCase() === p.name.toLowerCase()), e = triggered(p.name, p.from, made, crypto.randomUUID(), dice => roll(dice).total);
       if (e.turns !== null) e.fresh = true;                                     // put on in its own turn
-      b = putWith(b, e, n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all, () => crypto.randomUUID(), undefined, LIMITS.effects);
-      said.push(`+${effectText(e)}`);
+      const s = putWith(b, e, n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+      b = s;
+      offs.push(...s.off);
+      said.push(s.put.length ? `+${effectText(e)}` : `immune to ${e.name}`, ...s.off.map(x => `${x.name} ended`));
     }
     said.unshift(...gone);
     if (!said.length) return null;
@@ -262,9 +264,11 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     if (words) e.texts = words;
     const once: SheetChange = {};
     const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId), () => crypto.randomUUID(), once, LIMITS.effects);
+    if (b.by) return event(seat.sessionId, scene, t, `${nameOf(t)}: immune to ${name} (${b.by.name})`);
     await bear(seat.sessionId, scene, t, b, once);
+    await dropped(seat.sessionId, scene, b.off);
     const [main, ...more] = b.put, made = find(main!.name), res = effectResText(made?.res);
-    return event(seat.sessionId, scene, t, `${nameOf(t)}: ${effectText(main!)}${res ? ` (${res})` : ""}${more.length ? ` + ${more.map(x => x.name).join(", ")}` : ""}`);
+    return event(seat.sessionId, scene, t, `${nameOf(t)}: ${effectText(main!)}${res ? ` (${res})` : ""}${more.length ? ` + ${more.map(x => x.name).join(", ")}` : ""}${b.off.length ? `, ${b.off.map(x => `${x.name} ended`).join(", ")}` : ""}`);
   }
 
   // ---------------------------------------------------------------- "/r initiative:…" and "/r effect:…"

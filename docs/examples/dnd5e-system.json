@@ -138,7 +138,10 @@
     },
     {
       "name": "Poisoned",
-      "mods": []
+      "mods": [],
+      "tags": [
+        "Poison"
+      ]
     },
     {
       "name": "Prone",
@@ -213,7 +216,21 @@
         }
       ],
       "duration": 10,
-      "group": "Bless"
+      "group": "Bless",
+      "tags": [
+        "Magic"
+      ]
+    },
+    {
+      "name": "Heroism",
+      "mods": [],
+      "duration": 10,
+      "tags": [
+        "Magic"
+      ],
+      "immune": [
+        "Frightened"
+      ]
     },
     {
       "name": "Mage Armor",

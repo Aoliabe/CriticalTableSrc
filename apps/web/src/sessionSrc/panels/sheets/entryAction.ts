@@ -42,6 +42,8 @@ export function stepAimed(s: ActionStep, action?: Action, name = "") {
   // an effect named that the table hasn't (a typo, "teste" for "Teste"): said, else it would go quietly unput
   const book = table.getState().system.effects;
   for (const x of a.setup?.effects ?? []) if (!book.some(e => e.name === x.name)) toast(t("chat.effectMissing", { name: x.name }), "err");
+  const known = new Set(book.flatMap(e => [e.name, ...(e.tags ?? [])]).map(x => x.toLowerCase()));
+  for (const x of a.setup?.remove ?? []) if (!known.has(x.toLowerCase())) toast(t("chat.removeMissing", { name: x }), "err");
   const lasts = a.setup?.effects?.length || a.way === "effect" ? actionLasts(tableRules(), action) : undefined;
   const label = [a.label || (a.way === "save" ? "" : name), s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ").slice(0, 90);
   return { ...a, label, ...(lasts !== undefined ? { lasts } : {}), ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };

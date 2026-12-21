@@ -101,6 +101,10 @@ export type RollEffect = { name: string; turns: number | null; save?: string; on
 /** What a roll did to its targets. `applied`: false while the master hasn't approved it, or after it was undone. */
 export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
+  /** the effects it ends on those it lands on, by name or tag; not on who saved */
+  remove?: string[];
+  /** what became of its targets' effects: those it ended, and those they're immune to (`by`: the effect that makes them so) */
+  did?: { token: string; off?: string[]; kept?: { name: string; by: string }[] }[];
   /** its effects work only inside this kept area (drawing id) */
   within?: string;
   /** the effect on its roller that keeps its effects going (its id): they end with it, and don't go on once it's over */
@@ -167,6 +171,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
   /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] } & SaveOutcomeSaid; label?: string; targets: string[]; resources: number[];
   /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null; /** the saving throw against it, and the effect left on who makes it */ save?: string; onSave?: string }[]; secret?: boolean;
+  /** effects it ends on its targets, by name or tag ("Poisoned", "Magic") */ remove?: string[];
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
   costs?: RollCost[];
@@ -211,8 +216,8 @@ export function forPlayers(m: ChatMessage): ChatMessage {
   const t = m.result?.targeted;
   if (!t) return m;
   const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
-  const { placed, fired: _f, ...rest } = t;
-  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}) } } };
+  const { placed, fired: _f, did, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
+  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}) } } };
 }
 
 /**

@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -263,7 +263,11 @@ export function TargetRoll({ at }: { at: Aim }) {
     return k ? [{ name: k.name, turns: x.turns ?? at.lasts ?? k.duration ?? "" }] : [];
   }).slice(0, 5) : []);
   const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects));
+  // the effects it ends on its targets, by name or tag, with commas
+  const [ends, setEnds] = useState(() => (canAddEffects(role) ? (at.setup?.remove ?? []).join(", ") : ""));
+  const removes = cleanWords(ends, LIMITS.effectName);
   const firstEffect = () => {
+    if (removes.length) return;
     const name = known.find(k => same(k.name, at.label))?.name ?? known[0]?.name;     // "/r effect Net" picks it
     if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); saidOf(name, at.action === undefined); }
   };
@@ -417,7 +421,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     }
     // an attack's damage: its parts, each rolled apart (what the sheet adds goes on the first); or none, only effects (a heal too: an aura)
     const alone = way === "effect", names = effects.filter(e => e.name.trim()).map(e => e.name).join(", ");
-    const said = told(alone ? label && label !== at.label ? label : names : label), hurts = way === "hurt", none = noDamage || alone;
+    const said = told(alone ? label && label !== at.label ? label : names || label : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...rest] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
@@ -431,7 +435,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
-      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...saveFor })), vars: varsOf(effects.map(e => e.name)),
+      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...saveFor })), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(effects.map(e => e.name)),
       ...(Object.keys(textsFor(effects.map(e => e.name))).length ? { texts: textsFor(effects.map(e => e.name)) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}),
@@ -656,6 +660,12 @@ export function TargetRoll({ at }: { at: Aim }) {
               </div>
             ))}
             {big && effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); saidOf(known[0]!.name, at.action === undefined); }}>+ {tr("chat.effect")}</button>}
+            {(big || alone || !!at.setup?.remove?.length) && (
+              <label className="target-roll-field" title={tr("chat.removes.hint")}>{tr("chat.removes")}
+                <input className="session-input-text" list="target-roll-removes" maxLength={300} value={ends} onChange={e => setEnds(e.target.value)} />
+                <datalist id="target-roll-removes">{[...new Set(known.flatMap(k => [k.name, ...(k.tags ?? [])]))].map(x => <option key={x} value={x} />)}</datalist>
+              </label>
+            )}
           </div>
         )}
         </>)}
@@ -771,8 +781,8 @@ export function TargetRoll({ at }: { at: Aim }) {
           <button type="button" className="gold-button" disabled={busy || !test.trim()} onClick={() => void run(false)}>{tr("chat.roll")}</button>
         ) : (<>
           {!alone && <button type="button" className="grey-button" disabled={busy || !filled} onClick={() => void run(false)}>{tr("chat.rollWithoutTargets")}</button>}
-          <button type="button" className="gold-button" disabled={busy || (alone ? !effects.length : !filled && !noDamage) || !shown.length || !picked.length}
-                  onClick={() => void run(true)}>{tr(alone ? "chat.putEffects" : "chat.roll")}</button>
+          <button type="button" className="gold-button" disabled={busy || (alone ? !effects.length && !removes.length : !filled && !noDamage) || !shown.length || !picked.length}
+                  onClick={() => void run(true)}>{tr(alone && !effects.length ? "chat.removeEffects" : alone ? "chat.putEffects" : "chat.roll")}</button>
         </>)}
       </div>
     </div>

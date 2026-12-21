@@ -1947,7 +1947,7 @@ body.chat-open .youtube-box { left: 330px; }                  /* beside the open
 .target-roll-checks { display: flex; flex-direction: column; gap: 2px; }
 .target-roll-line > .session-input-text, .target-roll-line > .select-dropdown { flex: 1 1 0; min-width: 0; }
 .target-roll-line > .target-roll-turns { flex: 0 0 3.5em; }
-.target-roll-field > .select-dropdown { flex: 1 1 auto; min-width: 0; }
+.target-roll-field > .select-dropdown, .target-roll-field > .session-input-text[list="target-roll-removes"] { flex: 1 1 auto; min-width: 0; }
 .target-roll-list { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
 /* a critical's numbers are one or two digits: narrow, so the row fits the pop-up */
 .target-roll-turns { width: 3.5em; box-sizing: border-box; }

@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
+import { cleanWords, LIMITS, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -35,6 +35,8 @@ export type ActionStep = {
   vs?: string;
   /** an effect put on the targets it hits ("Caído"; may name a field) */
   effect?: string;
+  /** effects it ends on the targets it lands on, by name or tag ("Envenenado, Doença"; may name fields) */
+  remove?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
@@ -251,6 +253,8 @@ export function cleanAction(raw: unknown): Action | undefined {
     const vs = str(s.vs, LIMIT.label), effect = str(s.effect, LIMIT.label);
     if (vs && s.do === "atk") step.vs = vs;
     if (effect && (s.do === "atk" || s.do === "effect")) step.effect = effect;
+    const remove = str(s.remove, LIMIT.label);
+    if (remove && (s.do === "atk" || s.do === "heal" || s.do === "effect")) step.remove = remove;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -584,17 +588,18 @@ export const actionOf = (e: { action?: Action; use?: string }): Action | undefin
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[] }; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
+  const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
+  const setup = { ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
+    ...((atk || s.do === "effect") && onHit ? { effects: [{ name: onHit }] } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = a && (onHit || s.do === "effect") ? actionNumbers(a) : {}, texts = a && (onHit || s.do === "effect") ? actionTexts(a) : {};
   return { ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
-    ...(atk && (s.type || s.defense || onHit) ? { setup: { ...(s.type ? { type: s.type } : {}), ...(s.defense ? { defense: s.defense } : {}),
-      ...(onHit ? { effects: [{ name: onHit }] } : {}) } } : {}),
-    ...(s.do === "effect" && onHit ? { setup: { effects: [{ name: onHit }] } } : {}) };
+    ...(Object.keys(setup).length ? { setup } : {}) };
 }
 
 /** The action's fields that are numbers, as worked out (Bônus: 2, Nível: 5): what the effects it puts on are told (their %Bônus). */
@@ -714,8 +719,10 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
     // opposed by and the effect on hit, with the fields' values; a field left empty: none
     const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
-    const { vs: _v, effect: _e, ...u } = t, vs = empty(t.vs) ? "" : fill(t.vs), effect = empty(t.effect) ? "" : fill(t.effect);
-    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}) };
+    // (what it ends: a list, its empty fields are only left out of it)
+    const remove = cleanWords(fill(t.remove) ?? "", LIMIT.label).join(", ");
+    const { vs: _v, effect: _e, remove: _r, ...u } = t, vs = empty(t.vs) ? "" : fill(t.vs), effect = empty(t.effect) ? "" : fill(t.effect);
+    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(remove ? { remove } : {}) };
     return w.label?.includes("%") ? [{ ...w, label: w.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [w];
   });
   // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)

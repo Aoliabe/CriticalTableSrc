@@ -79,7 +79,7 @@ export type SheetEffect = { name: string; turns?: string };
  * damage's type or element (by its name in System → Damage), effects, and what it costs the turn. Names the table hasn't are left out there.
  */
 /** `defense`: the table's defense it's compared to ("CA toque"); none: the first. */
-export type AttackSetup = { test?: false; hurts?: false; type?: string; defense?: string; effects?: SheetEffect[]; turn?: TurnCost };
+export type AttackSetup = { test?: false; hurts?: false; type?: string; defense?: string; effects?: SheetEffect[]; /** effects it ends on its targets, by name or tag */ remove?: string[]; turn?: TurnCost };
 
 /** A game, as far as a sheet needs it. */
 export type GameSystem = {

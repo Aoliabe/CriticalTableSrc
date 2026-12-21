@@ -327,6 +327,9 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.onHit")} title={t("gm.actions.onHit.hint")}
                                                placeholder={`${t("gm.actions.onHit")}: %{Efeito}`} value={x.effect ?? ""}
                                                onSave={v => putStep(j, { effect: v || undefined })} />}
+                {(x.do === "atk" || x.do === "heal" || x.do === "effect") && <SavedInput className="session-input-text" aria-label={t("gm.actions.removes")} title={t("gm.actions.removes.hint")}
+                                               placeholder={`${t("gm.actions.removes")}: %{Remove}`} value={x.remove ?? ""}
+                                               onSave={v => putStep(j, { remove: v || undefined })} />}
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.label")} placeholder={t("gm.actions.label")} value={x.label ?? ""}
                             onSave={v => putStep(j, { label: v || undefined })} />
                 </span>
