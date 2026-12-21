@@ -6,7 +6,7 @@ import {
   FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, turnsOnSave, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
-  bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
+  bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
   act, escapes, triggerDc, type TriggerAsk,
 } from "@criticaltable/shared";
@@ -53,7 +53,9 @@ const maxOf = (r: Roll) => r.parts.reduce((n, p) => {
 }, 0);
 const valueOf = (r: { v: number | null; m: number | null } | undefined) => r?.v ?? r?.m ?? 0;
 /** The defenses an attack is compared to (System -> Rolls "Attacks against"): the one asked for, and the table's first. */
-function defensesOf(rules: TargetRules, all: Resource[], asked: unknown) {
+function defensesOf(rules: TargetRules, all: Resource[], asked: unknown, expression = "") {
+  // rolled under its own number: no defense to beat
+  if (goalIn(expression)?.op === "<=") return { defense: undefined, first: undefined };
   const find = (n: string) => (n ? all.find(r => r.name.toLowerCase() === n.toLowerCase()) : undefined);
   return { defense: find(defenseOf(rules.defense, asked)), first: find(rules.defense[0] ?? "") };
 }
@@ -69,9 +71,9 @@ function defenseValue(t: Token, defense: Resource, first: Resource | undefined, 
   return instead === null ? { value } : { value: instead, against: first.name };
 }
 /** An attack against a target's defense (`value`; null: it has none): a miss, a hit, or a critical and how much it multiplies. */
-function judge(total: number, shown: number | null, threatened: boolean, times: number, value: number | null, defense: boolean, system: System): Pick<Hit, "outcome" | "times"> {
-  const o = natural20(!defense || value == null ? "hit" : outcomeOf(total, value, system.targets.beats, system.targets.margin), shown, system);
-  return o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense || o === "miss" ? { outcome: o } : {};
+function judge(attack: { expression: string; total: number }, shown: number | null, threatened: boolean, times: number, value: number | null, defense: boolean, system: System): Pick<Hit, "outcome" | "times"> {
+  const o = natural20(attackOutcome(attack, defense ? value : null, system.targets.beats, system.targets.margin), shown, system);
+  return o === "crit" || (o === "hit" && threatened) ? { outcome: "crit", times } : defense || o === "miss" || goalIn(attack.expression) ? { outcome: o } : {};
 }
 /** The saving throw a roll asks of its targets: a name and a DC (a whole number); null: none. */
 function saveAsked(raw: any): Omit<RollSave, "ask"> | null {
@@ -94,18 +96,24 @@ function vsAsked(raw: unknown): string[] {
 /**
  * An opposed roll: the roller's test against a target's (higher wins). A tie goes as the table says (System -> Rolls): to the higher
  * bonus, the roller or the target; or both roll again (also when the bonuses are even), up to 20 times, then the target keeps it.
+ * Rolled under a number, who makes it by more wins; a roller that fails its own test, or has no success in a pool, never does.
  */
 export function contest(mine: { expression: string; total: number }, theirs: { expression: string; total: number }, ties: Ties, again = (e: string) => roll(e).total) {
   let a = mine.total, b = theirs.total, n = 0;
   const end = (won: boolean) => ({ won, theirs: b, ...(n ? { mine: a, ties: n } : {}) });
-  while (a === b) {
+  const by = (e: string, n: number) => { const g = goalIn(e); return g?.op === "<=" ? g.value - n : n; };
+  const failed = (e: string, n: number) => { const g = goalIn(e); return !!g && (g.op === "<=" ? n > g.value : n < 1); };
+  for (;;) {
+    if (failed(mine.expression, a)) return end(false);
+    if (failed(theirs.expression, b)) return end(true);
+    const p = by(mine.expression, a), q = by(theirs.expression, b);
+    if (p !== q) return end(p > q);
     if (ties === "roller") return end(true);
     if (ties === "target") return end(false);
-    if (ties === "bonus") { const x = bonusOf(mine.expression), y = bonusOf(theirs.expression); if (x !== y) return end(x > y); }
+    if (ties === "bonus") { const x = skillOf(mine.expression), y = skillOf(theirs.expression); if (x !== y) return end(x > y); }
     if (n >= 20) return end(false);
     n++; a = again(mine.expression); b = again(theirs.expression);
   }
-  return end(a > b);
 }
 /** What a target's answer to an opposed roll makes of its hits: won (the roll goes on it) or resisted. */
 function opposedHit(t: Targeted, o: { expression: string; total: number; name?: string }, ties: Ties): Pick<Hit, "outcome" | "opposed"> {
@@ -569,23 +577,27 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // an opposed roll (a maneuver): each target rolls one of these against the test; no defense, no critical
       const vs = way === "hurt" ? vsAsked(raw.vs) : [];
       if (vs.length && !attackText) throw invalid("An opposed roll needs a test to roll");
-      const { defense, first } = attackText && !vs.length ? defensesOf(rules, all, raw.defense) : { defense: undefined, first: undefined };
+      const { defense, first } = attackText && !vs.length ? defensesOf(rules, all, raw.defense, attackText) : { defense: undefined, first: undefined };
       // rolled and shown even with no defense to beat: everyone sees its dice
       const attack = attackText ? roll(attackText) : null;
-      if (attack?.goal) throw invalid("An attack is dice and numbers, without a target number");
+      // against a number only as the table's rolls are: a pool, or under it
+      if (attack?.goal && !(system.rolls.way === "pool" ? attack.goal.each : system.rolls.way === "under" && attack.goal.op === "<=")) throw invalid("An attack is dice and numbers, without a target number");
+      const under = attack?.goal?.op === "<=";
       // the attack's own critical (the pop-up fills it from the system, or the sheet's attack): its main dice, and how much it multiplies
-      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls) : null, shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && (defense || alone) ? shown : null;
+      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls) : null, shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && (defense || under || alone) ? shown : null;
       const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
       const times = crit?.times ?? system.criticals.times;
       // with no targets: a critical (or a natural miss) by its dice alone
-      const own = alone && attack ? judge(attack.total, shown, threatened, times, null, false, system) : {};
+      const judged = alone && attack ? judge(attack, shown, threatened, times, null, false, system) : {};
+      // (a pool's successes hit nothing yet, if there's a defense to beat)
+      const own = judged.outcome === "hit" && !under && rules.defense.length ? {} : judged;
       // a miss chance (its effects: Blinded, Concealed): rolled once per target the attack would hit; the biggest of the roller's and the target's counts
       const missBy = attack && roller ? missOf(roller.effects, system.effects, "by") : 0;
       const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance" | "against"> => {
         if (!attack || vs.length) return {};
         const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects)) : { value: null };
         // a natural 1 misses even a token with no defense
-        const was: Pick<Hit, "outcome" | "times" | "against"> = { ...judge(attack.total, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
+        const was: Pick<Hit, "outcome" | "times" | "against"> = { ...judge(attack, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
         const o = was.outcome;
         const of = Math.max(missBy, missOf(t.effects, system.effects, "at"));
         if (!of || o === "miss") return was;
@@ -672,8 +684,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const result = was.noDamage ? m.result! : again(m.result!.expression);
         const maxes = rules.rules.some(r => r.kind === "max");
         const attack = was.attack ? roll(was.attack.expression) : null, crit = was.attack?.crit ?? null;
-        const { defense, first } = attack && !was.vs ? defensesOf(rules, await resources(seat.sessionId), was.attack!.defense) : { defense: undefined, first: undefined };
-        const shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && defense ? shown : null;
+        const { defense, first } = attack && !was.vs ? defensesOf(rules, await resources(seat.sessionId), was.attack!.defense, attack.expression) : { defense: undefined, first: undefined };
+        const shown = attack ? naturalOf(attack, system.rolls) : null, natural = crit && (defense || attack?.goal?.op === "<=") ? shown : null;
         const threatened = natural !== null && crit !== null && (system.rolls.way === "under" ? natural <= crit.threat : natural >= crit.threat);
         const times = crit?.times ?? system.criticals.times;
         const outcomes = new Map<string, Pick<Hit, "outcome" | "times" | "chance" | "against" | "opposed">>();
@@ -685,7 +697,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (was.vs) { const o = h.opposed; outcomes.set(h.token, o ? opposedHit({ ...was, attack: { ...was.attack!, expression: attack.expression, total: attack.total } }, o, rules.ties) : {}); continue; }
           // a reaction that raised its defense still counts
           const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects, was.hits.find(x => x.token === h.token && x.react)?.react)) : { value: null };
-          const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...judge(attack.total, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
+          const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...judge(attack, shown, threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
           const o = got.outcome;
           // its miss chance, rolled again too
           const of = h.chance?.of, rolled = of && o !== "miss" ? 1 + crypto.randomInt(100) : 0;
@@ -736,12 +748,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const table = await scenes.table(seat.sessionId), rules = table.system.targets, all = await resources(seat.sessionId);
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
       // compared to the defense the roll was against (it was kept with it)
-      const { defense, first } = was.attack && !was.vs ? defensesOf(rules, all, was.attack.defense) : { defense: undefined, first: undefined };
+      const { defense, first } = was.attack && !was.vs ? defensesOf(rules, all, was.attack.defense, was.attack.expression) : { defense: undefined, first: undefined };
       const outcome = (): Pick<Hit, "outcome" | "times" | "against"> => {
-        if (!was.attack || !defense) return {};
-        const { value, against } = defenseValue(t, defense, first, guardOf(t.effects)), also = against ? { against } : {};
+        if (!was.attack || was.vs || (!defense && !goalIn(was.attack.expression))) return {};
+        const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects)) : { value: null, against: undefined }, also = against ? { against } : {};
         const shown = was.attack.parts ? naturalOf({ parts: was.attack.parts } as Roll, table.system.rolls) : null;
-        return { ...judge(was.attack.total, shown, was.attack.natural !== undefined, aim.times ?? table.system.criticals.times, value, true, table.system), ...also };
+        return { ...judge(was.attack, shown, was.attack.natural !== undefined, aim.times ?? table.system.criticals.times, value, !!defense, table.system), ...also };
       };
       const hits: Hit[] = aim.res.filter(r => usable.has(r)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));
       if (!hits.length) return;
@@ -821,7 +833,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const was = t.hits.find(h => h.token === token && h.react)?.react;
         if (was && was.name.toLowerCase() !== name.toLowerCase()) throw invalid(`It used ${was.name} already`);
         const system = table.system, rules = system.targets, all = await resources(seat.sessionId);
-        const { defense, first } = t.attack && !t.vs ? defensesOf(rules, all, t.attack.defense) : { defense: undefined, first: undefined };
+        const { defense, first } = t.attack && !t.vs ? defensesOf(rules, all, t.attack.defense, t.attack.expression) : { defense: undefined, first: undefined };
         const guarding = (was ?? { does }).does === "defense";
         if (guarding && (!t.attack || !defense || t.vs)) throw invalid("That roll has no attack to raise a defense against");
         let react: HitReact | undefined;
@@ -850,7 +862,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (!guarding || !t.attack || !defense || (chance && chance.rolled <= chance.of)) return same;
           const { value } = defenseValue(tk, defense, first, guardOf(tk.effects, react));
           const shown = naturalOf({ parts: t.attack.parts } as Roll, system.rolls);
-          const o = judge(t.attack.total, shown, t.attack.natural !== undefined, t.attack.crit?.times ?? system.criticals.times, value, true, system);
+          const o = judge(t.attack, shown, t.attack.natural !== undefined, t.attack.crit?.times ?? system.criticals.times, value, true, system);
           return { ...o, ...(chance ? { chance } : {}) };
         };
         const withIt = (x: Targeted): Targeted => ({ ...x, hits: x.hits.map(h => {
@@ -946,7 +958,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (!tk) throw notFound("That token is gone");
         if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
         const r = roll(text);
-        if (r.goal) throw invalid("Roll it as dice and numbers");
+        // answered as it was rolled: dice and numbers, a pool, or under a number
+        if (goalIn(r.expression)?.op !== goalIn(t.attack.expression)?.op) throw invalid("Roll it the way the test was rolled");
         pace();
         const got = opposedHit(t, { expression: r.expression, total: r.total, ...(name ? { name } : {}) }, table.system.targets.ties);
         await settle(seat.sessionId, m, t, token, h => {

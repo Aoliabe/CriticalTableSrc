@@ -1,6 +1,6 @@
 // What a critical does, by the game's rules.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, criticalDamage, initiativeRoll, mainDice, measured, readRoll, sheetRoll, type Rolls } from "@criticaltable/shared";
+import { DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, criticalDamage, initiativeRoll, mainDice, measured, readRoll, sheetRoll, testOf, skillOf, attackOutcome, type Rolls } from "@criticaltable/shared";
 
 describe("the damage of a critical", () => {
   it.each([
@@ -37,6 +37,20 @@ describe("a check", () => {
     expect(sheetRoll(under, "1d20+45")).toBe("1d100<=45");
     expect(sheetRoll(pool, "1d20+4")).toBe("4d10>=8");
     expect(sheetRoll(pool, "2d6+1")).toBe("2d6+1");
+    expect(sheetRoll(pool, "1d10+4")).toBe("4d10>=8");                 // a JSON sheet's "+4"
+    expect(sheetRoll(three, "3d6+12", "adv")).toBe("4d6kl3<=12");
+  });
+  it("of a sheet's roll, whatever it's written as; what's already against a number stays", () => {
+    expect([d20, under, pool].map(r => ["7", "+7", "1d20+7", ""].map(x => testOf(r, x)))).toEqual([
+      ["1d20+7", "1d20+7", "1d20+7", "1d20"], ["1d100<=7", "1d100<=7", "1d100<=7", "1d100<=0"], ["7d10>=8", "7d10>=8", "7d10>=8", "1d10>=8"]]);
+    expect(testOf(pool, "5d10!>=7")).toBe("5d10!>=7");
+    expect(["1d20+7", "1d100<=45", "6d10!>=8"].map(skillOf)).toEqual([7, 45, 6]);
+  });
+  it("against a defense: a pool's successes, or its own number", () => {
+    const of = (expression: string, total: number, defense: number | null) => attackOutcome({ expression, total }, defense, "ge", 3);
+    expect([of("6d10>=8", 2, 3), of("6d10>=8", 3, 3), of("6d10>=8", 6, 3), of("6d10>=8", 0, 0), of("6d10>=8", 1, null)]).toEqual(["miss", "hit", "crit", "miss", "hit"]);
+    expect([of("1d100<=45", 45, 90), of("1d100<=45", 46, 1), of("1d100<45", 45, null)]).toEqual(["hit", "miss", "miss"]);
+    expect([of("1d20+5", 14, 15), of("1d20+5", 18, 15), of("1d20", 1, null)]).toEqual(["miss", "crit", "hit"]);
   });
   it("of a pool that explodes rolls more dice", () => {
     expect(readRoll({ ...pool, explode: true }, "6 brawl")).toBe("6d10!>=8 brawl");

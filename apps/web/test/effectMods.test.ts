@@ -54,6 +54,7 @@ describe("effects on a token's rolls", () => {
     expect(b.dice).toEqual(["+1d4"]);
     expect(bonusText(b)).toBe("Bless +1d4, Blessed +2");
     expect(withEffectsRoll("1d20+7", b)).toBe("1d20+9+1d4");
+    expect(["5d10>=8", "1d100 <= 45", "d10>=8"].map(r => withEffectsRoll(r, b))).toEqual(["7d10>=8", "1d100<=47", "3d10>=8"]);   // more dice, a higher number
     expect(rollValue("2d6+1", () => 0.99)).toBe(13);
     expect(rollValue("-1d4", () => 0)).toBe(-1);
     const all = [{ id: 1, name: "Defense", kind: "value" as const }, { id: 2, name: "HP", kind: "bar" as const }];

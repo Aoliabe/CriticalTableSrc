@@ -1,6 +1,6 @@
 // effectMods.ts — what the effects on a token add to or take from one of its sheet's rolls: the master's effects
 // (System -> Effects, kept on the table as `system.effects`) are matched by name, and their changes by the roll's name.
-import { adds, resolveValue, textsIn, type Texts, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
+import { adds, goalIn, resolveValue, textsIn, type Texts, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
 import type { SheetFx } from "./sheet/json";
 
 /** `bonus`: the numbers, added up; `dice`: the dice the effects add ("+1d4", "-1d6"), rolled with the roll. */
@@ -81,11 +81,15 @@ export function effectDamage(onToken: { name: string; vars?: Vars; texts?: Texts
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-/** "1d20+7" with 2 more: "1d20+9"; "2d6" with -1: "2d6-1"; "+3" with -5: "-2". The bonus joins the number the roll ends with. */
+/** "1d20+7" with 2 more: "1d20+9"; "2d6" with -1: "2d6-1"; "+3" with -5: "-2". The bonus joins the number the roll ends with.
+ *  Against a number, it's what changes: "1d100<=45" is "<=47", "5d10>=8" is 7 dice. */
 export function withBonus(roll: string, n: number): string {
   if (!n || !roll.trim()) return roll;
   const r = roll.trim(), alone = /^([+-]?)\s*(\d+)$/.exec(r);
   if (alone) { const v = Number(`${alone[1]}${alone[2]}`) + n; return alone[1] ? signed(v) : String(v); }   // "45" is a number to be under
+  const goal = goalIn(r);
+  if (goal?.op === "<=") return `${r.replace(/\s*<=?\s*\d+$/, "")}<=${Math.max(0, goal.value + n)}`;
+  if (goal) return r.replace(/^\d*/, d => String(Math.max(1, Number(d || 1) + n)));
   const end = /\s*([+-])\s*(\d+)$/.exec(r);
   if (!end || /d\s*$/i.test(r.slice(0, end.index))) return `${r}${signed(n)}`;
   const total = Number(`${end[1]}${end[2]}`) + n;
@@ -95,9 +99,9 @@ export function withBonus(roll: string, n: number): string {
 /** "Blessed +2, Slowed −1": what a roll's label tells of it. */
 export const bonusText = ({ from }: Bonus) => from.map(f => `${f.name} ${valueText(f.value).replace(/^-/, "−")}`).join(", ");
 
-/** The roll with the effects' numbers and dice: "1d20+7" with +2 and +1d4 is "1d20+9+1d4". */
+/** The roll with the effects' numbers and dice: "1d20+7" with +2 and +1d4 is "1d20+9+1d4". Dice don't join a roll against a number. */
 export const withEffectsRoll = (roll: string, b: Pick<Bonus, "bonus" | "dice">) =>
-  !roll.trim() ? roll : `${withBonus(roll, b.bonus)}${b.dice.join("")}`;
+  !roll.trim() ? roll : `${withBonus(roll, b.bonus)}${goalIn(roll) ? "" : b.dice.join("")}`;
 
 /**
  * What the effects on a token do to its sheet's entries (json.ts liveSheet): a number one adds to a name (dice join the roll only,

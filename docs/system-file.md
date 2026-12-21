@@ -196,6 +196,13 @@ How rolls with targets (`/r atk 2d6+4`, `/r heal 2d8`, `/r save`) work. `players
 
 `defense` names the resource an attack is compared to (`""`, the default, means attacks aren't rolled and always hit). With it, the pop-up takes an attack roll: it hits a target whose defense it equals or beats (`beats: "ge"`), or only beats (`"gt"`), and damage goes only to those it hits. It may be a list of up to 6 resources (`["Defesa", "Toque"]`, touch AC and the like): the first is the default, and when there are several the pop-up has an **Against** row to pick one. A target without the picked one is compared to the first. `margin` (0 to 99, 0 = never) makes it a critical when it beats the defense by that much, multiplying the damage by the criticals' `times`.
 
+An attack is rolled the way the game rolls (`rolls.way`):
+
+- `pool`: its successes are compared to the defense, by `beats` and `margin`. No success always misses. With no `defense`, one success hits.
+- `under`: it hits when it's under its own number, whatever the target's defense; criticals follow `criticals.threat`.
+
+In both, a number an effect adds to the roll changes the number to be under, or how many dice the pool has; dice an effect adds to a roll (`+1d4`) don't join it. In an opposed roll the more successes win, or who makes their number by more; who fails their own test loses, the roller first.
+
 `saveBy` says who rolls a roll's saving throw: `"players"` (default: the roller or the master, by hand) or `"targets"` (the roll waits; each target's player gets the save pop-up already filled in with the save and DC, the master has **Roll all**, and the damage and effects go on once every target has rolled).
 
 `guardLasts` says how long a reaction that raises the defense (*Armadura arcana*: `whenHit` `"defense"`) lasts: `"attack"` (default: only against the attack it answers) or `"turn"` (until the bearer's next turn begins: the token gets an effect with the bonus, and later attacks are compared to the raised defense too). Bonuses don't add up: the highest counts.

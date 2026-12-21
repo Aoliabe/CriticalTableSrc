@@ -540,8 +540,17 @@ function lucky(r: Rolls, dice: string, luck: Luck): string | null {
 }
 /** A sheet's "1d20+7" is its number's check (sheets are read as if every game had a d20); other dice stay as they are. */
 export function sheetRoll(r: Rolls, dice: string, luck: Luck = null): string {
+  // (a JSON sheet's "+7" comes with the table's own main dice)
+  const own = r.way === "total" ? null : /^\d*d(\d+)([+-]\d+)$/i.exec(dice);
+  if (own && dice.startsWith(mainDice(r))) return checkRoll(r, Number(own[2]), luck);
   const m = /^1?d20([+-]\d+)?$/i.exec(dice);
   return m ? checkRoll(r, Number(m[1] ?? 0), luck) : (luck && lucky(r, dice, luck)) ?? dice;
+}
+/** The table's check with a sheet roll's number ("+7", "1d20+7"); what the sheet already wrote against a number stays. */
+export function testOf(r: Rolls, roll: string): string {
+  const dice = roll.replace(/\s/g, "");
+  if (r.way !== "total" && /[<>]=?\d+$/.test(dice)) return dice;
+  return checkRoll(r, Number(/^[+-]?\d+$/.test(dice) ? dice : /[+-]\d+$/.exec(dice)?.[0] ?? 0));
 }
 /** What was written to roll: "+7" is a check ("45" and "6" too, when it's under a number or a pool); "adv" and "dis" change it. */
 export function readRoll(r: Rolls, text: string): string {

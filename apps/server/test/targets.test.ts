@@ -340,6 +340,85 @@ describe("rolls on targets", () => {
     expect(contest({ expression: "1d20", total: 18 }, theirs, "target").won).toBe(true);       // no tie
   });
 
+  it("an opposed roll of pools goes to more successes; under a number, to who makes it by more", () => {
+    const three = { expression: "6d10>=8", total: 3 }, two = { expression: "9d10>=8", total: 2 }, none = { expression: "4d10>=8", total: 0 };
+    expect(contest(three, two, "target").won).toBe(true);
+    expect(contest(none, none, "roller").won).toBe(false);                                      // no success wins nothing
+    expect(contest(three, { ...two, total: 3 }, "bonus").won).toBe(false);                      // a tie: the bigger pool
+    const by15 = { expression: "1d100<=45", total: 30 }, by10 = { expression: "1d100<=70", total: 60 }, failed = { expression: "1d100<=20", total: 21 };
+    expect(contest(by15, by10, "target").won).toBe(true);
+    expect(contest(by10, by15, "roller").won).toBe(false);
+    expect(contest(by10, failed, "target").won).toBe(true);
+    expect(contest(failed, failed, "roller").won).toBe(false);
+    expect(contest(by15, { ...by10, total: 55 }, "bonus").won).toBe(false);                     // both by 15: the higher number
+  });
+
+  /** An attack for 1 of damage on a token, and what came of it. */
+  const attacks = (gm: Person, t: string, id: string, res: number) => async (attack: string, more: object = {}) => {
+    const said = gm.next("chat:message"), before = await hp(gm, t, id, res);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack, targets: [id], resources: [res], ...more })).toEqual({ ok: true });
+    const m = await said, lost = before - (await hp(gm, t, id, res));
+    return { m, lost, hit: m.result.targeted.hits[0] };
+  };
+
+  it("a dice pool's attack hits with successes enough for the defense, or with one when there's none", async () => {
+    const { gm, t, res, orc } = await party();
+    const rolls = { way: "pool", die: 10, success: 8 };
+    expect(await gm.ack("settings:set", { system: { rolls, targets: { elements: ["fire"], defense: "HP", beats: "ge", margin: 0 } } })).toEqual({ ok: true });
+    const hit = attacks(gm, t, orc.id, res), fire = { more: [{ dice: "2", kind: "fire", once: true }] };
+    expect(await hit("60d10>=1", fire)).toMatchObject({ lost: 3, hit: { outcome: "hit" } });    // 60 against 20, its extra damage too
+    expect(await hit("16d10>=1", fire)).toMatchObject({ lost: 0, hit: { outcome: "miss" } });   // 16 against 17
+    expect(await hit("17d10>=1")).toMatchObject({ lost: 1, hit: { outcome: "hit" } });
+    expect(await hit("1d10+60")).toMatchObject({ lost: 1, hit: { outcome: "hit" } });           // dice and numbers still go by their total
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "1d10<=5", targets: [orc.id], resources: [res] })).toMatchObject({ ok: false });
+  });
+
+  it("with no defense to beat, one success hits", async () => {
+    const { gm, t, res, orc } = await party();
+    const hit = attacks(gm, t, orc.id, res);
+    expect(await gm.ack("settings:set", { system: { rolls: { way: "pool", die: 10, success: 8 }, targets: { defense: "" } } })).toEqual({ ok: true });
+    expect(await hit("1d10>=1")).toMatchObject({ lost: 1, hit: { outcome: "hit" } });
+    expect(await hit("1d10>=11")).toMatchObject({ lost: 0, hit: { outcome: "miss" } });
+  });
+
+  it("an attack rolled under a number hits when it's made, whatever the defense; its critical counts", async () => {
+    const { gm, t, res, orc } = await party();
+    expect(await gm.ack("settings:set", { system: { rolls: { way: "under", count: 1, die: 100 }, criticals: { missOn1: false, hitOnBest: false }, targets: { defense: "HP", beats: "ge", margin: 0 } } })).toEqual({ ok: true });
+    const hit = attacks(gm, t, orc.id, res);
+    const made = await hit("1d100<=100", { crit: { threat: 1, times: 2 } });
+    expect(["hit", "crit"]).toContain(made.hit.outcome);
+    expect(await hit("1d100<=0")).toMatchObject({ lost: 0, hit: { outcome: "miss" } });
+    expect(await hit("1d100<=100", { crit: { threat: 99, times: 3 } })).toMatchObject({ hit: { outcome: expect.stringMatching(/hit|crit/) } });
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "5d100>=8", targets: [orc.id], resources: [res] })).toMatchObject({ ok: false });
+    // with no targets: what its own number made of it
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "1d100<=0", targets: [], resources: [res] })).toEqual({ ok: true });
+    expect((await said).result.targeted.attack.outcome).toBe("miss");
+  });
+
+  it("a pool's or a roll-under attack that waits is rolled again the same way, and its opposed roll answered the same way", async () => {
+    const { gm, ann, t, res, orc, nor } = await party();
+    for (const [rolls, sure, never, other] of [
+      [{ way: "pool", die: 10, success: 8 }, "30d10>=1", "1d10>=11", "1d10+3"], [{ way: "under", count: 1, die: 100 }, "1d100<=100", "1d100<=0", "1d100"]] as const) {
+      expect(await gm.ack("settings:set", { system: { rolls, criticals: { missOn1: false, hitOnBest: false }, targets: { defense: "HP", players: "approve" } } })).toEqual({ ok: true });
+      const ask = async (raw: object) => {
+        const said = gm.next("chat:message");
+        expect(await ann.ack("chat:target", { way: "hurt", dice: "1", targets: [orc.id], resources: [res], roller: nor.id, ...raw })).toEqual({ ok: true });
+        return said;
+      };
+      const m = await ask({ attack: never });
+      expect(m.result.targeted.hits[0].outcome).toBe("miss");
+      const again = gm.next("chat:changed");
+      expect(await ann.ack("chat:reroll", { id: m.id })).toEqual({ ok: true });
+      expect((await again).result.targeted).toMatchObject({ again: 1, hits: [{ outcome: "miss" }], attack: { expression: never } });
+      const v = await ask({ attack: sure, vs: ["Dodge"] });
+      expect(await gm.ack("chat:oppose", { id: v.id, token: orc.id, dice: other })).toMatchObject({ ok: false });
+      const answered = gm.next("chat:changed");
+      expect(await gm.ack("chat:oppose", { id: v.id, token: orc.id, dice: never })).toEqual({ ok: true });
+      expect((await answered).result.targeted.hits[0]).toMatchObject({ outcome: "hit", opposed: { expression: never } });
+    }
+  });
+
   it("damage becomes marks past the master's thresholds", async () => {
     const { gm, t, res, orc } = await party();
     const marks = { steps: [{ at: "5", n: 2 }, { at: "HP", n: 3 }], below: 1, every: 0 };

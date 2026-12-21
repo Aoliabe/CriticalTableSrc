@@ -53,6 +53,18 @@ export type Ties = (typeof TIES)[number];
 /** A roll's bonus: the sum of its plain numbers ("1d20+5-1" → 4). */
 export const bonusOf = (expression: string) =>
   [...expression.replace(/\s+/g, "").replace(/\d*d(\d+|%|F)[a-z!<>=\d]*/gi, "").matchAll(/([+-]?)(\d+)/g)].reduce((n, x) => n + (x[1] === "-" ? -1 : 1) * Number(x[2]), 0);
+/** The number a roll is against, read off its expression: "1d100<=45" under it; "5d10>=8" a pool, its total the dice that made it. */
+export function goalIn(expression: string): { op: "<=" | ">="; value: number } | null {
+  const m = /(<=?|>=?)(\d+)$/.exec(expression.replace(/\s+/g, ""));
+  if (!m) return null;
+  const op = m[1]!.startsWith("<") ? "<=" as const : ">=" as const;
+  return { op, value: Number(m[2]) + (m[1]!.length > 1 ? 0 : op === "<=" ? -1 : 1) };
+}
+/** How good a test is before it's rolled: its bonus, the number it must be under, or how many dice its pool has. */
+export function skillOf(expression: string): number {
+  const g = goalIn(expression);
+  return !g ? bonusOf(expression) : g.op === "<=" ? g.value : Number(/^\s*(\d+)d/i.exec(expression)?.[1] ?? 1);
+}
 /** What a saving throw leaves of the damage. */
 export const SAVES = ["half", "quarter", "none", "full"] as const;
 export type SaveRule = (typeof SAVES)[number];
@@ -223,6 +235,17 @@ export function afterHit(r: ResourceValue | undefined, way: TargetWay, amount: n
 export function outcomeOf(total: number, defense: number, beats: Beats, margin: number): Outcome {
   if (beats === "gt" ? total <= defense : total < defense) return "miss";
   return margin > 0 && total >= defense + margin ? "crit" : "hit";
+}
+
+/**
+ * What an attack does against a defense (null: none to beat). Rolled under a number: its own number settles it. A pool: its
+ * successes against the defense, and with none it always misses.
+ */
+export function attackOutcome(a: { expression: string; total: number }, defense: number | null, beats: Beats, margin: number): Outcome {
+  const g = goalIn(a.expression);
+  if (g?.op === "<=") return a.total <= g.value ? "hit" : "miss";
+  if (g && a.total < 1) return "miss";
+  return defense === null ? "hit" : outcomeOf(a.total, defense, beats, margin);
 }
 
 /** A message as a player gets it: no hidden targets, no deltas. */
