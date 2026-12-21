@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { RULE_LIMITS, cleanSystem, withMoved, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
+import { RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -90,12 +90,10 @@ function Effects() {
     <div className="system-form effects">
       <LibraryRow kinds={["json"]} onPick={async (id, title) => {
         await run(async () => {
-          const file = await readBook(id).catch(() => null), sys = file ? undefined : await readFromLibrary(id, title);
-          const from = file?.book.effects ?? sys!.effects, moved = file?.moved ?? (sys!.given?.movedOnly ? sys!.actions?.library : undefined) ?? [];
+          const from = (await readBook(id).catch(() => null))?.effects ?? (await readFromLibrary(id, title)).effects;
           if (!from.length) throw new Error(t("effects.notEffectsFile"));
           const now = source.get().system.effects, had = new Set(now.map(e => e.name.toLowerCase()));
           await setEffects(withEffects(now, from.map(e => plainOf({ ...e, id: "" }))));
-          if (moved.length) { const at = source.get().system; source.setSystem(cleanSystem({ ...at, actions: withMoved(at.actions, moved) })); }
           return t("effects.broughtIn", { n: from.filter(e => !had.has(e.name.toLowerCase())).length });
         });
       }} />

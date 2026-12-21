@@ -6,7 +6,6 @@ import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type Turn
 import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
-import { movedToActions } from "./effectMoves";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { EFFECT_TRIGGERS, EFFECT_WHEN, adds, cleanEffectRes, cleanEffectValue, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
@@ -61,7 +60,7 @@ export type TableEffect = { name: string; mods: { rollable: string; value: Effec
 export const TABLE_EFFECTS = { effects: 600, mods: 40, rollable: 80, value: 999 };
 /**
  * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4").
- * What it costs and who resists it are the action's that puts it on (effectMoves.ts: older systems had them here).
+ * What it costs and who resists it are the action's that puts it on.
  */
 export type EffectOptions = { duration?: string;
   /** the resources it changes while it lasts, or each turn (effectResources.ts); and whether it ends once what it gave is used up (a shield) */
@@ -440,7 +439,7 @@ export function cleanSystem(raw: any): System {
     count: whole(r.count, 1, 5, D20.count), die, way: ROLL_WAYS.includes(r.way) ? r.way : D20.way,
     success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), explode: bool(r.explode, D20.explode),
   };
-  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = movedToActions(cleanActionRules(raw?.actions), raw?.effects);
+  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions);
   return {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },

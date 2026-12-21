@@ -3,8 +3,7 @@
 // on another table. No game is named here: a file's name comes from the file, or from whoever saves it.
 import { LIMITS } from "./limits";
 import { DEFAULT_SYSTEM, bestOf, cleanConverters, cleanSystem, cleanTableEffects, type SheetConverter, type System, type TableEffect } from "./system";
-import { cleanActionRules, hasActionRules } from "./actionRules";
-import { withMoved } from "./effectMoves";
+import { hasActionRules } from "./actionRules";
 import { TOKEN_KINDS, type Resource, type ResourceDraft, type TokenKind } from "./tokens";
 
 export const SYSTEM_FORMAT = "criticaltable-system";
@@ -39,8 +38,6 @@ export type SystemGiven = {
   rolls?: Record<string, unknown>; criticals?: Record<string, unknown>; measures?: Record<string, unknown>; targets?: Record<string, unknown>; turns?: Record<string, unknown>;
   /** the resources as written, to tell which of their fields the file sets */
   resources?: Record<string, unknown>[];
-  /** it said nothing of actions: those it has came from its effects' saves and costs (effectMoves.ts), and add to the table's */
-  movedOnly?: true;
 };
 export type ReadSystem = SystemFile & { given: SystemGiven };
 
@@ -64,7 +61,6 @@ function givenOf(raw: Record<string, unknown>): SystemGiven {
     out[k] = picked;
   }
   if (Array.isArray(raw.resources)) out.resources = raw.resources.filter(isObject);
-  if (!hasActionRules(cleanActionRules(raw.actions))) out.movedOnly = true;
   return out;
 }
 
@@ -183,8 +179,7 @@ export function systemOf(file: SystemFile & { given?: SystemGiven }, table: Syst
     targets: { ...table.targets, ...g.targets, marks }, turns: { ...table.turns, ...g.turns }, effects: withEffects(table.effects, file.effects),
     converters: withConverters(table.converters, file.converters ?? []),     // a file without any leaves the table's
     models: table.models,                                                      // a file of the master's library: the table keeps its own
-    // a whole block: the file's, when it has one
-    actions: !file.actions || !hasActionRules(file.actions) ? table.actions : file.given?.movedOnly ? withMoved(table.actions, file.actions.library) : file.actions,
+    actions: file.actions && hasActionRules(file.actions) ? file.actions : table.actions,   // a whole block: the file's, when it has one
   });
 }
 
