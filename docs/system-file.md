@@ -101,7 +101,7 @@ Up to 50 bars or numbers shown on tokens. Each has a `name` (up to 20 characters
 
 ## effects
 
-What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`; a value may be multiplied or divided, rounding down: `"%Imagens*2"`, `"%Nível/2+1"`), worked out once, when it's put on. Up to 600 effects, names up to 40 characters, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`), a `save` (the sheet roll its targets are asked to roll against it, like `"Fortitude"`, in a pop-up) and an `onSave` (the name of the effect put instead on those who make it; none: nothing put). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
+What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`; a value may be multiplied or divided, rounding down: `"%Imagens*2"`, `"%Nível/2+1"`), worked out once, when it's put on. Up to 600 effects, names up to 40 characters, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`). Who resists it and what it costs are said by the action that puts it on (see `actions`). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
 
 An effect may also change its bearer's resources through `res`, a list of up to 8 changes. Each change has a `resource` (the name of a table resource), a `value` (a whole number, not 0, up to ±9999, or dice like `"1d4"`: rolled when it's put on, or each turn) and a `when`:
 
@@ -123,7 +123,6 @@ More an effect may have:
 | Field | Does |
 |---|---|
 | `start` | `true`: its `"turn"` changes come at the start of its bearer's turn, not the end |
-| `cost` | what it costs whoever puts it on: up to 4 `{ "resource", "value", "each" }`; `value` 1–999, taken once, or with `each: true` at each of their turns while it lasts (a kept area, a channelled heal) |
 | `self` | another effect (by name) put on whoever puts this one on, for as long (a trade-off: −Defense for +Attack) |
 | `light` | a light around its bearer while it lasts: `{ "level": "normal" \| "twilight" \| "dark", "range": 1–1000 (grid unit), "color": "#rrggbb" }` (no color on `dark`) |
 | `group` | effects of the same group don't add up: on each roll only the biggest bonus and the biggest penalty count, and of their damage rules only the biggest of each kind (two blessings) |
@@ -204,6 +203,8 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields); the builder edits them under its steps. See the sheet's `action`.
+
+An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts). Files from before, with `save`, `onSave` and `cost` on the effects, still open: those go to the library's actions that put the effect on, or to a new action of the effect's name.
 
 An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`, how many times it may be used each round, scene or day. Casting it spends one; with none left it isn't cast. Its bearer keeps what's left as an effect named `◷ ` and the action's name (`◷ Fúria`, shown `1/3`), gone (all back) at its bearer's next turn (`round`), at the scene's end (`scene`), or when the master removes it (`day`).
 

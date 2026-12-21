@@ -23,6 +23,7 @@ import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
+import { saidInLibrary } from "../../../shared/sheet/action";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
 import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
@@ -198,11 +199,13 @@ export function TargetRoll({ at }: { at: Aim }) {
   // an opposed roll (a maneuver): the targets roll one of these against the test, higher wins; no defense, no critical
   const [vsText, setVsText] = useState(() => at.vs?.join(", ") ?? ""), vs = vsText.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6), opposing = vs.length > 0;
   const tested = defends || opposing;
-  // the targets' save (System -> Rolls: rolled by the targets): its name, DC and what a success does; an action's resistance fills it
+  // the save against the roll and what it puts on: its name, asked of the targets; rolled by them (System -> Rolls), also its DC and what a success does; an action's resistance fills it
   const asksSave = from.saveBy === "targets";
   const [saveName, setSaveName] = useState(at.resist?.save ?? ""), [saveDc, setSaveDc] = useState(at.resist?.dc ?? "");
   // "" the table's rule, none, half, or "o:" and an outcomes list's option (System -> Lists)
   const [saveOn, setSaveOn] = useState(() => at.resist?.onSuccess === "none" || at.resist?.onSuccess === "half" ? at.resist.onSuccess : at.resist?.outcome ? `o:${at.resist.outcome}` : "");
+  // the effect left on who resists, instead of the roll's
+  const [resisted, setResisted] = useState(at.resisted ?? "");
   const outcomes = useMemo(() => { const names = outcomeLists(tableRules()).flatMap(l => l.options.map(o => o.name));
     return at.resist?.outcome && !names.includes(at.resist.outcome) ? [at.resist.outcome, ...names] : names; }, [at.resist?.outcome]);
   const saveOutcome = () => {
@@ -260,22 +263,43 @@ export function TargetRoll({ at }: { at: Aim }) {
   const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects));
   const firstEffect = () => {
     const name = known.find(k => same(k.name, at.label))?.name ?? known[0]?.name;     // "/r effect Net" picks it
-    if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); costsOfEffect(name); }
+    if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); saidOf(name, at.action === undefined); }
   };
   useEffect(() => { if (way === "effect") firstEffect(); }, [way]);
+  // opened with effects (a spell's step, an attack's): the save its action doesn't say, as the system's library has it
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
+  useEffect(() => { if (effects[0]) saidOf(effects[0].name, false); }, []);
   const lasts = (name: string) => at.lasts ?? known.find(k => k.name === name)?.duration ?? "";
-  /** An effect picked brings what the master says it costs its caster (rows not there yet). */
-  const costsOfEffect = (name: string) => setCosts(all => {
-    const out = [...all];
-    for (const c of known.find(k => k.name === name)?.cost ?? []) {
-      const r = resources.find(x => same(x.name, c.resource));
-      if (r && out.length < MAX_COSTS && !out.some(x => x.res === r.id && x.each === !!c.each)) out.push({ n: c.value, res: r.id, each: !!c.each });
-    }
-    return out;
-  });
+  /**
+   * What the system's library says of the action that puts an effect on fills what isn't said here: its save and what's left on who
+   * resists. An effect picked by hand (`picked`) brings the costs of the action of its name too (rows not there yet); an action
+   * being used charges its own, and only its library's each-turn cost is added, when it has none.
+   */
+  const filledSave = useRef<{ save: string; dc: string; on: string; resisted: string } | null>(null);
+  const saidOf = (name: string, picked: boolean) => {
+    const rules = tableRules(), look = (ref: string) => { const v = valueOf(ref); if (v === undefined) throw new FormulaError("name", ref); return v; };
+    const own = at.action ? saidInLibrary(rules, at.action, look) : undefined, said = own ?? saidInLibrary(rules, name, look);
+    // what an effect picked before filled goes with it
+    const was = filledSave.current, mine = !!was && was.save === saveName && was.resisted === resisted;
+    if (!saveName.trim() || mine) {
+      const r = said?.resist, o = r?.outcome ? `o:${r.outcome}` : r?.onSuccess === "none" || r?.onSuccess === "half" ? r.onSuccess : "";
+      filledSave.current = { save: r?.save ?? "", dc: r?.dc ?? "", on: o, resisted: said?.resisted ?? "" };
+      setSaveName(r?.save ?? ""); setSaveDc(r?.dc ?? ""); setSaveOn(o); setResisted(said?.resisted ?? "");
+    } else if (!resisted && said?.resisted && same(said.resist?.save ?? saveName, saveName)) setResisted(said.resisted);
+    const adds = (said?.costs ?? []).filter(c => picked || (c.each && at.action !== undefined));
+    if (adds.length) setCosts(all => {
+      const out = [...all];
+      if (!picked && out.some(x => x.each)) return all;
+      for (const c of adds) {
+        const r = resources.find(x => same(x.name, c.resource));
+        if (r && out.length < MAX_COSTS && !out.some(x => x.res === r.id && x.each === !!c.each)) out.push({ n: c.value, res: r.id, each: !!c.each });
+      }
+      return out;
+    });
+  };
   // what the effects' formulas ask of the roller ("5+%CHA"): a resource's value, or a sheet roll's fixed part; one it hasn't counts 0
   const made = (name: string) => known.find(k => same(k.name, name));
-  const refs = (name: string) => { const m = made(name); return [m, m?.onSave ? made(m.onSave) : undefined].flatMap(formulasOf).flatMap(refsOf); };
+  const refs = (name: string) => [made(name), made(resisted)].flatMap(formulasOf).flatMap(refsOf);
   const valueOf = (ref: string): number | undefined => {
     const own = Object.entries(at.given ?? {}).find(([k]) => same(k, ref));     // the action's own field first (Bênção's Bônus)
     if (own) return own[1];
@@ -287,7 +311,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     return roll ? fixedPart(roll.roll) : undefined;
   };
   /** a parameter's default, when neither the action nor the sheet gives it */
-  const byDefault = (ref: string, name: string) => [made(name), made(made(name)?.onSave ?? "")].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
+  const byDefault = (ref: string, name: string) => [made(name), made(resisted)].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
   // the effects' parameters of words ("Elemento"): typed here, else the action's field of that name, else the parameter's own
   const [said, setSaid] = useState<Record<string, string>>({});
   const wordsOf = (name: string) => textParams(made(name));
@@ -336,7 +360,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setAgainst(defenseNamed(setup.defense)); setMore([]); setCritTyped(null);
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
-    setEffects(effectsOf(setup.effects));
+    const puts = effectsOf(setup.effects);
+    setEffects(puts);
+    if (puts[0]) saidOf(puts[0].name, false);
     if (offer(setup.turn)) setTurnCost(offer(setup.turn)!);
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
   };
@@ -392,7 +418,8 @@ export function TargetRoll({ at }: { at: Aim }) {
     const [head, ...rest] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
-    const dc = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
+    const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
+    const saveFor = !opposing && way !== "heal" && saveName.trim() ? { save: saveName.trim(), ...(resisted ? { onSave: resisted } : {}) } : {};
     if (!sends) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
@@ -401,7 +428,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
-      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null })), vars: varsOf(effects.map(e => e.name)),
+      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...saveFor })), vars: varsOf(effects.map(e => e.name)),
       ...(Object.keys(textsFor(effects.map(e => e.name))).length ? { texts: textsFor(effects.map(e => e.name)) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}),
@@ -511,10 +538,11 @@ export function TargetRoll({ at }: { at: Aim }) {
           </div>
         )}
         {way === "hurt" && tested && (opposing || !noTest) && big && luckRow(attack)}
-        {asksSave && !opposing && way !== "save" && way !== "heal" && (
+        {(asksSave || (mayEffect && effects.length > 0)) && !opposing && way !== "save" && way !== "heal" && (
           <div className="target-roll-row target-roll-line" title={tr("chat.targetSave.hint")}><span className="target-roll-caption">{tr("chat.targetSave")}</span>
             <input className="session-input-text" list="target-roll-saves" aria-label={tr("chat.targetSave")} placeholder={tr("chat.targetSave")} value={saveName} maxLength={40} onChange={e => setSaveName(e.target.value)} />
             <datalist id="target-roll-saves">{from.saveFrom.map(x => <option key={x} value={x} />)}</datalist>
+            {asksSave && <>
             <input className="session-input-text target-roll-turns" aria-label={tr("chat.targetSave.dc")} placeholder={tr("chat.targetSave.dc")} value={saveDc} maxLength={LIMITS.chatText} onChange={e => setSaveDc(e.target.value)} />
             <select className="select-dropdown" aria-label={tr("gm.actions.onSuccess")} value={saveOn} onChange={e => setSaveOn(e.target.value)}>
               <option value="">{tr("chat.targetSave.rule")}</option>
@@ -522,6 +550,13 @@ export function TargetRoll({ at }: { at: Aim }) {
               {outcomes.map(x => <option key={x} value={`o:${x}`}>{x}</option>)}
             </select>
             {came(saveDc)}
+            </>}
+            {mayEffect && effects.length > 0 && saveName.trim() && (
+              <select className="select-dropdown" aria-label={tr("gm.actions.resisted")} title={tr("gm.actions.resisted")} value={made(resisted)?.name ?? ""} onChange={e => setResisted(e.target.value)}>
+                <option value="">{tr("chat.targetSave.leaves")}</option>
+                {known.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
+              </select>
+            )}
           </div>
         )}
         {way === "hurt" && defends && !noTest && !opposing && !pool && big && (
@@ -600,7 +635,7 @@ export function TargetRoll({ at }: { at: Aim }) {
           <div className="target-roll-effects">
             {(big ? effects : alone ? effects.slice(0, 1) : []).map((e, i) => (
               <div key={i} className="target-roll-row target-roll-effect">
-                <select className="select-dropdown" aria-label={tr("chat.effectName")} value={e.name} onChange={v => { fx(i, { name: v.target.value, turns: lasts(v.target.value) }); costsOfEffect(v.target.value); }}>
+                <select className="select-dropdown" aria-label={tr("chat.effectName")} value={e.name} onChange={v => { fx(i, { name: v.target.value, turns: lasts(v.target.value) }); saidOf(v.target.value, at.action === undefined); }}>
                   {known.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
                 </select>
                 <input className="session-input-text target-roll-turns" maxLength={12} aria-label={tr("chat.turns")} placeholder={tr("chat.turns")} title={tr("effects.duration")}
@@ -617,7 +652,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                 })()}
               </div>
             ))}
-            {big && effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); costsOfEffect(known[0]!.name); }}>+ {tr("chat.effect")}</button>}
+            {big && effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); saidOf(known[0]!.name, at.action === undefined); }}>+ {tr("chat.effect")}</button>}
           </div>
         )}
         </>)}

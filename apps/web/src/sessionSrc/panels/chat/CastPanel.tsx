@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, addedCost, castFacts, costResource, optionText, timesOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, addedCost, castFacts, costResource, optionText, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
@@ -40,6 +40,8 @@ export function CastPanel({ at }: { at: Cast }) {
   const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
   const paid = useRef(!costs?.length);
+  // what it takes each turn goes with the first step that puts an effect on (there it can last)
+  const lasting = steps.findIndex(s => s.do === "effect" || !!s.effect);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
   const next = steps.findIndex((_, i) => !done.includes(i));
@@ -54,9 +56,11 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
+    const costsNow = [...(!paid.current && costs ? costs : []), ...(i === lasting && !done.includes(i) ? upkeepOf(applied.action) : [])];
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
-      ...(!paid.current && costs ? { costs } : {}), ...(facts.resist ? { resist: resistFor(facts.resist) } : {}) });
+      ...(costsNow.length ? { costs: costsNow } : {}), ...(facts.resist ? { resist: resistFor(facts.resist) } : {}),
+      ...(facts.resisted ? { resisted: facts.resisted } : {}), action: at.name ?? "" });
     open.current = i;
     return true;
   };
@@ -109,7 +113,8 @@ export function CastPanel({ at }: { at: Cast }) {
           {over && ` · ${t("chat.cast.over")}`}
         </p>
       )}
-      {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}</p>}
+      {facts.upkeep.length > 0 && <p className="cast-panel-facts">{t("gm.actions.upkeep")}: {facts.upkeep.map(c => `${c.value ?? "?"} ${c.resource}`).join(", ")}</p>}
+      {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}{facts.resisted && ` · ${t("gm.actions.resisted")}: ${facts.resisted}`}</p>}
       {at.action.uses && <p className="cast-panel-facts">{t("gm.actions.uses")}: {at.action.uses.n}/{t(`gm.actions.uses.${at.action.uses.per}`)}</p>}
       {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}
       {options.length > 0 && (

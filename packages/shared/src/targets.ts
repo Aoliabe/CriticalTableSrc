@@ -91,8 +91,8 @@ export type Outcome = "hit" | "miss" | "crit";
 /** An attack hits a defense at ≥ ("ge") or only above it ("gt"). */
 export type Beats = "ge" | "gt";
 /**
- * An effect someone put on the targets with the roll. `save`: the saving throw its targets are asked for (the master's effect says so);
- * `onSave`: the effect put instead on a target that made it.
+ * An effect someone put on the targets with the roll. `save`: the saving throw its targets are asked for (the action that put
+ * it on says so); `onSave`: the effect put instead on a target that made it (the action's "if resisted").
  */
 /** `vars`: the caster's values its formulas ask for ("5+%CHA"), sent with the roll. */
 export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null; until?: EffectUntil }; vars?: Vars;
@@ -164,7 +164,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the tokens that made their saving throw */ saved?: string[];
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
   /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] } & SaveOutcomeSaid; label?: string; targets: string[]; resources: number[];
-  /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null }[]; secret?: boolean;
+  /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null; /** the saving throw against it, and the effect left on who makes it */ save?: string; onSave?: string }[]; secret?: boolean;
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
   costs?: RollCost[];

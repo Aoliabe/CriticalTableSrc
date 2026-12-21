@@ -7,7 +7,7 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putOn, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
-  playEffects, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered,
+  playEffects, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -295,7 +295,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (!token) continue;
         // a target that saved gets the effect's own "on a save" effect, or the effect as the table says (System -> Rolls)
         const put = (t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" || t.save?.effects === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars, texts: e.texts }]
-          : (t.save?.effects ?? rules.saveEffects) === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, t.save?.effects ?? rules.saveEffects) ?? null }]);
+          : (t.save?.effects ?? rules.saveEffects) === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, t.save?.effects ?? rules.saveEffects) ?? null }])
+          .filter((e, i, all) => !saved || all.findIndex(x => x.name.toLowerCase() === e.name.toLowerCase()) === i);      // "if resisted" is one for all the action puts
         if (!put.length) continue;
         const d = draft(token), once = sheets.get(id) ?? {};
         sheets.set(id, once);
@@ -404,8 +405,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const turnsFor = (raw: unknown) => turnsOf(raw, dice => roll(dice).total);
         for (const e of raw.effects.slice(0, MAX_EFFECTS)) {
           const name = nameLine(e?.name, LIMITS.effectName), made = name ? master(name) : undefined;
-          // the master's effect: its save roll, and what's left on a save (lasting its own duration)
-          const left = made?.save && made.onSave ? made.onSave : "", leftMade = left ? master(left) : undefined;
+          // the action's save against it, and what's left on a save: an effect of the table's (lasting its own duration)
+          const save = nameLine(e?.save, TABLE_EFFECTS.rollable) ?? "", leftMade = save && typeof e?.onSave === "string" ? master(e.onSave.trim()) : undefined;
           // the caster's values its formulas ask for (the roller's browser reads them off the sheet): kept as they are now
           const vars = withParams(cleanVars(raw.vars, [made, leftMade].flatMap(m => formulasOf(m)).flatMap(refsOf)), [made, leftMade]);
           // the words its parameters of words are told ("Elemento": "fogo"), else their own
@@ -413,8 +414,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           // "scene" or "fight" sent (the action's duration): until then
           const sent = typeof e?.turns === "string" ? e.turns.trim().toLowerCase() : "", until = isUntil(sent) ? sent : undefined;
           const leftUntil = isUntil(leftMade?.duration) ? leftMade!.duration : undefined;
-          if (name) effects.push({ name, turns: until ? null : turnsFor(e?.turns), ...(until ? { until } : {}), ...(made?.save ? { save: made.save } : {}),
-            ...(left ? { onSave: { name: leftMade?.name ?? left, turns: leftUntil ? null : turnsFor(leftMade?.duration), ...(leftUntil ? { until: leftUntil } : {}) } } : {}),
+          if (name) effects.push({ name, turns: until ? null : turnsFor(e?.turns), ...(until ? { until } : {}), ...(save ? { save } : {}),
+            ...(leftMade ? { onSave: { name: leftMade.name, turns: leftUntil ? null : turnsFor(leftMade.duration), ...(leftUntil ? { until: leftUntil } : {}) } } : {}),
             ...(vars ? { vars } : {}), ...(texts ? { texts } : {}) });
           // what it puts on the caster too (a trade-off)
           const self = made?.self ? master(made.self) : undefined;

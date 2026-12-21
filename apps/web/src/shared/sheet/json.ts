@@ -502,7 +502,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     if (e.action) {
       workFields(e.action, look);
-      if (e.action.cost) workCosts(e.action, look);
+      if (e.action.cost || e.action.upkeep) workCosts(e.action, look);
       if (e.action.options) workOptions(e.action, look);
       // the passives that count now (a box unticked turns one off)
       workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map(p => ({ label: p.label, passive: p.passive! })), look);

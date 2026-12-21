@@ -1116,6 +1116,10 @@ gm.actions.onSuccess,On a success,No sucesso
 gm.actions.onSuccess.none,negates,anula
 gm.actions.onSuccess.half,half,metade
 gm.actions.onSuccess.partial,partial,parcial
+gm.actions.resisted,If resisted,Se resistir
+gm.actions.resisted.hint,Effect left on who saves,Efeito que fica em quem resiste
+gm.actions.upkeep,Each turn,A cada turno
+gm.actions.upkeep.hint,What its caster pays each turn while its effect lasts,O que quem usa paga a cada turno enquanto o efeito durar
 gm.actions.whenHit,When hit,Ao ser atingido
 gm.actions.whenHit.hint,"Its bearer may use it when hit, paying its cost","Quem o tem pode usá-lo ao ser atingido, pagando seu custo"
 gm.actions.whenHit.half,halves the damage,reduz o dano à metade
@@ -1196,12 +1200,8 @@ effects.valueOf,How much {name} changes,Quanto muda {name}
 effects.noRollables,No sheet read yet,Nenhuma ficha lida ainda
 effects.nameIt,Give the effect a name.,Dê um nome ao efeito.
 effects.duration,"Duration (turns or dice, as 1d4)","Duração (turnos ou dados, como 1d4)"
-effects.save,Save roll,Rolagem de resistência
-effects.onSave,Effect left on a save,Efeito que fica quem resiste
 effects.badDuration,"The duration is a number of turns or dice, as 1d4+1.","A duração é um número de turnos ou dados, como 1d4+1."
 effects.lasts,{n} turns,{n} turnos
-effects.saveShort,save {name},resiste com {name}
-effects.onSaveShort,saved: {name},resistiu: {name}
 chat.rollSave,Roll {save} for {name},Rolar {save} de {name}
 chat.markSaved,{name} saved,{name} resistiu
 chat.notSaved,{name} didn't save,{name} não resistiu
@@ -2091,6 +2091,7 @@ chat.saveReacts,Spends a reaction,Gasta uma reação
 chat.targetSave,Targets save,Alvos resistem
 chat.targetSave.hint,The save the targets roll before it lands; empty: none,O teste que os alvos rolam antes de acertar; vazio: nenhum
 chat.targetSave.dc,DC,CD
+chat.targetSave.leaves,Resisted: no other effect,Resistiu: nenhum outro efeito
 chat.targetSave.rule,System rule,Regra do sistema
 chat.saveAsked,{save} DC {dc},{save} CD {dc}
 chat.saveWaiting,Waiting: {names},Aguardando: {names}
@@ -2264,8 +2265,6 @@ effects.on.add,Trigger,Gatilho
 effects.on.remove,Remove trigger,Remover gatilho
 gm.ruleByNumber,A number,Um número
 effects.changesRolls,changes {n} rolls,muda {n} rolagens
-effects.noSave,No save roll,Sem resistência
-effects.noSaves,"Name the saving throws in System → Rolls, ""Saving throws with""","Nomeie os testes de resistência em Sistema → Rolagens, ""Testes de resistência com"""
 gm.ruleTypeMore,type or element,tipo ou elemento
 effects.lastsHow,How long it lasts,Quanto tempo dura
 effects.untilTurns,Turns,Turnos
@@ -2378,7 +2377,6 @@ chat.costWhen,Paid when,Pago quando
 chat.costOnce,Once,Uma vez
 chat.costEachTurn,Each turn,A cada turno
 chat.enteredArea,Entered the area,Entrou na área
-effects.costs,Costs the caster,Custa a quem usa
 effects.turnEnd,Each turn: at its end,Cada turno: no fim
 effects.turnStart,Each turn: at its start,Cada turno: no início
 effects.self,Also on the caster,Também em quem usa

@@ -85,6 +85,7 @@ export function ActionsSection() {
   const { system, setSystem, resources } = useSystem();
   const a = system.actions;
   return <ActionBuilder rules={withGame(a, gameLists(system.targets, resources, system.effects))} saves={system.targets.saveFrom} unit={system.measures.unit}
+                        effects={system.effects.map(e => e.name)} resources={resources.map(r => r.name)}
                         keep={library => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, library }) }))} />;
 }
 
@@ -357,7 +358,7 @@ function keptBuilt(): Built {
   return emptyBuilt();
 }
 
-function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves: string[]; unit: string; keep: (l: LibraryAction[]) => void }) {
+function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules: ActionRules; saves: string[]; unit: string; effects: string[]; resources: string[]; keep: (l: LibraryAction[]) => void }) {
   const [b, setB] = useState<Built>(keptBuilt);
   const library = rules.library, same = (x: LibraryAction) => x.label.toLowerCase() === b.label.trim().toLowerCase();
   const kept = library.some(same);
@@ -419,7 +420,7 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
         })}
         <div className="actions-row">
           <span>{t("gm.actions.resist")}</span>
-          {pick(a.resist?.save, saves, v => put({ resist: v ? { ...a.resist, save: v } : undefined }), t("gm.actions.resist"))}
+          {pick(a.resist?.save, saves, v => put(v ? { resist: { ...a.resist, save: v } } : { resist: undefined, resisted: undefined }), t("gm.actions.resist"))}
           {a.resist && (
             <select className="select-dropdown" aria-label={t("gm.actions.onSuccess")} value={a.resist.onSuccess ?? (a.resist.outcome ? `o:${a.resist.outcome}` : "")}
                     onChange={e => { const v = e.target.value, { onSuccess: _o, outcome: _x, ...r } = a.resist!;
@@ -430,6 +431,20 @@ function ActionBuilder({ rules, saves, unit, keep }: { rules: ActionRules; saves
                 .map(o => <option key={o} value={`o:${o}`}>{o}</option>)}
             </select>
           )}
+        </div>
+        {(a.resist || a.resisted) && (
+          <div className="actions-row" title={t("gm.actions.resisted.hint")}>
+            <span>{t("gm.actions.resisted")}</span>
+            {pick(a.resisted, effects, v => put({ resisted: v }), t("gm.actions.resisted"))}
+          </div>
+        )}
+        <div className="actions-row" title={t("gm.actions.upkeep.hint")}>
+          <span>{t("gm.actions.upkeep")}</span>
+          <input className="session-input-text actions-num" placeholder="—" aria-label={t("gm.actions.upkeep")} value={a.upkeep?.[0]?.formula ?? ""}
+                 onChange={e => { const v = e.target.value, rest = a.upkeep?.slice(1) ?? [];
+                   const all = v ? [{ ...a.upkeep?.[0], resource: a.upkeep?.[0]?.resource ?? costOf(filledAction(a, rules).cost?.[0]) ?? resources[0] ?? "PM", formula: v }, ...rest] : rest;
+                   put({ upkeep: all.length ? all : undefined }); }} />
+          {a.upkeep?.[0] && pick(a.upkeep[0].resource, resources, v => put({ upkeep: v ? at(a.upkeep!, 0, { resource: v }) : undefined }), t("chat.spendResource"))}
         </div>
         <div className="actions-row" title={t("gm.actions.whenHit.hint")}>
           <span>{t("gm.actions.whenHit")}</span>
@@ -677,6 +692,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   });
   workCosts(a, look);
   const cost = (a.cost ?? []).map(c => `${c.value ?? c.formula} ${costResource(c)}${c.most ? ` (${t("gm.actions.most")}: ${c.max ?? c.most})` : ""}`).join(", ");
+  const upkeep = (a.upkeep ?? []).map(c => `${c.value ?? c.formula} ${costResource(c)}`).join(", ");
   const dcField = kind?.fields.find(f => f.role === "dc" && a.resist?.dc === `%{${f.name}}`);
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : a.resist.outcome ? `, ${a.resist.outcome}` : ""}` : "";
@@ -684,7 +700,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, resist, hitBy, uses, ...steps, ...options].filter(Boolean);
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);
 }
 
 /** What a cost line pays with, as the action now says it (a field's resource as its value). */

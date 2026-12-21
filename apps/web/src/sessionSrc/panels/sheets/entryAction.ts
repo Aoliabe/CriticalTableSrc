@@ -57,7 +57,7 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   for (const p of action?.passives ?? []) if (p.say) void say(`${name} · ${p.label}: ${p.say}`.slice(0, LIMITS.chatText)).catch(() => {});
   if (action && castable(action)) {
     // options that change its fields work it out again on the sheet (its costs, DC and dice follow them)
-    cast({ label: name, roller: token, action, ...(e.cost ? { costs: e.cost } : {}), ...(live && e.action ? { rework: (a: Action) => reworkAction(live.sheet, live.fx, e, a) } : {}) });
+    cast({ label: name, name: e.label, roller: token, action, ...(e.cost ? { costs: e.cost } : {}), ...(live && e.action ? { rework: (a: Action) => reworkAction(live.sheet, live.fx, e, a) } : {}) });
     openChat(true);
     return;
   }
@@ -68,7 +68,7 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
-    ...(Object.keys(picks).length ? { picks } : {}) });
+    ...(e.action ? { action: e.label } : {}), ...(action?.resisted ? { resisted: action.resisted } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }
 

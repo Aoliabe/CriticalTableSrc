@@ -6,6 +6,7 @@ import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type Turn
 import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
+import { movedToActions } from "./effectMoves";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
 import { EFFECT_TRIGGERS, EFFECT_WHEN, adds, cleanEffectRes, cleanEffectValue, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
@@ -59,16 +60,14 @@ export type Rolls = {
 export type TableEffect = { name: string; mods: { rollable: string; value: EffectValue }[] } & EffectOptions;
 export const TABLE_EFFECTS = { effects: 600, mods: 40, rollable: 80, value: 999 };
 /**
- * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4");
- * the saving throw its targets are asked for (a sheet roll's name: "Fortitude"); and the effect left on those who make it.
+ * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4").
+ * What it costs and who resists it are the action's that puts it on (effectMoves.ts: older systems had them here).
  */
-export type EffectOptions = { duration?: string; save?: string; onSave?: string;
+export type EffectOptions = { duration?: string;
   /** the resources it changes while it lasts, or each turn (effectResources.ts); and whether it ends once what it gave is used up (a shield) */
   res?: EffectRes[]; spent?: boolean;
   /** its "each turn" changes come at the start of its bearer's turn (none: at its end) */
   start?: boolean;
-  /** what it costs whoever puts it on (by resource name): once, or each of their turns while it lasts (a kept area, a channelled heal) */
-  cost?: EffectCost[];
   /** another of the master's effects it puts on whoever puts it on, for as long (a trade-off: -Defense for +Attack) */
   self?: string;
   /** what it changes in its bearer's turn (System -> Turn economy): +1 action, moves = 0… */
@@ -139,7 +138,7 @@ function cleanTriggers(raw: unknown, counted: boolean): EffectTrigger[] {
   }
   return out;
 }
-/** A cost of an effect to its caster: so much of a resource, once or each of their turns. */
+/** A cost of putting an effect on, to its caster: so much of a resource, once or each of their turns. */
 export type EffectCost = { resource: string; value: number; each?: boolean };
 export const EFFECT_COSTS = { count: 4, value: 999 } as const;
 /** Costs within limits: a resource name, a whole number above 0, each resource and way once. */
@@ -160,10 +159,10 @@ export const isDuration = (d: string) => DURATION.test(d) || isUntil(d);
 /** The options of an effect, within limits (none given: none kept). */
 export function cleanEffectOptions(raw: unknown): EffectOptions {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const duration = line(r.duration, 12).replace(/\s/g, ""), save = line(r.save, TABLE_EFFECTS.rollable), onSave = line(r.onSave, LIMITS.effectName);
+  const duration = line(r.duration, 12).replace(/\s/g, "");
   const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
   const start = r.start === true && res.some(x => x.when === "turn");
-  const cost = cleanEffectCosts(r.cost), self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
+  const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
   const group = line(r.group, LIMITS.effectName);
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
@@ -171,8 +170,8 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   // its count is one of its number parameters
   const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
-  return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(save ? { save } : {}), ...(onSave ? { onSave } : {}),
-    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(cost.length ? { cost } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
+  return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}),
+    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
     ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
     ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };
 }
@@ -441,7 +440,7 @@ export function cleanSystem(raw: any): System {
     count: whole(r.count, 1, 5, D20.count), die, way: ROLL_WAYS.includes(r.way) ? r.way : D20.way,
     success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), explode: bool(r.explode, D20.explode),
   };
-  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions);
+  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = movedToActions(cleanActionRules(raw?.actions), raw?.effects);
   return {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },

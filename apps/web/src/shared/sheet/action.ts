@@ -4,7 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { aimedRoll, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type UsesPer } from "@criticaltable/shared";
+import { aimedRoll, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -70,9 +70,13 @@ export type Action = {
   /** `n`: its DC worked out on the sheet (filled by `settle`) */
   /** `outcome`: an outcomes list's option, what a success does when it isn't one of RESIST_OUTCOMES */
   resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; outcome?: string; n?: number };
+  /** the effect put, instead of its own, on a target that resists (a name, or "%{Field}") */
+  resisted?: string;
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
+  /** what it costs too on each of its caster's turns, while what it put on lasts */
+  upkeep?: ActionCost[];
   /** used at most `n` times each round, scene or day: its bearer keeps what is left as an effect ("◷ Name"), refused at 0 */
   uses?: { n: number; per: UsesPer };
   steps: ActionStep[];
@@ -209,16 +213,20 @@ export function cleanAction(raw: unknown): Action | undefined {
     const dc = str(r.resist.dc, LIMIT.formula), on = r.resist.onSuccess, outcome = str(r.resist.outcome, LIMIT.word);
     out.resist = { save, ...(dc ? { dc } : {}), ...(RESIST_OUTCOMES.includes(on) ? { onSuccess: on } : outcome ? { outcome } : {}) };
   }
+  const resisted = str(r.resisted, LIMIT.label);
+  if (resisted) out.resisted = resisted;
   if (HIT_REACTIONS.includes(r.whenHit?.does)) {
     const by = str(r.whenHit.by, LIMIT.formula);
     out.whenHit = { does: r.whenHit.does, ...(by && r.whenHit.does !== "half" ? { by } : {}) };
   }
-  const cost: ActionCost[] = [];
-  for (const c of Array.isArray(r.cost) ? r.cost : []) {
-    const resource = str(c?.resource, LIMIT.word), formula = str(c?.formula ?? c?.value, LIMIT.formula), most = str(c?.most, LIMIT.formula);
-    if (resource && formula && cost.length < LIMIT.costs) cost.push({ resource, formula, ...(most ? { most } : {}) });
+  for (const k of ["cost", "upkeep"] as const) {
+    const cost: ActionCost[] = [];
+    for (const c of Array.isArray(r[k]) ? r[k] : []) {
+      const resource = str(c?.resource, LIMIT.word), formula = str(c?.formula ?? c?.value, LIMIT.formula), most = str(c?.most, LIMIT.formula);
+      if (resource && formula && cost.length < LIMIT.costs) cost.push({ resource, formula, ...(most ? { most } : {}) });
+    }
+    if (cost.length) out[k] = cost;
   }
-  if (cost.length) out.cost = cost;
   const uses = Math.round(Number(r.uses?.n));
   if (uses >= 1 && USES_PER.includes(r.uses?.per)) out.uses = { n: Math.min(uses, USES_MAX), per: r.uses.per };
   for (const s of Array.isArray(r.steps) ? r.steps.slice(0, LIMIT.steps) : []) {
@@ -355,6 +363,7 @@ export function addedCost(extra: Record<string, number>, c: { resource: string; 
  */
 export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: Record<string, number>; chosen: string[]; reworked: boolean } {
   let out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
+    ...(a.upkeep ? { upkeep: a.upkeep.map(c => ({ ...c })) } : {}),
     ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}),
     ...(a.picked ? { picked: { ...a.picked } } : {}) };
   const chosen: string[] = [], changed: string[] = [], taken = (a.options ?? []).map((o, i) => (o.n ? Math.max(0, Math.min(timesOf(o), Math.round(times[i] ?? 0))) : 0));
@@ -504,12 +513,13 @@ export function castFacts(a: Action) {
   const fields = Object.entries(a.fields ?? {}).map(([name, v]) => ({ name, value: String(a.worked?.[name] ?? v) }));
   // a cost worked out to 0 (a cantrip's slot, the slot of another level) isn't said; the roll pop-up still offers its row
   const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
+  const upkeep = (a.upkeep ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
-  return { fields, costs, resist: r ? { save: r.save, dc, onSuccess: r.onSuccess, ...(r.outcome ? { outcome: r.outcome } : {}) } : undefined, passives: (a.passives ?? []).map(p => p.label) };
+  return { fields, costs, upkeep, ...(a.resisted ? { resisted: a.resisted } : {}), resist: r ? { save: r.save, dc, onSuccess: r.onSuccess, ...(r.outcome ? { outcome: r.outcome } : {}) } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }
 
 export function workCosts(a: Action, look: (ref: string) => number) {
-  for (const c of a.cost ?? []) {
+  for (const c of [...(a.cost ?? []), ...(a.upkeep ?? [])]) {
     delete c.wrong; delete c.value; delete c.max; delete c.of;
     const field = /^%\{(.+)\}$|^%([\p{L}\p{N}_]+)$/u.exec(c.resource.trim());
     if (field) {
@@ -529,6 +539,28 @@ export function workCosts(a: Action, look: (ref: string) => number) {
       c.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
   }
+}
+
+/** What an action (worked out: `workCosts`) takes each turn of its caster, as the roll pop-up has it. */
+export const upkeepOf = (a: Action): EffectCost[] => (a.upkeep ?? []).flatMap(c => (c.value ? [{ resource: costResource(c), value: c.value, each: true as const }] : []));
+
+/**
+ * What the system's library says of an action of that name: its resistance (the DC as a formula the sheet works out), the effect left
+ * on who resists, its costs, once and each turn. For an effect put on by hand, and for a sheet's action that doesn't say.
+ */
+export function saidInLibrary(rules: ActionRules, label: string, look: (ref: string) => number): { resist?: Action["resist"]; resisted?: string; costs: EffectCost[] } | undefined {
+  const raw = rules.library.find(x => same(x.label, label)), clean = raw && cleanAction(raw.action);
+  if (!clean) return undefined;
+  const a = kindFilled(clean, rules);
+  workCosts(a, actionLookup(a, look, optionNumber(rules, a)));
+  // the DC's own fields, written out: what is left are the sheet's names
+  const out = (text: string, deep = 0): string => text.replace(/%\{([^}]+)\}|%([\p{L}\p{N}_]+)/gu, (m, x?: string, y?: string) => {
+    const k = deep > 3 ? undefined : Object.keys(a.fields ?? {}).find(f => same(f, (x ?? y)!));
+    return k === undefined ? m : `(${out(String(a.fields![k]).replace(/^\s*=/, ""), deep + 1)})`;
+  });
+  const dc = a.resist?.dc && out(a.resist.dc.replace(/^\s*=/, "")), plain = dc && /^\((-?\d+)\)$/.exec(dc)?.[1];
+  return { ...(a.resist ? { resist: { ...a.resist, ...(dc ? { dc: plain || dc } : {}) } } : {}), ...(a.resisted ? { resisted: a.resisted } : {}),
+    costs: [...(a.cost ?? []).flatMap(c => (c.value ? [{ resource: costResource(c), value: c.value }] : [])), ...upkeepOf(a)] };
 }
 
 /** A `use` command ("/r heal 2d8+3 Cura") as an action of one step. */
@@ -588,7 +620,7 @@ export function actionLasts(rules: ActionRules, a: Action | undefined): string |
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
 /** More to it than one roll: steps, a resistance or its fields, for the cast panel. */
-export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || Object.keys(a.fields ?? {}).length > 0 || !!a.options?.length;
+export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || !!a.upkeep || Object.keys(a.fields ?? {}).length > 0 || !!a.options?.length;
 /** Words the action says in the chat when used. */
 export const saidSteps = (a: Action) => a.steps.filter(s => s.do === "say").map(s => s.label!);
 
@@ -648,7 +680,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const said = saveName ? saidResist(save, fields[saveName]!, rules) : undefined;
   const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
-  const { resist: _, ...rest } = a;
+  const { resist: _, resisted: _r, ...rest } = a;
   const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
   // its kind's steps when it has none of its own; an attack's damage type and defense from its fields when it names none
   const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
@@ -660,6 +692,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     return k !== undefined ? String(fields[k]).trim() : kind.fields.some(f => same(f.name, name)) ? "" : undefined;
   };
   const empty = (text: string | undefined) => !!text && [...text.matchAll(REF)].some(m => valueOf(m[1] ?? m[2]!) === "");
+  const resisted = empty(a.resisted) ? "" : a.resisted?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
   const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).flatMap(s0 => {
     const s1 = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
     const s = s1.do === "atk" && !s1.defense && against ? { ...s1, defense: against } : s1;
@@ -680,7 +713,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
   const { picked, cells } = listPicks(kind, fields, rules);
   const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
-  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(whenHit ? { whenHit } : {}),
+  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
     ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };
