@@ -229,7 +229,7 @@ export function createServerApp({
   const board = createBoard({ repo: chatRepo, live, hooks });
   startExtensions(process.env.EXTENSIONS, { hooks, announce: (sessionId, body) => board.announce(sessionId, body) });
   const fight: FightService = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
-    dropArea: (...a) => drawings.drop(...a) });
+    dropArea: (...a) => drawings.drop(...a), ask: (...a) => targets.ask(...a), unask: (...a) => targets.unask(...a) });
   const fog: FogService = createFogService({ scenes, access, live, sight });
   const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset });
   scenes.onChange(maps.touched);

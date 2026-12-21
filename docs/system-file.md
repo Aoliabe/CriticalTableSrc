@@ -136,7 +136,7 @@ More an effect may have:
 | `count` | one of its `params` that the token keeps as a count: the effect's chip shows it with −/+ (for whoever may remove the effect), its values follow it, and it ends at 0 |
 | `step` | how much each −/+ moves the count (1–99, default 1) |
 | `keep` | `true`: it doesn't end at 0 (the count stays at 0) |
-| `on` | up to 4 triggers, each `{ "when", "count", "put", "remove", "end", "if" }`: `when` is `"hit"` (an attack hits its bearer), `"missed"` (an attack misses it) or `"turn"` (its bearer's turn starts); `count` moves the count (−99 to 99); `put` is an effect put on the attacker (at `"turn"`, on its bearer), lasting its own `duration` and using this effect's values; `remove` lists other effects it ends on its bearer, by name or tag; `end: true` ends it; `if` names a param: the trigger acts only while it isn't 0 |
+| `on` | up to 4 triggers, each `{ "when", "count", "put", "remove", "end", "if", "save" }`: `when` is `"hit"` (an attack hits its bearer), `"missed"` (an attack misses it), `"damage"` (a roll or another effect hurts it), `"turn"` (its bearer's turn starts) or `"end"` (it ends); `count` moves the count (−99 to 99); `put` is an effect put on the attacker (at `"hit"` and `"missed"`; else on its bearer), lasting its own `duration` and using this effect's values; `remove` lists other effects it ends on its bearer, by name or tag; `end: true` ends it; `if` names a param: the trigger acts only while it isn't 0; `save` asks a saving throw first (below) |
 
 ```json
 [
@@ -145,15 +145,22 @@ More an effect may have:
 ]
 ```
 
-Mirror images: three images, +2 Defense each (`Bônus` 6), one lost to each miss; the attacker is dazzled when the caster took the flash (`Clarão` 1, passed by the action's option):
+Mirror images: three images, +2 Defense each (`Bônus` 6), one lost to each miss. The spell's option `{ "name": "Clarão", "effects": "Clarão" }` puts the flash on along with it: each attacker who misses may be dazzled, the one who breaks the last image too:
 
 ```json
-{ "name": "Imagem Espelhada", "mods": [], "duration": "scene", "res": [{ "resource": "Defesa", "value": "%Bônus", "when": "while" }],
-  "params": [{ "name": "Bônus", "default": 6 }, { "name": "Clarão", "default": 0 }], "count": "Bônus", "step": 2,
-  "on": [{ "when": "missed", "count": -2 }, { "when": "missed", "put": "Ofuscado", "if": "Clarão" }] }
+[{ "name": "Imagem Espelhada", "mods": [], "duration": "scene", "res": [{ "resource": "Defesa", "value": "%Bônus", "when": "while" }],
+  "params": [{ "name": "Bônus", "default": 6 }], "count": "Bônus", "step": 2, "on": [{ "when": "missed", "count": -2 }] },
+ { "name": "Clarão", "mods": [], "on": [{ "when": "missed", "put": "Ofuscado", "save": { "name": "Fortitude" } }] }]
 ```
 
-An undone roll gives the count back and takes off what its triggers put. A trigger's `if` and the count's param are sent with the cast like the others.
+A trigger's `save`, `{ "name", "dc", "made" }`, is asked in the chat, and the trigger acts only on who fails it (`"made": true`: only on who makes it). `name` is the sheet roll; whoever would get the `put` rolls it, else the bearer. `dc` is a number or a formula of the effect's `params` and its bearer's resources; any other name in it is the damage taken. With no `dc` it's the DC of the action that put the effect on (its resistance's, else its kind's field with the role `"dc"`), or 10 when it was put on by hand:
+
+```json
+{ "when": "end", "end": true, "save": { "name": "Wisdom", "made": true } }
+{ "when": "damage", "end": true, "save": { "name": "Constitution", "dc": "max(10, %Damage/2)" } }
+```
+
+An undone roll gives the count back, takes off what its triggers put and takes back the saves they asked. A trigger's `if` and the count's param are sent with the cast like the others.
 
 A `rollable`, a `resource` or a turn `part` may name one of the action lists (`actions.lists`, like `"Perícias"`): it is each of that list's options, read when it is played, so editing the list changes the effect. A name written on its own wins over the same one from a list (`+2` on `"Perícias"` and `+4` on `"Furtividade"`: Furtividade gets +4). In the effects editor, each list that holds sheet rolls is a section: its "All" row is the list's name, then its options; a ⚠ marks an option no sheet has.
 
@@ -172,6 +179,12 @@ What a caster keeps going (concentration, sustained spells), up to 6: `{ "name",
 
 ```json
 "holds": [{ "name": "Concentration", "max": 1, "over": "oldest", "down": true }]
+```
+
+An effect with the hold's name gives its triggers to everything kept that way. Concentration, lost when hurt unless a save is made:
+
+```json
+{ "name": "Concentration", "mods": [], "on": [{ "when": "damage", "end": true, "save": { "name": "Constitution", "dc": "max(10, %Damage/2)" } }] }
 ```
 
 Tormenta20's is `{ "name": "Sustentada", "max": 1, "over": "refuse" }`, with the cost in each action's `upkeep`. They merge by name with the table's, the file's first.
@@ -221,7 +234,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
-An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields); the builder edits them under its steps. See the sheet's `action`.
+An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, and `effects`: names with commas, which go on along with the action's own effect and end with it); the builder edits them under its steps. See the sheet's `action`.
 
 An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `hold` (the name of one of the system's `holds`: its caster keeps it going), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts).
 

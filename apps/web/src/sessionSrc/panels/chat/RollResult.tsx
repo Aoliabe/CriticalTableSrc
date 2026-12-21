@@ -118,10 +118,15 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   const book = useTable(s => s.system.effects);
   const effectText = (e: NonNullable<Targeted["effects"]>[number]) => {
     const f = formulasText(book.find(b => b.name.toLowerCase() === e.name.toLowerCase()), e.vars);
-    return `${e.turns ? `${e.name} (${e.turns})` : e.name}${f ? `: ${f}` : ""}`;
+    return `${e.turns ? `${e.name} (${e.turns})` : e.name}${e.with ? ` + ${e.with.join(", ")}` : ""}${f ? `: ${f}` : ""}`;
   };
   // effects alone: no resource moved, so no "HP 0" under each name
-  const bare = t.noDamage && !t.attack && !!(t.effects?.length || t.remove?.length);
+  const bare = t.noDamage && !t.attack && !!(t.effects?.length || t.remove?.length || t.act);
+  // a saving throw an effect asked for by itself: what comes of it
+  const act = t.act && [
+    ...(t.effects ?? []).map(e => `+${effectText(e)}`), t.act.count && `${t.act.name} ${t.act.count > 0 ? "+" : "−"}${Math.abs(t.act.count)}`,
+    t.act.end && tr("chat.act.ends", { name: t.act.name }), t.act.remove?.length && `${tr("chat.removes")}: ${t.act.remove.join(", ")}`,
+  ].filter(Boolean).join(", ");
   // a save the targets roll (System -> Rolls): who still has to; their own open its pop-up, the master may roll them all from the sheets
   const asked = t.save, rolls = useTable(s => s.system.rolls), nameOf = (tk: string) => t.hits.find(h => h.token === tk)?.name ?? "Token";
   const rollAll = async () => {
@@ -162,9 +167,10 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
         <Reactions key={tk} t={t} id={id} tk={tk} />
       ))}
       {!t.applied && !!t.reacting?.ask.length && <p className="chat-hits-attack">{tr("chat.reactWaiting", { names: t.reacting.ask.map(nameOf).join(", ") })}</p>}
-      {t.effects?.length ? <p className="chat-hits-effects">{t.effects.map(effectText).join("; ")}</p> : null}
+      {act && <p className="chat-hits-effects">{tr(t.act!.made ? "chat.act.made" : "chat.act.failed", { what: act })}</p>}
+      {!act && t.effects?.length ? <p className="chat-hits-effects">{t.effects.map(effectText).join("; ")}</p> : null}
       {t.remove?.length ? <p className="chat-hits-effects">{tr("chat.removes")}: {t.remove.join(", ")}</p> : null}
-      {t.did?.map(d => <p key={d.token} className="chat-hits-attack">{nameOf(d.token)}: {[
+      {t.did?.map((d, i) => <p key={i} className="chat-hits-attack">{t.hits.find(h => h.token === d.token)?.name ?? (tokens[d.token]?.name || "Token")}: {[
         d.off?.length && tr("chat.effectsEnded", { names: d.off.join(", ") }), ...(d.kept ?? []).map(k => tr("chat.effectImmune", { name: k.name, by: k.by })),
       ].filter(Boolean).join(" · ")}</p>)}
       {vs && <p className="chat-hits-attack">{tr("chat.opposedAsked", { names: vs.names.join(", ") })}{vs.ask.length > 0 && ` · ${tr("chat.saveWaiting", { names: vs.ask.map(nameOf).join(", ") })}`}</p>}
@@ -177,7 +183,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
         <button key={tk} type="button" className="grey-button chat-hits-apply" onClick={() => aim({ way: "save", dice: "", label: asked.name, secret: false, roller: tk, answer: { msg: id, token: tk } })}>{tr("chat.rollSave", { name: nameOf(tk), save: asked.name })}</button>
       ))}
       {asked && runs && asked.ask.length > 1 && <button type="button" className="grey-button chat-hits-apply" onClick={() => void rollAll()}>{tr("chat.rollAllSaves")}</button>}
-      {(asked || save_) && [...new Set(t.hits.filter(h => h.outcome !== "miss").map(h => h.token))].map(tk => {
+      {(asked || save_) && !t.void && [...new Set(t.hits.filter(h => h.outcome !== "miss").map(h => h.token))].map(tk => {
         const h = t.hits.find(x => x.token === tk)!, own = !!tokens[tk] && mayEdit(tokens[tk]!);
         if (!own && !runs) return null;
         return (
@@ -187,10 +193,10 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
           </div>
         );
       })}
-      {!t.applied && <small>{tr("chat.notApplied")}</small>}
+      {!t.applied && <small>{tr(t.void ? "chat.act.void" : "chat.notApplied")}</small>}
       {!!t.again && <small>{tr("chat.rolledAgain", { n: t.again })}</small>}
-      {!t.applied && (runs || mine) && <button type="button" className="grey-button chat-hits-apply" onClick={() => rerollRoll(id)}>{tr("chat.rollAgain")}</button>}
-      {runs && t.hits.length > 0 && <button type="button" className="grey-button chat-hits-apply" onClick={() => applyRoll(id, !t.applied)}>{t.applied ? tr("chat.undo") : tr("chat.apply")}</button>}
+      {!t.applied && !t.act && (runs || mine) && <button type="button" className="grey-button chat-hits-apply" onClick={() => rerollRoll(id)}>{tr("chat.rollAgain")}</button>}
+      {runs && !t.void && t.hits.length > 0 && <button type="button" className="grey-button chat-hits-apply" onClick={() => applyRoll(id, !t.applied)}>{t.applied ? tr("chat.undo") : tr("chat.apply")}</button>}
     </div>
   );
 }
@@ -226,7 +232,7 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
         {r.targeted.attack.outcome && <p className="chat-hits-attack" data-outcome={r.targeted.attack.outcome}><em>{tr(`chat.${r.targeted.attack.outcome}`)}{r.targeted.attack.times ? ` ×${r.targeted.attack.times}` : ""}</em>{r.targeted.attack.outcome === "crit" && !r.targeted.noDamage && <> <strong>{critTotal(r.targeted)}</strong></>}</p>}
       </>}
       <div className="chat-roll-top">
-        <span className="chat-roll-expr">{r.targeted?.noDamage ? tr(!r.targeted.attack && (r.targeted.effects?.length || r.targeted.remove?.length) ? "chat.effects" : r.targeted.way === "hurt" ? "chat.noDamage" : "chat.noHealing") : <>{r.targeted && `${(r.targeted.second || r.targeted.more?.length) && (r.targeted.type || r.targeted.element) ? r.targeted.type || r.targeted.element : tr(r.targeted.way === "hurt" ? "chat.damage" : "chat.healing")}: `}{r.expression}</>}</span>
+        <span className="chat-roll-expr">{r.targeted?.noDamage ? tr(!r.targeted.attack && (r.targeted.effects?.length || r.targeted.remove?.length || r.targeted.act) ? "chat.effects" : r.targeted.way === "hurt" ? "chat.noDamage" : "chat.noHealing") : <>{r.targeted && `${(r.targeted.second || r.targeted.more?.length) && (r.targeted.type || r.targeted.element) ? r.targeted.type || r.targeted.element : tr(r.targeted.way === "hurt" ? "chat.damage" : "chat.healing")}: `}{r.expression}</>}</span>
         {r.label && <span className="chat-roll-label">{serverText(r.label)}</span>}
       </div>
       {!r.targeted?.noDamage && <>

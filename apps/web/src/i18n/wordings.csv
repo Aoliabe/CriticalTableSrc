@@ -1170,6 +1170,8 @@ gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais
 gm.actions.option.dice,Added dice,Dados a mais
 gm.actions.option.dc,Added DC,CD a mais
+gm.actions.option.effects,Also puts on,Também aplica
+gm.actions.option.effectsHint,"Effects, with commas: they go on with the action's own and end with it","Efeitos, com vírgulas: entram com o da ação e terminam com ele"
 gm.actions.option.step,Dice go to,Dados vão para
 gm.actions.option.anyStep,Any roll,Qualquer rolagem
 gm.actions.option.max,"Times (a number or a formula: floor(%Nível/4))","Vezes (número ou fórmula: floor(%Nível/4))"
@@ -2181,6 +2183,10 @@ chat.effectWords,"The effect's words (several: commas)","Palavras do efeito (vá
 chat.removeEffect,Remove the effect,Remover o efeito
 chat.effect,Effect,Efeito
 chat.effects,Effects,Efeitos
+chat.act.failed,"If it fails: {what}","Se falhar: {what}"
+chat.act.made,"If it's made: {what}","Se passar: {what}"
+chat.act.ends,"{name} ends","{name} acaba"
+chat.act.void,"Taken back","Desfeito"
 chat.putEffects,Put on,Aplicar
 chat.formulaLacks,Counts 0: {names},Conta 0: {names}
 chat.rollWithoutTargets,No targets,Sem alvos
@@ -2278,13 +2284,15 @@ effects.stepHint,How much each +/− moves the count,Quanto cada +/− move a co
 effects.keep,Stays at 0,Fica no 0
 effects.keepHint,It doesn't end when the count reaches 0,Não acaba quando a contagem chega a 0
 effects.on,Triggers,Gatilhos
-effects.onHint,"What it does when its bearer is hit, is missed, or starts a turn","O que faz quando quem o tem é atingido, é errado ou começa o turno"
+effects.onHint,"What it does by itself: its bearer hit, missed or hurt, or its turn starting or ending","O que faz sozinho: quem o tem atingido, errado ou ferido, ou no início ou fim do turno"
 effects.on.hit,On a hit,Se atingido
 effects.on.missed,On a miss,Se errado
+effects.on.damage,On damage,Se sofrer dano
 effects.on.turn,Turn start,Início do turno
+effects.on.end_turn,Turn end,Fim do turno
 effects.on.count,Count ±,Contagem ±
 effects.on.put,Puts on,Põe
-effects.on.putHint,"An effect put on the attacker (at turn start, on its bearer)","Um efeito posto no atacante (no início do turno, em quem o tem)"
+effects.on.putHint,"An effect put on the attacker (on damage or at a turn, on its bearer)","Um efeito posto no atacante (no dano ou no turno, em quem o tem)"
 effects.on.removes,"Removes","Remove"
 effects.on.removesHint,"Other effects it ends on its bearer, by name or tag","Outros efeitos que acaba em quem o tem, por nome ou etiqueta"
 effects.on.end,Ends,Acaba
@@ -2292,6 +2300,14 @@ effects.on.if,Only if,Só se
 effects.on.ifHint,Only while this parameter isn't 0,Só enquanto este parâmetro não for 0
 effects.on.always,Always,Sempre
 effects.on.ifParam,if {name},se {name}
+effects.on.save,Save first,Resistência antes
+effects.on.saveHint,"A saving throw asked first, by its name on the sheets; whoever gets the effect rolls it, else the bearer","Uma resistência pedida antes, pelo nome nas fichas; rola quem recebe o efeito, senão quem o tem"
+effects.on.dc,DC,CD
+effects.on.dcHint,"Blank: the DC of the action that put it on. Or a number or formula: 15, max(10, %Damage/2)","Vazio: a CD da ação que o aplicou. Ou um número ou fórmula: 15, max(10, %Dano/2)"
+effects.on.who,When it happens,Quando acontece
+effects.on.failed,If it fails,Se falhar
+effects.on.made,If it's made,Se passar
+effects.on.badDc,"{name}: its DC isn't a number or formula","{name}: a CD não é um número nem uma fórmula"
 effects.on.add,Trigger,Gatilho
 effects.on.remove,Remove trigger,Remover gatilho
 gm.ruleByNumber,A number,Um número

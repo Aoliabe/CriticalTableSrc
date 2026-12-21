@@ -7,7 +7,8 @@ import {
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, bonusOf, type Ties, type Outcome, type System, type RollSave,
-  playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
+  playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
+  act, escapes, triggerDc, type TriggerAsk,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -24,7 +25,7 @@ import { roll } from "./dice";
 
 export type TargetNeeds = {
   scenes: SceneStore;
-  sight: Pick<SightService, "sees" | "lit">;
+  sight: Pick<SightService, "sees" | "lit" | "partySees">;
   views: Pick<TokenViews, "tell">;
   board: Board;
   repo: ChatRepository;
@@ -38,6 +39,9 @@ export type TargetNeeds = {
   /** what casters keep going: the oldest ends when one more is too many, and what nobody keeps any more ends */
   fight?: Pick<FightService, "makeRoom" | "release">;
 };
+
+/** A saving throw an effect asks for by itself: `bearer` has the effect, `saver` rolls (token ids); `damage`: what the bearer just took. */
+export type Asking = { bearer: string; saver: string; ask: TriggerAsk; damage?: number };
 
 const MAX_EFFECTS = 5;
 const nameOfToken = (t: Token) => t.name.trim() || "Token";
@@ -153,6 +157,62 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     void done.then(() => { if (queues.get(key) === done) queues.delete(key); });
     return run;
   }
+  // ---------------------------------------------------------------- saving throws effects ask for by themselves
+  /** What the effects of an applied roll's targets ask, until its message is there: theirs come after it. */
+  const asking = new WeakMap<Targeted, Asking[]>();
+  /** Asks them in the chat, a message each: what they do waits for the save, then goes on by itself. Returns the messages' ids. */
+  async function ask(sessionId: string, scene: Scene, list: Asking[]): Promise<number[]> {
+    const all = await resources(sessionId), { system, active } = await scenes.table(sessionId), book = playEffects(system), ids: number[] = [];
+    const find = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase());
+    const res = all.find(r => r.target);
+    for (const { bearer, saver, ask: { from, x }, damage } of list) {
+      const b = scene.tokens.get(bearer), s = scene.tokens.get(saver);
+      if (!b || !s) continue;
+      const what = from.hold && !find(from.name) ? from.hold : from.name;
+      const put = x.put ? triggered(x.put, from, find(x.put), crypto.randomUUID(), dice => roll(dice).total) : null;
+      const targeted: Targeted = {
+        way: "heal", amount: 0, noDamage: true, applied: false, map: scene.id,
+        hits: [{ token: s.id, name: nameOfToken(s), res: res?.id ?? 0, resName: res?.name ?? "", ...(unseen(s) ? { hidden: true as const } : {}) }],
+        ...(put ? { effects: [{ name: put.name, turns: put.turns, ...(put.until ? { until: put.until } : {}), ...(put.vars ? { vars: put.vars } : {}), ...(put.texts ? { texts: put.texts } : {}), ...(put.dc !== undefined ? { dc: put.dc } : {}) }] } : {}),
+        save: { name: x.save.name, dc: triggerDc(x.save, from, b, all, damage), onSuccess: "none", effects: "none", ask: [s.id], auto: true },
+        act: { token: b.id, id: from.id, name: what, ...(from.by ? { by: from.by } : {}), ...(x.count ? { count: x.count } : {}), ...(x.end ? { end: true as const } : {}),
+          ...(x.remove?.length ? { remove: x.remove } : {}), ...(x.save.made ? { made: true as const } : {}) },
+      };
+      const secret = active !== scene.id || !sight.partySees(sessionId, scene, s) || !sight.partySees(sessionId, scene, b);
+      const m = await board.post(sessionId, { author: "", name: nameOfToken(s), kind: "roll", body: what, result: { expression: "", label: what, parts: [], total: 0, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
+      ids.push(m.id);
+    }
+    return ids;
+  }
+  /** What asked for these saving throws was taken back: what they did is too, and they're over. */
+  async function unask(sessionId: string, ids: number[]) {
+    for (const id of [...ids].reverse()) await inTurn(sessionId, id, async () => {
+      const m = await repo.one(sessionId, id), t = m?.result?.targeted;
+      if (!m || !t || t.void) return;
+      const table = await scenes.table(sessionId), scene = table.maps.find(s => s.id === t.map);
+      const back = t.applied && scene ? await apply(sessionId, scene, t, false, m.author, table.system.targets) : t;
+      const next: ChatMessage = { ...m, result: { ...m.result!, targeted: { ...byHand(back), save: { ...byHand(back).save!, ask: [] }, void: true } } };
+      await repo.setResult(sessionId, id, next.result);
+      await board.changed(sessionId, next);
+    });
+  }
+  /** After an applied roll's message: the saving throws its targets' effects ask for, kept with it to withdraw them. */
+  async function followUp(sessionId: string, m: ChatMessage) {
+    const t = m.result?.targeted, list = t && asking.get(t);
+    if (!t || !list) return;
+    asking.delete(t);
+    const scene = (await scenes.table(sessionId)).maps.find(s => s.id === t.map);
+    const asked = scene ? await ask(sessionId, scene, list) : [];
+    const now = asked.length ? await repo.one(sessionId, m.id) : null;
+    if (now?.result?.targeted) await repo.setResult(sessionId, m.id, { ...now.result, targeted: { ...now.result.targeted, asked } });
+  }
+  /** A roll's message changed: kept, told, and what its targets' effects ask for then. */
+  async function settled(sessionId: string, m: ChatMessage) {
+    await repo.setResult(sessionId, m.id, m.result);
+    await board.changed(sessionId, m);
+    await followUp(sessionId, m);
+  }
+
   /** `sheet`: what of it goes into the token's character sheet too. */
   async function change(sessionId: string, scene: Scene, t: Token, patch: TokenPatch, sheet?: SheetChange) {
     const relight = patch.effects ? await sight.lit(sessionId, scene, t, patch.effects) : null;      // a torch came or went
@@ -200,6 +260,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
 
   /** Puts the roll on its tokens (`on`), or takes it back: the deltas and the effects it placed. */
   async function apply(sessionId: string, scene: Scene, t: Targeted, on: boolean, by: string, rules: TargetRules): Promise<Targeted> {
+    if (!on && t.asked?.length) await unask(sessionId, t.asked);           // before anything is read: they change tokens too
+    const asks: Asking[] = [], hurt = new Map<string, number>();            // what its targets' effects ask for, and the damage each took
     const hits: Hit[] = [], placed: { token: string; id: string }[] = [], fired: NonNullable<Targeted["fired"]> = [], did: NonNullable<Targeted["did"]> = [];
     const touched = new Map<string, { res: Token["res"]; effects: Effect[] }>();
     const draft = (token: Token) => {
@@ -268,6 +330,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
             for (const c of r.costs ?? []) { const v = draft(token).res[c.res]!; draft(token).res[c.res] = { ...v, v: (v.v ?? v.m ?? 0) - c.n }; }
           } else if (r) unpaid.add(id);
         }
+        if (t.way === "hurt") hurt.set(id, share);
         const ordered = mine.filter(x => soakAt(x) >= 0).sort((a, b) => soakAt(a) - soakAt(b));
         for (const x of mine) if (soakAt(x) < 0) amounts.set(x, share);
         spread(share, t.way, ordered.map(x => token.res[x.res]?.v ?? token.res[x.res]?.m ?? null)).forEach((n, i) => amounts.set(ordered[i]!, n));
@@ -289,31 +352,45 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     }
     if (on) {
       snap();
-      // its targets' effects that act as an attack hits or misses them (Imagem Espelhada: an image less); what they put goes on the attacker
+      // its targets' effects that act as an attack hits or misses them (Imagem Espelhada: an image less; what they put goes on the
+      // attacker), then as it hurts them (concentration); a saving throw they ask for comes after the roll's message
       const attacker = t.roller ? scene.tokens.get(t.roller) : undefined;
+      const acts = (token: Token, when: "hit" | "missed" | "damage", other: Token | undefined, damage?: number) => {
+        const d = draft(token), f = fire(d, when, find, all);
+        d.res = f.res; d.effects = f.effects;
+        if (f.was.length) fired.push({ token: token.id, was: f.was });
+        for (const a of f.asks) { const saver = a.x.put ? other : token; if (saver) asks.push({ bearer: token.id, saver: saver.id, ask: a, ...(damage ? { damage } : {}) }); }
+        for (const p of other ? f.put : []) {
+          const a = draft(other!);
+          if (a.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
+          const e = triggered(p.name, p.from, find(p.name), crypto.randomUUID(), dice => roll(dice).total);
+          if (e.turns !== null && scene.fight.turn === other!.id) e.fresh = true;
+          const b = putWith(a, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+          a.res = b.res; a.effects = b.effects;
+          if (b.off.length) fired.push({ token: other!.id, was: b.off });
+          if (b.put[0]) placed.push({ token: other!.id, id: b.put[0].id });
+        }
+      };
       for (const id of t.attack && t.way === "hurt" ? new Set(t.hits.map(h => h.token)) : []) {
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id);
         const when = mine.some(h => lands(t, h)) ? "hit" : mine.some(h => h.outcome === "miss") ? "missed" : null;
         if (!token || !when) continue;
-        const d = draft(token), f = fire(d, when, find, all);
+        acts(token, when, attacker);
+      }
+      for (const [id, n] of hurt) if (n > 0 && hits.some(h => h.token === id && (h.delta ?? 0) < 0)) { const token = scene.tokens.get(id)!; acts(token, "damage", token, n); }
+      // a saving throw an effect asked for came out so: what it does to that effect, unless it's gone since
+      const does = t.act && t.hits.some(h => lands(t, h) && !escapes(t, h)) ? t.act : undefined, bearer = does && scene.tokens.get(does.token);
+      if (does && bearer?.effects?.some(e => e.id === does.id)) {
+        const d = draft(bearer), f = act({ ...d, was: [], off: [], said: [] }, d.effects.find(e => e.id === does.id)!, [does], find, all);
         d.res = f.res; d.effects = f.effects;
-        if (f.was.length) fired.push({ token: id, was: f.was });
-        for (const p of attacker ? f.put : []) {
-          const a = draft(attacker!);
-          if (a.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
-          const e = triggered(p.name, p.from, find(p.name), crypto.randomUUID(), dice => roll(dice).total);
-          if (e.turns !== null && scene.fight.turn === attacker!.id) e.fresh = true;
-          const b = putWith(a, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
-          a.res = b.res; a.effects = b.effects;
-          if (b.off.length) fired.push({ token: attacker!.id, was: b.off });
-          if (b.put[0]) placed.push({ token: attacker!.id, id: b.put[0].id });
-        }
+        if (f.was.length) fired.push({ token: bearer.id, was: f.was });
+        if (f.off.length) did.push({ token: bearer.id, off: [...new Set(f.off.map(e => (e.id === does.id ? does.name : e.name)))] });
       }
       for (const id of new Set(t.hits.filter(h => lands(t, h)).map(h => h.token))) {
-        const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && h.saved);
+        const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && escapes(t, h));
         if (!token) continue;
         // a target that saved gets the effect's own "on a save" effect, or the effect as the table says (System -> Rolls)
-        const put = (over ? [] : t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" || t.save?.effects === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars, texts: e.texts }]
+        const put = (over ? [] : t.effects ?? []).flatMap(e => !saved ? [e] : t.save?.onSuccess === "none" || t.save?.effects === "none" ? [] : e.onSave ? [{ ...e.onSave, vars: e.vars, texts: e.texts, dc: e.dc }]
           : (t.save?.effects ?? rules.saveEffects) === "none" ? [] : [{ ...e, turns: turnsOnSave(e.turns, t.save?.effects ?? rules.saveEffects) ?? null }])
           .filter((e, i, all) => !saved || all.findIndex(x => x.name.toLowerCase() === e.name.toLowerCase()) === i);      // "if resisted" is one for all the action puts
         const ends = !over && !saved ? t.remove : undefined;
@@ -328,10 +405,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           // the master's effect of that name: until the fight ends or the token leaves, and the resources it changes
           // (the action's duration, sent, comes first: "Cena" on a spell whose effect would last 1 round)
           const until = untilOf(e, find(e.name));
-          const effect: Effect = { id: crypto.randomUUID(), name: e.name, turns: until ? null : e.turns, by, ...(until ? { until } : {}), ...(e.vars ? { vars: e.vars } : {}),
-            ...(e.texts ? { texts: e.texts } : {}), ...(t.within ? { within: t.within } : {}), ...(t.held ? { held: t.held } : {}) };
+          const effect: Effect = { id: crypto.randomUUID(), name: e.name, turns: until ? null : e.turns, by: t.act ? t.act.by ?? "" : by, ...(until ? { until } : {}), ...(e.vars ? { vars: e.vars } : {}),
+            ...(t.act && !until && e.turns !== null && scene.fight.turn === id ? { fresh: true as const } : {}), ...(e.texts ? { texts: e.texts } : {}), ...(t.within ? { within: t.within } : {}), ...(t.held ? { held: t.held } : {}), ...(e.dc !== undefined ? { dc: e.dc } : {}) };
           // it may turn into another (on repeat), and bring others along; undoing the roll takes it off, and they go with it
-          const b = putWith(d, effect, find, all, () => crypto.randomUUID(), once, LIMITS.effects);
+          const b = putWith(d, effect, find, all, () => crypto.randomUUID(), once, LIMITS.effects, "with" in e ? e.with : undefined);
           d.res = b.res; d.effects = b.effects;
           off.push(...b.off);
           if (b.put[0]) placed.push({ token: id, id: b.put[0].id }); else if (b.by) blocked.push({ name: e.name, by: b.by.name });
@@ -357,8 +434,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(p.token);
         if (token) { const d = draft(token), off = takeOff(d, e => e.id === p.id, all); d.res = off.res; d.effects = off.effects; }
       }
-      // its targets' effects that acted, as they were
-      for (const f of t.fired ?? []) {
+      // its targets' effects that acted, as they were: the last first (one may have acted twice)
+      for (const f of [...(t.fired ?? [])].reverse()) {
         const token = scene.tokens.get(f.token);
         if (token) { const d = draft(token), b = unfire(d, f.was, find, all); d.res = b.res; d.effects = b.effects; }
       }
@@ -386,8 +463,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const now = await keptAt(sessionId);
       for (const [id, { token, map, e }] of kept) if (!now.has(id) && map === scene && !fired.some(f => f.was.some(w => w.id === id))) fired.push({ token, was: [e] });
     }
-    const { placed: _old, armored: _was, fired: _f, did: _d, ...rest } = t;
-    return { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}), ...(fired.length ? { fired } : {}), ...(did.length ? { did } : {}) };
+    const { placed: _old, armored: _was, fired: _f, did: _d, asked: _k, ...rest } = t;
+    const out: Targeted = { ...rest, hits, applied: on, ...(placed.length ? { placed } : {}), ...(armored.length ? { armored } : {}), ...(fired.length ? { fired } : {}), ...(did.length ? { did } : {}) };
+    // an effect that's over by now (its bearer fell) asks nothing but for what it puts on
+    const still = asks.filter(a => a.ask.x.put || scene.tokens.get(a.bearer)?.effects?.some(e => e.id === a.ask.from.id));
+    if (still.length) asking.set(out, still);
+    return out;
   }
 
   /**
@@ -406,12 +487,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       targeted = t.applied ? await apply(sessionId, scene, mark(await apply(sessionId, scene, t, false, m.author, rules)), true, m.author, rules)
         : await apply(sessionId, scene, byHand(targeted), true, m.author, rules);
     }
-    const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
-    await repo.setResult(sessionId, m.id, next.result);
-    await board.changed(sessionId, next);
+    await settled(sessionId, { ...m, result: { ...m.result!, targeted } });
   }
 
   return {
+    ask, unask,
     /** Rolls the dice and puts them on the targets (or leaves them waiting for the master). */
     async roll(seat: Seat | null, raw: Record<string, any>, pace: Pace, nameOf: () => Promise<string>) {
       if (!seat) throw forbidden("You're not at this table");
@@ -449,20 +529,24 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const { system } = await scenes.table(seat.sessionId);
         const master = (name: string) => playEffects(system).find(x => x.name.toLowerCase() === name.toLowerCase());
         const turnsFor = (raw: unknown) => turnsOf(raw, dice => roll(dice).total);
+        // the action's DC: the effects keep it, for their triggers' saves
+        const dc = typeof raw.dc === "number" && Number.isFinite(raw.dc) ? Math.round(clampNumber(raw.dc, -999, 999, 0)) : undefined;
         for (const e of raw.effects.slice(0, MAX_EFFECTS)) {
           const name = nameLine(e?.name, LIMITS.effectName), made = name ? master(name) : undefined;
           // the action's save against it, and what's left on a save: an effect of the table's (lasting its own duration)
           const save = nameLine(e?.save, TABLE_EFFECTS.rollable) ?? "", leftMade = save && typeof e?.onSave === "string" ? master(e.onSave.trim()) : undefined;
+          // what the action's options put on along with it
+          const more = cleanWords(e?.with, LIMITS.effectName, EFFECT_LIFE.includes).flatMap(n => master(n) ?? []), mades = [made, leftMade, ...more];
           // the caster's values its formulas ask for (the roller's browser reads them off the sheet): kept as they are now
-          const vars = withParams(cleanVars(raw.vars, [made, leftMade].flatMap(m => formulasOf(m)).flatMap(refsOf)), [made, leftMade]);
+          const vars = withParams(cleanVars(raw.vars, mades.flatMap(m => formulasOf(m)).flatMap(refsOf)), mades);
           // the words its parameters of words are told ("Elemento": "fogo"), else their own
-          const texts = withTexts(cleanTexts(raw.texts, [made, leftMade]), [made, leftMade]);
+          const texts = withTexts(cleanTexts(raw.texts, mades), mades);
           // "scene" or "fight" sent (the action's duration): until then
           const sent = typeof e?.turns === "string" ? e.turns.trim().toLowerCase() : "", until = isUntil(sent) ? sent : undefined;
           const leftUntil = isUntil(leftMade?.duration) ? leftMade!.duration : undefined;
           if (name) effects.push({ name, turns: until ? null : turnsFor(e?.turns), ...(until ? { until } : {}), ...(save ? { save } : {}),
             ...(leftMade ? { onSave: { name: leftMade.name, turns: leftUntil ? null : turnsFor(leftMade.duration), ...(leftUntil ? { until: leftUntil } : {}) } } : {}),
-            ...(vars ? { vars } : {}), ...(texts ? { texts } : {}) });
+            ...(vars ? { vars } : {}), ...(texts ? { texts } : {}), ...(dc !== undefined ? { dc } : {}), ...(more.length ? { with: more.map(m => m.name) } : {}) });
           // what it puts on the caster too (a trade-off)
           const self = made?.self ? master(made.self) : undefined;
           if (name && self && !selves.includes(self)) selves.push(self);
@@ -561,6 +645,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const name = (await nameOf()) || "Someone";
       const paid = costs.map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("");
       const m = await board.post(seat.sessionId, { author: key, name, kind: "roll", body: body + paid, result: { ...result, label, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
+      await inTurn(seat.sessionId, m.id, () => followUp(seat.sessionId, m));
       await acted?.();
       if (area && effects.length) drawings?.hold(seat.sessionId, scene, area.id, effects.map(e => e.name), within ? tokens.map(t => t.id) : undefined);
       if (area && later.length) drawings?.aim(seat.sessionId, scene, area.id, { msg: m.id, wait: later.map(t => t.id), res, ...(threatened || crit ? { times } : {}) });
@@ -578,6 +663,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const was = m?.result?.targeted;
         if (!m || !was) throw notFound("That roll isn't there");
         if (m.author !== key && !runsTable(seat.role)) throw forbidden("Only its roller or the master can roll it again");
+        if (was.act) throw invalid("That save can't be rolled again");
         if (was.applied) throw invalid("It was applied already: only the master can undo it");
         const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === was.map), system = table.system, rules = system.targets;
         if (!scene) throw notFound("That map is gone");
@@ -632,8 +718,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         }
         if ((was.save || was.reacting) && auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
         const next: ChatMessage = { ...m, result: { ...result, label: m.result!.label, targeted } };
-        await repo.setResult(seat.sessionId, m.id, next.result);
-        await board.changed(seat.sessionId, next);
+        await settled(seat.sessionId, next);
       });
     },
 
@@ -673,7 +758,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const { reacting: _r, ...rest } = targeted, reacts = mayReact(rest, [t], rules);
       targeted = reacts.length ? { ...rest, reacting: { ask: reacts, ...(!waits ? { auto: true as const } : {}) } } : rest;
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, m.author, rules);
-      await board.post(seat.sessionId, { author: m.author, name: m.name, kind: "roll", body: m.body, result: { ...m.result!, targeted }, mentions: [], ...(m.private ? { private: true } : {}) });
+      const reached = await board.post(seat.sessionId, { author: m.author, name: m.name, kind: "roll", body: m.body, result: { ...m.result!, targeted }, mentions: [], ...(m.private ? { private: true } : {}) });
+      await inTurn(seat.sessionId, reached.id, () => followUp(seat.sessionId, reached));
     },
 
     /** Applies a waiting roll (`on`), or undoes an applied one. Those who run the table. */
@@ -686,12 +772,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const t = m?.result?.targeted;
         if (!m || !t) throw notFound("That roll isn't there");
         const on = raw.on === true;
+        if (t.void) throw invalid("What asked for that save was taken back");
         if (t.applied === on) return;
         const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map);
         if (!scene) throw notFound("That map is gone");
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, byHand(t), on, m.author, table.system.targets) } };
-        await repo.setResult(seat.sessionId, m.id, next.result);
-        await board.changed(seat.sessionId, next);
+        await settled(seat.sessionId, next);
       });
     },
 
@@ -709,8 +795,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const back = await apply(seat.sessionId, scene, t, false, m.author, table.system.targets);
         const asked = { ...back, hits: back.hits.map(h => (h.token === token ? { ...h, armor: "used" as const } : h)) };
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, asked, true, m.author, table.system.targets) } };
-        await repo.setResult(seat.sessionId, m.id, next.result);
-        await board.changed(seat.sessionId, next);
+        await settled(seat.sessionId, next);
       });
     },
 
@@ -786,8 +871,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, rules);
         }
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
-        await repo.setResult(seat.sessionId, m.id, next.result);
-        await board.changed(seat.sessionId, next);
+        await settled(seat.sessionId, next);
       });
     },
 
@@ -805,8 +889,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         let targeted: Targeted = { ...t, reacting: { ...t.reacting, ask: t.reacting.ask.filter(k => k !== token) } };
         if (!t.applied && auto(targeted) && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, byHand(targeted), true, m.author, table.system.targets);
         const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
-        await repo.setResult(seat.sessionId, m.id, next.result);
-        await board.changed(seat.sessionId, next);
+        await settled(seat.sessionId, next);
       });
     },
 
@@ -819,6 +902,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const m: ChatMessage | null = Number.isSafeInteger(id) ? await repo.one(seat.sessionId, id) : null;
         const t = m?.result?.targeted;
         if (!m || !t || !t.hits.some(h => h.token === token)) throw notFound("That roll isn't there");
+        if (t.void) throw invalid("What asked for that save was taken back");
         const asked = !!t.save?.ask.includes(token);
         if (!asked && t.hits.filter(h => h.token === token).every(h => !!h.saved === yes)) return;
         // marked by hand: an answer it waited for

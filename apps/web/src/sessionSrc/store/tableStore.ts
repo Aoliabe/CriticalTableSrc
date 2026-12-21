@@ -284,6 +284,8 @@ export type Aim = {
   costs?: EffectCost[];
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
   setup?: AttackSetup;
+  /** the action's DC, which the effects it puts on keep; and the effects its options put on along with its own */
+  dc?: number; with?: string[];
   /** an action's picks of the lists pinned to the pop-up (System -> Actions), by list name: "Execução" -> "Padrão" */
   picks?: Record<string, string>;
   /** an action's resistance: the targets' save, its DC (a number, or "" when unknown) and what a success does */

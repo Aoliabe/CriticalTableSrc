@@ -5,6 +5,7 @@
 import type { Effect } from "./fight";
 import type { Resource, ResourceValue } from "./tokens";
 import { textsIn } from "./effectTexts";
+import { mathOf, mathRefs } from "./formula";
 
 export const EFFECT_RES_WHEN = ["while", "turn"] as const;
 export type EffectResWhen = (typeof EFFECT_RES_WHEN)[number];
@@ -112,9 +113,12 @@ export function fixedPart(roll: string): number {
   return (s.match(/[+-]?\d+/g) ?? []).reduce((sum, n) => sum + Number(n), 0);
 }
 /** Every value of a master's effect that may be a formula: what it adds to rolls, and to resources. */
-export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[]; count?: string; on?: { if?: string }[] } | undefined): EffectValue[] =>
+export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[]; count?: string; on?: { if?: string; save?: { dc?: string } }[]; params?: { name: string }[] } | undefined): EffectValue[] =>
   [...(made?.mods ?? []), ...(made?.res ?? [])].map(m => m.value)
-    .concat([made?.count, ...(made?.on ?? []).map(x => x.if)].flatMap(n => (n ? [refText(n)] : [])));        // its count, and what its triggers ask
+    .concat([made?.count, ...(made?.on ?? []).flatMap(x => [x.if, ...savesOwn(x.save, made?.params)])].flatMap(n => (n ? [refText(n)] : [])));        // its count, and what its triggers ask
+/** The names in a trigger's save DC that are the effect's own parameters: the others are read on its bearer as it's asked. */
+const savesOwn = (save: { dc?: string } | undefined, params: { name: string }[] | undefined) =>
+  (save?.dc ? mathRefs(save.dc) : []).filter(n => params?.some(p => varKey(p.name) === varKey(n)));
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
 export const formulasText = (made: { mods?: { rollable: string; value: EffectValue }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
   ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.rollable}`),
@@ -303,10 +307,11 @@ export const takeCalled = (b: Bearer, words: readonly string[] | undefined, find
  * Frightened); the effects it includes come with it, tied to it (they end with it), unless the token has them already.
  * `newId`: ids for those; `max`: the most effects a token may have. Returns what's put, the first being `e` (or what it turned into).
  * One its bearer is immune to isn't put (`put` empty, `by`: the effect that keeps it off), nor brought. One that makes its bearer
- * immune ends those that are on (`off`, as they were).
+ * immune ends those that are on (`off`, as they were). `more`: effects that go on along with it as if it included them (an
+ * action's option puts them on).
  */
 export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBookEntry | undefined, all: Kinds, newId: () => string,
-  once?: SheetChange, max = Infinity): Bearer & { put: Effect[]; off: Effect[]; by?: Effect } {
+  once?: SheetChange, max = Infinity, more: readonly string[] = []): Bearer & { put: Effect[]; off: Effect[]; by?: Effect } {
   const same = (a: string, z: string) => a.toLowerCase() === z.toLowerCase(), off: Effect[] = [];
   const by = immuneBy(b.effects, e.name, find);
   if (by) return { ...b, put: [], off, by };
@@ -330,22 +335,22 @@ export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBook
   clear(put[0]!);
   // what it brings, and what that brings (not round and round)
   const seen = new Set([e.name.toLowerCase()]);
-  const bring = (parent: Effect, entry: EffectBookEntry | undefined, depth: number) => {
-    for (const name of entry?.includes ?? []) {
+  const bring = (parent: Effect, names: readonly string[] | undefined, depth: number) => {
+    for (const name of names ?? []) {
       if (depth > 3 || seen.has(name.toLowerCase()) || b.effects.length >= max) continue;
       seen.add(name.toLowerCase());
       if (b.effects.some(x => same(x.name, name)) || immuneBy(b.effects, name, find)) continue;
       const m = find(name);
       const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.vars ? { vars: parent.vars } : {}),
-        ...(parent.texts ? { texts: parent.texts } : {}), ...(parent.within ? { within: parent.within } : {}) };
+        ...(parent.texts ? { texts: parent.texts } : {}), ...(parent.within ? { within: parent.within } : {}), ...(parent.dc !== undefined ? { dc: parent.dc } : {}) };
       b = putOn(b, child, m, all, once);
       const kept = b.effects[b.effects.length - 1]!;
       put.push(kept);
       clear(kept);
-      bring(kept, textsIn(m, kept.texts), depth + 1);
+      bring(kept, textsIn(m, kept.texts)?.includes, depth + 1);
     }
   };
-  bring(put[0]!, textsIn(made, e.texts), 1);
+  bring(put[0]!, [...(textsIn(made, e.texts)?.includes ?? []), ...more], 1);
   return { ...b, put: put.filter(p => b.effects.some(x => x.id === p.id)), off };
 }
 
@@ -369,14 +374,20 @@ export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bea
 export const takeSpent = (b: Bearer, all: Kinds) => takeOff(b, e => !!e.spent && usedUp(b.res, e.gave, all), all);
 
 // ---------------------------------------------------------------- a count an effect keeps, and what it does by itself
-/** When an effect acts by itself: its bearer hit or missed by an attack, or its bearer's turn starting. */
-export const EFFECT_WHEN = ["hit", "missed", "turn"] as const;
+/** When an effect acts by itself: its bearer hit or missed by an attack, hurt (damage that got through), its turn starting or ending. */
+export const EFFECT_WHEN = ["hit", "missed", "damage", "turn", "end"] as const;
 export type EffectWhen = (typeof EFFECT_WHEN)[number];
 /**
- * What it does then: its count moves (-1 image), another of the master's effects goes on (on the attacker; at its turn, on its
+ * What it does then: its count moves (-1 image), another of the master's effects goes on (on the attacker when hit or missed; else on its
  * bearer), it ends, or it ends others on its bearer (`remove`: their names or tags). `if`: only while that parameter of it isn't 0 (an option of the action that put it on set it).
+ * `save`: a saving throw is asked first, and that happens only to who fails it.
  */
-export type EffectTrigger = { when: EffectWhen; count?: number; put?: string; end?: true; remove?: string[]; if?: string };
+export type EffectTrigger = { when: EffectWhen; count?: number; put?: string; end?: true; remove?: string[]; if?: string; save?: TriggerSave };
+/**
+ * A trigger's saving throw. `name`: the sheet roll; `dc`: none for the DC of the action that put the effect on, or a formula (formula.ts) of the effect's own values (%Name), else its bearer's
+ * resources; any other name is the damage taken ("max(10, %Damage/2)"). `made`: it happens to who makes it instead (shaking it off).
+ */
+export type TriggerSave = { name: string; dc?: string; made?: true };
 export const EFFECT_TRIGGERS = { count: 4, step: 99 } as const;
 /** What counting and triggers need of the master's effect. */
 export type EffectCounted = EffectMade & EffectCalled & { name: string; count?: string; step?: number; keep?: boolean; on?: EffectTrigger[] };
@@ -416,34 +427,62 @@ export function stepCount(b: Bearer, e: Effect, by: number, made: EffectCounted 
  * What a bearer's effects do by themselves when `when` happens: their counts move, they end, they put others on. Returns the
  * effects changed as they were before (to take it back), the effects to put on (and which effect put each), and what to say.
  */
-export function fire(b: Bearer, when: EffectWhen, find: (name: string) => EffectCounted | undefined, all: Kinds):
-  Bearer & { was: Effect[]; put: { name: string; from: Effect }[]; off: Effect[]; said: string[] } {
-  const was: Effect[] = [], put: { name: string; from: Effect }[] = [], off: Effect[] = [], said: string[] = [];
-  for (const e of [...b.effects]) {
-    if (!b.effects.some(x => x.id === e.id)) continue;                // it ended with another
-    const made = find(e.name);
+export function fire(b: Bearer, when: EffectWhen, find: (name: string) => EffectCounted | undefined, all: Kinds, skip?: (e: Effect) => boolean):
+  Fired & { put: { name: string; from: Effect }[]; asks: TriggerAsk[] } {
+  const put: { name: string; from: Effect }[] = [], asks: TriggerAsk[] = [];
+  let done: Fired = { ...b, was: [], off: [], said: [] };
+  for (const e of b.effects) {
+    if (skip?.(e)) continue;
+    // it ended with another: only what brought it (the last image, and the flash that came with it) still lets it put effects on
+    const over = !done.effects.some(x => x.id === e.id);
+    if (over && !(e.from && done.off.some(x => x.id === e.id) && done.off.some(x => x.id === e.from))) continue;
+    // what keeps an action going ("⟳ Bless") goes by the master's effect named as the hold ("Concentration"), when there's one
+    const made = find(e.name) ?? (e.hold ? find(e.hold) : undefined);
     const on = (made?.on ?? []).filter(x => x.when === when && (!x.if || (e.vars?.[varKey(x.if)] ?? 0) !== 0));
-    if (!on.length) continue;
-    for (const x of on) if (x.put) put.push({ name: x.put, from: e });
-    const gone = takeCalled({ res: b.res, effects: b.effects.filter(x => x.id !== e.id) }, on.flatMap(x => x.remove ?? []), find, all);
-    if (gone.off.length) {
-      b = { res: gone.res, effects: b.effects.filter(x => !gone.off.some(y => y.id === x.id)) };
-      was.push(...gone.off.filter(x => !was.some(y => y.id === x.id)));
-      off.push(...gone.off);
-      said.push(...gone.off.map(x => `${x.name} ended`));
-    }
-    const by = made?.count ? on.reduce((n, x) => n + (x.count ?? 0), 0) : 0;
-    if (!by && !on.some(x => x.end)) continue;
-    if (!was.some(x => x.id === e.id)) was.push(e);
-    const s = on.some(x => x.end) ? { ...takeOff(b, x => x.id === e.id, all), n: 0 } : stepCount(b, e, by, made, all);
-    b = { res: s.res, effects: s.effects };
+    for (const x of on) if (x.save) asks.push({ from: e, x: { ...x, save: x.save } });
+    const now = on.filter(x => !x.save);
+    for (const x of now) if (x.put) put.push({ name: x.put, from: e });
+    if (!over) done = act(done, e, now, find, all);
+  }
+  // one that ended as this happened has nothing left to ask about but what it puts on
+  return { ...done, put, asks: asks.filter(a => a.x.put || done.effects.some(x => x.id === a.from.id)) };
+}
+/** A trigger waiting for its saving throw. */
+export type TriggerAsk = { from: Effect; x: EffectTrigger & { save: TriggerSave } };
+/** A bearer after its effects acted: `was`, the effects changed as they were before; `off`, those that ended; `said`, what to say. */
+export type Fired = Bearer & { was: Effect[]; off: Effect[]; said: string[] };
+/** What triggers of effect `e` do on its bearer (all but what they put on), added to what was done. */
+export function act(b: Fired, e: Effect, on: Pick<EffectTrigger, "count" | "end" | "remove">[], find: (name: string) => EffectCounted | undefined, all: Kinds): Fired {
+  const was = [...b.was], off = [...b.off], said = [...b.said];
+  let at: Bearer = { res: b.res, effects: b.effects };
+  const gone = takeCalled({ res: at.res, effects: at.effects.filter(x => x.id !== e.id) }, on.flatMap(x => x.remove ?? []), find, all);
+  if (gone.off.length) {
+    at = { res: gone.res, effects: at.effects.filter(x => !gone.off.some(y => y.id === x.id)) };
+    was.push(...gone.off.filter(x => !was.some(y => y.id === x.id)));
+    off.push(...gone.off);
+    said.push(...gone.off.map(x => `${x.name} ended`));
+  }
+  const made = find(e.name), by = made?.count ? on.reduce((n, x) => n + (x.count ?? 0), 0) : 0, now = at.effects.find(x => x.id === e.id);
+  if (now && (by || on.some(x => x.end))) {
+    if (!was.some(x => x.id === e.id)) was.push(now);
+    const s = on.some(x => x.end) ? { ...takeOff(at, x => x.id === e.id, all), n: 0 } : stepCount(at, now, by, made, all);
+    at = { res: s.res, effects: s.effects };
+    // what it brought ends with it: kept too, to put back
+    was.push(...s.off.filter(x => !was.some(y => y.id === x.id)));
     off.push(...s.off);
     said.push(s.off.length ? `${e.name} ended` : `${e.name}: ${s.n}`);
   }
-  return { ...b, was, put, off, said };
+  return { ...at, was, off, said };
 }
 
-/** Puts back effects as they were before they fired (a roll taken back): one that ended comes back, without what it brought. */
+/** The DC of a trigger's save on bearer `b` of effect `e`, who just took `damage`; at least 1. None of its own: the action's that put `e` on, or 10 (put on by hand). */
+export const triggerDc = (save: TriggerSave, e: Pick<Effect, "vars" | "dc">, b: Pick<Bearer, "res">, all: Kinds, damage = 0): number =>
+  Math.max(1, !save.dc ? e.dc ?? 10 : mathOf(save.dc, (name, max) => {
+    const own = e.vars?.[varKey(name)], r = own === undefined ? find(all, name) : undefined, v = r && b.res[String(r.id)];
+    return own ?? (r ? (max ? v?.m : v?.v ?? v?.m) ?? 0 : damage);
+  }) ?? 1);
+
+/** Puts back effects as they were before they fired (a roll taken back): one that ended comes back, with what it brought. */
 export function unfire(b: Bearer, was: Effect[], find: (name: string) => EffectCounted | undefined, all: Kinds): Bearer {
   for (const e of was) b = recount(b, e, find(e.name), all);
   return b;

@@ -1,6 +1,6 @@
 // An effect's count (its −/+ on the token, ending at 0) and its triggers (on hit, on miss, at its bearer's turn start).
 import { describe, expect, it } from "vitest";
-import { cleanEffectOptions, fire, formulasOf, putWith, stepCount, triggered, unfire, type Effect, type EffectCounted } from "@criticaltable/shared";
+import { cleanEffectOptions, fire, formulasOf, putWith, stepCount, triggerDc, triggered, unfire, type Effect, type EffectCounted } from "@criticaltable/shared";
 import { cleanAction } from "../src/shared/sheet/action";
 
 const all = [{ id: 1, name: "Defesa", kind: "value" as const }];
@@ -55,6 +55,30 @@ describe("triggers", () => {
     const flash = fire(on({ bônus: 6, clarão: 1 }), "missed", find, all);
     expect(flash.put.map(p => p.name)).toEqual(["Ofuscado"]);
     expect(triggered("Ofuscado", flash.put[0]!.from, { name: "Ofuscado", duration: "1" }, "x", () => 1)).toMatchObject({ name: "Ofuscado", turns: 1, by: "gm" });
+  });
+  it("ask a save when they have one, with its DC from the effect, its bearer or the damage", () => {
+    const save = { name: "Constitution", dc: "max(10, %Damage/2)" };
+    expect(cleanEffectOptions({ on: [{ when: "damage", end: true, save }, { when: "end", end: true, save: { name: "Wis", dc: 12, made: true } }, { when: "hit", end: true, save: { name: "Wis" } }, { when: "hit", end: true, save: { name: "Wis", dc: "half?" } }] }).on)
+      .toEqual([{ when: "damage", end: true, save }, { when: "end", end: true, save: { name: "Wis", dc: "12", made: true } }, { when: "hit", end: true, save: { name: "Wis" } }, { when: "hit", end: true }]);
+    const made: EffectCounted = { name: "Focus", on: [{ when: "damage", end: true, save }] }, seek = (n: string) => (n === "Focus" ? made : undefined);
+    const b = { res: { "1": { v: 13, m: null } }, effects: [{ id: "f", name: "Focus", turns: null, by: "gm" } as Effect] };
+    const f = fire(b, "damage", seek, all);
+    expect(f.effects).toHaveLength(1);                                          // nothing happens before the save
+    expect(f.asks.map(a => a.x.save)).toEqual([save]);
+    expect([7, 31].map(n => triggerDc(save, b.effects[0]!, b, all, n))).toEqual([10, 15]);
+    expect(triggerDc({ name: "x", dc: "%Defesa" }, b.effects[0]!, b, all)).toBe(13);
+    expect(triggerDc({ name: "x", dc: "%CD" }, { vars: { cd: 17 } }, b, all)).toBe(17);
+    expect([25, undefined].map(dc => triggerDc({ name: "x" }, { dc }, b, all))).toEqual([25, 10]);        // none of its own: the action's
+  });
+  it("of an effect an option put on along with another act once more as that one ends, then are gone", () => {
+    const images: EffectCounted = { name: "Images", count: "N", on: [{ when: "missed", count: -1 }] }, flash: EffectCounted = { name: "Flash", on: [{ when: "missed", put: "Dazzled", save: { name: "Fort" } }] };
+    const seek = (n: string) => [images, flash].find(x => x.name === n);
+    const b = putWith({ res: {}, effects: [] }, { id: id(), name: "Images", turns: null, by: "gm", dc: 25, vars: { n: 1 } } as Effect, seek, all, id, undefined, Infinity, ["Flash"]);
+    expect(b.effects.map(e => [e.name, e.dc])).toEqual([["Images", 25], ["Flash", 25]]);
+    const f = fire(b, "missed", seek, all);
+    expect(f.effects).toEqual([]);
+    expect(f.asks.map(a => [a.from.name, a.x.put])).toEqual([["Flash", "Dazzled"]]);
+    expect(unfire(f, f.was, seek, all).effects.map(e => e.name)).toEqual(["Images", "Flash"]);
   });
   it("end an effect, which an undo brings back", () => {
     const b = putWith({ res: {}, effects: [] }, { id: id(), name: "Vigor", turns: 3, by: "gm" } as Effect, find, all, id);

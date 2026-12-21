@@ -7,7 +7,7 @@ import { TOKEN_KINDS, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
-import { EFFECT_TRIGGERS, EFFECT_WHEN, EFFECT_WORDS, adds, cleanEffectRes, cleanEffectValue, cleanWords, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
+import { EFFECT_TRIGGERS, EFFECT_WHEN, EFFECT_WORDS, type TriggerSave, adds, cleanEffectRes, cleanEffectValue, cleanWords, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
 import { withTexts } from "./effectTexts";
 import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
@@ -94,7 +94,7 @@ export type EffectOptions = { duration?: string;
   /** a count it keeps (Imagem Espelhada: its images): one of its parameters, so its values may use it; +/− on the token moves it
    *  by `step` (none: 1); at 0 it ends, unless it keeps */
   count?: string; step?: number; keep?: boolean;
-  /** what it does by itself: when its bearer is hit or missed by an attack, or as its bearer's turn starts */
+  /** what it does by itself: when its bearer is hit or missed by an attack, or hurt, or as its bearer's turn starts or ends */
   on?: EffectTrigger[] };
 /** `text`: a parameter of words, this by default ("" none); else a number, `default` when none is told. */
 export type EffectParam = { name: string; default?: number; text?: string };
@@ -136,11 +136,17 @@ function cleanTriggers(raw: unknown, counted: boolean): EffectTrigger[] {
     const when = (EFFECT_WHEN as readonly unknown[]).includes(x?.when) ? (x.when as EffectWhen) : null;
     const n = counted ? Math.round(clampNumber(x?.count, -EFFECT_TRIGGERS.step, EFFECT_TRIGGERS.step, 0)) : 0;
     const put = line(x?.put, LIMITS.effectName), end = x?.end === true, iff = line(x?.if, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
-    const remove = cleanWords(x?.remove, LIMITS.effectName);
+    const remove = cleanWords(x?.remove, LIMITS.effectName), save = cleanTriggerSave(x?.save);
     if (!when || (!n && !put && !end && !remove.length) || out.length >= EFFECT_TRIGGERS.count) continue;
-    out.push({ when, ...(n ? { count: n } : {}), ...(put ? { put } : {}), ...(end ? { end: true as const } : {}), ...(remove.length ? { remove } : {}), ...(iff ? { if: iff } : {}) });
+    out.push({ when, ...(n ? { count: n } : {}), ...(put ? { put } : {}), ...(end ? { end: true as const } : {}), ...(remove.length ? { remove } : {}), ...(iff ? { if: iff } : {}), ...(save ? { save } : {}) });
   }
   return out;
+}
+/** A trigger's saving throw: a sheet roll, and a DC (none: the action's). No roll, or a DC that can't be read: no save, and what it does just happens. */
+function cleanTriggerSave(raw: unknown): TriggerSave | undefined {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const name = line(r.name, TABLE_EFFECTS.rollable), dc = cleanMath(r.dc), blank = r.dc === undefined || r.dc === null || String(r.dc).trim() === "";
+  return name && (dc || blank) ? { name, ...(dc ? { dc } : {}), ...(r.made === true ? { made: true as const } : {}) } : undefined;
 }
 /** A cost of putting an effect on, to its caster: so much of a resource, once or each of their turns. */
 export type EffectCost = { resource: string; value: number; each?: boolean };
@@ -183,11 +189,11 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
 /** The turns a duration gives: its number, or its dice rolled by `roll`; null: none (until taken off). */
 /**
  * The effect a trigger puts on (an effect's "on"): lasting as the master's effect of that name says (`roll`: its dice), put on by
- * whoever put on the one that fired, with its values.
+ * whoever put on the one that fired, with its values and its DC.
  */
 export function triggered(name: string, from: Effect, made: { name: string; duration?: string; params?: EffectParam[] } | undefined, id: string, roll: (dice: string) => number): Effect {
   const lasts = made?.duration, until = isUntil(lasts) ? lasts : undefined, vars = withParams(from.vars, [made]), texts = withTexts(from.texts, [made]);
-  return { id, name: made?.name ?? name, turns: until ? null : turnsOf(lasts, roll), by: from.by, ...(until ? { until } : {}), ...(vars ? { vars } : {}), ...(texts ? { texts } : {}) };
+  return { id, name: made?.name ?? name, turns: until ? null : turnsOf(lasts, roll), by: from.by, ...(until ? { until } : {}), ...(vars ? { vars } : {}), ...(texts ? { texts } : {}), ...(from.dc !== undefined ? { dc: from.dc } : {}) };
 }
 export function turnsOf(raw: unknown, roll: (dice: string) => number): number | null {
   const text = typeof raw === "number" ? String(raw) : typeof raw === "string" ? raw.replace(/\s/g, "") : "";

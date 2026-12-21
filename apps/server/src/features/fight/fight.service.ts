@@ -4,7 +4,7 @@ import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
-  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, recount, holdNamed,
+  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { roll } from "../chat/dice";
@@ -16,6 +16,7 @@ import type { SightService } from "../scene/sight.service";
 import type { Hooks } from "../../core/hooks";
 import type { Access } from "../sessions/access";
 import type { TokenViews } from "../tokens/tokens.view";
+import type { Asking } from "../chat/targets.service";
 import { afterTurn, backward, beforeTurn, forward, moved, placed, without } from "./fight.rules";
 
 /** What to say in the chat about what someone did. */
@@ -27,7 +28,13 @@ type Step = { id: string; was: Effect[]; ended: Effect[];
   /** the next token's, changed by its effects as its turn began, as they were before */
   next?: { id: string; res: Token["res"]; effects?: Effect[] };
   /** what ended on other tokens with what kept it going */
-  released?: Released[] };
+  released?: Released[];
+  /** its effects acted by themselves as it ended: the ones they put on it (ids) */
+  put?: string[];
+  /** the saving throws its effects, and the next token's, asked for in the chat (messages' ids) */
+  asked?: number[] };
+/** What a token's effects did by themselves: what to say, what ended, and the saving throws they ask for. */
+type Acted = { said: string[]; offs: Effect[]; asks: Asking[] };
 /** Effects that ended with what kept them going, and on which token. */
 type Released = { map: string; token: string; effects: Effect[] };
 
@@ -46,6 +53,9 @@ export type FightNeeds = {
   resources?(sessionId: string): Promise<Resource[]>;
   /** takes away a kept area whose upkeep ended */
   dropArea?(sessionId: string, scene: Scene, id: string): Promise<void>;
+  /** asks in the chat for the saving throws effects ask for (their messages' ids), and takes them back */
+  ask?(sessionId: string, scene: Scene, list: Asking[]): Promise<number[]>;
+  unask?(sessionId: string, ids: number[]): Promise<void>;
 };
 
 const MAX_STEPS = 50;
@@ -57,7 +67,7 @@ const refused = (over: TurnOver, custom: boolean) => (!custom || over === "turn"
 const wentOver = (over: TurnOver, custom: boolean) => (!custom || over === "turn" ? WENT_OVER[over] : undefined) ?? `used ${over} with none left`;
 const nameOf = (t: Token) => t.name.trim() || "Token";
 
-export function createFightService({ scenes, access, live, roll, views, sight, announce, hooks, resources, dropArea }: FightNeeds) {
+export function createFightService({ scenes, access, live, roll, views, sight, announce, hooks, resources, dropArea, ask, unask }: FightNeeds) {
   const steps = new Map<string, Step[]>();
   const kinds = async (sessionId: string) => (resources ? await resources(sessionId) : []);
   /** A step of `t`'s move to `to`: its length in cells, and how far one move goes by its resource named `speed` (unknown: null). */
@@ -168,8 +178,33 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     }
     return res;
   }
+  /** What `t`'s effects do by themselves (`when`), and what they put on it; `fresh`: in its own turn, so that one doesn't count. */
+  function acts(t: Token, b: Bearer, when: EffectWhen, book: TableEffect[], all: Resource[], to: Acted, more: { damage?: number; fresh?: boolean; skip?: (e: Effect) => boolean } = {}): Bearer {
+    const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase()), f = fire(b, when, find, all, more.skip);
+    to.offs.push(...f.off); to.said.push(...f.said);
+    to.asks.push(...f.asks.map(a => ({ bearer: t.id, saver: t.id, ask: a, ...(more.damage ? { damage: more.damage } : {}) })));
+    let at: Bearer = f.was.length ? { res: f.res, effects: f.effects } : b;
+    for (const p of f.put) {
+      if (at.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
+      const e = triggered(p.name, p.from, find(p.name), crypto.randomUUID(), dice => roll(dice).total);
+      if (e.turns !== null && more.fresh) e.fresh = true;
+      const s = putWith(at, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+      at = { res: s.res, effects: s.effects };
+      to.offs.push(...s.off);
+      to.said.push(s.put.length ? `+${effectText(e)}` : `immune to ${e.name}`, ...s.off.map(x => `${x.name} ended`));
+    }
+    return at;
+  }
+  /** How much a turn's changes hurt: what they took from resources rolls may target. */
+  const hurtBy = (turned: Record<string, number>, all: Resource[]) => all.reduce((n, r) => n + (r.target ? Math.max(0, -(turned[String(r.id)] ?? 0)) : 0), 0);
+  /** Asks for the saving throws of effects still there (or for what they put on), kept with the turn that ended to take them back. */
+  async function askAll(sessionId: string, scene: Scene, asks: Asking[], step?: Step) {
+    const list = asks.filter(a => a.ask.x.put || scene.tokens.get(a.bearer)?.effects?.some(e => e.id === a.ask.from.id));
+    const ids = list.length && ask ? await ask(sessionId, scene, list) : [];
+    if (ids.length && step) step.asked = [...(step.asked ?? []), ...ids];
+  }
   /** `t`'s turn began: what its effects do at the start of each turn. `undo`: kept with the turn that just ended, to take it back. */
-  async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean): Promise<Said | null> {
+  async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean, asks: Asking[]): Promise<Said | null> {
     const book = playEffects((await scenes.table(sessionId)).system), madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
     // a reaction that raised its defense "until its next turn" ends now, and so do the uses of actions counted each round
     const orig = t.effects ?? [], guards = orig.filter(e => e.guard !== undefined || e.uses?.per === "round");
@@ -180,7 +215,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     }
     const was = t.effects ?? [];
     const gone = guards.filter(e => e.guard !== undefined).map(e => `${e.name} ended`);
-    if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll || madeOf(e)?.on?.some(x => x.when === "turn"))) return gone.length ? about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${gone.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) }) : null;
+    if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll || (madeOf(e) ?? book.find(x => x.name.toLowerCase() === e.hold?.toLowerCase()))?.on?.some(x => x.when === "turn"))) return gone.length ? about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${gone.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) }) : null;
     const all = await kinds(sessionId), turned: Record<string, number> = {}, said: string[] = [];
     let res = tick(scene, t, was, t.res, book, all, true, turned, said);
     // its rolls each turn (its bearer's values in them): one at or over its number ends that effect
@@ -200,17 +235,10 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     let b: Bearer = { res, effects: was };
     if (ends.length) { const o = takeOff(b, e => ends.includes(e), all); b = o; offs.push(...o.off); }
     // what its effects do by themselves as its turn starts: their counts move, they end, they put others on it
-    const f = fire(b, "turn", n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all);
-    b = f; offs.push(...f.off); said.push(...f.said);
-    for (const p of f.put) {
-      if (b.effects.filter(x => x.name.toLowerCase() !== p.name.toLowerCase()).length >= LIMITS.effects) continue;
-      const made = book.find(x => x.name.toLowerCase() === p.name.toLowerCase()), e = triggered(p.name, p.from, made, crypto.randomUUID(), dice => roll(dice).total);
-      if (e.turns !== null) e.fresh = true;                                     // put on in its own turn
-      const s = putWith(b, e, n => book.find(x => x.name.toLowerCase() === n.toLowerCase()), all, () => crypto.randomUUID(), undefined, LIMITS.effects);
-      b = s;
-      offs.push(...s.off);
-      said.push(s.put.length ? `+${effectText(e)}` : `immune to ${e.name}`, ...s.off.map(x => `${x.name} ended`));
-    }
+    // (hurt by what they did each turn first)
+    const damage = hurtBy(turned, all), to: Acted = { said, offs, asks };
+    if (damage) b = acts(t, b, "damage", book, all, to, { damage, fresh: true });
+    b = acts(t, b, "turn", book, all, to, { fresh: true });
     said.unshift(...gone);
     if (!said.length) return null;
     const past = steps.get(scene.id) ?? [], last = past[past.length - 1], moved = b.effects !== was;
@@ -384,7 +412,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         throw forbidden("You can only end your own turn");
       if (!fight.order.length) throw invalid("Nobody is in the turn order yet");
       if ((textOf(turn) || null) !== fight.turn) return;                    // someone else was faster
-      const ended: Said[] = [];
+      const ended: Said[] = [], asks: Asking[] = [];
       if (now) {
         const was = now.effects ?? [], after = afterTurn(was);
         // what its effects do each turn (not one put on during it), then what ended gives back what it gave
@@ -406,28 +434,39 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
           }
         }
         if (broke.length) { after.left = after.left.filter(e => !broke.some(x => x.id === e.id)); after.ended.push(...broke.filter(e => !after.ended.includes(e))); }
-        res = tick(scene, now, was, res, book, all, false, turned, said);
+        const each: Record<string, number> = {};
+        res = tick(scene, now, was, res, book, all, false, each, said);
+        for (const [id, n] of Object.entries(each)) turned[id] = (turned[id] ?? 0) + n;
         // upkeep and each turn's changes go into the sheet; what ended effects give back doesn't
         const sheet = sheetChange(now.res, res, all), off = takeOff({ res, effects: was }, e => after.ended.includes(e), all);
         // what they brought ends with them
         if (off.off.length > after.ended.length) { after.ended = off.off; after.left = after.left.filter(e => !off.off.some(x => x.id === e.id)); }
-        const changedRes = off.res !== now.res, ids = new Set([...Object.keys(turned), ...after.ended.flatMap(e => Object.keys(e.gave ?? {}))]);
+        // then what those left do by themselves: hurt by it, and as the turn ends (not one put on during it)
+        const to: Acted = { said, offs: [], asks }, damage = hurtBy(each, all), left: Bearer = { res: off.res, effects: after.left };
+        let b = damage ? acts(now, left, "damage", book, all, to, { damage }) : left;
+        b = acts(now, b, "end", book, all, to, { skip: e => !was.some(x => x.id === e.id && !x.fresh) });
+        const acted = b !== left, changedRes = b.res !== now.res;
+        const ids = new Set([...Object.keys(turned), ...after.ended.flatMap(e => Object.keys(e.gave ?? {})),
+          ...(acted ? Object.keys(b.res).filter(id => JSON.stringify(b.res[id]) !== JSON.stringify(now.res[id])) : [])]);
         const before = Object.fromEntries([...ids].filter(id => now.res[id]).map(id => [id, now.res[id]!]));
         const past = steps.get(scene.id) ?? [];
-        steps.set(scene.id, [...past, { id: now.id, was, ended: after.ended, ...(ids.size ? { res: before } : {}) }].slice(-MAX_STEPS));
-        if (was.some(e => e.turns !== null || e.fresh) || changedRes || broke.length) await change(sessionId, scene, now, { effects: after.left, ...(changedRes ? { res: off.res } : {}) }, sheet);
-        const others: Said[] = [], released = await dropped(sessionId, scene, after.ended, others);
+        steps.set(scene.id, [...past, { id: now.id, was, ended: [...after.ended, ...to.offs], ...(ids.size ? { res: before } : {}),
+          ...(acted ? { put: b.effects.filter(e => !was.some(x => x.id === e.id)).map(e => e.id) } : {}) }].slice(-MAX_STEPS));
+        if (was.some(e => e.turns !== null || e.fresh) || changedRes || broke.length || acted) await change(sessionId, scene, now, { effects: b.effects, ...(changedRes ? { res: b.res } : {}) }, sheet);
+        const others: Said[] = [], released = await dropped(sessionId, scene, [...after.ended, ...to.offs], others);
         if (released.length) steps.get(scene.id)!.slice(-1)[0]!.released = released;
         if (said.length) ended.push(await about(sessionId, scene, now, { kind: "event", body: `${nameOf(now)}: ${said.join(", ")}`, result: null, ...(await playersOwn(sessionId, now) ? {} : { private: true }) }));
         for (const e of after.ended) if (!e.from) ended.push(await event(sessionId, scene, now, `${nameOf(now)}: ${e.name} ended`));
         ended.push(...others);
       }
       if (scene.fight.turn !== fight.turn) return;
+      const step = now ? steps.get(scene.id)?.slice(-1)[0] : undefined;
       const called = set(sessionId, scene, forward(scene.fight));
-      const began = called ? await begin(sessionId, scene, called, !!now) : null;
+      const began = called ? await begin(sessionId, scene, called, !!now, asks) : null;
       if (began) ended.push(began);
       for (const e of ended) await announce(sessionId, e.body, { private: e.private });
       if (called) await call(sessionId, scene, called);
+      await askAll(sessionId, scene, asks, step);
     },
 
     async back(from: Seat | null, turn: unknown) {
@@ -438,10 +477,11 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const past = steps.get(scene.id), step = past?.[past.length - 1];
       if (!step || step.id !== before.turn) return;
       steps.set(scene.id, past!.slice(0, -1));
+      if (step.asked?.length) await unask?.(sessionId, step.asked);              // first: what they did came last
       const t = scene.tokens.get(step.id);
       // the resources its effects changed, as they were (unless they're gone since)
       const res = t && step.res ? { ...t.res, ...Object.fromEntries(Object.keys(step.res).filter(id => t.res[id]).map(id => [id, step.res![id]!])) } : null;
-      if (t && (step.was.some(e => e.turns !== null) || step.ended.length || res)) await change(sessionId, scene, t, { effects: beforeTurn(t.effects ?? [], step.was, step.ended), ...(res ? { res } : {}) });
+      if (t && (step.was.some(e => e.turns !== null) || step.ended.length || step.put || res)) await change(sessionId, scene, t, { effects: beforeTurn((t.effects ?? []).filter(e => !step.put?.includes(e.id)), step.was, step.ended), ...(res ? { res } : {}) });
       // what the next token's effects did as its turn began
       const n = step.next && scene.tokens.get(step.next.id);
       if (n) await change(sessionId, scene, n, { res: { ...n.res, ...Object.fromEntries(Object.keys(step.next!.res).filter(id => n.res[id]).map(id => [id, step.next!.res[id]!])) },

@@ -68,13 +68,15 @@ export function mathOf(text: string, look: MathLook = () => null): number | null
   return bad || i !== parts.length || !Number.isFinite(n) ? null : Math.max(-99999, Math.min(99999, Math.round(n)));
 }
 
-/** A formula as it's kept (spaces trimmed), "" for none, or null when it isn't one. */
+/** The names a formula asks for: "max(10, %Damage/2)" -> ["Damage"]. */
+export const mathRefs = (text: string): string[] => (partsOf(text) ?? []).flatMap(p => ("ref" in p ? [p.ref] : []));
 /** `text` with its values (%HP, %{Temp HP}, %HP.max) written as the numbers `look` gives (0 when it hasn't them): "1d20+%Fort" -> "1d20+5". */
 export function withValues(text: string, look: MathLook): string {
   return text.replace(/%(?:\{([^{}%]{1,40})\}|([\p{L}\p{N}_]+))(\.max)?/gu, (_m, braced: string | undefined, bare: string | undefined, max: string | undefined) =>
     String(Math.round(look((braced ?? bare)!.trim(), !!max) ?? 0)))
     .replace(/\+-/g, "-").replace(/--/g, "+");
 }
+/** A formula as it's kept (spaces trimmed), "" for none, or null when it isn't one. */
 export function cleanMath(raw: unknown): string | null {
   if (typeof raw === "number" && Number.isFinite(raw)) raw = String(Math.round(raw));
   if (typeof raw !== "string") return raw === undefined || raw === null ? "" : null;

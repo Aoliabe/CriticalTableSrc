@@ -495,7 +495,7 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
           ))}
           <Add label={t("gm.actions.step")} onClick={() => put({ steps: [...a.steps, { do: "atk" }] })} />
         </fieldset>
-        <CastOptions options={a.options ?? []} props={optionProps(a, rules)} unit={costOf(filledAction(a, rules).cost?.[0]) ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
+        <CastOptions options={a.options ?? []} props={optionProps(a, rules, effects)} unit={costOf(filledAction(a, rules).cost?.[0]) ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
         <label>{t("gm.actions.text")}
           <textarea className="session-input-text" rows={3} value={b.text} maxLength={2000} onChange={e => setB(x => ({ ...x, text: e.target.value }))} />
         </label>
@@ -525,16 +525,18 @@ function optionRows(o: CastOption): [string, string][] {
     ...Object.entries(o.fields ?? {}).map(([k, v]) => [PROP_FIELD + k, String(v)] as [string, string]),
     ...(o.dice !== undefined ? [["dice", o.dice] as [string, string]] : []),
     ...(o.dc !== undefined ? [["dc", o.dc] as [string, string]] : []),
+    ...(o.effects !== undefined ? [["effects", o.effects] as [string, string]] : []),
   ];
 }
 /** The option with these rows (and its name, step, max as they were). */
 function rowsOption(o: CastOption, rows: [string, string][]): CastOption {
-  const { cost: _c, costs: _cs, fields: _f, dice: _d, dc: _dc, ...rest } = o;
+  const { cost: _c, costs: _cs, fields: _f, dice: _d, dc: _dc, effects: _e, ...rest } = o;
   const out: CastOption = { ...rest };
   for (const [k, v] of rows) {
     if (k === "cost") out.cost = v;
     else if (k === "dice") out.dice = v;
     else if (k === "dc") out.dc = v;
+    else if (k === "effects") out.effects = v;
     else if (k.startsWith(PROP_COST)) out.costs = { ...out.costs, [k.slice(PROP_COST.length)]: v };
     else if (k.startsWith(PROP_FIELD)) out.fields = { ...out.fields, [k.slice(PROP_FIELD.length)]: v };
   }
@@ -572,7 +574,7 @@ function CastOptions({ options, props, unit, set }: { options: CastOption[]; pro
                     <option value={k}>{label(k)}</option>
                     {free.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
                   </select>
-                  <input className="session-input-text actions-dice" aria-label={label(k)} title={t("gm.actions.option.value")} placeholder={k === "dice" ? "+1d6" : "+1"}
+                  <input className="session-input-text actions-dice" aria-label={label(k)} title={t(k === "effects" ? "gm.actions.option.effectsHint" : "gm.actions.option.value")} placeholder={k === "dice" ? "+1d6" : k === "effects" ? "" : "+1"}
                          list={prop?.options ? list : undefined} value={v} onChange={e => putRows(i, rows.map((x, y) => (y === r ? [x[0], e.target.value] : x)))} />
                   {prop?.options && <datalist id={list}>{prop.options.map(x => <option key={x} value={x} />)}</datalist>}
                   {k === "dice" && (
@@ -604,7 +606,7 @@ function CastOptions({ options, props, unit, set }: { options: CastOption[]; pro
 }
 
 /** The rows' properties for this action: its kind's fields (or its own), its cost lines, and cost, dice and DC when it has no kind. */
-function optionProps(a: Action, rules: ActionRules): OptionProp[] {
+function optionProps(a: Action, rules: ActionRules, effects: string[]): OptionProp[] {
   const kind = actionKind(rules, a.kind), filled = filledAction(a, rules);
   const fields: OptionProp[] = (kind?.fields ?? Object.keys(a.fields ?? {}).map((name): ActionFieldDef => ({ name, type: "text" })))
     .filter(f => f.role !== "react")
@@ -613,6 +615,7 @@ function optionProps(a: Action, rules: ActionRules): OptionProp[] {
   const loose: OptionProp[] = [
     ...(!costs.length ? [{ key: "cost", label: t("gm.actions.option.cost") }] : []),
     { key: "dice", label: t("gm.actions.option.dice") }, { key: "dc", label: t("gm.actions.option.dc") },
+    ...(effects.length ? [{ key: "effects", label: t("gm.actions.option.effects"), options: effects }] : []),
   ];
   return [...fields, ...costs, ...loose];
 }

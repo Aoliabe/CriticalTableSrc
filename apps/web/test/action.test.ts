@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
-import { actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, optionText, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
+import { actionDc, actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, optionText, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
 import { cleanSheet } from "../src/shared/sheet/json";
 
@@ -177,6 +177,30 @@ describe("a kind's cost on a field the action leaves empty", () => {
     const line = actionLines("Inspiração", { kind: "Poder", fields: { "Custo PM": 2 }, steps: [] }, rules, "m").find(l => l.startsWith("Cost"))!;
     expect(line).toContain("2 PM");
     expect(line).not.toContain("PV");
+  });
+});
+
+describe("options that put effects on", () => {
+  const cast = (steps: object[], options: object[], times: number[], more: object = {}) =>
+    withOptions(cleanSheet({ name: "x", sections: [{ title: "", entries: [{ label: "A", action: { steps, options, ...more } }] }] }).sections[0]!.entries[0]!.action!, times).action;
+  const flash = { name: "Clarão", cost: "2", effects: ["Clarão"] }, rings = { name: "Rings", effects: "Rings, clarão" };
+  it("go along with the effect the action puts on, each once", () => {
+    const a = cast([{ do: "effect", effect: "Imagem Espelhada" }], [flash, rings], [1, 1]);
+    expect(stepAim(a.steps[0]!, a)).toMatchObject({ way: "effect", with: ["Clarão", "Rings"], setup: { effects: [{ name: "Imagem Espelhada" }] } });
+    expect(cast([{ do: "effect", effect: "Imagem Espelhada" }], [flash], [0]).steps[0]!.with).toBeUndefined();
+    expect(optionText(a.options![0]!, "PM")).toBe("+2 PM · + Clarão");
+  });
+  it("with no effect of its own, go on whom its attack hits, or in a step of their own", () => {
+    const hit = cast([{ do: "say", label: "x" }, { do: "atk", dice: "1d8" }], [flash], [1]);
+    expect(stepAim(hit.steps[1]!, hit)).toMatchObject({ way: "hurt", setup: { effects: [{ name: "Clarão" }] } });
+    expect(cast([{ do: "say", label: "x" }], [rings], [1]).steps.at(-1)).toEqual({ do: "effect", effect: "Rings", with: ["clarão"] });
+  });
+  it("keep the action's DC: its resistance's, else its kind's field", () => {
+    const rules = cleanActionRules({ kinds: [{ name: "Magia", fields: [{ name: "CD", type: "number", role: "dc" }] }] });
+    const a = cleanAction({ kind: "Magia", fields: { CD: "25" }, steps: [{ do: "effect", effect: "x" }] })!;
+    expect(actionDc(rules, a)).toBe(25);
+    expect(actionDc(rules, { ...a, resist: { save: "Fort", n: 18 } as any })).toBe(18);
+    expect(actionDc(rules, { ...a, kind: undefined })).toBeUndefined();
   });
 });
 

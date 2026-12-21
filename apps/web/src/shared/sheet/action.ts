@@ -35,6 +35,8 @@ export type ActionStep = {
   vs?: string;
   /** an effect put on the targets it hits ("Caído"; may name a field) */
   effect?: string;
+  /** as cast: the effects its action's options put on along with it (`withOptions`), which end with it */
+  with?: string[];
   /** effects it ends on the targets it lands on, by name or tag ("Envenenado, Doença"; may name fields) */
   remove?: string;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
@@ -107,11 +109,12 @@ export type Action = {
  * properties. `fields` sets one of its kind's fields ("Alcance": "Longo") or adds to it when written with a sign ("Bônus": "+1",
  * "Dano": "+1d6"; on a choice "+1" is the list's next option); `costs` adds to the cost line of that resource, as its kind writes
  * it ("PM": "1", "%{Espaço}": "1"). For actions with no kind: `cost` adds to the first cost line, `dice` to the rolled steps
- * (`step`: only attacks' or only healing's), `dc` to the resistance. Each time taken adds again. Numbers are formulas of the
+ * (`step`: only attacks' or only healing's), `dc` to the resistance. `effects`: effects of the table's (names, with commas) that go
+ * on along with the action's, and end with it. Each time taken adds again. Numbers are formulas of the
  * action's fields and the sheet; `n` holds them worked out.
  */
 export type ActionOption = {
-  name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string;
+  name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string; effects?: string;
   fields?: Record<string, string | number>;
   costs?: Record<string, string>;
   /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
@@ -121,7 +124,7 @@ export type ActionOption = {
   n?: { cost: number; dc: number; dice: string; max?: number; hit?: number; costs?: Record<string, number> };
   wrong?: Wrong;
 };
-export const MAX_OPTION_TIMES = 9;
+export const MAX_OPTION_TIMES = 9, OPTION_EFFECTS = 6;
 
 /**
  * A sheet entry that changes the actions it fits while it counts (no box, or its box ticked): a class power ("+2 to the DC of
@@ -298,7 +301,9 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
   else if (maxText && !/^\s*-?\d+(\.\d+)?\s*$/.test(maxText)) out.max = maxText;
   const text = str(r.text, LIMIT.label);
   if (text) out.text = text;
-  return out.cost || out.dice || out.dc || out.fields || out.costs || out.text ? out : undefined;
+  const effects = cleanWords(r.effects, LIMITS.effectName, OPTION_EFFECTS).join(", ");
+  if (effects) out.effects = effects;
+  return out.cost || out.dice || out.dc || out.effects || out.fields || out.costs || out.text ? out : undefined;
 }
 
 /** Its options' numbers worked out with `look` (`n`), or why not (`wrong`). */
@@ -351,7 +356,7 @@ export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
   const costs = Object.entries(o.costs ?? {}).map(([k, f]) => [costName(k), o.n?.costs?.[k] ?? f] as const).filter(([, v]) => v !== 0 && v !== "0");
   return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, ...costs.map(([k, v]) => `${signedDice(String(v))} ${k}`),
     dice && dice !== "0" && signedDice(dice), dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`,
-    ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join(" · ");
+    ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`), ...cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS).map(n => `+ ${n}`)].filter(Boolean).join(" · ");
 }
 /** A cost line's resource as said: "%{Espaço}" → "Espaço". */
 export const costName = (resource: string) => resource.trim().replace(/^%\{(.+)\}$|^%(.+)$/u, (_m, a?: string, b?: string) => (a ?? b)!);
@@ -366,7 +371,7 @@ export function addedCost(extra: Record<string, number>, c: { resource: string; 
  * The action as cast with these options (`times[i]`: how many times the i-th is taken). First its fields are set ("Alcance":
  * "Longo") or raised ("Círculo": "+1"; on a choice, "+1" is the list's next option); with `rules`, its choices' numbers and columns
  * and its resistance follow them, and `rework` (the sheet behind it) works its formulas out again: costs, DC, dice, fields. Then
- * each option's own cost, DC and dice are added. `extra`: what the options add to each cost line, for costs kept apart (the
+ * each option's own cost, DC and dice are added, and the effects it puts on (`with`). `extra`: what the options add to each cost line, for costs kept apart (the
  * entry's); `reworked`: its costs were worked out again, so the action's own are the ones to spend. A copy: `a` is left as is.
  */
 export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: Record<string, number>; chosen: string[]; reworked: boolean } {
@@ -411,6 +416,8 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
       for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
   });
   (out.cost ?? []).forEach((c, j) => { const n = addedCost(extra, c, j === 0); if (n && c.value !== undefined) c.value = Math.max(0, c.value + n); });
+  const puts = cleanWords((a.options ?? []).flatMap((o, i) => (taken[i] ? cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS) : [])), LIMITS.effectName, OPTION_EFFECTS);
+  if (puts.length) alongWith(out, puts);
   return { action: out, extra, chosen, reworked: !!again };
 }
 
@@ -586,16 +593,26 @@ export function actionOfUse(use: string): Action | undefined {
 /** What an entry does when used: its action, or its `use` read as one. */
 export const actionOf = (e: { action?: Action; use?: string }): Action | undefined => e.action ?? (e.use ? actionOfUse(e.use) : undefined);
 
+/** Puts these effects on with the action: along with the first it puts on, else on its attack's or cure's targets, else in a step of their own. */
+function alongWith(a: Action, names: string[]) {
+  const at = a.steps.find(s => s.do === "effect" || (s.do === "atk" && s.effect)) ?? a.steps.find(s => s.do === "atk") ?? a.steps.find(s => s.do === "heal");
+  const more = names.filter(n => !at?.effect || !same(n, at.effect));
+  if (at) { if (more.length) at.with = more; }
+  else a.steps.push({ do: "effect", effect: names[0]!, ...(names.length > 1 ? { with: names.slice(1) } : {}) });
+}
+
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
+  // what its options put on: along with its own effect, else as effects of the roll's
+  const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || s.do === "effect" || s.with);
   const setup = { ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
-    ...((atk || s.do === "effect") && onHit ? { effects: [{ name: onHit }] } : {}), ...(ends.length ? { remove: ends } : {}) };
-  const given = a && (onHit || s.do === "effect") ? actionNumbers(a) : {}, texts = a && (onHit || s.do === "effect") ? actionTexts(a) : {};
-  return { ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+    ...(puts ? { effects: [{ name: onHit }] } : s.with && !along ? { effects: s.with.map(name => ({ name })) } : {}), ...(ends.length ? { remove: ends } : {}) };
+  const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
+  return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
@@ -610,6 +627,15 @@ export function actionNumbers(a: Action): Record<string, number> {
     if (n !== undefined && Number.isFinite(n)) out[k] = Math.round(n);
   }
   return out;
+}
+
+/** The action's DC, as worked out: its resistance's, else its kind's DC field; undefined: it has none. The effects it puts on keep it. */
+export function actionDc(rules: ActionRules, a: Action | undefined): number | undefined {
+  if (!a) return undefined;
+  const said = a.resist?.n ?? (/^\s*\d+\s*$/.test(a.resist?.dc ?? "") ? Number(a.resist!.dc) : undefined);
+  if (said !== undefined) return said;
+  const f = actionKind(rules, a.kind)?.fields.find(x => x.role === "dc");
+  return f && Object.entries(actionNumbers(a)).find(([k]) => same(k, f.name))?.[1];
 }
 
 /** The action's fields that are words (Elemento: "fogo"): what the effects it puts on are told (their %Elemento). */

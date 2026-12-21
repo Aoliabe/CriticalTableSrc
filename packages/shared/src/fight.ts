@@ -36,6 +36,8 @@ export type Effect = {
   held?: string;
   /** the effect that brought it (its "includes"): it ends with that one */
   from?: string;
+  /** the DC of the action that put it on: its triggers' saves use it when they have none of their own */
+  dc?: number;
   /** a reaction's: its bearer's defense is that much higher while it lasts (System -> Rolls "Reactions that raise the defense last") */
   guard?: number;
   /** an action's uses (its "uses"): `left` of `n`, for each round (until its bearer's next turn), scene or day */

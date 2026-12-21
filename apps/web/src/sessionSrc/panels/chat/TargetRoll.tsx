@@ -256,20 +256,25 @@ export function TargetRoll({ at }: { at: Aim }) {
     pickTool(on ? null : "area");
   };
   // each effect's turns: a number, dice ("1d4", rolled when it lands), or none; the master's effect gives its duration
-  type Picked = { name: string; turns: string };
+  // `with`: what the action's options put on along with it (it ends with it)
+  type Picked = { name: string; turns: string; with?: string[] };
+  const along = (name: string): Pick<Picked, "with"> => {
+    const more = (at.with ?? []).flatMap(n => known.find(k => same(k.name, n))?.name ?? []).filter(n => !same(n, name));
+    return more.length ? { with: more } : {};
+  };
   /** A sheet attack's effects, those the table has (by name), when this person may put effects on; turns as the sheet says, or the effect's own. */
   const effectsOf = (list?: SheetEffect[]): Picked[] => (canAddEffects(role) ? (list ?? []).flatMap(x => {
     const k = known.find(y => same(y.name, x.name));
     return k ? [{ name: k.name, turns: x.turns ?? at.lasts ?? k.duration ?? "" }] : [];
   }).slice(0, 5) : []);
-  const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects));
+  const [effects, setEffects] = useState<Picked[]>(() => effectsOf(at.setup?.effects).map((e, i) => (i ? e : { ...e, ...along(e.name) })));
   // the effects it ends on its targets, by name or tag, with commas
   const [ends, setEnds] = useState(() => (canAddEffects(role) ? (at.setup?.remove ?? []).join(", ") : ""));
   const removes = cleanWords(ends, LIMITS.effectName);
   const firstEffect = () => {
     if (removes.length) return;
     const name = known.find(k => same(k.name, at.label))?.name ?? known[0]?.name;     // "/r effect Net" picks it
-    if (name && !effects.length) { setEffects([{ name, turns: lasts(name) }]); saidOf(name, at.action === undefined); }
+    if (name && !effects.length) { setEffects([{ name, turns: lasts(name), ...along(name) }]); saidOf(name, at.action === undefined); }
   };
   useEffect(() => { if (way === "effect") firstEffect(); }, [way]);
   // opened with effects (a spell's step, an attack's): the save its action doesn't say, as the system's library has it
@@ -426,6 +431,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
+    // the effects keep the action's DC, as it stands here
+    const typed = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, keptDc = Number.isFinite(typed) ? Math.round(typed) : at.dc;
+    const put = effects.filter(e => e.name.trim()), putNames = put.flatMap(e => [e.name, ...(e.with ?? [])]);
     const saveFor = !opposing && way !== "heal" && saveName.trim() ? { save: saveName.trim(), ...(resisted ? { onSave: resisted } : {}) } : {};
     if (!sends) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
@@ -435,8 +443,8 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
-      effects: effects.filter(e => e.name.trim()).map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...saveFor })), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(effects.map(e => e.name)),
-      ...(Object.keys(textsFor(effects.map(e => e.name))).length ? { texts: textsFor(effects.map(e => e.name)) } : {}), ...(at.secret ? { secret: true } : {}),
+      effects: put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...saveFor })), ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
+      ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}),
       ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
@@ -648,6 +656,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                 <input className="session-input-text target-roll-turns" maxLength={12} aria-label={tr("chat.turns")} placeholder={tr("chat.turns")} title={tr("effects.duration")}
                        value={e.turns} onChange={v => fx(i, { turns: v.target.value })} />
                 <button type="button" className="grey-button" aria-label={tr("chat.removeEffect")} onClick={() => setEffects(all => all.filter((_, j) => j !== i))}>×</button>
+                {e.with && <small className="target-roll-formula">+ {e.with.join(", ")}</small>}
                 {wordsOf(e.name).map(p => (
                   <input key={p.name} className="session-input-text target-roll-words" maxLength={60} aria-label={p.name} placeholder={p.name} title={tr("chat.effectWords")}
                          value={wordOf(p.name, e.name)} onChange={v => setSaid(s => ({ ...s, [varKey(p.name)]: v.target.value }))} />

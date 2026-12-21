@@ -1,7 +1,7 @@
 // entryAction.ts — what clicking a JSON sheet's entry does (attack, send to chat, roll): on the sheet and on the token card's pins.
 import { LIMITS, readRoll, type Luck } from "@criticaltable/shared";
 import { reworkAction, signed, type Felt } from "../../../shared/sheet/json";
-import { actionLasts, actionOf, actionPicks, castable, holdOf, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
+import { actionDc, actionLasts, actionOf, actionPicks, castable, holdOf, rolledSteps, stepAim, type Action, type ActionStep } from "../../../shared/sheet/action";
 import type { EditedEntry, EditedSheet } from "../../../shared/sheet/jsonEdits";
 import type { Rollable } from "../../../shared/sheet/types";
 import { toast } from "../../../shared/notice";
@@ -41,12 +41,12 @@ export function stepAimed(s: ActionStep, action?: Action, name = "") {
   if (!a) return a;
   // an effect named that the table hasn't (a typo, "teste" for "Teste"): said, else it would go quietly unput
   const book = table.getState().system.effects;
-  for (const x of a.setup?.effects ?? []) if (!book.some(e => e.name === x.name)) toast(t("chat.effectMissing", { name: x.name }), "err");
+  for (const x of [...(a.setup?.effects ?? []), ...(a.with ?? []).map(name => ({ name }))]) if (!book.some(e => e.name === x.name)) toast(t("chat.effectMissing", { name: x.name }), "err");
   const known = new Set(book.flatMap(e => [e.name, ...(e.tags ?? [])]).map(x => x.toLowerCase()));
   for (const x of a.setup?.remove ?? []) if (!known.has(x.toLowerCase())) toast(t("chat.removeMissing", { name: x }), "err");
-  const lasts = a.setup?.effects?.length || a.way === "effect" ? actionLasts(tableRules(), action) : undefined;
+  const puts = !!a.setup?.effects?.length || a.way === "effect", lasts = puts ? actionLasts(tableRules(), action) : undefined, dc = puts ? actionDc(tableRules(), action) : undefined;
   const label = [a.label || (a.way === "save" ? "" : name), s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ").slice(0, 90);
-  return { ...a, label, ...(lasts !== undefined ? { lasts } : {}), ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };
+  return { ...a, label, ...(lasts !== undefined ? { lasts } : {}), ...(dc !== undefined ? { dc } : {}), ...(a.hit ? { hit: readRoll(table.getState().system.rolls, a.hit) } : {}) };
 }
 
 /** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the

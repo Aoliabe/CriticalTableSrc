@@ -97,7 +97,9 @@ export type Beats = "ge" | "gt";
 /** `vars`: the caster's values its formulas ask for ("5+%CHA"), sent with the roll. */
 export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null; until?: EffectUntil }; vars?: Vars;
   /** until the fight ends or the token leaves (the action's duration, else the effect's own) */ until?: EffectUntil;
-  /** the words its parameters of words were told ("Elemento": fogo) */ texts?: Texts };
+  /** the words its parameters of words were told ("Elemento": fogo) */ texts?: Texts;
+  /** the DC of the action that put it on: its triggers' saves use it */ dc?: number;
+  /** effects the action's options put on along with it: they end with it */ with?: string[] };
 /** What a roll did to its targets. `applied`: false while the master hasn't approved it, or after it was undone. */
 export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
@@ -148,7 +150,18 @@ export type Targeted = {
   armored?: string[];
   /** a token that came into the kept area the roll was made with, after it */
   entered?: boolean;
+  /** a saving throw an effect asked for by itself (its trigger's "save"): what happens to that effect, on `token`, when its save
+   *  comes out so; its puts are this message's `effects` */
+  act?: TargetAct;
+  /** the messages of the saving throws its targets' effects asked for as it was applied (their ids), to withdraw with it */
+  asked?: number[];
+  /** a saving throw withdrawn: what asked for it was taken back */
+  void?: true;
 };
+/** `by`: who put that effect on; `made`: it happens to who makes the save, not to who fails it. */
+export type TargetAct = { token: string; id: string; name: string; by?: string; count?: number; end?: true; remove?: string[]; made?: true };
+/** Whether a target escapes what a roll puts on it: it saved; of a trigger's save that rewards making it, it didn't. */
+export const escapes = (t: Pick<Targeted, "act">, h: Pick<Hit, "saved">) => (t.act?.made ? !h.saved : !!h.saved);
 /** What the pop-up sends: the dice without their sign, the tokens and resources it hits, and effects to put on them. */
 export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
   /** which of the table's defenses (System -> Rolls "Attacks against") it's compared to; none: the first */ defense?: string;
@@ -170,7 +183,8 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the tokens that made their saving throw */ saved?: string[];
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
   /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] } & SaveOutcomeSaid; label?: string; targets: string[]; resources: number[];
-  /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null; /** the saving throw against it, and the effect left on who makes it */ save?: string; onSave?: string }[]; secret?: boolean;
+  /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null; /** the saving throw against it, and the effect left on who makes it */ save?: string; onSave?: string;
+    /** effects the action's options put on along with it: they end with it */ with?: string[] }[]; /** the action's DC: the effects keep it for their triggers' saves */ dc?: number; secret?: boolean;
   /** effects it ends on its targets, by name or tag ("Poisoned", "Magic") */ remove?: string[];
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
@@ -216,8 +230,8 @@ export function forPlayers(m: ChatMessage): ChatMessage {
   const t = m.result?.targeted;
   if (!t) return m;
   const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
-  const { placed, fired: _f, did, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
-  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}) } } };
+  const { placed, fired: _f, asked: _a, did, act, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
+  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}), ...(act ? { act: { ...act, token: "" } } : {}) } } };
 }
 
 /**

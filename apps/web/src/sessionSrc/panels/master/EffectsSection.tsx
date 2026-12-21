@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen } from "@criticaltable/shared";
+import { cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -198,11 +198,11 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const wordNames = params.split(",").filter(x => { const d = x.split(":")[1]?.trim(); return !!d && !Number.isFinite(Number(d)); }).map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
   const paramNames = params.split(",").filter(x => { const d = x.split(":")[1]?.trim(); return !d || Number.isFinite(Number(d)); }).map(x => (x.split(":")[0] ?? "").trim()).filter(Boolean);
   const [count, setCount] = useState(effect.count ?? ""), [step, setStep] = useState(effect.step ? String(effect.step) : ""), [keep, setKeep] = useState(!!effect.keep);
-  type TrigRow = { when: EffectWhen; count: string; put: string; remove: string; end: boolean; if: string };
+  type TrigRow = { when: EffectWhen; count: string; put: string; remove: string; end: boolean; if: string; save: string; dc: string; made: boolean };
   // what others call it by, and what it keeps off its bearer (names or tags)
   const [tags, setTags] = useState((effect.tags ?? []).join(", ")), [immune, setImmune] = useState((effect.immune ?? []).join(", "));
   const words = [...new Set(system.effects.flatMap(e => [e.name, ...(e.tags ?? [])]))].join("\n");
-  const [trigs, setTrigs] = useState<TrigRow[]>(() => (effect.on ?? []).map(x => ({ when: x.when, count: x.count ? String(x.count) : "", put: x.put ?? "", remove: (x.remove ?? []).join(", "), end: !!x.end, if: x.if ?? "" })));
+  const [trigs, setTrigs] = useState<TrigRow[]>(() => (effect.on ?? []).map(x => ({ when: x.when, count: x.count ? String(x.count) : "", put: x.put ?? "", remove: (x.remove ?? []).join(", "), end: !!x.end, if: x.if ?? "", save: x.save?.name ?? "", dc: x.save?.dc ?? "", made: !!x.save?.made })));
   const trig = (i: number, patch: Partial<TrigRow>) => setTrigs(all => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.map(m => [m.rollable, String(m.value)])));
   const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.map(m => m.rollable)));
@@ -302,8 +302,12 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
     const counts = count && given.some(p => same(p.name, count)) ? count : "", by = Math.round(Number(step) || 1);
+    // a saving throw's DC: a number or a formula; none is the DC of the action that put the effect on
+    const noDc = trigs.find(x => x.save.trim() && x.dc.trim() && !cleanMath(x.dc));
+    if (noDc) return setWrong(t("effects.on.badDc", { name: noDc.save.trim() }));
     const fires = trigs.map((x): EffectTrigger => ({ when: x.when, ...(counts && Math.round(Number(x.count)) ? { count: Math.round(Number(x.count)) } : {}),
-      ...(x.put.trim() ? { put: x.put.trim() } : {}), ...(cleanWords(x.remove, LIMITS.effectName).length ? { remove: cleanWords(x.remove, LIMITS.effectName) } : {}), ...(x.end ? { end: true as const } : {}), ...(x.if ? { if: x.if } : {}) })).filter(x => x.count || x.put || x.remove || x.end);
+      ...(x.put.trim() ? { put: x.put.trim() } : {}), ...(cleanWords(x.remove, LIMITS.effectName).length ? { remove: cleanWords(x.remove, LIMITS.effectName) } : {}), ...(x.end ? { end: true as const } : {}), ...(x.if ? { if: x.if } : {}),
+      ...(x.save.trim() ? { save: { name: x.save.trim(), ...(cleanMath(x.dc) ? { dc: cleanMath(x.dc)! } : {}), ...(x.made ? { made: true as const } : {}) } } : {}) })).filter(x => x.count || x.put || x.remove || x.end);
     const counting = { ...(counts ? { count: counts, ...(by > 1 ? { step: by } : {}), ...(keep ? { keep: true } : {}) } : {}), ...(fires.length ? { on: fires } : {}) };
     onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(self.trim() ? { self: self.trim() } : {}),
@@ -335,6 +339,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
                title={t("effects.tagsHint")} value={tags} onChange={e => setTags(e.target.value)} />
         <input className="session-input-text" list="effect-words" maxLength={(LIMITS.effectName + 2) * EFFECT_WORDS.words} placeholder={t("effects.immune")} aria-label={t("effects.immune")}
                title={t("effects.immuneHint")} value={immune} onChange={e => setImmune(e.target.value)} />
+        <datalist id="effect-saves">{rollables.map(n => <option key={n} value={n} />)}</datalist>
         <datalist id="effect-words">{words.split("\n").filter(Boolean).map(n => <option key={n} value={n} />)}</datalist>
       </div>
       <div className="effect-light">
@@ -390,7 +395,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
         {trigs.map((x, i) => (
           <span key={i} className="effect-trigger">
             <select className="select-dropdown" aria-label={t("effects.on")} value={x.when} onChange={e => trig(i, { when: e.target.value as EffectWhen })}>
-              {EFFECT_WHEN.map(w => <option key={w} value={w}>{t(`effects.on.${w}`)}</option>)}
+              {EFFECT_WHEN.map(w => <option key={w} value={w}>{t(w === "end" ? "effects.on.end_turn" : `effects.on.${w}`)}</option>)}
             </select>
             <input className="session-input-text" type="number" min={-EFFECT_TRIGGERS.step} max={EFFECT_TRIGGERS.step} placeholder={t("effects.on.count")} aria-label={t("effects.on.count")}
                    title={t("effects.on.count")} value={x.count} disabled={!count} onChange={e => trig(i, { count: e.target.value })} />
@@ -403,11 +408,23 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
               <option value="">{t("effects.on.always")}</option>
               {[...new Set([...paramNames, ...(x.if ? [x.if] : [])])].map(p => <option key={p} value={p}>{t("effects.on.ifParam", { name: p })}</option>)}
             </select>
+            <span className="effect-trigger-save" title={t("effects.on.saveHint")}>
+              <input className="session-input-text" list="effect-saves" maxLength={LIMITS.effectName} placeholder={t("effects.on.save")} aria-label={t("effects.on.save")}
+                     value={x.save} onChange={e => { trig(i, { save: e.target.value }); setWrong(null); }} />
+              {x.save.trim() && <>
+                <input className="session-input-text" maxLength={120} placeholder={t("effects.on.dc")} aria-label={t("effects.on.dc")} title={t("effects.on.dcHint")}
+                       value={x.dc} onChange={e => { trig(i, { dc: e.target.value }); setWrong(null); }} />
+                <select className="select-dropdown" aria-label={t("effects.on.who")} value={x.made ? "made" : "failed"} onChange={e => trig(i, { made: e.target.value === "made" })}>
+                  <option value="failed">{t("effects.on.failed")}</option>
+                  <option value="made">{t("effects.on.made")}</option>
+                </select>
+              </>}
+            </span>
             <button type="button" className="grey-button" aria-label={t("effects.on.remove")} onClick={() => setTrigs(all => all.filter((_, j) => j !== i))}>×</button>
           </span>
         ))}
         {trigs.length < EFFECT_TRIGGERS.count && (
-          <button type="button" className="grey-button" onClick={() => setTrigs(all => [...all, { when: "hit", count: "", put: "", remove: "", end: false, if: "" }])}>+ {t("effects.on.add")}</button>
+          <button type="button" className="grey-button" onClick={() => setTrigs(all => [...all, { when: "hit", count: "", put: "", remove: "", end: false, if: "", save: "", dc: "", made: false }])}>+ {t("effects.on.add")}</button>
         )}
       </div>
       {resources.length > 0 && (

@@ -42,7 +42,7 @@ export function CastPanel({ at }: { at: Cast }) {
   const paid = useRef(!costs?.length);
   const holds = useTable(s => s.system.holds), hold = holdOf(tableRules(), holds, applied.action);
   // what it takes each turn, and what keeps it going, go with the first step that puts an effect on (there it can last)
-  const lasting = steps.findIndex(s => s.do === "effect" || !!s.effect);
+  const lasting = steps.findIndex(s => s.do === "effect" || !!s.effect || !!s.with);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
   const next = steps.findIndex((_, i) => !done.includes(i));

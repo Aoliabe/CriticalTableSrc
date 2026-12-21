@@ -259,6 +259,20 @@
     {
       "name": "Fire resistance",
       "mods": []
+    },
+    {
+      "name": "Concentration",
+      "mods": [],
+      "on": [
+        {
+          "when": "damage",
+          "end": true,
+          "save": {
+            "name": "Constitution save",
+            "dc": "max(10, %Damage/2)"
+          }
+        }
+      ]
     }
   ],
   "holds": [
