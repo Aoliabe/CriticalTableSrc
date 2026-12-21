@@ -120,8 +120,8 @@ export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: Effect
 const savesOwn = (save: { dc?: string } | undefined, params: { name: string }[] | undefined) =>
   (save?.dc ? mathRefs(save.dc) : []).filter(n => params?.some(p => varKey(p.name) === varKey(n)));
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
-export const formulasText = (made: { mods?: { rollable: string; value: EffectValue }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
-  ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.rollable}`),
+export const formulasText = (made: { mods?: { rollable: string; value: EffectValue; type?: string }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
+  ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)}${m.type ? ` ${m.type}` : ""} ${m.rollable}`),
   ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.when === "turn" ? " each turn" : ""}`),
 ].join(", ");
 /** The caster's values the formulas ask for, cleaned: whole numbers within ±max, only those asked. */

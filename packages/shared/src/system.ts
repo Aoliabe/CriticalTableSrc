@@ -34,6 +34,8 @@ export type Criticals = {
   missOn1: boolean;
   /** the best the main dice can show (a natural 20) hits a target whatever its defense */
   hitOnBest: boolean;
+  /** it multiplies the extra damage effects give attacks ("+1d6 Fire") too */
+  extra: boolean;
 };
 
 /** How a check is rolled: the higher the better; under a number; or as many dice as the number says, counting those that succeed. */
@@ -56,7 +58,10 @@ export type Rolls = {
  * One of the effects the master made (Game master panel -> System -> Effects): what it adds to or takes from the rolls of that name.
  * The table keeps them so everyone at it may put one on a token.
  */
-export type TableEffect = { name: string; mods: { rollable: string; value: EffectValue }[] } & EffectOptions;
+export type TableEffect = { name: string; mods: EffectMod[] } & EffectOptions;
+/** What an effect adds to or takes from the rolls of a name. With a `type` (a damage type or element), it's damage of its own in the
+ *  attacks of its bearer ("+1d6 Fire"), not a bonus to a roll; `rollable` is then every damage roll, or one attack's. */
+export type EffectMod = { rollable: string; value: EffectValue; type?: string };
 export const TABLE_EFFECTS = { effects: 600, mods: 40, rollable: 80, value: 999 };
 /**
  * What an effect is made with, before what it changes: how long it lasts once put on a token (turns, or dice rolled then: "1d4").
@@ -328,7 +333,7 @@ const D20: Rolls = { count: 1, die: 20, way: "total", success: 10, advantage: tr
 export const DEFAULT_SYSTEM: System = {
   name: "",
   rolls: D20,
-  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false },
+  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false, extra: false },
   measures: { unit: "ft", diagonals: "one" },
   effects: [],
   holds: [],
@@ -351,19 +356,23 @@ export function cleanHolds(raw: unknown): Hold[] {
   }
   return out;
 }
+/** An effect's changes to rolls, within limits: one for each roll, and one for each type of damage added to it. */
+export function cleanMods(raw: unknown, most: number = TABLE_EFFECTS.mods): EffectMod[] {
+  const mods = new Map<string, EffectMod>();
+  for (const m of Array.isArray(raw) ? raw : []) {
+    const rollable = line(m?.rollable, TABLE_EFFECTS.rollable), value = cleanEffectValue(m?.value, TABLE_EFFECTS.value), type = line(m?.type, 40);
+    if (rollable && value !== null && mods.size < most) mods.set(`${rollable}|${type.toLowerCase()}`, { rollable, value, ...(type ? { type } : {}) });
+  }
+  return [...mods.values()];
+}
 /** The master's effects, within limits: named, each name once, each with something it changes. */
 export function cleanTableEffects(raw: unknown): TableEffect[] {
   const out: TableEffect[] = [], seen = new Set<string>();
   for (const e of Array.isArray(raw) ? raw : []) {
     const name = line(e?.name, LIMITS.effectName);
     if (out.length >= TABLE_EFFECTS.effects || !name || seen.has(name.toLowerCase())) continue;
-    const mods = new Map<string, EffectValue>();
-    for (const m of Array.isArray(e.mods) ? e.mods : []) {
-      const rollable = line(m?.rollable, TABLE_EFFECTS.rollable), value = cleanEffectValue(m?.value, TABLE_EFFECTS.value);
-      if (rollable && value !== null && mods.size < TABLE_EFFECTS.mods) mods.set(rollable, value);
-    }
     seen.add(name.toLowerCase());
-    out.push({ name, mods: [...mods].map(([rollable, value]) => ({ rollable, value })), ...cleanEffectOptions(e) });
+    out.push({ name, mods: cleanMods(e.mods), ...cleanEffectOptions(e) });
   }
   return out;
 }
@@ -495,7 +504,7 @@ export function cleanSystem(raw: any): System {
       threat: whole(c.threat, from, to, bestOf(rolls)), sheetThreat: bool(c.sheetThreat, d.sheetThreat),
       effect: CRIT_EFFECTS.includes(c.effect) ? c.effect : d.effect,
       times: Math.round(clampNumber(c.times, 2, 10, d.times)), sheetTimes: bool(c.sheetTimes, d.sheetTimes),
-      confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1), hitOnBest: bool(c.hitOnBest, d.hitOnBest),
+      confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1), hitOnBest: bool(c.hitOnBest, d.hitOnBest), extra: bool(c.extra, d.extra),
     },
   };
 }

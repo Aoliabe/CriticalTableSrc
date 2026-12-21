@@ -103,6 +103,22 @@ describe("rolls on targets", () => {
     expect(await hp(gm, t, orc.id, res)).toBe(20 - d);
   });
 
+  it("a critical multiplies extra damage, but not a part marked once (an effect's)", async () => {
+    const { gm, t, res, ghost, orc } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { elements: ["fire"], defense: "HP", beats: "ge", margin: 10,
+      rules: [{ name: "Fire ward", kind: "resist", types: ["fire"], value: 50 }] } } })).toEqual({ ok: true });
+    const hit = async (id: string, more: object) => {
+      const said = gm.next("chat:message"), before = await hp(gm, t, id, res);
+      expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "1d2+30", more: [{ dice: "2", kind: "fire", ...more }], targets: [id], resources: [res] })).toEqual({ ok: true });
+      expect((await said).result.targeted.hits[0].outcome).toBe("crit");
+      return before - await hp(gm, t, id, res);
+    };
+    expect(await hit(orc.id, {})).toBe(2 + 4);          // 5e: the fire is doubled too
+    expect(await hit(orc.id, { once: true })).toBe(2 + 2);   // Tormenta20: it isn't
+    expect(await gm.ack("chat:target", { way: "heal", dice: "", noDamage: true, targets: [ghost.id], resources: [res], effects: [{ name: "Fire ward", turns: null }] })).toEqual({ ok: true });
+    expect(await hit(ghost.id, { once: true })).toBe(2 + 1);   // its fire ward halves only the fire
+  });
+
   it("an attack is compared to the defense it picked; a target without it, to the table's first", async () => {
     const { gm, t, res, orc, ghost } = await party();
     const [hpRes] = (await gm.ask("resources:list", { session_id: t }, "resources:data")).resources;

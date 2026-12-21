@@ -304,7 +304,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           ({ amount: Math.floor(amount * k), ...(max === undefined ? {} : { max: Math.floor(max * k) }), rules: kindsOf(kinds) });
         // damage in parts (types and elements rolled apart): attacks of their own (each its own reductions, armor and marks),
         // or one whose flat reductions count once
-        const parts = damageParts(critical ? { ...t, amount: critical.total, max: critical.max } : t), kOf = (i: number) => (critical && i === 0 ? rest : by);
+        const parts = damageParts(critical ? { ...t, amount: critical.total, max: critical.max } : t), kOf = (i: number) => ((critical && i === 0) || parts[i]!.once ? rest : by);
         const pieces = parts.length === 1 ? [part(parts[0]!.amount, parts[0]!.max, parts[0]!.kinds, kOf(0))]
           : t.apart ? parts.map((p, i) => part(p.amount, p.max, p.kinds, kOf(i)))
           : [ruledStack(parts.map((p, i) => scaled(p.amount, p.max, p.kinds, kOf(i))), t.way, rules.order)];
@@ -607,7 +607,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (!text) return [];
         const r = roll(text, true), kind = named([...rules.types, ...rules.elements], m?.kind);
         if (r.goal) throw invalid("That's not damage or healing");
-        return [{ expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(kind ? { kind } : {}) }];
+        return [{ expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(kind ? { kind } : {}), ...(m.once === true ? { once: true as const } : {}) }];
       });
       const saved = new Set((Array.isArray(raw.saved) ? raw.saved : []).map((x: unknown) => textOf(x)));
       const outcomes = new Map(tokens.map(t => [t.id, outcome(t)]));
@@ -697,7 +697,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           return { ...rest, ...now, ...(react && (react.does === "defense" || now.outcome !== "miss") ? { react } : {}) };
         });
         const critRoll = crit?.dice && !was.noDamage && hits.some(h => h.outcome === "crit") ? again(crit.dice) : null;
-        const rerolled = (p: { expression: string; kind?: string }) => { const r = again(p.expression); return { expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(p.kind ? { kind: p.kind } : {}) }; };
+        const rerolled = (p: { expression: string; kind?: string; once?: true }) => { const r = again(p.expression); return { expression: r.expression, total: r.total, ...(maxes ? { max: Math.max(0, maxOf(r)) } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.once ? { once: p.once } : {}) }; };
         const { critical: _c, second: _s, more: _m, max: _x, ...plain } = was;
         let targeted: Targeted = { ...plain, hits, amount: Math.max(0, result.total), again: (was.again ?? 0) + 1,
           ...(attack ? { attack: { ...was.attack!, expression: attack.expression, total: attack.total, parts: attack.parts, natural: threatened ? natural! : undefined } } : {}),

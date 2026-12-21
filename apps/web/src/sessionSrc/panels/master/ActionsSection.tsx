@@ -526,17 +526,19 @@ function optionRows(o: CastOption): [string, string][] {
     ...(o.dice !== undefined ? [["dice", o.dice] as [string, string]] : []),
     ...(o.dc !== undefined ? [["dc", o.dc] as [string, string]] : []),
     ...(o.effects !== undefined ? [["effects", o.effects] as [string, string]] : []),
+    ...(o.resisted !== undefined ? [["resisted", o.resisted] as [string, string]] : []),
   ];
 }
 /** The option with these rows (and its name, step, max as they were). */
 function rowsOption(o: CastOption, rows: [string, string][]): CastOption {
-  const { cost: _c, costs: _cs, fields: _f, dice: _d, dc: _dc, effects: _e, ...rest } = o;
+  const { cost: _c, costs: _cs, fields: _f, dice: _d, dc: _dc, effects: _e, resisted: _r, ...rest } = o;
   const out: CastOption = { ...rest };
   for (const [k, v] of rows) {
     if (k === "cost") out.cost = v;
     else if (k === "dice") out.dice = v;
     else if (k === "dc") out.dc = v;
     else if (k === "effects") out.effects = v;
+    else if (k === "resisted") out.resisted = v;
     else if (k.startsWith(PROP_COST)) out.costs = { ...out.costs, [k.slice(PROP_COST.length)]: v };
     else if (k.startsWith(PROP_FIELD)) out.fields = { ...out.fields, [k.slice(PROP_FIELD.length)]: v };
   }
@@ -574,7 +576,7 @@ function CastOptions({ options, props, unit, set }: { options: CastOption[]; pro
                     <option value={k}>{label(k)}</option>
                     {free.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
                   </select>
-                  <input className="session-input-text actions-dice" aria-label={label(k)} title={t(k === "effects" ? "gm.actions.option.effectsHint" : "gm.actions.option.value")} placeholder={k === "dice" ? "+1d6" : k === "effects" ? "" : "+1"}
+                  <input className="session-input-text actions-dice" aria-label={label(k)} title={t(k === "effects" ? "gm.actions.option.effectsHint" : k === "resisted" ? "gm.actions.resisted.hint" : "gm.actions.option.value")} placeholder={k === "dice" ? "+1d6" : k === "effects" || k === "resisted" ? "" : "+1"}
                          list={prop?.options ? list : undefined} value={v} onChange={e => putRows(i, rows.map((x, y) => (y === r ? [x[0], e.target.value] : x)))} />
                   {prop?.options && <datalist id={list}>{prop.options.map(x => <option key={x} value={x} />)}</datalist>}
                   {k === "dice" && (
@@ -596,7 +598,7 @@ function CastOptions({ options, props, unit, set }: { options: CastOption[]; pro
                 </select>
               </div>
             )}
-            {rows.some(r => r[1]) && <small className="drawer-hint">{optionText(o, unit, t("gm.actions.dc"))}{o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}</small>}
+            {rows.some(r => r[1]) && <small className="drawer-hint">{optionText(o, unit, t("gm.actions.dc"), t("gm.actions.resisted"))}{o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}</small>}
           </div>
         );
       })}
@@ -615,7 +617,7 @@ function optionProps(a: Action, rules: ActionRules, effects: string[]): OptionPr
   const loose: OptionProp[] = [
     ...(!costs.length ? [{ key: "cost", label: t("gm.actions.option.cost") }] : []),
     { key: "dice", label: t("gm.actions.option.dice") }, { key: "dc", label: t("gm.actions.option.dc") },
-    ...(effects.length ? [{ key: "effects", label: t("gm.actions.option.effects"), options: effects }] : []),
+    ...(effects.length ? [{ key: "effects", label: t("gm.actions.option.effects"), options: effects }, { key: "resisted", label: t("gm.actions.resisted"), options: effects }] : []),
   ];
   return [...fields, ...costs, ...loose];
 }
@@ -709,7 +711,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : a.resist.outcome ? `, ${a.resist.outcome}` : ""}` : "";
   const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
-  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
+  const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"), t("gm.actions.resisted"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";
   return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, a.hold ? `${t("gm.actions.hold")}: ${a.hold}` : "", resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);

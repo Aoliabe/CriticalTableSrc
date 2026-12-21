@@ -17,7 +17,7 @@ import implodeIcon from "../../../../assets/implodeIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
-import { answerOpposed, answerSave, changeToken, diceOnSheet, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, changeToken, diceOnSheet, extraDamage, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -174,7 +174,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const n = Number(/^[+-]?\d+$/.test(roll) ? roll : /[+-]\d+$/.exec(roll)?.[0] ?? 0);
     return n ? (n > 0 ? `+${n}` : `${n}`) : "";
   };
-  const who = (id: string) => { setCritTyped(null); setRoller(id); setFromSheet(""); setWithAttack(""); setWithDamage(""); setWithSave(""); setAttack(mainDice(rolls)); setTest(mainDice(rolls)); };
+  const who = (id: string) => { setCritTyped(null); setFxOff([]); setRoller(id); setFromSheet(""); setWithAttack(""); setWithDamage(""); setWithSave(""); setAttack(mainDice(rolls)); setTest(mainDice(rolls)); };
   const types = useTable(s => s.system.targets.types);
   const [factors, setFactors] = useState<Record<string, number>>({});
   const elements = useTable(s => s.system.targets.elements), known = useTable(s => s.system.effects);
@@ -369,7 +369,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     setNoTest(!hit.roll || setup.test === false);
     setThreat(c.threat);
     setTimes(c.times);
-    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setAgainst(defenseNamed(setup.defense)); setMore([]); setCritTyped(null);
+    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setAgainst(defenseNamed(setup.defense)); setMore([]); setFxOff([]); setCritTyped(null);
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
     const puts = effectsOf(setup.effects);
@@ -379,6 +379,11 @@ export function TargetRoll({ at }: { at: Aim }) {
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
   };
   const [noTest, setNoTest] = useState(at.setup?.test === false);
+  // what the roller's effects add to its attacks as damage of its own type ("+1d6 Fire"): on a roll with a test to hit (an action
+  // that has none, a fireball, isn't an attack), each with an × to leave it out
+  const [fxOff, setFxOff] = useState<string[]>([]), fxKey = (x: { name: string; type: string }) => `${x.name}|${x.type}`;
+  const attacking = way === "hurt" && !noDamage && !opposing && !noTest && (defends ? at.action === undefined || !!at.hit || !!fromSheet || !!withAttack : !!at.hit || !!fromSheet);
+  const fxDamage = attacking && roller ? extraDamage(roller, fromSheet).filter(x => !fxOff.includes(fxKey(x))).slice(0, Math.max(0, MAX_DAMAGE_PARTS - 1 - more.length)) : [];
   // the damage of a critical (the first part's): filled by the system's rule (System -> Criticals) until the user types one; empty: the damage times the multiplier
   const [critTyped, setCritTyped] = useState<string | null>(null);
   const critAuto = (() => {
@@ -427,7 +432,8 @@ export function TargetRoll({ at }: { at: Aim }) {
     // an attack's damage: its parts, each rolled apart (what the sheet adds goes on the first); or none, only effects (a heal too: an aura)
     const alone = way === "effect", names = effects.filter(e => e.name.trim()).map(e => e.name).join(", ");
     const said = told(alone ? label && label !== at.label ? label : names || label : label), hurts = way === "hurt", none = noDamage || alone;
-    const [head, ...rest] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
+    const [head, ...own] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
+    const rest: (Part & { once?: true })[] = [...own, ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }) }))];
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
@@ -441,7 +447,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks && opposing ? { attack: attacks, vs } : attacks ? { attack: attacks, ...(defenses.length > 1 ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
-      ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
+      ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}), ...(p.once ? { once: p.once } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
       effects: put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...saveFor })), ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
       ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
@@ -630,7 +636,13 @@ export function TargetRoll({ at }: { at: Aim }) {
             <button type="button" className="grey-button" aria-label={tr("chat.removeDamage")} onClick={() => setMore(all => all.filter((_, j) => j !== i))}>×</button>
           </div>
         ))}
-        {way === "hurt" && big && more.length < MAX_DAMAGE_PARTS - 1 && (
+        {fxDamage.map(x => (
+          <div key={fxKey(x)} className="target-roll-row target-roll-line">
+            <span>+{x.dice} {x.type} <small>({x.name})</small></span>
+            <button type="button" className="grey-button" aria-label={`${tr("chat.removeDamage")}: ${x.name}`} title={tr("chat.removeDamage")} onClick={() => setFxOff(all => [...all, fxKey(x)])}>×</button>
+          </div>
+        ))}
+        {way === "hurt" && big && more.length + fxDamage.length < MAX_DAMAGE_PARTS - 1 && (
           <button type="button" className="grey-button" onClick={() => setMore(all => [...all, { kind: "", dice: "" }])}>+ {tr("chat.damage")}</button>
         )}
         {way === "hurt" && tags.length > 0 && (
@@ -641,7 +653,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             ))}
           </div>
         )}
-        {way === "hurt" && big && asksStack && more.length > 0 && (
+        {way === "hurt" && big && asksStack && more.length + fxDamage.length > 0 && (
           <label className="gp-check target-roll-check"><input type="checkbox" checked={stack} onChange={e => setStack(e.target.checked)} /> {tr("chat.damageStacks")}</label>
         )}
         </>}

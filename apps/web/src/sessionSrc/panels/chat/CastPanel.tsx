@@ -130,7 +130,7 @@ export function CastPanel({ at }: { at: Cast }) {
                   <button type="button" className="grey-button btn-compact" disabled={begun || !!o.wrong || times[i]! >= timesOf(o)} aria-label={`${o.name} +`} onClick={() => take(i, times[i]! + 1)}>+</button>
                 </span>
               ) : <input type="checkbox" checked={!!times[i]} disabled={begun || !!o.wrong} aria-label={o.name} onChange={e => take(i, e.target.checked ? 1 : 0)} />}
-              <span>{o.name}</span> <small>{optionText(o, unit, t("gm.actions.dc"))}</small>
+              <span>{o.name}</span> <small>{optionText(o, unit, t("gm.actions.dc"), t("gm.actions.resisted"))}</small>
             </li>
           ))}
         </ul>

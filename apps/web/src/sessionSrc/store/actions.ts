@@ -12,7 +12,7 @@ import { registerLocalAsset } from "../files/transfer";
 import { socket } from "../network/sockets";
 import { dropHandout, mayEdit, patchToken, putHandout, putSystem, table } from "./tableStore";
 import { getLang, t as tr, tEvery } from "../../i18n/i18n";
-import { bonusText, effectBonus, sheetFx, withEffectsRoll, type Bonus } from "../../shared/effectMods";
+import { bonusText, effectBonus, effectDamage, sheetFx, withEffectsRoll, type Bonus } from "../../shared/effectMods";
 import { liveSheet, type JsonSheet } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
@@ -306,6 +306,11 @@ export function withEffects(r: Rollable, token: string): { rollable: Rollable; b
   const bonus = effectBonus(tokens[token]?.effects ?? [], playEffects(system), names);
   return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus };
 }
+/** The damage of its own type the effects on a token add to its attacks ("+1d6 Fire"); `attack`: the sheet's attack, by name. */
+export function extraDamage(token: string, attack = "") {
+  const { tokens, system } = get();
+  return effectDamage(tokens[token]?.effects ?? [], playEffects(system), [...(attack ? tEvery("effects.damageOf", { name: attack }) : []), ...tEvery("effects.damageRolls")]);
+}
 /** A JSON sheet as the effects on its token leave it (its numbers, and the formulas that use them). */
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
   const { tokens, system, resources } = get(), on = token ? tokens[token]?.effects ?? [] : [];
@@ -321,7 +326,10 @@ export function rollFromSheet(character: string, sheet: Rollable, token: string,
   const done = r.kind === "attack" ? ask("chat:attack", { label, ...(r.of ? { of: named(r.of) } : {}), hit: dice, threat: r.threat ?? 20, times: r.times ?? 2 } satisfies Attack)
     : r.kind === "damage" ? ask("chat:damage", { label: named(r.of ?? r.label), damage: r.roll } satisfies AttackDamage)
     : r.kind === "initiative" && t && mayEdit(t) ? rollInitiative(token, dice) : say(`/r ${dice} ${why}`);
-  done.catch(err => toast((err as Error).message, "err"));
+  // what effects add as damage of its own type: a roll of its own, after it
+  const extra = r.kind === "damage" ? extraDamage(token, r.of ?? r.label) : [];
+  done.then(async () => { for (const x of extra) await say(`/r ${x.dice} ${named(`${r.of ?? r.label}: ${x.type} (${x.name})`)}`); })
+    .catch(err => toast((err as Error).message, "err"));
 }
 
 // ------------------------------------------------------------------ people

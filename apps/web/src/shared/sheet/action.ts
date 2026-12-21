@@ -76,6 +76,9 @@ export type Action = {
   resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; outcome?: string; n?: number };
   /** the effect put, instead of its own, on a target that resists (a name, or "%{Field}") */
   resisted?: string;
+  /** A kind's action with options that change its fields: its steps (and what stays when resisted) before the fields' values were
+   *  written in them, to write them again. */
+  asSaid?: { steps: ActionStep[]; resisted?: string };
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
@@ -110,11 +113,12 @@ export type Action = {
  * "Dano": "+1d6"; on a choice "+1" is the list's next option); `costs` adds to the cost line of that resource, as its kind writes
  * it ("PM": "1", "%{Espaço}": "1"). For actions with no kind: `cost` adds to the first cost line, `dice` to the rolled steps
  * (`step`: only attacks' or only healing's), `dc` to the resistance. `effects`: effects of the table's (names, with commas) that go
- * on along with the action's, and end with it. Each time taken adds again. Numbers are formulas of the
+ * on along with the action's, and end with it; `resisted`: the effect left on who makes the save, in place of the action's (of
+ * several taken, the last one's). Each time taken adds again. Numbers are formulas of the
  * action's fields and the sheet; `n` holds them worked out.
  */
 export type ActionOption = {
-  name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string; effects?: string;
+  name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string; effects?: string; resisted?: string;
   fields?: Record<string, string | number>;
   costs?: Record<string, string>;
   /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
@@ -303,7 +307,9 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
   if (text) out.text = text;
   const effects = cleanWords(r.effects, LIMITS.effectName, OPTION_EFFECTS).join(", ");
   if (effects) out.effects = effects;
-  return out.cost || out.dice || out.dc || out.effects || out.fields || out.costs || out.text ? out : undefined;
+  const resisted = str(r.resisted, LIMITS.effectName);
+  if (resisted) out.resisted = resisted;
+  return out.cost || out.dice || out.dc || out.effects || out.resisted || out.fields || out.costs || out.text ? out : undefined;
 }
 
 /** Its options' numbers worked out with `look` (`n`), or why not (`wrong`). */
@@ -350,13 +356,14 @@ const fieldNumber = (a: Action, name: string) => {
 };
 
 /** What an option adds once, as the builder and the cast panel say it: "+1 PM · +1d6 · CD +2 · Alcance: Longo". */
-export function optionText(o: ActionOption, resource = "", dcWord = "DC") {
+export function optionText(o: ActionOption, resource = "", dcWord = "DC", resistedWord = "If resisted") {
   const named = Object.values(o.n?.costs ?? {}).reduce((x, y) => x + y, 0);
   const cost = o.n ? o.n.cost - named : o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice;
   const costs = Object.entries(o.costs ?? {}).map(([k, f]) => [costName(k), o.n?.costs?.[k] ?? f] as const).filter(([, v]) => v !== 0 && v !== "0");
   return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, ...costs.map(([k, v]) => `${signedDice(String(v))} ${k}`),
     dice && dice !== "0" && signedDice(dice), dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`,
-    ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`), ...cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS).map(n => `+ ${n}`)].filter(Boolean).join(" · ");
+    ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`), ...cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS).map(n => `+ ${n}`),
+    o.resisted && `${resistedWord}: ${o.resisted}`].filter(Boolean).join(" · ");
 }
 /** A cost line's resource as said: "%{Espaço}" → "Espaço". */
 export const costName = (resource: string) => resource.trim().replace(/^%\{(.+)\}$|^%(.+)$/u, (_m, a?: string, b?: string) => (a ?? b)!);
@@ -401,6 +408,12 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
     }
   });
   if (changed.length && how.rules) repicked(out, how.rules, changed);
+  // the texts naming a field that changed say it as it is now (the effect it puts on); their numbers are the sheet's to work out
+  if (changed.length && how.rules && how.rework && out.asSaid) {
+    const now = kindFilled({ ...out, steps: out.asSaid.steps, resisted: out.asSaid.resisted }, how.rules);
+    out.steps = now.steps;
+    if (now.resisted) out.resisted = now.resisted; else delete out.resisted;
+  }
   const again = changed.length && how.rework ? how.rework(out) : undefined;
   if (again) out = again;
   const extra: Record<string, number> = {};
@@ -418,6 +431,8 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
   (out.cost ?? []).forEach((c, j) => { const n = addedCost(extra, c, j === 0); if (n && c.value !== undefined) c.value = Math.max(0, c.value + n); });
   const puts = cleanWords((a.options ?? []).flatMap((o, i) => (taken[i] ? cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS) : [])), LIMITS.effectName, OPTION_EFFECTS);
   if (puts.length) alongWith(out, puts);
+  const left = (a.options ?? []).filter((o, i) => taken[i] && o.resisted).at(-1)?.resisted;
+  if (left) out.resisted = left;
   return { action: out, extra, chosen, reworked: !!again };
 }
 
@@ -737,7 +752,8 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   };
   const empty = (text: string | undefined) => !!text && [...text.matchAll(REF)].some(m => valueOf(m[1] ?? m[2]!) === "");
   const resisted = empty(a.resisted) ? "" : a.resisted?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
-  const steps = (a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? []).flatMap(s0 => {
+  const asSaid = a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? [], again = a.options?.some(o => o.fields);
+  const steps = asSaid.flatMap(s0 => {
     const s1 = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
     const s = s1.do === "atk" && !s1.defense && against ? { ...s1, defense: against } : s1;
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
@@ -759,7 +775,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
   const { picked, cells } = listPicks(kind, fields, rules);
   const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
-  return { ...rest, kind: kind.name, steps, ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(whenHit ? { whenHit } : {}),
+  return { ...rest, kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
     ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };

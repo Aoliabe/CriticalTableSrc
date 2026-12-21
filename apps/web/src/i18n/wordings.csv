@@ -1006,6 +1006,7 @@ gm.damage,Damage,Dano
 gm.damageCritical,Damage of a critical,Dano de um crítico
 gm.times,Times,Vezes
 gm.whatSheetSaysX3,or what the sheet says (x3),ou o que a ficha disser (x3)
+gm.criticalExtra,Also multiplies effects' extra damage,Também multiplica o dano extra de efeitos
 gm.rolledAgainConfirm,"Rolled again, to confirm it","Rolado de novo, para confirmar"
 gm.measuring,Measuring,Medidas
 gm.turnEconomy,Turn economy,Economia de turno
@@ -2343,6 +2344,8 @@ effects.listChanged,{n} changed,{n} alteradas
 effects.otherRolls,Other sheet rolls,Outras rolagens das fichas
 effects.attackRolls,Attack rolls,Rolagens de ataque
 effects.damageRolls,Damage rolls,Rolagens de dano
+effects.extraDamage,Extra damage,Dano extra
+effects.extraDamageHint,"Its bearer's attacks also deal this, with its own damage type","Os ataques de quem o tem também causam isto, com seu tipo de dano"
 effects.badValue,"{name}: a number, dice or formula, like +2, 1d4 or 5+%CHA","{name}: um número, dados ou fórmula, como +2, 1d4 ou 5+%CAR"
 kinds.shortPc,CHAR,PERS
 kinds.shortNpc,NPC,NPC

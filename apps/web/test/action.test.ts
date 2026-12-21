@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanActionRules } from "@criticaltable/shared";
 import { actionDc, actionNumbers, actionOf, castFacts, castable, cleanAction, entryOfAction, optionText, rolledSteps, stepAim, withOptions } from "../src/shared/sheet/action";
 import { actionLines } from "../src/sessionSrc/panels/master/ActionsSection";
-import { cleanSheet } from "../src/shared/sheet/json";
+import { cleanSheet, reworkAction } from "../src/shared/sheet/json";
 
 describe("actions", () => {
   it("reads a use as an action of one step", () => {
@@ -189,6 +189,29 @@ describe("options that put effects on", () => {
     expect(stepAim(a.steps[0]!, a)).toMatchObject({ way: "effect", with: ["Clarão", "Rings"], setup: { effects: [{ name: "Imagem Espelhada" }] } });
     expect(cast([{ do: "effect", effect: "Imagem Espelhada" }], [flash], [0]).steps[0]!.with).toBeUndefined();
     expect(optionText(a.options![0]!, "PM")).toBe("+2 PM · + Clarão");
+  });
+  it("change what stays on a target that resists; the last one taken wins", () => {
+    // Tormenta20's Desespero (+2 PM), and a 5e upcast
+    const fear = { name: "+2 PM", cost: "2", fields: { Efeito: "Apavorado" }, resisted: "Abalado" }, worse = { name: "Upcast", resisted: "Prone" };
+    const base = { fields: { Efeito: "Abalado" }, resisted: "Tonto" }, step = [{ do: "effect", effect: "%Efeito" }];
+    expect(cast(step, [fear, worse], [0, 0], base).resisted).toBe("Tonto");
+    const a = cast(step, [fear, worse], [1, 0], base);
+    expect(a).toMatchObject({ resisted: "Abalado", fields: { Efeito: "Apavorado" } });
+    expect(cast(step, [fear, worse], [1, 1], base).resisted).toBe("Prone");
+    expect(optionText(a.options![0]!, "PM", "CD", "Se resistir")).toContain("Se resistir: Abalado");
+  });
+  it("change the effect a kind's steps put on, on a sheet, even one the action had none of", () => {
+    const rules = cleanActionRules({ kinds: [{ name: "Magia", fields: [{ name: "Efeito", type: "text" }, { name: "Dano", type: "formula" }], costs: [],
+      steps: [{ do: "atk", dice: "%Dano" }, { do: "effect", label: "%{Efeito}" }] }] });
+    const stepsOf = (fields: object, taken: number) => {
+      const sheet = cleanSheet({ name: "x", sections: [{ title: "Magias", kind: "Magia", entries: [{ label: "Desespero", action: { steps: [], resisted: "Abalado", fields,
+        options: [{ name: "+2 PM", fields: { Efeito: "Apavorado" }, resisted: "Tonto" }] } }] }] }, rules), e = sheet.sections[0]!.entries[0]!;
+      const a = withOptions(e.action!, [taken], { rules, rework: x => reworkAction(sheet, [], e, x) }).action;
+      return [a.steps.map(s => s.label || s.dice), a.resisted];
+    };
+    expect(stepsOf({ Efeito: "Abalado" }, 0)).toEqual([["Abalado"], "Abalado"]);
+    expect(stepsOf({ Efeito: "Abalado" }, 1)).toEqual([["Apavorado"], "Tonto"]);
+    expect(stepsOf({ Dano: "2d6" }, 1)).toEqual([["2d6", "Apavorado"], "Tonto"]);
   });
   it("with no effect of its own, go on whom its attack hits, or in a step of their own", () => {
     const hit = cast([{ do: "say", label: "x" }, { do: "atk", dice: "1d8" }], [flash], [1]);

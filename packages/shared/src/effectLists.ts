@@ -12,10 +12,10 @@ export function listNames(lists: readonly ActionList[], name: string): string[] 
 }
 
 /** Each thing of `items` whose `key` names a list, put out as one per option; what's named on its own first, each name once. */
-function spread<T>(items: readonly T[] | undefined, key: (x: T) => string, put: (x: T, name: string) => T, lists: readonly ActionList[]): T[] | undefined {
+function spread<T>(items: readonly T[] | undefined, key: (x: T) => string, put: (x: T, name: string) => T, lists: readonly ActionList[], same: (x: T) => string = key): T[] | undefined {
   if (!items?.length || !items.some(x => listNames(lists, key(x)))) return items as T[] | undefined;
   const out: T[] = [], seen = new Set<string>();
-  const add = (x: T) => { const k = key(x).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(x); } };
+  const add = (x: T) => { const k = same(x).toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(x); } };
   for (const x of items) if (!listNames(lists, key(x))) add(x);
   for (const x of items) for (const n of listNames(lists, key(x)) ?? []) add(put(x, n));
   return out;
@@ -24,7 +24,7 @@ function spread<T>(items: readonly T[] | undefined, key: (x: T) => string, put: 
 /** An effect with the lists it names put out in full: its rolls, resources and turn parts. Itself when it names none. */
 export function listedEffect(e: TableEffect, lists: readonly ActionList[]): TableEffect {
   if (!lists.length) return e;
-  const mods = spread(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), lists)!;
+  const mods = spread(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), lists, m => `${m.rollable}|${m.type ?? ""}`)!;
   const res = spread(e.res, m => m.resource, (m, resource) => ({ ...m, resource }), lists);
   const turn = spread(e.turn, m => m.part, (m, part) => ({ ...m, part }), lists);
   return mods === e.mods && res === e.res && turn === e.turn ? e : { ...e, mods, ...(res ? { res } : {}), ...(turn ? { turn } : {}) };

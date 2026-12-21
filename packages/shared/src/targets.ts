@@ -131,7 +131,7 @@ export type Targeted = {
   /** the element's own damage, rolled apart: then `type` goes with `amount` and `element` with this */
   second?: { expression: string; total: number; max?: number };
   /** more damage parts, rolled apart, each with its damage type or element */
-  more?: { expression: string; total: number; max?: number; kind?: string }[];
+  more?: { expression: string; total: number; max?: number; kind?: string; /** a critical doesn't multiply it */ once?: true }[];
   /** only effects: no damage was rolled */
   noDamage?: boolean;
   /** attack tags the master named (melee, magic…): every part of the damage has them, for the targets' rules */
@@ -170,7 +170,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
-  more?: { dice: string; kind?: string }[];
+  more?: { dice: string; kind?: string; /** a critical doesn't multiply it (an effect's extra damage) */ once?: true }[];
   /** an attack that only puts effects on (a net, grease): no damage dice */
   noDamage?: boolean;
   /** what it costs the roller's turn (System -> Turn economy); an action when not said */
@@ -376,12 +376,12 @@ export function spread(amount: number, way: TargetWay, now: (number | null)[]): 
 /** At most this many damage parts in one roll on targets. */
 export const MAX_DAMAGE_PARTS = 6;
 /** One damage part of a roll on targets: what it rolled, the most it could, and the types or elements its rules go by. */
-export type DamagePart = { amount: number; max?: number; kinds: string[] };
+export type DamagePart = { amount: number; max?: number; kinds: string[]; /** a critical doesn't multiply it */ once?: true };
 /** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`); each has the roll's tags. */
 export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags">): DamagePart[] {
   const tags = t.tags ?? [];
   const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds: [...kinds, ...tags] });
   return [part(t.amount, t.max, t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
     ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
-    ...(t.more ?? []).map(m => part(m.total, m.max, [m.kind ?? ""]))];
+    ...(t.more ?? []).map(m => ({ ...part(m.total, m.max, [m.kind ?? ""]), ...(m.once ? { once: true as const } : {}) }))];
 }

@@ -14,7 +14,7 @@ New to it? [Building a game, step by step](guide-building-a-game.md) builds a D&
   "version": 1,
   "name": "My rules",
   "rolls": { "count": 1, "die": 20, "way": "total", "success": 10, "advantage": true, "explode": false },
-  "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": true, "confirm": false, "missOn1": false, "hitOnBest": false },
+  "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": true, "confirm": false, "missOn1": false, "hitOnBest": false, "extra": false },
   "measures": { "unit": "m", "diagonals": "alternate" },
   "turns": { "mode": "warn", "moves": 1, "actions": 1, "bonus": 1, "reactions": 1, "speed": "Speed" },
   "resources": [
@@ -74,6 +74,7 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `confirm` | a critical is rolled again to confirm it | `false` |
 | `missOn1` | the worst the main dice can show (a natural 1) always misses: no critical, no damage, whatever the defense (and with none) | `false` |
 | `hitOnBest` | the best the main dice can show (a natural 20) hits a target whatever its defense | `false` |
+| `extra` | a critical also multiplies the extra damage effects add (an effect's mod with a `type`, see [effects](#effects)) | `false` |
 
 ## measures
 
@@ -101,7 +102,7 @@ Up to 50 bars or numbers shown on tokens. Each has a `name` (up to 20 characters
 
 ## effects
 
-What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`; a value may be multiplied or divided, rounding down: `"%Imagens*2"`, `"%Nível/2+1"`), worked out once, when it's put on. Up to 600 effects, names up to 40 characters, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`). Who resists it and what it costs are said by the action that puts it on (see `actions`). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
+What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`; a value may be multiplied or divided, rounding down: `"%Imagens*2"`, `"%Nível/2+1"`), worked out once, when it's put on. On `"Damage rolls"`, a mod may have a `type` (`{ "rollable": "Damage rolls", "value": "1d6", "type": "fire" }`): it's then damage of its own, joined to every attack's damage (not to rolls without an attack), met by the target's own resistances to that type; whoever attacks may take it off in the pop-up. Up to 600 effects, names up to 40 characters, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`). Who resists it and what it costs are said by the action that puts it on (see `actions`). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
 
 An effect may also change its bearer's resources through `res`, a list of up to 8 changes. Each change has a `resource` (the name of a table resource), a `value` (a whole number, not 0, up to ±9999, or dice like `"1d4"`: rolled when it's put on, or each turn) and a `when`:
 
@@ -234,7 +235,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
-An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, and `effects`: names with commas, which go on along with the action's own effect and end with it); the builder edits them under its steps. See the sheet's `action`.
+An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, `effects`: names with commas, which go on along with the action's own effect and end with it, and `resisted`: the effect left on who makes the save, in place of the action's); the builder edits them under its steps. See the sheet's `action`.
 
 An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `hold` (the name of one of the system's `holds`: its caster keeps it going), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts).
 

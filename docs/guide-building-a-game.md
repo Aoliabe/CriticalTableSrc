@@ -47,11 +47,12 @@ disadvantage, and no exploding dice.
   - **A critical from**: 20, with *the sheet may change it* on. A Champion crits on 19.
   - **Damage of a critical**: roll the dice twice (**Times**: 2)
   - A natural 1 always misses, and a natural 20 always hits.
+  - It also multiplies effects' extra damage (Hex, Divine Favor…).
 
 ```json
 "rolls": { "way": "total", "count": 1, "die": 20, "advantage": true, "explode": false },
 "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": false,
-               "confirm": false, "missOn1": true, "hitOnBest": true }
+               "confirm": false, "missOn1": true, "hitOnBest": true, "extra": true }
 ```
 
 **Turns** live on this tab too. Each 5e turn has a move, an action, a bonus action and a reaction. *Warn* tells you when a token

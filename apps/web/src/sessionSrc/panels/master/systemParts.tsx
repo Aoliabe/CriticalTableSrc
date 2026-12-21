@@ -43,7 +43,7 @@ export function MeasuresSection({ more }: { more?: ReactNode }) {
 export function RollsPart() {
   const { system, resources, setSystem } = useSystem();
   const c = system.criticals, set = (patch: Partial<Criticals>) => setSystem({ ...system, criticals: { ...c, ...patch } });
-  const check = (name: "sheetThreat" | "sheetTimes" | "confirm" | "missOn1" | "hitOnBest", label: string) => (
+  const check = (name: "sheetThreat" | "sheetTimes" | "confirm" | "missOn1" | "hitOnBest" | "extra", label: string) => (
     <label className="gp-check"><input type="checkbox" checked={c[name]} onChange={e => set({ [name]: e.target.checked })} /> {label}</label>
   );
   const r = system.rolls, pool = r.way === "pool", [from, to] = threats(r);
@@ -144,6 +144,7 @@ export function RollsPart() {
           </>
         )}
         <p className="system-example"><span>{EXAMPLE}</span><i aria-hidden="true" /><strong>{example.times > 1 ? `(${example.roll}) × ${example.times}` : example.roll}</strong></p>
+        {multiplies && check("extra", t("gm.criticalExtra"))}
         {check("confirm", t("gm.rolledAgainConfirm"))}
       </div>
     </Section>}

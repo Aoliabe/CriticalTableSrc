@@ -15,6 +15,11 @@ describe("effects naming lists", () => {
     expect(got.res).toBe(e.res);
   });
 
+  it("damage of a type and a plain bonus of the same roll both stay", () => {
+    const mods = [{ rollable: "Perícias", value: 1 }, { rollable: "Luta", value: "1d6", type: "Fogo" }];
+    expect(listedEffect({ name: "x", mods }, lists).mods).toEqual([{ rollable: "Luta", value: "1d6", type: "Fogo" }, { rollable: "Acrobacia", value: 1 }, { rollable: "Furtividade", value: 1 }, { rollable: "Luta", value: 1 }]);
+  });
+
   it("no list named: the same effect; the same inputs: the same array", () => {
     const e = { name: "x", mods: [{ rollable: "@Ataque", value: 1 }] } as TableEffect;
     expect(listedEffect(e, lists)).toBe(e);

@@ -1,12 +1,12 @@
 // effectsBook.ts — a master's effects, kept as one JSON file in their own cloud: every rollable name their tables' sheets showed,
 // and each effect made of them (a name, and what it adds to or takes from some of those rolls).
 
-import { LIMITS as TABLE, cleanEffectOptions, cleanEffectValue, type EffectOptions, type EffectValue } from "@criticaltable/shared";
+import { LIMITS as TABLE, cleanEffectOptions, cleanMods, type EffectMod, type EffectOptions } from "@criticaltable/shared";
 
 export const FORMAT = "criticaltable-effects";
 export const LIMITS = { rollables: 2000, effects: 600, mods: 200, name: 80, value: 999 };
 
-export type Mod = { rollable: string; value: EffectValue };
+export type Mod = EffectMod;
 /** An effect: its name, its options (duration, save roll, the effect left on a save), and what it changes. */
 export type Effect = { id: string; name: string; mods: Mod[] } & EffectOptions;
 export type Book = { format: typeof FORMAT; version: 1; rollables: string[]; effects: Effect[] };
@@ -31,12 +31,7 @@ export function cleanBook(raw: unknown): Book | null {
     if (!name) continue;
     while (ids.has(id)) id = newId();
     ids.add(id);
-    const mods = new Map<string, EffectValue>();
-    for (const m of Array.isArray((e as Effect).mods) ? (e as Effect).mods : []) {
-      const rollable = text(m?.rollable, LIMITS.name), value = cleanEffectValue(m?.value, LIMITS.value);
-      if (rollable && value !== null && mods.size < LIMITS.mods) mods.set(rollable, value);
-    }
-    effects.push({ id, name, ...cleanEffectOptions(e), mods: [...mods].map(([rollable, value]) => ({ rollable, value })) });
+    effects.push({ id, name, ...cleanEffectOptions(e), mods: cleanMods((e as Effect).mods, LIMITS.mods) });
   }
   return { format: FORMAT, version: 1, rollables, effects };
 }

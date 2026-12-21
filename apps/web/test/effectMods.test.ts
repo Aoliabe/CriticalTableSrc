@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { cleanEffectRes, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue } from "@criticaltable/shared";
-import { bonusText, effectBonus, withBonus, withEffectsRoll } from "../src/shared/effectMods";
+import { cleanEffectRes, cleanTableEffects, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue } from "@criticaltable/shared";
+import { bonusText, effectBonus, effectDamage, sheetFx, withBonus, withEffectsRoll } from "../src/shared/effectMods";
 
 const made = [
   { name: "Blessed", mods: [{ rollable: "Fortitude", value: 2 }, { rollable: "Will", value: 1 }] },
   { name: "Slowed", mods: [{ rollable: "fortitude", value: -3 }, { rollable: "Sword (damage)", value: -1 }] },
 ];
+
+describe("extra damage with a type", () => {
+  const all = "Rolagens de dano", book = cleanTableEffects([
+    { name: "Arma Flamejante", params: [{ name: "Elemento", text: "Fogo" }], mods: [{ rollable: all, value: 1 }, { rollable: all, value: "1d6", type: "%Elemento" }] },
+    { name: "Chama", group: "x", mods: [{ rollable: all, value: 2, type: "Fogo" }] },
+    { name: "Brasa", group: "x", mods: [{ rollable: all, value: 5, type: "fogo" }, { rollable: "Arco (dano)", value: 1, type: "Frio" }] },
+    { name: "Fraco", mods: [{ rollable: all, value: -2, type: "Fogo" }] }]);
+  it("is a part of its own, not a bonus to the roll", () => {
+    expect(book[0]!.mods).toHaveLength(2);
+    const on = [{ name: "Arma Flamejante" }];
+    expect(effectDamage(on, book, ["Espada (dano)", all])).toEqual([{ name: "Arma Flamejante", type: "Fogo", dice: "1d6" }]);
+    expect(effectBonus(on, book, [all])).toMatchObject({ bonus: 1, dice: [] });
+    expect(JSON.stringify(sheetFx(on, book, [], [all]))).not.toContain("1d6");
+    expect(effectDamage([{ name: "Arma Flamejante", texts: { elemento: "Frio" } }], book, [all])[0]!.type).toBe("Frio");
+  });
+  it("only what adds; the biggest of a group; one attack's own (a dice pool's flat damage)", () => {
+    const on = [{ name: "Chama" }, { name: "Brasa" }, { name: "Fraco" }];
+    expect(effectDamage(on, book, [all])).toEqual([{ name: "Brasa", type: "fogo", dice: "5" }]);
+    expect(effectDamage(on, book, ["Arco (dano)", all]).map(x => x.type)).toEqual(["fogo", "Frio"]);
+  });
+});
 
 describe("effects on a token's rolls", () => {
   it("adds up the effects on the token that change that roll, each once", () => {

@@ -66,7 +66,7 @@ function Chip({ effect: e, tied, heldBy, count, onStep, onRemove }: { effect: Ef
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** One of the master's effects, as the drop-down shows it: its name, and what it changes. */
 export const effectOption = (e: TableEffect) => {
-  const mods = [e.duration && lastsText(e.duration), ...e.mods.slice(0, 3).map(m => `${m.rollable} ${signed(m.value)}`)].filter(Boolean).join(", ");
+  const mods = [e.duration && lastsText(e.duration), ...e.mods.slice(0, 3).map(m => `${m.rollable} ${signed(m.value)}${m.type ? ` ${m.type}` : ""}`)].filter(Boolean).join(", ");
   return mods ? `${e.name} (${mods}${e.mods.length > 3 ? ", …" : ""})` : e.name;
 };
 

@@ -42,7 +42,7 @@ export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts 
     if (!e || seen.has(key)) continue;
     seen.add(key);
     // a formula ("+%CHA"): with the values of whoever put it on, as they were then
-    for (const m of e.mods) if (these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
+    for (const m of e.mods) if (!m.type && these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
   }
   const keep = grouped(all), counted = all.filter((_, i) => keep(i));
   const from: Bonus["from"] = [], dice: string[] = [];
@@ -57,6 +57,26 @@ export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts 
     for (const x of d) from.push({ name: e.name, value: x });
   }
   return { bonus, dice, from };
+}
+
+/** Damage an effect adds to its bearer's attacks, apart from the attack's own: its dice, its type, and the effect's name. */
+export type ExtraDamage = { dice: string; type: string; name: string };
+/** What the effects on a token add to an attack as damage of their own ("+1d6 Fire"); `names` as in effectBonus. Of one stacking
+ *  group, only the biggest of each type. */
+export function effectDamage(onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], names: string[]): ExtraDamage[] {
+  const these = new Set(names.map(n => n.trim().toLowerCase())), book = new Map(made.map(e => [e.name.toLowerCase(), e])), seen = new Set<string>();
+  const all: { name: string; type: string; group?: string; key: string; value: EffectValue }[] = [];
+  for (const { name, vars, texts } of onToken) {
+    const key = name.trim().toLowerCase(), e = textsIn(book.get(key), texts);
+    if (!e || seen.has(key)) continue;
+    seen.add(key);
+    for (const m of e.mods) {
+      const value = m.type && these.has(m.rollable.trim().toLowerCase()) ? resolveValue(m.value, vars) : 0;
+      if (value && adds(value)) all.push({ name: e.name, type: m.type!, group: e.group, key: m.type!.toLowerCase(), value });
+    }
+  }
+  const keep = grouped(all);
+  return all.filter((_, i) => keep(i)).map(({ name, type, value }) => ({ name, type, dice: String(value).replace(/^\+/, "") }));
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -94,7 +114,7 @@ export function sheetFx(onToken: { name: string; vars?: Vars; texts?: Texts; gav
     seen.add(key);
     for (const m of e.mods) {
       const v = resolveValue(m.value, vars), ref = m.rollable.trim().toLowerCase();
-      if (typeof v === "number" && v && !skipped.has(ref)) mods.push({ ref: m.rollable, name: e.name, group: e.group, key: ref, value: v });
+      if (!m.type && typeof v === "number" && v && !skipped.has(ref)) mods.push({ ref: m.rollable, name: e.name, group: e.group, key: ref, value: v });
     }
     for (const [id, n] of Object.entries(gave ?? {})) {
       const r = resources.find(x => String(x.id) === id);

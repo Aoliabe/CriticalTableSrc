@@ -218,7 +218,7 @@ function Parts({ parts, goal, math }: { parts: Roll["parts"]; goal?: Roll["goal"
 /** An attack's damage on a critical with no target: its own critical damage for the first part, else the parts times its multiplier. */
 const critTotal = (t: Targeted) => {
   const parts = damageParts(t), k = t.attack?.times ?? 1;
-  return Math.floor((t.critical ? t.critical.total : parts[0]!.amount * k) + parts.slice(1).reduce((n, p) => n + p.amount * k, 0));
+  return Math.floor((t.critical ? t.critical.total : parts[0]!.amount * k) + parts.slice(1).reduce((n, p) => n + p.amount * (p.once ? 1 : k), 0));
 };
 
 /** A roll: each die, and the total. */

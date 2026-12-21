@@ -17,7 +17,8 @@
     "sheetTimes": false,
     "confirm": false,
     "missOn1": true,
-    "hitOnBest": true
+    "hitOnBest": true,
+    "extra": true
   },
   "measures": {
     "unit": "ft",
