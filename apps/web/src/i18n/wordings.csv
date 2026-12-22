@@ -1162,6 +1162,8 @@ gm.actions.extra,Extra damage,Dano extra
 gm.actions.extra.hint,"Added once; a critical doesn't multiply it","Somado uma vez; o crítico não multiplica"
 gm.actions.vs,Opposed by,Oposto por
 gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
+gm.actions.noSave,No save,Sem resistência
+gm.actions.noSave.hint,"The action's save isn't asked against this step","A resistência da ação não vale contra este passo"
 gm.actions.removes,"Removes","Remove"
 gm.actions.removes.hint,"Effects it ends on those it lands on, by name or tag (Poisoned, Disease)","Efeitos que acaba em quem é afetado, por nome ou etiqueta (Envenenado, Doença)"
 gm.actions.onHit,Effect on hit,Efeito ao acertar
@@ -2158,6 +2160,8 @@ chat.criticalDamageHint,"Rolled instead of the damage on a critical; empty: the 
 chat.criticalDamageAuto,As the system says,Como o sistema diz
 chat.naturalCritical,"natural {n}: critical","natural {n}: crítico"
 chat.keepArea,Keep area,Manter área
+chat.sameArea,Same area,Mesma área
+chat.sameAreaHint,The area an earlier step used,A área usada em um passo anterior
 chat.minimize,Minimize (keeps what you typed),Minimizar (mantém o que digitou)
 chat.expand,Show everything,Mostrar tudo
 chat.compact,Show less,Mostrar menos

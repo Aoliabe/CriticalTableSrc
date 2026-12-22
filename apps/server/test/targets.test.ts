@@ -736,7 +736,7 @@ describe("what a roll costs its caster, and kept areas", () => {
     const aimed = gm.next("draw:added"), said = gm.next("chat:message");
     expect(await ann.ack("chat:target", { way: "hurt", dice: "1d2+4", label: "Wall", targets: [orc.id], later: [orc.id], area, resources: [res], roller: me.id, costs: [{ res: mana, n: 1, each: true }] })).toEqual({ ok: true });
     expect((await said).result.targeted.hits).toEqual([]);
-    expect((await aimed).aim).toMatchObject({ wait: [orc.id], res: [res] });
+    expect((await aimed).aim).toMatchObject([{ wait: [orc.id], res: [res] }]);
     expect(await hp(gm, t, orc.id, res)).toBe(20);
     const entered = gm.next("chat:message");
     expect(await ann.ack("area:enter", { area, token: orc.id })).toEqual({ ok: true });
@@ -859,6 +859,84 @@ describe("what a caster keeps going (System -> Effects \"Held by the caster\")",
     expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed"], []]);          // the caster's own stays: they stop it themselves
     expect(await gm.ack("chat:apply", { id: m.id, on: true })).toEqual({ ok: true });
     expect(await on(orc.id)).toEqual(["Slowed"]);
+  });
+
+  // the steps of one cast, each with its own targets (its caster's browser gives them all the same id)
+  const spell = "0f8fad5b-d9cb-469f-a165-70867728950e", other = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+
+  const shown = async () => {
+    const p = await holding();
+    await p.gm.ack("token:update", { id: p.ghost.id, patch: { hidden: false } });          // (one more target the caster sees)
+    return p;
+  };
+
+  it("the steps of one cast are held as one: T20's, with one cost each turn, refusing only another cast", async () => {
+    const { gm, ann, t, orc, ghost, nor, mana, cast, on, defOf } = await shown();
+    expect(await cast("Blessed", "Sustained", [orc.id], { cast: spell, costs: [{ res: mana, n: 1, each: true }] })).toEqual({ ok: true });
+    expect(await cast("Slowed", "Sustained", [ghost.id], { cast: spell })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id), await on(ghost.id)]).toEqual([["⟳ Blessed"], ["Blessed"], ["Slowed"]]);
+    const now = await tokens(gm, t), keeper = now.find(x => x.id === nor.id).effects[0];
+    expect(keeper).toMatchObject({ id: spell, hold: "Sustained", upkeep: { [mana]: 1 } });
+    expect([orc.id, ghost.id].map(id => now.find(x => x.id === id).effects[0].held)).toEqual([spell, spell]);
+    expect(now.find(x => x.id === nor.id).res[mana].v).toBe(1);
+    expect(await cast("Marked", "Sustained", [orc.id], { cast: other })).toMatchObject({ ok: false, error: expect.stringContaining("already has Sustained") });
+    expect(await ann.ack("effect:remove", { id: nor.id, effect: spell })).toEqual({ ok: true });
+    expect([await on(orc.id), await on(ghost.id), await defOf(orc.id)]).toEqual([[], [], 10]);
+  });
+
+  it("5e's: a second step doesn't end the first, another cast ends them all", async () => {
+    const { orc, ghost, nor, cast, on } = await shown();
+    await cast("Blessed", "Concentration", [orc.id], { cast: spell });
+    await cast("Slowed", "Concentration", [ghost.id], { cast: spell });
+    expect([await on(orc.id), await on(ghost.id)]).toEqual([["Blessed"], ["Slowed"]]);
+    await cast("Marked", "Concentration", [ghost.id], { cast: other });
+    expect([await on(nor.id), await on(orc.id), await on(ghost.id)]).toEqual([["⟳ Marked"], [], ["Marked"]]);
+  });
+
+  it("a dice pool game's: a cast of two steps is one of the two binds it lets", async () => {
+    const { orc, ghost, nor, cast, on } = await shown();
+    await cast("Blessed", "Bind", [orc.id], { cast: spell });
+    await cast("Slowed", "Bind", [ghost.id], { cast: spell });
+    await cast("Marked", "Bind", [ghost.id], { cast: other });
+    expect([await on(nor.id), await on(orc.id), await on(ghost.id)]).toEqual([["⟳ Blessed", "⟳ Marked"], ["Blessed"], ["Slowed", "Marked"]]);
+  });
+
+  it("lasts as long as the longest of its steps, whichever comes first", async () => {
+    const { gm, t, orc, ghost, nor, cast } = await shown();
+    const turns = async () => (await tokens(gm, t)).find(x => x.id === nor.id).effects[0].turns;
+    await cast("Blessed", "Bind", [orc.id], { cast: spell, effects: [{ name: "Blessed", turns: 5 }] });
+    await cast("Slowed", "Bind", [ghost.id], { cast: spell, effects: [{ name: "Slowed", turns: 2 }] });
+    expect(await turns()).toBe(5);
+    await cast("Marked", "Bind", [ghost.id], { cast: spell, effects: [{ name: "Marked", turns: null }] });
+    expect(await turns()).toBeNull();
+  });
+
+  it("a cast's id can't be another effect's", async () => {
+    const { gm, t, orc, nor, cast } = await holding();
+    await cast("Blessed", undefined, [orc.id]);
+    const theirs = (await tokens(gm, t)).find(x => x.id === orc.id).effects[0].id;
+    await cast("Slowed", "Bind", [orc.id], { cast: theirs });
+    await cast("Marked", "Bind", [orc.id], { cast: "not an id" });
+    const ids = (await tokens(gm, t)).find(x => x.id === nor.id).effects.map((e: any) => e.id);
+    expect(ids).toHaveLength(2);
+    expect(ids).not.toContain(theirs);
+    expect(ids).not.toContain("not an id");
+  });
+
+  it("a kept area of two steps: both reach who comes in, and it names what both put on", async () => {
+    const { gm, ann, orc, nor, cast, on } = await holding();
+    const drawn = gm.next("draw:added");
+    await ann.ack("draw:add", { drawing: { kind: "circle", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#ff0000" } });
+    const area = (await drawn).id as string, redrawn = gm.listen("draw:added");
+    for (const e of ["Blessed", "Slowed"]) expect(await cast(e, "Bind", [orc.id], { cast: spell, area, later: [orc.id] })).toEqual({ ok: true });
+    const now = redrawn.at(-1) as any;
+    expect(now.effects).toEqual(["Blessed", "Slowed"]);
+    expect(now.aim.map((a: any) => a.wait)).toEqual([[orc.id], [orc.id]]);
+    expect(await on(orc.id)).toEqual([]);
+    expect(await ann.ack("area:enter", { area, token: orc.id })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Blessed"], ["Blessed", "Slowed"]]);
+    expect(await ann.ack("draw:remove", { id: area })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([[], []]);
   });
 
   it("a hold the table doesn't have is no hold", async () => {

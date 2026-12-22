@@ -33,14 +33,18 @@ export type Drawing = NewDrawing & {
   who: string;
   /** of someone who runs the table: it's under the fog */
   under?: boolean;
-  /** a kept area that a roll aimed past: the roll's message, the tokens it reaches once they come in, the resources it changes,
-   *  and how much a critical multiplies */
-  aim?: { msg: number; wait: string[]; res: number[]; times?: number };
+  /** a kept area that rolls aimed past (one alone in maps saved before): read it with `aimsOf` */
+  aim?: AreaAim | AreaAim[];
   /** a kept area's roll: the names of the effects it holds, shown on it */
   effects?: string[];
   /** a kept area whose effects work only inside it: the tokens in it now (its owner's or the master's browser tells) */
   inside?: string[];
 };
+
+/** A roll that waits for tokens to come into its area: its message, the tokens it reaches once they do, the resources it changes,
+ *  and how much a critical multiplies. */
+export type AreaAim = { msg: number; wait: string[]; res: number[]; times?: number };
+export const aimsOf = (d: Pick<Drawing, "aim">): AreaAim[] => (Array.isArray(d.aim) ? d.aim : d.aim ? [d.aim] : []);
 
 type AnyRole = string | null | undefined;
 export const canDraw = plays;

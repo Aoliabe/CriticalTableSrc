@@ -28,7 +28,7 @@ describe("tutorial copy of a map", () => {
   it("renumbers resources on tokens, effects and areas", () => {
     expect(c.tokens[0]!.res).toEqual({ "50": { value: 5, max: 5 }, "51": { value: 2 } });
     expect(c.tokens[0]!.effects![0]).toMatchObject({ gave: { "50": 3 }, upkeep: { "52": 1 } });
-    expect((c.drawings[0] as any).aim.res).toEqual([50]);
+    expect((c.drawings[0] as any).aim[0].res).toEqual([50]);
   });
   it("gives the template owner's things to the master, and leaves players' tokens", () => {
     expect(c.tokens[0]!.owner).toBe("u:7");

@@ -99,7 +99,8 @@ export type ActionCostRule = { resource: string; formula: string; most?: string 
  *  `{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }`. Its type is the action's damage type field's, when it has one. */
 /** `vs`: an opposed test's names ("Luta, Atletismo"); `effect`: an effect put on the targets it hits; `remove`: effects it ends on them, by name or tag
  *  ("Poisoned, Disease"); all may name fields. */
-export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: string; hit?: string; extra?: string; vs?: string; effect?: string; remove?: string; label?: string };
+export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: string; hit?: string; extra?: string; vs?: string; effect?: string; remove?: string; label?: string;
+  /** false: the action's save isn't asked against this step */ save?: false };
 export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
 export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[] };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
@@ -214,6 +215,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
       if (!x || !KIND_STEPS.includes(x.do) || steps.length >= ACTION_RULES.steps) continue;
       const step: KindStep = { do: x.do };
       for (const f of ["dice", "hit", "extra", "vs", "effect", "remove", "label"] as const) { const v = word(typeof x[f] === "number" ? String(x[f]) : x[f], ACTION_RULES.formula); if (v) step[f] = v; }
+      if (x.save === false && x.do !== "say" && x.do !== "save") step.save = false;
       if (step.do !== "say" || step.label) steps.push(step);
     }
     return { name, fields, costs, ...(steps.length ? { steps } : {}) };

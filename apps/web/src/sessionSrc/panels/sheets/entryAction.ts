@@ -70,7 +70,7 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list), hold = holdOf(tableRules(), system.holds, action);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
-    ...(e.action ? { action: e.label } : {}), ...(action?.resisted ? { resisted: action.resisted } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
+    ...(e.action ? { action: e.label } : {}), ...(action?.resisted && a.save !== false ? { resisted: action.resisted } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }
 

@@ -81,6 +81,8 @@ export type TableState = {
   aimHidden: boolean;
   /** the tokens in the area the pop-up picked: no other can be targeted while it stands (null: any) */
   aimArea: string[] | null;
+  /** the area an earlier step of the cast drew */
+  castArea: CastArea | null;
   targets: string[];
   /** the scene this person is at, its maps (players: those shown to them), its walls, and where players come in */
   mapId: string | null;
@@ -198,7 +200,7 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicProblem: null, musicError: "",
@@ -292,10 +294,14 @@ export type Aim = {
   resist?: { save: string; dc?: string; onSuccess?: string } & SaveOutcomeSaid;
   /** the effect left on a target that resists, instead of the action's */
   resisted?: string;
+  /** false: this step of its action asks no save, whatever the system's library says */
+  save?: false;
   /** the system's hold its roller keeps what it puts on going by (concentration) */
   hold?: string;
   /** the action it comes from, by its name: what it says of costs is all there is (an effect put on by hand has its library action's) */
   action?: string;
+  /** the cast it's a step of (`Cast.key`) */
+  cast?: string;
   /** an opposed roll (a maneuver): the sheet rolls its targets roll against the test (Luta, Atletismo) */
   vs?: string[];
   /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it */
@@ -309,7 +315,10 @@ export type Aim = {
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 /** `rework`: the action worked out again on its sheet, its fields as options changed them. */
-export type Cast = { label: string; /** the entry's own name */ name?: string; roller: string; action: Action; costs?: EffectCost[]; rework?: (a: Action) => Action | undefined; id: number };
+export type Cast = { label: string; /** the entry's own name */ name?: string; roller: string; action: Action; costs?: EffectCost[]; rework?: (a: Action) => Action | undefined; id: number;
+  /** its steps' rolls all say it: what they put on is kept going together (the caster's effect has it as its id) */ key: string };
+/** The area a cast's step drew, for its next ones; `kept`: it stays on the map, effects may go with it. */
+export type CastArea = { id: string; kept: boolean };
 /** The system's action rules with the game's own lists at hand (its resources, damage types, saves, effects). Memoized on what makes them. */
 let rulesMade: { a: unknown; t: unknown; r: unknown; e: unknown; out: ReturnType<typeof withGame<System["actions"]>> } | null = null;
 export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) {
@@ -318,7 +327,13 @@ export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) 
     rulesMade = { a: actions, t: targets, r: s.resources, e: effects, out: withGame(actions, gameLists(targets, s.resources, effects)) };
   return rulesMade.out;
 }
-export const cast = (c: Omit<Cast, "id"> | null) => set({ casting: c ? { ...c, id: Date.now() } : null });
+/** A random id (crypto.randomUUID isn't there on a page without https). */
+const newId = () => {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 15) | 64; b[8] = (b[8]! & 63) | 128;
+  return [...b].map(x => x.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+};
+export const cast = (c: Omit<Cast, "id" | "key"> | null) => set({ casting: c ? { ...c, id: Date.now(), key: newId() } : null });
 export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
 export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });
 export const toggleTarget = (id: string) => set(s => (s.targets.includes(id) ? { targets: s.targets.filter(x => x !== id) }

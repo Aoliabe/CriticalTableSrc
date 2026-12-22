@@ -1,5 +1,5 @@
 // drawings.ts — shows what's drawn on the map: what those who run the table drew lies under the fog, what players drew over it.
-import { isArea, runsTable, type AreaKind, type Drawing, type Point } from "@criticaltable/shared";
+import { aimsOf, isArea, runsTable, type AreaKind, type Drawing, type Point } from "@criticaltable/shared";
 import { mayEdit, table } from "../../store/tableStore";
 import { enterArea, insideArea } from "../../store/actions";
 import { onView, zoom } from "../camera";
@@ -143,13 +143,17 @@ export function setupDrawings() {
   table.subscribe((s, before) => {
     if (s.drawings === before.drawings && s.tokens === before.tokens) return;
     for (const d of s.drawings) {
-      if (!d.aim?.wait.length) continue;
-      const inside = d.aim.wait.filter(id => s.tokens[id] && !told.has(`${d.id}:${id}`) && (d.owner === s.myKey || mayEdit(s.tokens[id]!)));
+      const aims = aimsOf(d);
+      if (!aims.length) continue;
+      // (told once for each roll waiting for it)
+      const keyOf = (id: string) => `${d.id}:${id}:${aims.filter(a => a.wait.includes(id)).map(a => a.msg)}`;
+      const inside = [...new Set(aims.flatMap(a => a.wait))].filter(id => s.tokens[id] && !told.has(keyOf(id)) && (d.owner === s.myKey || mayEdit(s.tokens[id]!)));
       if (!inside.length) continue;
       const now = new Set(tokensIn(d.id));
       for (const id of inside.filter(x => now.has(x))) {
-        told.add(`${d.id}:${id}`);
-        enterArea(d.id, id).catch(() => told.delete(`${d.id}:${id}`));
+        const key = keyOf(id);
+        told.add(key);
+        enterArea(d.id, id).catch(() => told.delete(key));
       }
     }
   });

@@ -104,7 +104,7 @@ export function Composer({ open }: { open: boolean }) {
   return (
     <div className="chat-composer">
       {casting && !light && <CastPanel key={casting.id} at={casting} />}
-      {aiming && !light && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}${aiming.extra ?? ""}${aiming.resisted ?? ""}`} at={aiming} />}
+      {aiming && !light && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}${aiming.extra ?? ""}${aiming.resisted ?? ""}${aiming.setup?.effects?.[0]?.name ?? ""}`} at={aiming} />}
       {items.length > 0 && (
         <ul className="chat-suggest" id={listId} role="listbox" aria-label={tr("chat.suggestions")}>
           {items.map((s, i) => (

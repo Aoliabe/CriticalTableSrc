@@ -149,6 +149,8 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const off = takeOff({ res: t.res, effects: t.effects }, over, all);
       await bear(sessionId, m, t, off);
       out.push({ map: m.id, token: t.id, effects: off.off });
+      // another area of the same cast's
+      for (const e of off.off) if (e.hold !== undefined && e.area) await dropArea?.(sessionId, m, e.area);
       for (const e of off.off.filter(over)) {
         const hidden = !!(await event(sessionId, m, t, "")).private, k = `${hidden}:${e.name.toLowerCase()}`, line = lines.get(k);
         if (line) line.names.push(nameOf(t)); else lines.set(k, { names: [nameOf(t)], effect: e.name, private: hidden });

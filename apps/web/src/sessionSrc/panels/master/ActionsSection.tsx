@@ -330,6 +330,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 {(x.do === "atk" || x.do === "heal" || x.do === "effect") && <SavedInput className="session-input-text" aria-label={t("gm.actions.removes")} title={t("gm.actions.removes.hint")}
                                                placeholder={`${t("gm.actions.removes")}: %{Remove}`} value={x.remove ?? ""}
                                                onSave={v => putStep(j, { remove: v || undefined })} />}
+                {x.do !== "say" && x.do !== "save" && <label className="gp-check" title={t("gm.actions.noSave.hint")}><input type="checkbox" checked={x.save === false} onChange={e => putStep(j, { save: e.target.checked ? false : undefined })} /> {t("gm.actions.noSave")}</label>}
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.label")} placeholder={t("gm.actions.label")} value={x.label ?? ""}
                             onSave={v => putStep(j, { label: v || undefined })} />
                 </span>
@@ -488,6 +489,7 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
               </select>
               {s.do === "atk" && <input className="session-input-text actions-dice" placeholder={t("gm.actions.hit")} title={t("gm.actions.hit")} value={s.hit ?? ""} onChange={e => putStep(i, { hit: e.target.value || undefined })} />}
               {(s.do === "atk" || s.do === "heal") && <input className="session-input-text actions-dice" placeholder="2d8+%Sabedoria" title={t("gm.actions.dice")} value={s.formula ?? s.dice ?? ""} onChange={e => putStep(i, { dice: e.target.value || undefined, formula: undefined })} />}
+              {(a.resist || s.save === false) && s.do !== "say" && s.do !== "save" && <label className="gp-check" title={t("gm.actions.noSave.hint")}><input type="checkbox" checked={s.save === false} onChange={e => putStep(i, { save: e.target.checked ? false : undefined })} /> {t("gm.actions.noSave")}</label>}
               <input className="session-input-text" placeholder={t(s.do === "say" ? "gm.actions.words" : "gm.actions.label")} value={s.label ?? ""} onChange={e => putStep(i, { label: e.target.value || undefined })} />
               <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!i} onClick={() => put({ steps: up(a.steps, i) })}>↑</button>
               <Remove onClick={() => put({ steps: without(a.steps, i) })} />
@@ -710,7 +712,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const dcField = kind?.fields.find(f => f.role === "dc" && a.resist?.dc === `%{${f.name}}`);
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
   const resist = a.resist ? `${t("gm.actions.resist")}: ${a.resist.save}${dc ? ` (${t("gm.actions.dc")} ${dc})` : ""}${a.resist.onSuccess ? `, ${t(`gm.actions.onSuccess.${a.resist.onSuccess}`)}` : a.resist.outcome ? `, ${a.resist.outcome}` : ""}` : "";
-  const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}`);
+  const steps = a.steps.map((s, i) => `${i + 1}. ${t(`gm.actions.do.${s.do}`)}${s.hit ? ` ${s.hit} →` : ""}${s.formula ?? s.dice ? ` ${s.formula ?? s.dice}` : ""}${s.label ? ` ${s.label}` : ""}${s.save === false ? ` · ${t("gm.actions.noSave").toLowerCase()}` : ""}`);
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"), t("gm.actions.resisted"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";

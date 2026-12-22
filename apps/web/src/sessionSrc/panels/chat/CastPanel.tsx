@@ -1,7 +1,8 @@
 // CastPanel.tsx — a sheet entry's action, cast by a token: what it is (its fields, its cost against the limit, its resistance) and
 // its steps in order. A rolled step opens the chat's roll pop-up (TargetRoll) with its dice, this token rolling; words are said in
 // the chat. On opening, the words before the first roll are said and that roll's pop-up opens; once a pop-up closes, the next step
-// is offered. The cost goes with the first pop-up (spent there, or changed there). An action with options (enhancements) waits
+// is offered. The cost goes with the first pop-up (spent there, or changed there); what the steps put on is kept going together, and
+// an area drawn in one may be used again in the next ones. An action with options (enhancements) waits
 // for them to be ticked: "Cast" (or a step) starts it, and they're said with the resistance.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
@@ -10,7 +11,7 @@ import { actionPicks, addedCost, castFacts, costResource, holdOf, optionText, ti
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
-import { say, spendUse } from "../../store/actions";
+import { removeDrawing, say, spendUse } from "../../store/actions";
 import { aim, cast, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
@@ -41,8 +42,9 @@ export function CastPanel({ at }: { at: Cast }) {
   const [done, setDone] = useState<number[]>([]);
   const paid = useRef(!costs?.length);
   const holds = useTable(s => s.system.holds), hold = holdOf(tableRules(), holds, applied.action);
-  // what it takes each turn, and what keeps it going, go with the first step that puts an effect on (there it can last)
-  const lasting = steps.findIndex(s => s.do === "effect" || !!s.effect || !!s.with);
+  // what keeps it going goes with every step that puts an effect on (there it can last), all of them kept by the same effect of
+  // the caster's (its id is the cast's key); what it takes each turn, with the first of them
+  const lasting = (s: ActionStep) => s.do === "effect" || !!s.effect || !!s.with, lasts = steps.some(lasting);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
   const next = steps.findIndex((_, i) => !done.includes(i));
@@ -57,11 +59,12 @@ export function CastPanel({ at }: { at: Cast }) {
       return true;
     }
     if (s.wrong) { toast(`${at.label}: ${wrongText(s.wrong)}`, "err"); return false; }
-    const costsNow = [...(!paid.current && costs ? costs : []), ...(i === lasting && !done.includes(i) ? upkeepOf(applied.action) : [])];
+    const going = table.getState().tokens[at.roller]?.effects?.some(e => e.id === at.key), saves = s.save !== false;
+    const costsNow = [...(!paid.current && costs ? costs : []), ...(lasting(s) && !going ? upkeepOf(applied.action) : [])];
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
-      ...(costsNow.length ? { costs: costsNow } : {}), ...(facts.resist ? { resist: resistFor(facts.resist) } : {}),
-      ...(facts.resisted ? { resisted: facts.resisted } : {}), ...(hold && (i === lasting || lasting < 0) ? { hold } : {}), action: at.name ?? "" });
+      ...(costsNow.length ? { costs: costsNow } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
+      ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), action: at.name ?? "", cast: at.key });
     open.current = i;
     return true;
   };
@@ -88,13 +91,23 @@ export function CastPanel({ at }: { at: Cast }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, []);
   const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(timesOf(options[i]!), n)) : x)));
+  // the area a step drew stays for the next ones; with none left, or the panel closed, it goes (unless a roll keeps it)
+  const dropArea = () => {
+    const { castArea } = table.getState();
+    if (!castArea) return;
+    table.setState({ castArea: null });
+    if (!castArea.kept) removeDrawing(castArea.id).catch(() => {});
+  };
+  useEffect(() => dropArea, []);
   // a pop-up closed: its step is done, the cost went with it
   const wasAiming = useRef(false);
   useEffect(() => {
     const closed = wasAiming.current && !aiming;
     wasAiming.current = aiming;
     if (!closed || open.current === null) return;
-    finish(open.current);
+    const now = open.current;
+    finish(now);
+    if (steps.every((s, i) => s.do === "say" || i === now || done.includes(i))) dropArea();
     open.current = null;
     paid.current = true;
   }, [aiming]);
@@ -141,7 +154,7 @@ export function CastPanel({ at }: { at: Cast }) {
           <li key={i}>
             <button type="button" className={done.includes(i) ? "cast-step done" : i === next ? "cast-step next" : "cast-step"} onClick={() => (begun ? run(i) : void begin())}
                     title={s.wrong ? wrongText(s.wrong) : undefined}>
-              {done.includes(i) ? "✓ " : ""}{t(`gm.actions.do.${s.do}`)} <span>{stepText(s)}</span>
+              {done.includes(i) ? "✓ " : ""}{t(`gm.actions.do.${s.do}`)} <span>{stepText(s)}{s.save === false && facts.resist ? ` · ${t("gm.actions.noSave").toLowerCase()}` : ""}</span>
             </button>
           </li>
         ))}

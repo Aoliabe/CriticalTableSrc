@@ -243,18 +243,33 @@ export function TargetRoll({ at }: { at: Aim }) {
   const keep = (on: boolean) => { setKeepArea(on); if (on) limitTargets(null); };
   const follow = (on: boolean) => { setFollowMe(on); if (on) keep(true); table.setState({ areaFollows: on || followed.current, followToken: on ? roller : null }); };
   useEffect(() => { if (followMe) table.setState({ followToken: roller }); }, [roller, followMe]);
-  const drop = (id: string | null) => { if (id) removeDrawing(id).catch(() => {}); };
+  // the area an earlier step of the cast drew may be this roll's too; `ours`: one kept by such a step isn't taken away
+  const castArea = useTable(s => s.castArea), before = at.cast && castArea ? drawings.find(d => d.id === castArea.id) : undefined, ours = useRef(false);
+  const drop = (id: string | null) => { if (id && !ours.current) removeDrawing(id).catch(() => {}); };
+  /** The tokens in it are the targets: kept, any picked too; else no others. */
+  const useArea = (id: string, kept: boolean) => {
+    setDrawnArea(id);
+    if (kept) setTargets([...new Set([...tokensIn(id), ...table.getState().targets])]);
+    else limitTargets(tokensIn(id));
+    setChoosing(false);
+    if (table.getState().tool === "area") pickTool(null);
+  };
+  const sameArea = () => {
+    if (!before || !castArea) return;
+    if (!keepArea) drop(drawnArea);
+    ours.current = castArea.kept;
+    table.setState({ castArea: null });
+    if (castArea.kept) { setKeepArea(true); setOnlyInside(!!before.inside); }
+    useArea(before.id, castArea.kept || keepArea);
+  };
   const seen = useRef(new Set(drawings.map(d => d.id)));
   useEffect(() => {
     const me = table.getState().myKey, fresh = drawings.find(d => !seen.current.has(d.id) && isArea(d.kind) && d.owner === me);
     drawings.forEach(d => seen.current.add(d.id));
     if (!fresh || !choosing) return;
     if (!keepArea) drop(drawnArea);                                        // a new area for the roll: the last one goes
-    setDrawnArea(fresh.id);
-    if (keepArea) setTargets([...new Set([...tokensIn(fresh.id), ...table.getState().targets])]);   // kept: those in it, and any picked
-    else limitTargets(tokensIn(fresh.id));
-    setChoosing(false);
-    pickTool(null);
+    ours.current = false;
+    useArea(fresh.id, keepArea);
   }, [drawings, choosing]);
   const drawArea = () => {
     if (area) return limitTargets(null);
@@ -300,12 +315,15 @@ export function TargetRoll({ at }: { at: Aim }) {
     if (picked) setHold(said?.hold ?? ""); else if (said?.hold && at.action !== undefined) setHold(h => h || said.hold!);
     // what an effect picked before filled goes with it
     const was = filledSave.current, mine = !!was && was.save === saveName && was.resisted === resisted;
-    if (!saveName.trim() || mine) {
+    if (at.save === false && !picked) { /* a step with no save of its own */ }
+    else if (!saveName.trim() || mine) {
       const r = said?.resist, o = r?.outcome ? `o:${r.outcome}` : r?.onSuccess === "none" || r?.onSuccess === "half" ? r.onSuccess : "";
       filledSave.current = { save: r?.save ?? "", dc: r?.dc ?? "", on: o, resisted: said?.resisted ?? "" };
       setSaveName(r?.save ?? ""); setSaveDc(r?.dc ?? ""); setSaveOn(o); setResisted(said?.resisted ?? "");
     } else if (!resisted && said?.resisted && same(said.resist?.save ?? saveName, saveName)) setResisted(said.resisted);
-    const adds = (said?.costs ?? []).filter(c => picked || (c.each && at.action !== undefined));
+    // (a cast already going has its each-turn cost)
+    const going = !!at.cast && !!roller && !!tokens[roller]?.effects?.some(e => e.id === at.cast);
+    const adds = (said?.costs ?? []).filter(c => picked || (c.each && at.action !== undefined && !going));
     if (adds.length) setCosts(all => {
       const out = [...all];
       if (!picked && out.some(x => x.each)) return all;
@@ -352,7 +370,12 @@ export function TargetRoll({ at }: { at: Aim }) {
   const leave = useRef(() => {});
   leave.current = () => {
     if (table.getState().tool === "area") pickTool(null);
-    if (!keepArea) drop(drawnArea);
+    // a cast's next steps may use it again: its panel takes it away
+    const now = table.getState(), mine = !!at.cast && now.casting?.key === at.cast;
+    if (drawnArea && mine) {
+      if (now.castArea && !now.castArea.kept) removeDrawing(now.castArea.id).catch(() => {});
+      table.setState({ castArea: { id: drawnArea, kept: keepArea || ours.current } });
+    } else if (!keepArea) drop(drawnArea);
     if (followMe) table.setState({ areaFollows: followed.current, followToken: null });
     aim(null);
   };
@@ -461,7 +484,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       effects: put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...saveFor })), ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
       ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
-      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}),
+      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}), ...(roller && lasting && at.cast ? { cast: at.cast } : {}),
       ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
     }
     close();
@@ -773,6 +796,7 @@ export function TargetRoll({ at }: { at: Aim }) {
             <span>{tr("chat.targetsPicked", { n: shown.length })}</span>
             <IconButton icon={areasIcon} title={area ? tr("chat.anyTarget") : tr("chat.targetsInArea")} aria-pressed={!!area || (choosing && drawing)}
                         className={area || (choosing && drawing) ? "icon-button on" : "icon-button"} onClick={drawArea} />
+            {before && <button type="button" className="grey-button btn-compact" title={tr("chat.sameAreaHint")} onClick={sameArea}>{tr("chat.sameArea")}</button>}
             {(big || choosing || !!area || keepArea) && <span className="target-roll-checks">
               <label className="gp-check target-roll-check"><input type="checkbox" checked={keepArea} disabled={followMe} onChange={e => keep(e.target.checked)} /> {tr("chat.keepArea")}</label>
               <label className="gp-check target-roll-check" title={tr("chat.followMeHint")}><input type="checkbox" checked={followMe} onChange={e => follow(e.target.checked)} /> {tr("chat.followMe")}</label>

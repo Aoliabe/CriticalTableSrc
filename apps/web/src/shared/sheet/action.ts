@@ -39,6 +39,8 @@ export type ActionStep = {
   with?: string[];
   /** effects it ends on the targets it lands on, by name or tag ("Envenenado, Doença"; may name fields) */
   remove?: string;
+  /** false: the action's save isn't asked against this step, and leaves nothing on who makes it */
+  save?: false;
   /** shown with the roll: "fogo", "Reflexos reduz à metade"; a `say` step's words */
   label?: string;
   /** its formula can't be worked out: why */
@@ -262,6 +264,7 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (effect && (s.do === "atk" || s.do === "effect")) step.effect = effect;
     const remove = str(s.remove, LIMIT.label);
     if (remove && (s.do === "atk" || s.do === "heal" || s.do === "effect")) step.remove = remove;
+    if (s.save === false && s.do !== "say" && s.do !== "save") step.save = false;
     const label = str(s.label, LIMIT.label);
     if (label) step.label = label;
     if (step.do === "say" && !label) continue;
@@ -618,19 +621,19 @@ function alongWith(a: Action, names: string[]) {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
   // what its options put on: along with its own effect, else as effects of the roll's
   const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || s.do === "effect" || s.with);
   // an attack with nothing to roll to hit, only its action's save, asks no test; an opposed test with no dice hurts nobody
-  const untested = atk && !s.hit && !s.vs && !s.defense && !!a?.resist?.save, harmless = atk && !!s.vs && !dice && !s.extra;
+  const untested = atk && !s.hit && !s.vs && !s.defense && s.save !== false && !!a?.resist?.save, harmless = atk && !!s.vs && !dice && !s.extra;
   const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
     ...(puts ? { effects: [{ name: onHit }] } : s.with && !along ? { effects: s.with.map(name => ({ name })) } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
   return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
-    ...(atk && s.extra ? { extra: s.extra } : {}),
+    ...(atk && s.extra ? { extra: s.extra } : {}), ...(s.save === false ? { save: false as const } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
     ...(Object.keys(setup).length ? { setup } : {}) };

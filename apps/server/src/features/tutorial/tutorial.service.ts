@@ -3,7 +3,7 @@
 import crypto from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
-import { DEFAULT_HP_VIEW, LIMITS, cleanCrop, type Drawing, type Token } from "@criticaltable/shared";
+import { aimsOf, DEFAULT_HP_VIEW, LIMITS, cleanCrop, type Drawing, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { invalid, notFound } from "../../core/errors";
 import { siteType } from "../cloud/files";
@@ -53,7 +53,7 @@ export function mapFor(m: SavedMap, ids: Map<number, number>, ownerKey: string, 
   }));
   if (copy.fight) copy.fight = { order: copy.fight.order.filter(f => copy.tokens.some(t => t.id === f.id)), turn: copy.fight.turn, round: copy.fight.round };
   if (copy.fight?.turn && !copy.fight.order.some(f => f.id === copy.fight!.turn)) copy.fight = { ...copy.fight, turn: null, round: 0 };
-  copy.drawings = copy.drawings.map((d: Drawing) => (d.aim ? { ...d, aim: { ...d.aim, res: d.aim.res.flatMap(r => (ids.has(r) ? [ids.get(r)!] : [])) } } : d));
+  copy.drawings = copy.drawings.map((d: Drawing) => (d.aim ? { ...d, aim: aimsOf(d).map(a => ({ ...a, res: a.res.flatMap(r => (ids.has(r) ? [ids.get(r)!] : [])) })) } : d));
   return copy;
 }
 

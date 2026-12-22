@@ -202,6 +202,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
   costs?: RollCost[];
   /** the table's hold (its name) the roller keeps its effects with: concentration, sustained… */ hold?: string;
+  /** the cast it's a step of (an id its caster's browser made up): its steps' effects are kept going together */ cast?: string;
   /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
 export type RollCost = { res: number; n: number; each?: boolean };

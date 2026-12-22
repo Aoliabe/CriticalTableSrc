@@ -1,6 +1,6 @@
 // drawings.service.ts — what's drawn on the maps. Everyone who plays may draw, and takes away their own; those who run the table, any.
 import crypto from "crypto";
-import { LIMITS, canDraw, canErase, cleanDrawing, personKey, runsTable, seesDrawing, type Drawing, type Token } from "@criticaltable/shared";
+import { LIMITS, canDraw, canErase, cleanDrawing, personKey, runsTable, seesDrawing, type AreaAim, type Drawing, type Token } from "@criticaltable/shared";
 import { textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Hears, Live, Player } from "../../core/live";
@@ -111,21 +111,21 @@ export function createDrawingService({ scenes, live, knowers, sees, gone: told, 
       await told?.(sessionId, scene, [d.id]);
       if (holds([d])) await zoned?.(sessionId, scene);
     },
-    /** A kept area's roll waits for these tokens to come in (none left: it waits no more). */
-    aim(sessionId: string, scene: Scene, id: string, aim: Drawing["aim"] | null) {
+    /** The rolls of a kept area that wait for tokens to come in (those with none left wait no more). */
+    aim(sessionId: string, scene: Scene, id: string, aims: AreaAim[]) {
       const d = scene.drawings.find(x => x.id === id);
       if (!d) return;
-      const { aim: _was, ...rest } = d, now: Drawing = { ...rest, ...(aim?.wait.length ? { aim } : {}) };
+      const aim = aims.filter(a => a.wait.length), { aim: _was, ...rest } = d, now: Drawing = { ...rest, ...(aim.length ? { aim } : {}) };
       scene.drawings = scene.drawings.map(x => (x === d ? now : x));
       scenes.saveSoon(sessionId, scene);
       hears(sessionId, scene, now).emit("draw:added", now);
     },
-    /** A kept area's roll: the effects it holds, shown on it (none: it holds none). `inside`: they work only inside it, and these tokens are in it. */
+    /** A kept area's roll: the effects it holds, shown on it along with those of the cast's other steps. `inside`: they work only inside it, and these tokens are in it. */
     hold(sessionId: string, scene: Scene, id: string, effects: string[], inside?: string[]) {
       const d = scene.drawings.find(x => x.id === id);
       if (!d) return;
-      const { effects: _was, inside: _in, ...rest } = d;
-      const now: Drawing = { ...rest, ...(effects.length ? { effects: effects.slice(0, 8) } : {}), ...(inside ? { inside } : inside === undefined && _in ? { inside: _in } : {}) };
+      const { effects: _was, inside: _in, ...rest } = d, all = [...new Set([...(_was ?? []), ...effects])].slice(0, 8), within = _in ?? inside;
+      const now: Drawing = { ...rest, ...(all.length ? { effects: all } : {}), ...(within ? { inside: within } : {}) };
       scene.drawings = scene.drawings.map(x => (x === d ? now : x));
       scenes.saveSoon(sessionId, scene);
       hears(sessionId, scene, now).emit("draw:added", now);
