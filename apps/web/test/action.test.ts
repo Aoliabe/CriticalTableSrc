@@ -237,3 +237,17 @@ describe("options on a reaction when hit", () => {
     expect(got.options![0]!.n).toMatchObject({ cost: 1, max: 3, hit: 10 });
   });
 });
+
+describe("what the pop-up starts without", () => {
+  const aimed = (raw: object) => { const a = cleanAction(raw)!; return stepAim(a.steps[0]!, a); };
+  it("no test for damage that only a save is made against", () => {
+    const resist = { save: "Reflexos", dc: "15" };
+    expect(aimed({ resist, steps: [{ do: "atk", dice: "6d6" }] })).toMatchObject({ setup: { test: false } });
+    expect(aimed({ resist, steps: [{ do: "atk", hit: "1d20+5", dice: "2d6" }] })!.setup).toBeUndefined();
+    expect(aimed({ steps: [{ do: "atk", dice: "2d6" }] })!.setup).toBeUndefined();
+  });
+  it("no damage for an opposed test with no dice", () => {
+    expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", vs: "Luta" }] })!.setup).toEqual({ hurts: false });
+    expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", vs: "Luta", dice: "1d6" }] })!.setup).toBeUndefined();
+  });
+});

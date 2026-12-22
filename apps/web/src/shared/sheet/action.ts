@@ -618,13 +618,15 @@ function alongWith(a: Action, names: string[]) {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
   // what its options put on: along with its own effect, else as effects of the roll's
   const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || s.do === "effect" || s.with);
-  const setup = { ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
+  // an attack with nothing to roll to hit, only its action's save, asks no test; an opposed test with no dice hurts nobody
+  const untested = atk && !s.hit && !s.vs && !s.defense && !!a?.resist?.save, harmless = atk && !!s.vs && !dice && !s.extra;
+  const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
     ...(puts ? { effects: [{ name: onHit }] } : s.with && !along ? { effects: s.with.map(name => ({ name })) } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
   return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),

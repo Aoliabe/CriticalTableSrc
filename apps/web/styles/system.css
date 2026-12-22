@@ -173,6 +173,9 @@
 .effects-foot { display: flex; gap: 6px; width: 100%; justify-content: space-between; }
 .effect-name { flex: 1; min-width: 0; display: flex; flex-direction: column; color: #fff; }
 .effect-name small { color: #aaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.effect-named { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 6px; }
+.effect-named > * { min-width: 0; width: 100%; box-sizing: border-box; }
+.effect-named > :last-child { text-align: center; }
 .effect-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .effect-options > * { min-width: 0; width: 100%; box-sizing: border-box; }
 .effect-options input:disabled { opacity: .5; }

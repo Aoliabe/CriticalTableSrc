@@ -7,13 +7,27 @@ const icons = new Map(Object.entries(PICTURES).map(([path, url]) => [keyOf(path.
 
 const COLORS = ["#e57373", "#64b5f6", "#81c784", "#ffd54f", "#ba68c8", "#ffb74d", "#4dd0e1", "#f06292", "#aed581", "#90a4ae"];
 
+/** Its picture, or the character that stands for it. */
 export type EffectLook = { icon?: string; color: string; letter: string };
 
-export function effectLook(name: string): EffectLook {
+type Named = readonly { name: string; symbol?: string }[];
+const symbols = new WeakMap<Named, Map<string, string>>();
+/** The symbols the table's effects were given, by name in lower case. */
+function symbolsOf(book: Named) {
+  let map = symbols.get(book);
+  if (!map) symbols.set(book, map = new Map(book.flatMap(e => (e.symbol ? [[e.name.toLowerCase(), e.symbol] as const] : []))));
+  return map;
+}
+/** The symbol the table's effect of that name was given (System -> Effects); undefined: none. */
+export const effectSymbol = (name: string, book: Named) => symbolsOf(book).get(name.trim().toLowerCase());
+
+/** `book`: the table's effects; a symbol given to the one of that name comes before a picture and its first letter. */
+export function effectLook(name: string, book: Named): EffectLook {
   const key = keyOf(name);
   let n = 0;
   for (const c of key) n = (n * 31 + c.codePointAt(0)!) >>> 0;
-  return { icon: icons.get(key), color: COLORS[n % COLORS.length]!, letter: [...name.trim()][0]?.toUpperCase() ?? "?" };
+  const symbol = effectSymbol(name, book), color = COLORS[n % COLORS.length]!;
+  return symbol ? { color, letter: symbol } : { icon: icons.get(key), color, letter: [...name.trim()][0]?.toUpperCase() ?? "?" };
 }
 
 /** The names that have a picture. */

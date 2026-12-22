@@ -149,9 +149,9 @@ function describe(el: HTMLElement, t: Token, resources: Resource[]) {
   el.querySelector(".token-bars")!.replaceChildren(...resources.flatMap(r => gauge(t, r) ?? []), ...(t.blur?.condition ? [conditionChip(t.blur.condition)] : []));
 }
 
-/** An effect: its picture or first letter, and how many turns are left. */
+/** An effect: its symbol, picture or first letter, and how many turns are left. */
 function badge(e: Effect): HTMLElement {
-  const look = effectLook(e.name);
+  const look = effectLook(e.name, table.getState().system.effects);
   const el = div("token-effect");
   el.style.borderColor = look.color;
   if (look.icon) {

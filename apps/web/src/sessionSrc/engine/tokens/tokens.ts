@@ -30,8 +30,8 @@ export function setupTokens() {
   };
   table.subscribe((s, before) => {
     if (s.tokens !== before.tokens) for (const id of Object.keys(before.tokens)) if (!s.tokens[id]) remove(id);
-    // resources show on every token; the role decides who may drag what; the grid, how big a cell is
-    if (s.resources !== before.resources || s.role !== before.role || s.grid !== before.grid) drawAll();
+    // resources and effects' symbols show on every token; the role decides who may drag what; the grid, how big a cell is
+    if (s.resources !== before.resources || s.system.effects !== before.system.effects || s.role !== before.role || s.grid !== before.grid) drawAll();
     else if (s.tokens !== before.tokens)
       for (const t of Object.values(s.tokens)) if (t !== before.tokens[t.id]) drawNode(t, wireToken);
     if (s.fight !== before.fight || s.pointed !== before.pointed || s.targets !== before.targets || s.tokens !== before.tokens) markNodes();

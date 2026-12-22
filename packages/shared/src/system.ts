@@ -1,3 +1,4 @@
+/// <reference lib="es2022.intl" />
 // The rules a table plays by, as far as its rolls and distances go: what those who run it set (Game master panel -> System).
 // No game is named here: each table sets its own dice, criticals and measures.
 import { DIAGONALS, type Measures } from "./grid";
@@ -68,6 +69,8 @@ export const TABLE_EFFECTS = { effects: 600, mods: 40, rollable: 80, value: 999 
  * What it costs and who resists it are the action's that puts it on.
  */
 export type EffectOptions = { duration?: string;
+  /** the one character that stands for it on a token (a letter, an emoji, a kanji); none: its picture, or its name's first letter */
+  symbol?: string;
   /** the resources it changes while it lasts, or each turn (effectResources.ts); and whether it ends once what it gave is used up (a shield) */
   res?: EffectRes[]; spent?: boolean;
   /** its "each turn" changes come at the start of its bearer's turn (none: at its end) */
@@ -171,10 +174,18 @@ export function cleanEffectCosts(raw: unknown): EffectCost[] {
 export const DURATION = /^(?:\d{1,2}|\d{0,2}d\d{1,3}(?:[+-]\d{1,2})?)$/i;
 /** A duration as the master writes it: turns or dice, or "fight" (until it ends) or "scene" (until the token leaves). */
 export const isDuration = (d: string) => DURATION.test(d) || isUntil(d);
+/** One character as people see it: an emoji of several code points (a flag, a family) is one. "" when there's none. */
+export function cleanSymbol(raw: unknown): string {
+  const text = line(raw, 200);
+  const [first] = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text);
+  return first && first.segment.length <= SYMBOL_MAX && /[^\p{C}\p{M}\p{Z}]/u.test(first.segment) ? first.segment : "";
+}
+/** The code units one symbol may take: the longest emojis have about 30, letters piled with accents go on. */
+export const SYMBOL_MAX = 32;
 /** The options of an effect, within limits (none given: none kept). */
 export function cleanEffectOptions(raw: unknown): EffectOptions {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const duration = line(r.duration, 12).replace(/\s/g, "");
+  const duration = line(r.duration, 12).replace(/\s/g, ""), symbol = cleanSymbol(r.symbol);
   const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
   const start = r.start === true && res.some(x => x.when === "turn");
   const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
@@ -186,7 +197,7 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   // its count is one of its number parameters
   const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
-  return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}),
+  return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(symbol ? { symbol } : {}),
     ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
     ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(tags.length ? { tags } : {}), ...(immune.length ? { immune } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
     ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };

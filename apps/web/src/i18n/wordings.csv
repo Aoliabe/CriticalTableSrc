@@ -1214,6 +1214,8 @@ effects.removeAllAsk,Remove all {n} effects from this table?,Remover os {n} efei
 lists.findByName,Find by name,Buscar pelo nome
 lists.noneFound,Nothing by that name.,Nada com esse nome.
 effects.name,Effect name,Nome do efeito
+effects.symbol,Symbol,Símbolo
+effects.symbolHint,"One character shown on the token: a letter, emoji or kanji","Um caractere mostrado no token: letra, emoji ou kanji"
 effects.search,Search rolls,Procurar rolagens
 effects.valueOf,How much {name} changes,Quanto muda {name}
 effects.noRollables,No sheet read yet,Nenhuma ficha lida ainda

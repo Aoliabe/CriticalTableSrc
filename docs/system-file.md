@@ -123,6 +123,7 @@ More an effect may have:
 
 | Field | Does |
 |---|---|
+| `symbol` | one character shown for it on tokens and kept areas, a letter, emoji or kanji (`"🔥"`, `"毒"`); without it, its picture or its name's first letter |
 | `start` | `true`: its `"turn"` changes come at the start of its bearer's turn, not the end |
 | `self` | another effect (by name) put on whoever puts this one on, for as long (a trade-off: −Defense for +Attack) |
 | `light` | a light around its bearer while it lasts: `{ "level": "normal" \| "twilight" \| "dark", "range": 1–1000 (grid unit), "color": "#rrggbb" }` (no color on `dark`) |

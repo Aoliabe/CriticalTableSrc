@@ -118,7 +118,7 @@ export function gameLists(targets: { types: string[]; elements: string[]; saveFr
   effects: { name: string }[] = []): ActionList[] {
   const of = (name: GameList, names: string[], most = 60): ActionList => ({ name, options: [...new Set(names.filter(Boolean))].slice(0, most).map(n => ({ name: n })) });
   return [of("@resources", resources.map(r => r.name)), of("@damage", [...targets.types, ...targets.elements]), of("@saves", targets.saveFrom),
-    of("@attacks", targets.attackFrom), of("@effects", effects.map(e => e.name), 200), of("@defenses", targets.defense ?? [])];
+    of("@attacks", targets.attackFrom), of("@effects", effects.map(e => e.name), 600)   /* all a system may have */, of("@defenses", targets.defense ?? [])];
 }
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });

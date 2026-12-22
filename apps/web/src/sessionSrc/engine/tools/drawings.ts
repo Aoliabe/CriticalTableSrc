@@ -60,11 +60,11 @@ export function drawn(d: Shown): SVGElement[] {
   ];
 }
 
-/** The effects a kept area holds, as a token shows them: a ring with its picture or first letter, in a row over where it starts. */
+/** The effects a kept area holds, as a token shows them: a ring with its symbol, picture or first letter, in a row over where it starts. */
 function held(names: string[], at: Point, size: number): SVGElement[] {
   const r = size * 0.8, gap = r * 2.3, left = at.x - ((names.length - 1) * gap) / 2;
   return names.map((name, i) => {
-    const look = effectLook(name), x = left + i * gap, y = at.y - r * 1.6, title = svg("title");
+    const look = effectLook(name, table.getState().system.effects), x = left + i * gap, y = at.y - r * 1.6, title = svg("title");
     title.textContent = name;
     const inside = look.icon
       ? svg("image", { href: look.icon, x: x - r * 0.8, y: y - r * 0.8, width: r * 1.6, height: r * 1.6 })
@@ -128,7 +128,7 @@ export function setupDrawings() {
   document.getElementById("tabletop")!.append(handles);
   onView(() => handles.querySelector("circle")?.setAttribute("r", String(HANDLE / zoom())));
   table.subscribe((s, before) => {
-    if (s.drawings !== before.drawings || s.grid !== before.grid) return show();
+    if (s.drawings !== before.drawings || s.grid !== before.grid || s.system.effects !== before.system.effects) return show();
     if (s.tokens === before.tokens) return;
     // only what follows a token that moved
     for (const d of s.drawings) {

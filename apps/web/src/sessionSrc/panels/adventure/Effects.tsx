@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, textsText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
 import deleteIcon from "../../../../assets/deleteIcon.png";
-import { effectLook, picturedEffects } from "../../../shared/effectLook";
+import { effectLook, effectSymbol, picturedEffects } from "../../../shared/effectLook";
 import { lastsText } from "../../../shared/effectText";
 import { IconButton } from "../../../ui/IconButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -45,11 +45,12 @@ export function Effects({ token: t }: { token: Token }) {
 
 /** `tied`: the effect that brought it, which it ends with. `heldBy`: who keeps it going. `count`: the count it keeps, or an action's uses left (of `of`). */
 function Chip({ effect: e, tied, heldBy, count, onStep, onRemove }: { effect: Effect; tied?: string; heldBy?: string; count?: { n: number; of?: number }; onStep?: (by: 1 | -1) => void; onRemove?: () => void }) {
-  const look = effectLook(e.name);
+  const book = useTable(s => s.system.effects), look = effectLook(e.name, book), symbol = effectSymbol(e.name, book);
   const lasts = tied ? tr("adventure.tiedTo", { name: e.name, with: tied }) : e.until ? `${e.name}: ${lastsText(e.until)}` : e.turns === null ? e.name : tn("adventure.turnsMore", e.turns, { name: e.name });
   return (
     <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={[lasts, e.hold, heldBy && tr("adventure.heldBy", { name: heldBy })].filter(Boolean).join(" · ")}>
       {look.icon && <img src={look.icon} alt="" />}
+      {symbol && <span aria-hidden="true">{symbol}</span>}
       {e.name}{e.texts && Object.keys(e.texts).length > 0 && <small className="effect-words">{textsText(e.texts)}</small>}{e.turns !== null && <b>{e.turns}</b>}
       {count && (
         <span className="effect-count">

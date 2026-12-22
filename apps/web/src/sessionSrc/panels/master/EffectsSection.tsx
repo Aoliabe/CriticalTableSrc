@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
+import { cleanSymbol, SYMBOL_MAX, cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -155,7 +155,7 @@ function Effects() {
       {shown.map(e => (
         <div key={e.id} className="effect-row">
           <span className="effect-name">
-            <strong>{e.name}</strong>
+            <strong>{e.symbol && `${e.symbol} `}{e.name}</strong>
             <small title={e.mods.map(m => `${m.rollable} ${signed(m.value)}${m.type ? ` ${m.type}` : ""}`).join(", ")}>{[   // what it changes: on hover, and in Edit
               e.duration && lastsText(e.duration),
               e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
@@ -186,7 +186,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const { system, resources, unit } = useSystem();
   const [rules, setRules] = useState<TargetRule[]>(() => system.targets.rules.filter(r => same(r.name, effect.name)));
   const [group, setGroup] = useState(effect.group ?? ""), groups = [...new Set(system.effects.flatMap(e => (e.group ? [e.group] : [])))].join("\n");
-  const [name, setName] = useState(effect.name), [search, setSearch] = useState("");
+  const [name, setName] = useState(effect.name), [symbol, setSymbol] = useState(effect.symbol ?? ""), [search, setSearch] = useState("");
   // what it brings along, what it turns into when put on again, its roll each turn, its miss chances
   const [includes, setIncludes] = useState((effect.includes ?? []).join(", ")), [repeat, setRepeat] = useState(effect.repeat ?? "");
   const [rollDice, setRollDice] = useState(effect.turnRoll?.dice ?? ""), [rollEnds, setRollEnds] = useState(effect.turnRoll?.ends === undefined ? "" : String(effect.turnRoll.ends));
@@ -301,7 +301,8 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const ends = rollEnds.trim() !== "" && Number.isFinite(Number(rollEnds)) ? Math.round(Number(rollEnds)) : undefined;
     const life = { ...(brings.length ? { includes: brings } : {}), ...(repeat.trim() && !same(repeat.trim(), name.trim()) ? { repeat: repeat.trim() } : {}),
       ...(dice ? { turnRoll: { dice, ...(ends !== undefined ? { ends } : {}) } } : {}), ...(miss.by || miss.at ? { miss } : {}) };
-    const { duration: _d, res: _r, spent: _p, self: _f, start: _t, turn: _u, light: _l, group: _g,
+    const mark = cleanSymbol(symbol);
+    const { duration: _d, symbol: _sy, res: _r, spent: _p, self: _f, start: _t, turn: _u, light: _l, group: _g,
       includes: _i, repeat: _e, turnRoll: _n, miss: _m, params: _q, count: _k, step: _st, keep: _kp, on: _on, tags: _tg, immune: _im, ...rest } = effect;
     const given = cleanParams(params.split(",").map(x => { const [n, d] = x.split(":"), v = d?.trim() ?? "";
       // a number, or words ("Elemento: fogo"; several: "fogo / frio")
@@ -316,7 +317,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
       ...(x.put.trim() ? { put: x.put.trim() } : {}), ...(cleanWords(x.remove, LIMITS.effectName).length ? { remove: cleanWords(x.remove, LIMITS.effectName) } : {}), ...(x.end ? { end: true as const } : {}), ...(x.if ? { if: x.if } : {}),
       ...(x.save.trim() ? { save: { name: x.save.trim(), ...(cleanMath(x.dc) ? { dc: cleanMath(x.dc)! } : {}), ...(x.made ? { made: true as const } : {}) } } : {}) })).filter(x => x.count || x.put || x.remove || x.end);
     const counting = { ...(counts ? { count: counts, ...(by > 1 ? { step: by } : {}), ...(keep ? { keep: true } : {}) } : {}), ...(fires.length ? { on: fires } : {}) };
-    onSave({ ...rest, name: name.trim(), mods, ...(lasts ? { duration: lasts } : {}),
+    onSave({ ...rest, name: name.trim(), mods, ...(mark ? { symbol: mark } : {}), ...(lasts ? { duration: lasts } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(self.trim() ? { self: self.trim() } : {}),
       ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}),
       ...(group.trim() ? { group: group.trim() } : {}), ...(given.length ? { params: given } : {}), ...life, ...counting,
@@ -325,8 +326,13 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
 
   return (
     <div className="system-form effect-form">
-      <input className="session-input-text" maxLength={LIMITS.effectName} placeholder={t("effects.name")} aria-label={t("effects.name")} value={name}
-             autoFocus onChange={e => { setName(e.target.value); setWrong(null); }} />
+      <div className="effect-named">
+        <input className="session-input-text" maxLength={LIMITS.effectName} placeholder={t("effects.name")} aria-label={t("effects.name")} value={name}
+               autoFocus onChange={e => { setName(e.target.value); setWrong(null); }} />
+        {/* cut to one character only when left: a kanji is typed as several letters first */}
+        <input className="session-input-text" maxLength={SYMBOL_MAX} placeholder={t("effects.symbol")} aria-label={t("effects.symbol")} title={t("effects.symbolHint")}
+               value={symbol} onChange={e => setSymbol(e.target.value)} onBlur={() => setSymbol(cleanSymbol(symbol))} />
+      </div>
       <div className="effect-options">
         <select className="select-dropdown" aria-label={t("effects.lastsHow")} title={t("effects.lastsHow")} value={until}
                 onChange={e => { setUntil(e.target.value); setWrong(null); }}>
