@@ -68,10 +68,26 @@ Each entry:
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
 | `action` | What using it does, step by step, in place of `use`: `{ "kind": "Magia", "fields": { "Círculo": 1, "Alcance": "Curto" }, "resist": { "save": "Vontade", "onSuccess": "half" }, "steps": [{ "do": "heal", "dice": "2d8+%Sabedoria", "label": "Cura" }] }`. Each step's `do` is `atk` (with `dice` for damage, `hit` for the roll to hit, `defense` for which of the table's defenses it's compared to, `vs` for an opposed test the targets roll instead (`"Luta, Atletismo"`) and `effect` for an effect put on those it hits), `heal`, `save`, `effect` or `say` (its `label` said in the chat); an `atk`, `heal` or `effect` step's `remove` (`"Poisoned, Disease"`) ends those effects on its targets, by name or tag, and its `"save": false` leaves the action's `resist` out of that step; `dice` may use formulas, and the action's own fields (`%Círculo`). `fields` fills in the fields of its `kind` in the system file's `actions`; the kind's costs are worked out from them and the sheet into the entry's `cost`. Its chat button opens the cast panel over the chat when there's more to it than one roll (several steps, a resistance, fields): its fields and DC worked out on the sheet, its cost against the kind's limit (marked when over), and its steps in order. The words before the first roll are said and that roll's pop-up opens with the cost; when a pop-up closes, the next step is offered (any step may be clicked again). With one roll only, the pop-up opens straight away. `options` (up to 12) are enhancements picked in the panel before **Cast**: `{ "name": "Aumentar dano", "cost": "1", "dice": "+1d6", "step": "atk", "max": 5 }`. Each adds `cost` to the cost, `dice` to the rolls (`step`: only `atk` or only `heal` steps), `dc` to the DC, and `fields` set fields (`{ "Alcance": "Longo" }`), or add to a number field with a sign (`{ "Bônus": "+1" }`, per time taken); `max` (up to 9, or a formula like `"floor(%Nível/4)"`) lets it be taken more than once, each time adding again. `effects` (`"Clarão"`, names with commas) puts effects on along with the action's own; they end with it. `resisted` (`"Desespero (+2, resistiu)"`) is the effect left on who makes the save when the option is taken, in place of the action's. Cost, dice and DC may use formulas. `resisted` names the effect left on who makes the save, instead of the action's (`"resisted": "Abalado"`), and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`) is paid at the cast and at each of the caster's turns while the effect lasts. `hold` names how its caster keeps it going, one of the system file's `holds` (`"hold": "Concentration"`): its effects end when the caster stops. `whenHit` makes it a reaction to being hit (Durão and the like): `{ "does": "half" }` halves the damage, `{ "does": "cut", "by": "2+%Constituição" }` takes that much off, `{ "does": "save", "by": "+2" }` adds to the save, `{ "does": "defense", "by": "%Inteligência" }` raises the defense against the attack (Armadura arcana). Half, cut and defense show as buttons under the bearer's name on the roll's chat card (one per roll; half and cut are paid when the damage goes on and given back if it's undone). Defense is paid when used, compares the attack again (a hit may become a miss, a critical a hit; a natural 20 that always hits still does), and lasts as the system's `targets.guardLasts` says; *adds to the save* is a box in the save pop-up. Its options that raise the field `by` names (`{ "Redução": "+10" }`) are offered next to the button, each with how many times to take it (up to its `max`): each time adds its `cost` to the cost and what it adds to the amount (Força dos Penhascos: 1 PM more, 10 less damage). A kind may fill `whenHit` from its fields with the roles `react` and `reactBy`. |
+| `passive` | What it changes just by being on the sheet (below). |
 | `cost` | What using it costs whoever rolls: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
 | `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
 | `cells` | In a section with `fields`, what the entry has in each: `{ "Peso": 2, "Equipado": true }`. |
 | `parts` | What a total is made of, e.g. a skill: `[{ "label": "DEX", "of": "Dexterity" }, { "label": "½ level", "value": 8 }, { "label": "trained", "value": 6, "check": true, "on": true }]`. Each part has a `label` and either `of` (another entry's label: its `value`, or its `roll`) or a number `value`, which may be a formula (`"=floor(%Nível/2)"`, `"+%{Forma Selvagem}"`); `check` makes it a box, counted only when `on`. The entry's `roll` is the sum, worked out again whenever a part changes. Up to 12 parts. |
+
+**Passives:** an entry with a `passive` changes the sheet's other numbers while it counts. The numbers stay as they're written: the sheet shows the result, and hovering it tells where it comes from.
+```json
+{ "label": "Cloak of Protection", "check": true, "on": true,
+  "passive": { "changes": [{ "to": "AC, Saving throws", "add": "+1" }] } }
+{ "label": "Wild shape: bear", "check": true, "passive": { "one": "Shape", "changes": [
+  { "to": "Strength", "set": 19 }, { "to": "HP", "part": "max", "add": "+10" }, { "to": "Attacks", "part": "damage", "add": "1d6" }] } }
+```
+- `changes` (up to 40): `to` names an entry, several by commas, a whole section, or a field of the power itself (`"%Attribute"`). `add` adds a number, a formula or, to a roll or damage, dice; `set` puts another number in its place (`"=max(%Strength,19)"`: never lower).
+- `part` is `"value"`, `"max"`, `"roll"` or `"damage"`; left out, the one that holds the entry's number.
+- They may be typed as lines too, as in the workshop: `"changes": "Strength = 19\nHP (max) +10"`.
+- `check` is its switch: off, it changes nothing. `group`: of several passives of the same group only the biggest bonus counts. `one`: of those with the same word only one is on at a time; turning one on turns the others off.
+- It can't make a roll better or worse (advantage): use an effect.
+- A passive with a `kind` changes other actions instead: `{ "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" }` adds 2 to the damage of one-handed weapons.
+- A power linked to the system's list (`from`) takes that action's `passive`. Take out a bonus typed by hand before, or it counts twice.
 
 **Tables:** a section with `fields` shows as a table (Item | Weight | Cost), one row per entry. Every entry fills the same
 columns in its `cells`, by name:
@@ -148,6 +164,31 @@ table cells, add entries to a section (an attack in a section that has attacks),
 and cells are also typed in place on the sheet; add and remove follow the sections' `addable`. The changes are kept
 for that character apart from the file (as typed PDF fields are), so the file stays as it came and a new export read
 again keeps them; they are matched by section title and label.
+
+### How it looks
+
+`look` on the sheet is what every section takes; `look` on a section changes that one. The sheet workshop's **Layout** tab
+writes both.
+
+```json
+"look": { "page": "#f4e8d0", "background": "#fff8e8", "size": "normal", "margin": "small", "gap": "small" },
+"sections": [
+  { "title": "Attributes", "look": { "width": 4, "rows": 2 }, "entries": [] },
+  { "title": "Attacks", "look": { "width": 8, "background": "#2a4d6e", "border": false }, "entries": [] }
+]
+```
+
+| Field | What it is |
+|---|---|
+| `width` | twelfths of the sheet, 3 to 12: `4` and `8` stand side by side |
+| `rows` | rows it stands beside, 1 to 6 (sections only) |
+| `background`, `text`, `title` | colours, `#rrggbb`; with no `text` or `title`, one that can be read is picked |
+| `size` | `small`, `normal`, `large`, `larger` |
+| `margin` | room inside: `none`, `small`, `normal`, `large` |
+| `border` | `true`, `false` or a colour |
+| `page`, `gap` | the colour behind the sections, and the room between them (sheet only) |
+
+In a narrow window the sections stack, one under the other. Anything else in `look` is ignored.
 
 Limits: 50 sections, 300 entries, labels up to 80 characters. Anything else in the file is ignored, so you can keep your
 own data in it too.

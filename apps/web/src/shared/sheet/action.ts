@@ -4,7 +4,8 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
-import { cleanWords, LIMITS, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
+import { cleanWords, LIMITS, MAX_DEGREES, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
+import { cleanChanges, type PassiveChange } from "./changes";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -15,6 +16,8 @@ export const tight = (m: string, ref?: string) => (ref ? ref.replace(/\s+/g, " "
 export const STEP_KINDS = ["atk", "heal", "save", "effect", "say"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 type Wrong = { why: FormulaWhy; ref?: string };
+/** The effect one of the table's save degrees puts instead of the action's. */
+export type DegreeEffect = { degree: string; effect: string };
 export type ActionStep = {
   do: StepKind;
   /** its dice ("6d6", "2d8+3"); worked out from `formula` when written with names ("2d8+%Sabedoria") */
@@ -78,9 +81,11 @@ export type Action = {
   resist?: { save: string; dc?: string; onSuccess?: (typeof RESIST_OUTCOMES)[number]; outcome?: string; n?: number };
   /** the effect put, instead of its own, on a target that resists (a name, or "%{Field}") */
   resisted?: string;
+  /** the effects put instead on a target whose save comes to one of the table's degrees (System -> Rolls), by the degree's name */
+  degrees?: DegreeEffect[];
   /** A kind's action with options that change its fields: its steps (and what stays when resisted) before the fields' values were
    *  written in them, to write them again. */
-  asSaid?: { steps: ActionStep[]; resisted?: string };
+  asSaid?: { steps: ActionStep[]; resisted?: string; degrees?: DegreeEffect[] };
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
@@ -143,6 +148,12 @@ export type Passive = {
   /** the steps it adds `dice` to: attacks' damage or healing (both when not given) */
   step?: "atk" | "heal";
   dice?: string; dc?: string; cost?: string; say?: string;
+  /** what it changes in the sheet's own numbers (changes.ts): "+2" to Strength, 19 in Dexterity… */
+  changes?: PassiveChange[];
+  /** its changes don't add up with those of the same group (powers and effects): only the biggest bonus and the biggest penalty */
+  group?: string;
+  /** one at a time: of the powers with the same word here ("Form"), turning one on turns the others off */
+  one?: string;
 };
 
 const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 6 };
@@ -161,7 +172,15 @@ export function cleanPassive(raw: unknown): Passive | undefined {
   for (const k of ["dice", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
   const say = str(r.say, LIMIT.label);
   if (say) out.say = say;
-  return out.dice || out.dc || out.cost || out.say ? out : undefined;
+  const changes = cleanChanges(r.changes);
+  if (changes.length) {
+    out.changes = changes;
+    const group = str(r.group, LIMIT.word);
+    if (group) out.group = group;
+  }
+  const one = str(r.one, LIMIT.word);
+  if (one) out.one = one;
+  return out.dice || out.dc || out.cost || out.say || out.changes || out.one ? out : undefined;
 }
 
 const same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.trim().toLowerCase();
@@ -228,6 +247,8 @@ export function cleanAction(raw: unknown): Action | undefined {
   }
   const resisted = str(r.resisted, LIMIT.label);
   if (resisted) out.resisted = resisted;
+  const degrees = (Array.isArray(r.degrees) ? r.degrees : []).map((d: any) => ({ degree: str(d?.degree, 40), effect: str(d?.effect, LIMIT.label) })).filter((d: DegreeEffect) => d.degree && d.effect).slice(0, MAX_DEGREES);
+  if (degrees.length) out.degrees = degrees;
   const hold = str(r.hold, LIMIT.word);
   if (hold) out.hold = hold;
   if (HIT_REACTIONS.includes(r.whenHit?.does)) {
@@ -413,9 +434,10 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
   if (changed.length && how.rules) repicked(out, how.rules, changed);
   // the texts naming a field that changed say it as it is now (the effect it puts on); their numbers are the sheet's to work out
   if (changed.length && how.rules && how.rework && out.asSaid) {
-    const now = kindFilled({ ...out, steps: out.asSaid.steps, resisted: out.asSaid.resisted }, how.rules);
+    const now = kindFilled({ ...out, steps: out.asSaid.steps, resisted: out.asSaid.resisted, degrees: out.asSaid.degrees }, how.rules);
     out.steps = now.steps;
     if (now.resisted) out.resisted = now.resisted; else delete out.resisted;
+    if (now.degrees) out.degrees = now.degrees; else delete out.degrees;
   }
   const again = changed.length && how.rework ? how.rework(out) : undefined;
   if (again) out = again;
@@ -548,7 +570,7 @@ export function castFacts(a: Action) {
   const costs = (a.cost ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value, max: c.max, over: c.value !== undefined && c.max !== undefined && c.value > c.max }));
   const upkeep = (a.upkeep ?? []).filter(c => c.value !== 0).map(c => ({ resource: costResource(c), value: c.value }));
   const r = a.resist, dc = r ? (r.n !== undefined ? String(r.n) : r.dc && !isFormula(r.dc) ? r.dc : "") : "";
-  return { fields, costs, upkeep, ...(a.resisted ? { resisted: a.resisted } : {}), resist: r ? { save: r.save, dc, onSuccess: r.onSuccess, ...(r.outcome ? { outcome: r.outcome } : {}) } : undefined, passives: (a.passives ?? []).map(p => p.label) };
+  return { fields, costs, upkeep, ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}), resist: r ? { save: r.save, dc, onSuccess: r.onSuccess, ...(r.outcome ? { outcome: r.outcome } : {}) } : undefined, passives: (a.passives ?? []).map(p => p.label) };
 }
 
 export function workCosts(a: Action, look: (ref: string) => number) {
@@ -581,7 +603,7 @@ export const upkeepOf = (a: Action): EffectCost[] => (a.upkeep ?? []).flatMap(c 
  * What the system's library says of an action of that name: its resistance (the DC as a formula the sheet works out), the effect left
  * on who resists, how its caster keeps it going, its costs, once and each turn. For an effect put on by hand, and for a sheet's action that doesn't say.
  */
-export function saidInLibrary(rules: ActionRules, label: string, look: (ref: string) => number, holds: Hold[] = []): { resist?: Action["resist"]; resisted?: string; hold?: string; costs: EffectCost[] } | undefined {
+export function saidInLibrary(rules: ActionRules, label: string, look: (ref: string) => number, holds: Hold[] = []): { resist?: Action["resist"]; resisted?: string; degrees?: DegreeEffect[]; hold?: string; costs: EffectCost[] } | undefined {
   const raw = rules.library.find(x => same(x.label, label)), clean = raw && cleanAction(raw.action);
   if (!clean) return undefined;
   const a = kindFilled(clean, rules);
@@ -593,7 +615,7 @@ export function saidInLibrary(rules: ActionRules, label: string, look: (ref: str
     return k === undefined ? m : `(${out(String(a.fields![k]).replace(/^\s*=/, ""), deep + 1)})`;
   });
   const dc = a.resist?.dc && out(a.resist.dc.replace(/^\s*=/, "")), plain = dc && /^\((-?\d+)\)$/.exec(dc)?.[1];
-  return { ...(a.resist ? { resist: { ...a.resist, ...(dc ? { dc: plain || dc } : {}) } } : {}), ...(a.resisted ? { resisted: a.resisted } : {}), ...(hold ? { hold } : {}),
+  return { ...(a.resist ? { resist: { ...a.resist, ...(dc ? { dc: plain || dc } : {}) } } : {}), ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}), ...(hold ? { hold } : {}),
     costs: [...(a.cost ?? []).flatMap(c => (c.value ? [{ resource: costResource(c), value: c.value }] : [])), ...upkeepOf(a)] };
 }
 
@@ -744,7 +766,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const said = saveName ? saidResist(save, fields[saveName]!, rules) : undefined;
   const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
-  const { resist: _, resisted: _r, ...rest } = a;
+  const { resist: _, resisted: _r, degrees: _d, ...rest } = a;
   const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
   // its kind's steps when it has none of its own; an attack's damage type and defense from its fields when it names none
   const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
@@ -757,6 +779,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   };
   const empty = (text: string | undefined) => !!text && [...text.matchAll(REF)].some(m => valueOf(m[1] ?? m[2]!) === "");
   const resisted = empty(a.resisted) ? "" : a.resisted?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
+  const degrees = a.degrees?.flatMap(d => (empty(d.effect) ? [] : [{ ...d, effect: d.effect.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim() }]));
   const asSaid = a.steps.length ? a.steps : cleanAction({ steps: kind.steps ?? [] })?.steps ?? [], again = a.options?.some(o => o.fields);
   const steps = asSaid.flatMap(s0 => {
     const s1 = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
@@ -780,7 +803,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
   const { picked, cells } = listPicks(kind, fields, rules);
   const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
-  return { ...rest, kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(whenHit ? { whenHit } : {}),
+  return { ...rest, kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(degrees?.length ? { degrees } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
     ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };
@@ -842,7 +865,7 @@ export function resistOf(said: string): { save: string; onSuccess?: (typeof RESI
 }
 
 /** An action as a JSON sheet's entry (docs/character-sheet-json.md), filled from its kind: to paste into a sheet. */
-export function entryOfAction(label: string, a: Action, rules: ActionRules, text = "") {
+export function entryOfAction(label: string, a: Action, rules: ActionRules, text = "", passive?: unknown) {
   const action = cleanAction(filledAction(a, rules));
-  return { label: label.trim() || "?", ...(text.trim() ? { text: text.trim() } : {}), ...(action ? { action } : {}) };
+  return { label: label.trim() || "?", ...(text.trim() ? { text: text.trim() } : {}), ...(action ? { action } : {}), ...(passive ? { passive } : {}) };
 }

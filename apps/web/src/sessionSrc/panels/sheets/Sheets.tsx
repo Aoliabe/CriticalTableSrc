@@ -37,7 +37,7 @@ function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
   useEffect(() => { if (askedFile !== undefined) { setShown(askedFile); showSheet(id, askedFile); } }, [askedFile, opened, id]);   // a file asked for from outside
   const file = c && (c.files.find(f => f.id === shown) ?? currentSheet(id, c.files));
   const { zoom, setZoom, tools: zoomTools } = useZoom();
-  const advantage = useTable(s => s.system.rolls.advantage && s.system.rolls.way !== "pool"), [asked, setLuck] = useState<Luck>(null), luck = advantage ? asked : null;
+  const advantage = useTable(s => s.system.rolls.advantage), [asked, setLuck] = useState<Luck>(null), luck = advantage ? asked : null;
   const [correcting, setCorrecting] = useState(false), [writing, setWriting] = useState(false);
   const [save, setSave] = useState<(() => Promise<Uint8Array>) | null>(null);
   const saver = useCallback((f: (() => Promise<Uint8Array>) | null) => setSave(() => f), []);

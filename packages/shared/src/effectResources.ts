@@ -4,7 +4,7 @@
 // Plain values only: the server puts them on tokens, and the tests try them here.
 import type { Effect } from "./fight";
 import type { Resource, ResourceValue } from "./tokens";
-import { textsIn } from "./effectTexts";
+import { textsIn, type Texts } from "./effectTexts";
 import { mathOf, mathRefs } from "./formula";
 
 export const EFFECT_RES_WHEN = ["while", "turn"] as const;
@@ -120,9 +120,11 @@ export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: Effect
 /** The names in a trigger's save DC that are the effect's own parameters: the others are read on its bearer as it's asked. */
 const savesOwn = (save: { dc?: string } | undefined, params: { name: string }[] | undefined) =>
   (save?.dc ? mathRefs(save.dc) : []).filter(n => params?.some(p => varKey(p.name) === varKey(n)));
+/** A number something is set to: "19", not "+19". */
+export const setText = (v: EffectValue) => valueText(v).replace(/^\+/, "");
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
-export const formulasText = (made: { mods?: { rollable: string; value: EffectValue; type?: string }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
-  ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)}${m.type ? ` ${m.type}` : ""} ${m.rollable}`),
+export const formulasText = (made: { mods?: { rollable: string; value: EffectValue; type?: string; set?: true }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
+  ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => m.set ? `${m.rollable} = ${setText(resolveValue(m.value, vars))}` : `${resolvedText(m.value, vars)}${m.type ? ` ${m.type}` : ""} ${m.rollable}`),
   ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`),
 ].join(", ");
 /** The caster's values the formulas ask for, cleaned: whole numbers within ±max, only those asked. */
@@ -159,6 +161,21 @@ export function rollValue(v: EffectValue, random: () => number = Math.random, va
 }
 /** Adds rather than takes (a shield gives): +2, 1d4. */
 export const adds = (v: EffectValue) => (typeof v === "number" ? v > 0 : !v.startsWith("-"));
+/**
+ * What a value gives or takes of what a bar has, once or on a turn: the first sign written says which, and it never turns into the
+ * other ("-1d6-3" takes 0 at the least, "1d4-3" gives 0). What lasts (a bonus, a bar's most) goes by its number alone: it may cross.
+ */
+export function rollSided(v: EffectValue, random?: () => number, vars?: Vars): number {
+  const n = rollValue(v, random, vars);
+  return (adds(v) ? Math.max(0, n) : Math.min(0, n)) || 0;
+}
+/** The least and the most a value may take (of a loss) or give, as `rollSided` counts it: "-1d6+3" is 4 to 9. Dice only: a
+ *  formula is known once its caster is. */
+export function sidedRange(v: EffectValue): { least: number; most: number } | null {
+  if (typeof v !== "string" || isFormula(v) || !/d/i.test(v)) return null;
+  const a = Math.abs(rollSided(v, () => 0)), b = Math.abs(rollSided(v, () => 1 - 1e-9));
+  return { least: Math.min(a, b), most: Math.max(a, b) };
+}
 /** "+2", "-1", "+1d4", "-1d6" */
 export const valueText = (v: EffectValue) => (typeof v === "number" ? (v > 0 ? `+${v}` : `${v}`) : /^-/.test(v) ? v : `+${v}`);
 
@@ -201,9 +218,9 @@ export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "while" ? find(all, mod.resource) : undefined;
     if (!r) continue;
-    const m = { value: rollValue(mod.value, random, vars) };   // dice: rolled once, when it's put on
-    if (!m.value) continue;
     const id = String(r.id), was = out[id] ?? { v: null, m: null }, part = partOf(mod);
+    const m = { value: (r.kind === "bar" && part === "now" ? rollSided : rollValue)(mod.value, random, vars) };   // dice: rolled once, when it's put on
+    if (!m.value) continue;
     if (r.kind === "bar" && part === "now") {                         // a heal: given once, not taken back
       out[id] = { ...was, v: Math.max(0, was.m === null ? num(was.v) + m.value : Math.min(num(was.m), num(was.v) + m.value)) };
       if (once) addTo(once, id, "v", num(out[id]!.v) - num(was.v));
@@ -250,11 +267,12 @@ export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, ra
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "turn" ? find(all, mod.resource) : undefined;
     if (!r) continue;
-    const m = { value: rollValue(mod.value, random, vars) };   // dice: rolled each turn
     const id = String(r.id), was = out[id] ?? { v: null, m: null }, from = num(was.v), part = r.kind === "bar" ? partOf(mod) : "now";
+    const sided = r.kind === "bar" && part === "now", m = { value: (sided ? rollSided : rollValue)(mod.value, random, vars) };   // dice: rolled each turn
+    if (sided && !m.value) { if (was.v !== null || was.m !== null) say(id, 0, mod.type); continue; }      // it came to nothing: said, as damage all resisted is
     if (mod.type && hurt && m.value < 0 && part === "now") {
       if (was.v === null && was.m === null) continue;                 // nothing there to lose
-      const loses = Object.entries(hurt({ resource: r.name, amount: -m.value, max: Math.max(-m.value, -rollValue(mod.value, () => 1 - 1e-9, vars)), type: mod.type, res: out })).filter(([, n]) => n > 0);
+      const loses = Object.entries(hurt({ resource: r.name, amount: -m.value, max: Math.max(-m.value, -rollSided(mod.value, () => 1 - 1e-9, vars)), type: mod.type, res: out })).filter(([, n]) => n > 0);
       for (const [k, n] of loses) { const x = out[k]!; out[k] = { ...x, v: (x.v ?? x.m ?? 0) - n }; say(k, -n, mod.type); }
       if (!loses.length) say(id, 0, mod.type);                         // all of it resisted: said, so nobody wonders
       continue;
@@ -367,7 +385,7 @@ export function putWith(b: Bearer, e: Effect, find: (name: string) => EffectBook
       seen.add(name.toLowerCase());
       if (b.effects.some(x => same(x.name, name)) || immuneBy(b.effects, name, find)) continue;
       const m = find(name);
-      const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.vars ? { vars: parent.vars } : {}),
+      const child: Effect = { id: newId(), name: m?.name ?? name, turns: null, by: parent.by, from: parent.id, ...(parent.src ? { src: parent.src } : {}), ...(parent.vars ? { vars: parent.vars } : {}),
         ...(parent.texts ? { texts: parent.texts } : {}), ...(parent.within ? { within: parent.within } : {}), ...(parent.dc !== undefined ? { dc: parent.dc } : {}) };
       b = putOn(b, child, m, all, once);
       const kept = b.effects[b.effects.length - 1]!;
@@ -386,6 +404,25 @@ export function missOf(effects: Effect[] | undefined, book: { name: string; miss
   for (const e of effects ?? []) n = Math.max(n, book.find(x => x.name.toLowerCase() === e.name.toLowerCase())?.miss?.[way] ?? 0);
   return n;
 }
+
+/**
+ * How many of the effects on a token make a roll better, and worse: `counts` picks their changes. Each effect once, however often
+ * it's on the token; of one stacking group, once each way.
+ */
+export function luckOf(effects: { name: string; texts?: Texts; src?: string }[] | undefined, book: { name: string; group?: string; mods: { rollable: string; luck?: "better" | "worse"; at?: true; mine?: true }[] }[], counts: (m: { rollable: string; at?: true; mine?: true }, src?: string) => boolean): { better: number; worse: number } {
+  const got = { better: new Set<string>(), worse: new Set<string>() };
+  for (const x of effects ?? []) {
+    const name = x.name.trim().toLowerCase(), made = textsIn(book.find(y => y.name.toLowerCase() === name), x.texts);
+    for (const m of made?.mods ?? []) if (m.luck && counts(m, x.src)) got[m.luck].add(made!.group ? `|${made!.group.toLowerCase()}` : name);
+  }
+  return { better: got.better.size, worse: got.worse.size };
+}
+/** Whether an effect's change is about an attack at its bearer: every one, or with the tag it names, or only of whoever put it on (`src`). */
+export const against = (m: { rollable: string; at?: true; mine?: true }, tags: readonly string[], roller: string | undefined, src: string | undefined) =>
+  !!m.at && (!m.rollable || tags.some(x => x.toLowerCase() === m.rollable.toLowerCase())) && (!m.mine || (!!src && src === roller));
+/** What the effects on a target do to the attacks (of `roller`) made at it: all, or those with the attack tag they name. */
+export const luckAt = (effects: Parameters<typeof luckOf>[0], book: Parameters<typeof luckOf>[1], tags: readonly string[], roller?: string) =>
+  luckOf(effects, book, (m, src) => against(m, tags, roller, src));
 
 /** Takes off the effects `off` picks, giving back what they gave; and the effects they brought with them. */
 export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bearer & { off: Effect[] } {

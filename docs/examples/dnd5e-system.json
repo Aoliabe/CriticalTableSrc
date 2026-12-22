@@ -7,6 +7,7 @@
     "count": 1,
     "die": 20,
     "advantage": true,
+    "luck": "cancel",
     "explode": false
   },
   "criticals": {
@@ -85,11 +86,34 @@
   "effects": [
     {
       "name": "Blinded",
-      "mods": []
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ]
     },
     {
       "name": "Frightened",
-      "mods": []
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        }
+      ]
     },
     {
       "name": "Grappled",
@@ -125,7 +149,22 @@
     },
     {
       "name": "Paralyzed",
-      "mods": [],
+      "mods": [
+        {
+          "rollable": "Strength save",
+          "value": -99
+        },
+        {
+          "rollable": "Dexterity save",
+          "value": -99
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
       "turn": [
         {
           "part": "moves",
@@ -139,18 +178,64 @@
     },
     {
       "name": "Poisoned",
-      "mods": [],
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
       "tags": [
         "Poison"
       ]
     },
     {
       "name": "Prone",
-      "mods": []
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "melee",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        },
+        {
+          "rollable": "ranged",
+          "value": 0,
+          "luck": "worse",
+          "at": true
+        }
+      ]
     },
     {
       "name": "Restrained",
-      "mods": [],
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Dexterity save",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
       "turn": [
         {
           "part": "moves",
@@ -161,18 +246,81 @@
     },
     {
       "name": "Stunned",
-      "mods": [],
+      "mods": [
+        {
+          "rollable": "Strength save",
+          "value": -99
+        },
+        {
+          "rollable": "Dexterity save",
+          "value": -99
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
       "includes": [
         "Incapacitated"
       ]
     },
     {
       "name": "Unconscious",
-      "mods": [],
+      "mods": [
+        {
+          "rollable": "Strength save",
+          "value": -99
+        },
+        {
+          "rollable": "Dexterity save",
+          "value": -99
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
       "includes": [
         "Incapacitated",
         "Prone"
       ]
+    },
+    {
+      "name": "Invisible",
+      "mods": [
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "better"
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "worse",
+          "at": true
+        }
+      ]
+    },
+    {
+      "name": "Dodging",
+      "mods": [
+        {
+          "rollable": "Dexterity save",
+          "value": 0,
+          "luck": "better"
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "worse",
+          "at": true
+        }
+      ],
+      "duration": "1"
     },
     {
       "name": "Dying",
@@ -216,7 +364,7 @@
           "value": "1d4"
         }
       ],
-      "duration": 10,
+      "duration": "10",
       "group": "Bless",
       "tags": [
         "Magic"
@@ -225,12 +373,65 @@
     {
       "name": "Heroism",
       "mods": [],
-      "duration": 10,
+      "duration": "10",
       "tags": [
         "Magic"
       ],
       "immune": [
         "Frightened"
+      ]
+    },
+    {
+      "name": "Faerie Fire",
+      "mods": [
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
+      "duration": "10",
+      "tags": [
+        "Magic"
+      ]
+    },
+    {
+      "name": "Hunter's Mark",
+      "mods": [
+        {
+          "rollable": "melee",
+          "value": "1d6",
+          "type": "%{Damage type}",
+          "at": true,
+          "mine": true
+        },
+        {
+          "rollable": "ranged",
+          "value": "1d6",
+          "type": "%{Damage type}",
+          "at": true,
+          "mine": true
+        }
+      ],
+      "duration": "scene",
+      "tags": [
+        "Magic"
+      ],
+      "params": [
+        {
+          "name": "Damage type",
+          "text": "piercing"
+        }
+      ]
+    },
+    {
+      "name": "Drow poison (asleep)",
+      "mods": [],
+      "duration": "scene",
+      "includes": [
+        "Poisoned",
+        "Unconscious"
       ]
     },
     {
@@ -248,7 +449,7 @@
     {
       "name": "Shield",
       "mods": [],
-      "duration": 1,
+      "duration": "1",
       "res": [
         {
           "resource": "AC",
@@ -323,6 +524,13 @@
     "order": "flat",
     "save": "half",
     "saveEffects": "none",
+    "degrees": [
+      {
+        "name": "Fails by 5 or more",
+        "made": false,
+        "by": 5
+      }
+    ],
     "attackFrom": [
       "Melee attack",
       "Ranged attack",
@@ -509,6 +717,86 @@
           },
           {
             "name": "Two hands"
+          }
+        ]
+      },
+      {
+        "name": "Ability checks",
+        "options": [
+          {
+            "name": "STR"
+          },
+          {
+            "name": "DEX"
+          },
+          {
+            "name": "CON"
+          },
+          {
+            "name": "INT"
+          },
+          {
+            "name": "WIS"
+          },
+          {
+            "name": "CHA"
+          },
+          {
+            "name": "Initiative"
+          },
+          {
+            "name": "Athletics"
+          },
+          {
+            "name": "Acrobatics"
+          },
+          {
+            "name": "Sleight of Hand"
+          },
+          {
+            "name": "Stealth"
+          },
+          {
+            "name": "Arcana"
+          },
+          {
+            "name": "History"
+          },
+          {
+            "name": "Investigation"
+          },
+          {
+            "name": "Nature"
+          },
+          {
+            "name": "Religion"
+          },
+          {
+            "name": "Animal Handling"
+          },
+          {
+            "name": "Insight"
+          },
+          {
+            "name": "Medicine"
+          },
+          {
+            "name": "Perception"
+          },
+          {
+            "name": "Survival"
+          },
+          {
+            "name": "Deception"
+          },
+          {
+            "name": "Intimidation"
+          },
+          {
+            "name": "Performance"
+          },
+          {
+            "name": "Persuasion"
           }
         ]
       }
@@ -966,6 +1254,101 @@
             "Damage type": "fire"
           },
           "steps": []
+        }
+      },
+      {
+        "label": "Faerie Fire",
+        "text": "Creatures in a 20-foot cube that fail a Dexterity save glow: attacks against them have advantage. Concentration, up to 1 minute.",
+        "action": {
+          "kind": "Spell",
+          "fields": {
+            "Level": 1,
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Dexterity negates",
+            "Effect": "Faerie Fire"
+          },
+          "hold": "Concentration",
+          "steps": []
+        }
+      },
+      {
+        "label": "Hunter's Mark",
+        "text": "Mark a creature: your weapon attacks deal 1d6 more to it. Concentration, up to 1 hour.",
+        "action": {
+          "kind": "Spell",
+          "fields": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Bonus action",
+            "Range": "90 ft",
+            "Duration": "Concentration, up to 1 hour",
+            "Damage type": "piercing",
+            "Effect": "Hunter's Mark"
+          },
+          "hold": "Concentration",
+          "steps": []
+        }
+      },
+      {
+        "label": "Drow poison",
+        "text": "DC 13 Constitution save or be poisoned for 1 hour. Failing by 5 or more, the creature is also unconscious.",
+        "action": {
+          "kind": "Feature",
+          "fields": {
+            "Activation": "No action",
+            "Effect": "Poisoned"
+          },
+          "resist": {
+            "save": "Constitution save",
+            "dc": "13",
+            "onSuccess": "none"
+          },
+          "degrees": [
+            {
+              "degree": "Fails by 5 or more",
+              "effect": "Drow poison (asleep)"
+            }
+          ],
+          "steps": []
+        }
+      },
+      {
+        "label": "Fighting Style: Defense",
+        "text": "+1 to AC while wearing armor.",
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+1"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Cloak of Protection",
+        "text": "+1 to AC and saving throws while worn.",
+        "passive": {
+          "changes": [
+            {
+              "to": "AC, Saving throws",
+              "add": "+1"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Gauntlets of Ogre Power",
+        "text": "Your Strength is 19 while you wear them, unless it is already higher.",
+        "passive": {
+          "changes": [
+            {
+              "to": "Strength",
+              "set": "=max(%Strength,19)"
+            }
+          ]
         }
       }
     ]

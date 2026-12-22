@@ -70,7 +70,7 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list), hold = holdOf(tableRules(), system.holds, action);
   aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
-    ...(e.action ? { action: e.label } : {}), ...(action?.resisted && a.save !== false ? { resisted: action.resisted } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
+    ...(e.action ? { action: e.label } : {}), ...(action?.resisted && a.save !== false ? { resisted: action.resisted } : {}), ...(action?.degrees && a.save !== false ? { degrees: action.degrees } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }
 
@@ -104,7 +104,10 @@ export async function shareEntry(character: string, e: EditedEntry, felt?: Felt)
 
 /** "Enfraquecido −5, Fraco": the effects on an entry (with their numbers) and those reaching it through its formula (named). */
 export function feltText(f: Felt) {
-  const own = new Map<string, number>();
-  for (const x of f.own) if (!own.has(x.name)) own.set(x.name, x.n);
-  return [...[...own].map(([name, n]) => `${name} ${signed(n).replace("-", "−")}`), ...f.through].join(", ");
+  const own = new Map<string, string[]>();                       // each number of the same name once: its value and its roll go together
+  for (const x of f.own) {
+    const v = `${x.set ? "= " : ""}${x.text ?? (x.set ? x.n : signed(x.n).replace("-", "−"))}`;
+    if (!own.get(x.name)?.includes(v)) own.set(x.name, [...(own.get(x.name) ?? []), v]);
+  }
+  return [...[...own].map(([name, v]) => `${name} ${v.join(" ")}`), ...f.through].join(", ");
 }

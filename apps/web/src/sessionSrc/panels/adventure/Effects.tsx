@@ -1,8 +1,9 @@
 // Effects.tsx — what's on a token (blind, blessed…): each with how many turns it still lasts, and "+" to put on another.
 import { useState, type FormEvent } from "react";
-import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, textsText, valueText, type Effect, type EffectValue, type TableEffect, type Token } from "@criticaltable/shared";
+import { LIMITS, canAddEffects, canRemoveEffect, countOf, effectText, textsText, type Effect, type TableEffect, type Token } from "@criticaltable/shared";
 import deleteIcon from "../../../../assets/deleteIcon.png";
 import { effectLook, effectSymbol, picturedEffects } from "../../../shared/effectLook";
+import { modText } from "../../../shared/effectMods";
 import { lastsText } from "../../../shared/effectText";
 import { IconButton } from "../../../ui/IconButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -64,10 +65,9 @@ function Chip({ effect: e, tied, heldBy, count, onStep, onRemove }: { effect: Ef
   );
 }
 
-const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** One of the master's effects, as the drop-down shows it: its name, and what it changes. */
 export const effectOption = (e: TableEffect) => {
-  const mods = [e.duration && lastsText(e.duration), ...e.mods.slice(0, 3).map(m => `${m.rollable} ${signed(m.value)}${m.type ? ` ${m.type}` : ""}`)].filter(Boolean).join(", ");
+  const mods = [e.duration && lastsText(e.duration), ...e.mods.slice(0, 3).map(modText)].filter(Boolean).join(", ");
   return mods ? `${e.name} (${mods}${e.mods.length > 3 ? ", …" : ""})` : e.name;
 };
 

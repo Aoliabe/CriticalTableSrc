@@ -56,7 +56,7 @@ export function mergeBooks(book: Book, other: Book): Book {
     ids.add(id);
     effects.push({ ...e, id });
   }
-  const rollables = [...other.rollables, ...other.effects.flatMap(e => e.mods.map(m => m.rollable))];
+  const rollables = [...other.rollables, ...other.effects.flatMap(e => e.mods.flatMap(m => (m.at ? [] : [m.rollable])))];
   return { ...addRollables(book, rollables), effects };
 }
 
@@ -66,7 +66,7 @@ export function saveEffect(book: Book, effect: Effect): Book {
   if (!clean) return book;
   const at = book.effects.findIndex(e => e.id === clean.id);
   const effects = at < 0 ? [...book.effects, clean].slice(0, LIMITS.effects) : book.effects.map((e, i) => (i === at ? clean : e));
-  return { ...addRollables(book, clean.mods.map(m => m.rollable)), effects };
+  return { ...addRollables(book, clean.mods.flatMap(m => (m.at ? [] : [m.rollable]))), effects };
 }
 
 /** Whether two effects do the same (their options and changes; not their names or ids). */

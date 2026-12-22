@@ -3,32 +3,43 @@
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
 import { TURN_COSTS, type ActionKind, type TurnCost } from "@criticaltable/shared";
 import { LABELED, SHEET_FORMAT, type FieldType, type Labeled, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
+import { cleanAction } from "../shared/sheet/action";
+import { changesText, cleanChanges } from "../shared/sheet/changes";
+import { nameKey } from "../shared/sheet/formula";
+import type { SectionLook, SheetLook } from "../shared/sheet/look";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
 export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
 /** The fields an entry is asked for, by its kind (a field that holds something is asked for whatever the kind). */
-export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost" | "dtype" | "effects" | "turn";
+export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost" | "dtype" | "effects" | "turn" | "changes";
 export const FIELDS_OF: Record<EntryType, Field[]> = {
   text: ["value"], number: ["value", "roll"], resource: ["value", "max"], roll: ["roll"], initiative: ["roll"],
-  attack: ["roll", "damage", "threat", "times", "dtype", "turn", "cost", "effects"], skill: ["parts"], power: ["use", "cost"],
+  attack: ["roll", "damage", "threat", "times", "dtype", "turn", "cost", "effects"], skill: ["parts"], power: ["use", "cost", "changes"],
 };
 /** What an attack may cost the turn ("" : not said, the table asks). */
 export const TURNS: ("" | TurnCost)[] = ["", ...TURN_COSTS];
 
 export type DraftPart = { key: string; label: string; of: string; value: string; check: boolean; on: boolean };
-export type DraftCost = { key: string; resource: string; value: string };
+export type DraftCost = { key: string; resource: string; value: string;
+  /** paid again for each target, as the file says (the workshop has no field for it) */
+  each?: boolean };
+/** What a file's entry says that the workshop doesn't ask for: written back as it was, so opening a sheet here loses nothing. */
+export type KeptEntry = Pick<JsonEntry, "action" | "from" | "passive" | "pin" | "defense" | "remove">;
 /** An effect an attack puts on: its name in the table's System → Effects, and turns (a number or dice; empty: the effect's own). */
 export type DraftEffect = { key: string; name: string; turns: string };
 export type DraftEntry = {
   key: string; type: EntryType; label: string;
   value: string; max: string; roll: string; damage: string; threat: string; times: string; use: string; text: string;
   check: boolean; on: boolean; parts: DraftPart[]; cost: DraftCost[];
+  /** what it changes in the sheet's numbers, a line each ("Strength +2"); with which bonuses it doesn't add up; one of these at a time */
+  changes: string; group: string; one: string;
   /** clicked at the table: said in the chat instead of rolled */
   say: boolean;
   /** an attack's: rolls to hit, rolls damage, its damage type or element, the effects it puts on, what it costs the turn */
   tests: boolean; hurts: boolean; dtype: string; effects: DraftEffect[]; turn: "" | TurnCost;
   /** its section's columns, by the column's key: typed text (a number or formula too), or a box */
   cells: Record<string, string | boolean>;
+  kept?: KeptEntry;
 };
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
 export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean;
@@ -43,17 +54,19 @@ export type DraftSection = {
   addable?: boolean;
   /** its entries are actions of this kind of the system (Magia): the kind's fields are its columns */
   kind?: string;
+  /** how it looks, where it differs from the sheet's (the Layout tab) */
+  look?: SectionLook;
 };
 export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
 /** `rules`: the library file of a system whose action kinds and lists the workshop offers (only the workshop keeps it). */
-export type Draft = { name: string; system: string; notes: string; sections: DraftSection[]; rules?: { assetId: number; title: string } };
+export type Draft = { name: string; system: string; notes: string; look?: SheetLook; sections: DraftSection[]; rules?: { assetId: number; title: string } };
 
 let next = 0;
 export const newKey = () => `k${++next}`;
 
 const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
   value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", check: false, on: false, parts: [], cost: [], say: false,
-  tests: true, hurts: true, dtype: "", effects: [], turn: "", cells: {},
+  tests: true, hurts: true, dtype: "", effects: [], turn: "", cells: {}, changes: "", group: "", one: "",
 };
 export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
 export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
@@ -85,7 +98,7 @@ export function shows(e: DraftEntry, f: Field): boolean {
 
 /** The usual fields a section's entries ask for (by their kinds, or because they hold them), in the order the kinds list them. */
 export function usedFields(s: DraftSection): Field[] {
-  const order: Field[] = ["value", "max", "roll", "damage", "threat", "times", "dtype", "turn", "use", "parts", "cost", "effects"];
+  const order: Field[] = ["value", "max", "roll", "damage", "threat", "times", "dtype", "turn", "use", "parts", "cost", "effects", "changes"];
   return order.filter(f => s.entries.some(e => shows(e, f)));
 }
 /** What an entry keeps when its section doesn't ask for some usual fields. */
@@ -102,7 +115,7 @@ function without(e: DraftEntry, hidden: Field[]): DraftEntry {
 /** The entry as another kind: what the new kind doesn't ask for goes; an attack starts with its usual numbers. */
 export function retype(e: DraftEntry, type: EntryType): DraftEntry {
   const keep = new Set(FIELDS_OF[type]), out: DraftEntry = { ...e, type };
-  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use", "dtype", "turn"] as const) if (!keep.has(f)) out[f] = "";
+  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use", "dtype", "turn", "changes"] as const) if (!keep.has(f)) out[f] = "";
   if (!keep.has("parts")) out.parts = [];
   if (!keep.has("cost")) out.cost = [];
   if (!keep.has("effects")) out.effects = [];
@@ -132,9 +145,10 @@ export function toRaw(d: Draft): Record<string, unknown> {
     format: SHEET_FORMAT, name: d.name.trim(),
     ...(d.system.trim() ? { system: d.system.trim() } : {}),
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
+    ...(d.look ? { look: d.look } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
-      ...labelsOf(s), ...(s.addable ? { addable: true } : {}), ...(s.kind?.trim() ? { kind: s.kind.trim() } : {}),
+      ...labelsOf(s), ...(s.addable ? { addable: true } : {}), ...(s.kind?.trim() ? { kind: s.kind.trim() } : {}), ...(s.look ? { look: s.look } : {}),
       ...(s.fields.some(f => f.name.trim()) ? { fields: s.fields.filter(f => f.name.trim()).map(fieldOf) } : {}),
       entries: s.entries.filter(e => e.label.trim()).map(e => ({ ...entryOf(without(e, s.hidden ?? [])), ...cellsOf(e, s.fields) })),
     })).filter(s => s.title || s.entries.length),
@@ -193,11 +207,13 @@ function entryOf(e: DraftEntry): Record<string, unknown> {
     ...(p.check ? { check: true, on: p.on } : {}),
   }));
   if (parts.length) out.parts = parts;
-  const cost = e.cost.filter(c => c.resource.trim() && Number(c.value) > 0).map(c => ({ resource: c.resource.trim(), value: Math.round(Number(c.value)) }));
+  const cost = e.cost.filter(c => c.resource.trim() && Number(c.value) > 0).map(c => ({ resource: c.resource.trim(), value: Math.round(Number(c.value)), ...(c.each ? { each: true } : {}) }));
   if (cost.length) out.cost = cost;
   if (e.check) { out.check = true; out.on = e.on; }
   if (e.say && !attack) out.say = true;
-  return out;
+  const { defense, remove, passive, ...kept } = e.kept ?? {}, changes = cleanChanges(e.changes);
+  const gives = { ...passive, ...(changes.length ? { changes, ...(e.group.trim() ? { group: e.group.trim() } : {}) } : {}), ...(e.one.trim() ? { one: e.one.trim() } : {}) };
+  return { ...out, ...kept, ...(Object.keys(gives).length ? { passive: gives } : {}), ...(attack && defense ? { defense } : {}), ...(attack && remove ? { remove } : {}) };
 }
 
 const text = (v: unknown) => (v === undefined || v === null ? "" : String(v));
@@ -205,12 +221,12 @@ const text = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 /** A sheet read from a file (parseSheetJson): its formulas as they were written, not what they came to. */
 export function fromSheet(sheet: JsonSheet): Draft {
   return {
-    name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "",
+    name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "", ...(sheet.look ? { look: sheet.look } : {}),
     sections: sheet.sections.map(s => {
       const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total, ...(f.list ? { list: f.list } : {}),
         ...(f.formula ? { formula: f.formula } : {}), ...(f.blank ? { blank: String(f.blank) } : {}) }));
       const entries = s.entries.map(e => ({
-        ...draftOf(e),
+        ...draftOf(e, s.kind ? fields.filter(f => f.type !== "check").map(f => f.name) : []),
         cells: Object.fromEntries(fields.flatMap(f => {
           const v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
           return v === undefined ? [] : [[f.key, f.type === "check" ? v === true : String(v)]];
@@ -220,21 +236,42 @@ export function fromSheet(sheet: JsonSheet): Draft {
       const held = (f: Field) => entries.some(e => (Array.isArray(e[f as keyof DraftEntry]) ? (e[f as keyof DraftEntry] as unknown[]).length > 0 : e[f as keyof DraftEntry] !== ""));
       const hidden = fields.length && !entries.some(e => e.type === "attack")
         ? (["value", "max", "roll", "use"] as Field[]).filter(f => !held(f) && entries.some(e => FIELDS_OF[e.type].includes(f))) : [];
-      return { ...newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden), ...(s.addable ? { addable: true } : {}), ...(s.kind ? { kind: s.kind } : {}) };
+      return { ...newSection(s.title, entries, s.columns ?? 2, fields, { ...s.labels }, hidden), ...(s.addable ? { addable: true } : {}), ...(s.kind ? { kind: s.kind } : {}), ...(s.look ? { look: s.look } : {}) };
     }),
   };
 }
 
-function draftOf(e: JsonEntry): DraftEntry {
-  const f = e.formulas ?? {};
+/** What to keep of an entry as it was written, not as it was worked out. `columns`: a kind's section's, which hold the action's
+ *  fields of those names (kept twice, one emptied in the workshop would come back). */
+function keptOf(e: JsonEntry, columns: string[]): KeptEntry | undefined {
+  const out: KeptEntry = {}, own = new Set(columns.map(c => nameKey(c)));
+  const fields = Object.fromEntries(Object.entries(e.action?.fields ?? {}).filter(([k]) => !own.has(nameKey(k))));
+  const action = e.action && cleanAction({ ...e.action, fields });
+  if (action && (action.steps.length || Object.keys(action).some(k => k !== "kind" && k !== "steps"))) out.action = action;
+  if (e.from) out.from = e.from;
+  if (e.passive) {                                                          // its changes are the workshop's fields
+    const { changes: _, group: __, one: ___, ...rest } = e.passive;
+    if (Object.keys(rest).length) out.passive = rest;
+  }
+  if (e.pin) out.pin = true;
+  if (e.defense) out.defense = e.defense;
+  if (e.remove?.length) out.remove = e.remove;
+  return Object.keys(out).length ? out : undefined;
+}
+
+function draftOf(e: JsonEntry, columns: string[] = []): DraftEntry {
+  const f = e.formulas ?? {}, kept = keptOf(e, columns);
   return newEntry(typeOf(e), {
     label: e.label, value: text(f.value ?? e.value), max: text(f.max ?? e.max), roll: e.parts?.length ? "" : text(f.roll ?? e.roll),
     damage: text(f.damage ?? e.damage), threat: text(e.threat), times: text(e.times), use: text(f.use ?? e.use), text: e.text ?? "",
     check: !!e.check, on: !!e.on, say: !!e.say,
     parts: (e.parts ?? []).map(p => newPart({ label: p.label, of: p.of ?? "", value: p.of ? "" : text(p.formula ?? p.value), check: !!p.check, on: !!p.on })),
-    cost: (e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value) })),
+    // an action's own costs came out here worked out: they stay in it, as formulas
+    cost: (e.action?.cost ? [] : e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value), ...(c.each ? { each: true } : {}) })),
     tests: e.test !== false, hurts: e.hurts !== false, dtype: e.type ?? "", turn: e.turn ?? "",
     effects: (e.effects ?? []).map(x => newEffect({ name: x.name, turns: x.turns ?? "" })),
+    changes: changesText(e.passive?.changes), group: e.passive?.group ?? "", one: e.passive?.one ?? "",
+    ...(kept ? { kept } : {}),
   });
 }
 
@@ -243,7 +280,7 @@ function typeOf(e: JsonEntry): EntryType {
   if (e.kind === "attack") return "attack";
   if (e.kind === "initiative") return "initiative";
   if (e.parts?.length) return "skill";
-  if (e.use || e.formulas?.use || e.cost?.length) return "power";
+  if (e.use || e.formulas?.use || e.cost?.length || e.passive?.changes) return "power";
   if (e.max !== undefined || e.formulas?.max) return "resource";
   const value = e.formulas?.value ?? e.value;
   if (value === undefined && (e.roll || e.formulas?.roll)) return "roll";
@@ -286,4 +323,20 @@ export function moved<T>(list: T[], i: number, by: -1 | 1): T[] {
   const out = [...list];
   [out[i], out[j]] = [out[j]!, out[i]!];
   return out;
+}
+
+// ---------------------------------------------------------------- the Layout tab
+/** The sections the sheet will show (an empty one without a title isn't written), by their place in the draft. */
+export const shownSections = (d: Draft): number[] => d.sections.flatMap((s, i) => (s.title.trim() || s.entries.some(e => e.label.trim()) ? [i] : []));
+/** The list with one taken out and put before another (`before` at the length: last). */
+export function movedBefore<T>(list: T[], from: number, before: number): T[] {
+  if (from === before || from + 1 === before || !list[from]) return list;
+  const out = list.filter((_, i) => i !== from);
+  out.splice(before > from ? before - 1 : before, 0, list[from]!);
+  return out;
+}
+/** The draft with another sheet's looks: its own, and those of its sections where one here has the same title. */
+export function withLookOf(d: Draft, sheet: JsonSheet): Draft {
+  const looks = new Map(sheet.sections.map(s => [nameKey(s.title), s.look]));
+  return { ...d, look: sheet.look, sections: d.sections.map(s => ({ ...s, look: looks.get(nameKey(s.title)) })) };
 }

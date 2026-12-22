@@ -6,6 +6,7 @@ import type { EffectUntil, TurnHurt, Vars } from "./effectResources";
 import { rulesWithWords, type Texts } from "./effectTexts";
 import type { Effect } from "./fight";
 import type { TurnCost } from "./turns";
+import type { Lucks } from "./system";
 import { mathOf } from "./formula";
 
 /** Hurt takes away, heal gives back. */
@@ -20,10 +21,14 @@ export type Hit = {
   outcome?: Outcome; times?: number;
   /** an effect's miss chance (%) and the d100 rolled for it: at or under it, the attack missed anyway */
   chance?: { of: number; rolled: number };
+  /** the attack's roll that counts for it, by its levels better or worse, when it isn't the one shown first (`attack.others`) */
+  net?: number;
   /** what the roller multiplied it by for this target (a save for half, a weak spot) */
   factor?: number;
   /** the target made its saving throw: it takes the table's share of a save, and its effects as the table says (System -> Rolls) */
   saved?: true;
+  /** how far its save passed or failed, when that's one of the table's degrees (kept as it was then) */
+  degree?: SaveDegree;
   /** armor may drop this target's marks one threshold step ("can": its controller may spend it; "used": spent, or asked for) */
   armor?: "can" | "used";
   /** the target hasn't the defense the attack was against: the table's first was used instead (its name) */
@@ -36,6 +41,12 @@ export type Hit = {
    *  after rolling a tie again; `ties`: how many times it was a tie */
   opposed?: { total: number; expression: string; name?: string; mine?: number; ties?: number };
 };
+/** An attack's roll at some levels better (or worse). */
+export type AttackRoll = { net: number; expression: string; total: number; parts?: RollPart[]; natural?: number };
+/** The attack's roll that counts for a target: the one shown first, or its own (better, or worse, for it). */
+export function attackFor(a: NonNullable<Targeted["attack"]>, h: Pick<Hit, "net">): { expression: string; total: number; parts?: RollPart[]; natural?: number } {
+  return (h.net === undefined ? undefined : a.others?.find(o => o.net === h.net)) ?? a;
+}
 /** half or cut: less damage, paid when the roll goes on; defense: its defense `n` higher for this attack (Armadura arcana), paid when used */
 export const REACT_DOES = ["half", "cut", "defense"] as const;
 export type HitReact = { name: string; does: (typeof REACT_DOES)[number]; n?: number; costs?: { res: number; n: number }[]; effect?: string };
@@ -97,6 +108,52 @@ export function saveMade(r: { total: number; goal?: { each?: true; passed: boole
   if (r.goal?.each) return r.total >= Math.max(1, dc);
   return r.goal ? r.goal.passed : r.total >= dc;
 }
+/** By how much a saving throw passed (or, below 0, failed): in a pool, by how many successes; rolled under a number, how far under it. */
+export function saveMargin(r: { total: number; goal?: { op?: string; value?: number; each?: true; passed: boolean } }, dc: number): number {
+  if (r.goal?.each) return r.total - Math.max(1, dc);
+  if (r.goal) return r.goal.op === "<=" ? (r.goal.value ?? 0) - r.total : r.total - (r.goal.value ?? 0);
+  return r.total - dc;
+}
+/** What a degree leaves of the damage. */
+export const DEGREE_DAMAGE = { none: 0, half: 0.5, full: 1, double: 2 } as const;
+export type DegreeDamage = keyof typeof DEGREE_DAMAGE;
+/** A degree of a saving throw (System -> Rolls): passed (or failed) by `by` or more. What it doesn't say is as any save passed (or failed). */
+export type SaveDegree = { name: string; made: boolean; by: number; damage?: DegreeDamage; effects?: SaveEffects };
+export const MAX_DEGREES = 6;
+/** The degrees a system file or the form holds: a name each, once. */
+export function cleanDegrees(raw: unknown): SaveDegree[] {
+  const out: SaveDegree[] = [];
+  for (const d of (Array.isArray(raw) ? raw : []) as any[]) {
+    const name = typeof d?.name === "string" ? d.name.replace(/\s+/g, " ").trim().slice(0, 40) : "", by = Math.round(Number(d?.by));
+    if (!name || out.length >= MAX_DEGREES || out.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+    out.push({ name, made: d.made === true, by: Number.isFinite(by) ? Math.max(1, Math.min(99, by)) : 1,
+      ...(Object.keys(DEGREE_DAMAGE).includes(d.damage) ? { damage: d.damage as DegreeDamage } : {}), ...(SAVE_EFFECTS.includes(d.effects) ? { effects: d.effects as SaveEffects } : {}) });
+  }
+  return out;
+}
+/** The degree a saving throw comes to: the farthest one its margin reaches; none: just passed, or failed. */
+export const degreeOf = (degrees: SaveDegree[], made: boolean, margin: number): SaveDegree | undefined =>
+  degrees.filter(d => d.made === made && Math.abs(margin) >= d.by).sort((a, b) => b.by - a.by)[0];
+/** What a save leaves of the damage, of 1: passed, what the roll says (`left`), or less if its degree says so; failed, all of it or its degree's. */
+export function saveShare(h: Pick<Hit, "saved" | "degree">, left: number): number {
+  const by = h.degree?.damage && DEGREE_DAMAGE[h.degree.damage];
+  return h.saved ? Math.min(left, by ?? left) : by ?? 1;
+}
+/** What a save leaves of the roll's effects on a target: each degree's own effect first, then what the degree says, then what the
+ *  roll's own save says of them (`said`), then what the table does. */
+export function effectsLeft(effects: RollEffect[], h: { saved?: boolean; degree?: SaveDegree }, said: SaveEffects | undefined, table: SaveEffects): RollEffect[] {
+  const d = h.degree, same = (x: { name: string }, y: { name: string }) => x.name.toLowerCase() === y.name.toLowerCase();
+  if (!h.saved && !d) return effects;
+  const left = effects.flatMap((e): RollEffect[] => {
+    const own = d && e.onDegree?.find(x => x.degree.toLowerCase() === d.name.toLowerCase()), keeps = { vars: e.vars, texts: e.texts, dc: e.dc };
+    if (own) return [{ name: own.name, turns: own.turns, ...(own.until ? { until: own.until } : {}), ...keeps }];
+    if (d?.effects === "none") return [];
+    if (h.saved && e.onSave) return said === "none" && !d?.effects ? [] : [{ ...e.onSave, ...keeps }];
+    const turns = turnsOnSave(e.turns, d?.effects ?? (h.saved ? said ?? table : "all"));
+    return turns === undefined ? [] : [{ ...e, turns }];
+  });
+  return left.filter((e, i) => left.findIndex(x => same(x, e)) === i);      // "if resisted" is one for all the action puts
+}
 /** What the roller may multiply a target's share by. */
 export const FACTORS = [0, 0.5, 1, 2] as const;
 export type Outcome = "hit" | "miss" | "crit";
@@ -108,6 +165,7 @@ export type Beats = "ge" | "gt";
  */
 /** `vars`: the caster's values its formulas ask for ("5+%CHA"), sent with the roll. */
 export type RollEffect = { name: string; turns: number | null; save?: string; onSave?: { name: string; turns: number | null; until?: EffectUntil }; vars?: Vars;
+  /** the effect put instead on a target whose save came to one of the table's degrees */ onDegree?: { degree: string; name: string; turns: number | null; until?: EffectUntil }[];
   /** until the fight ends or the token leaves (the action's duration, else the effect's own) */ until?: EffectUntil;
   /** the words its parameters of words were told ("Elemento": fogo) */ texts?: Texts;
   /** the DC of the action that put it on: its triggers' saves use it */ dc?: number;
@@ -132,6 +190,8 @@ export type Targeted = {
   reacting?: { ask: string[]; auto?: true };
   /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
   attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
+    /** better or worse: the attack as it's written, what of the roller's makes it so, and the levels of this roll */ base?: string; luck?: { better: number; worse: number }; net?: number;
+    /** the same dice, better or worse, for the targets whose own effects change it */ others?: AttackRoll[];
     /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string };
     /** with no targets: what its dice alone made of it (a critical and its multiplier, a natural miss) */ outcome?: Outcome; times?: number };
   /** how many times its roller (or the master) rolled it again while it waited */
@@ -143,7 +203,7 @@ export type Targeted = {
   /** the element's own damage, rolled apart: then `type` goes with `amount` and `element` with this */
   second?: { expression: string; total: number; max?: number };
   /** more damage parts, rolled apart, each with its damage type or element */
-  more?: { expression: string; total: number; max?: number; kind?: string; /** a critical doesn't multiply it */ once?: true }[];
+  more?: { expression: string; total: number; max?: number; kind?: string; /** a critical doesn't multiply it */ once?: true; /** only these targets take it (a mark on them) */ only?: string[] }[];
   /** only effects: no damage was rolled */
   noDamage?: boolean;
   /** attack tags the master named (melee, magic…): every part of the damage has them, for the targets' rules */
@@ -176,13 +236,14 @@ export type TargetAct = { token: string; id: string; name: string; by?: string; 
 export const escapes = (t: Pick<Targeted, "act">, h: Pick<Hit, "saved">) => (t.act?.made ? !h.saved : !!h.saved);
 /** What the pop-up sends: the dice without their sign, the tokens and resources it hits, and effects to put on them. */
 export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, compared to each target's defense */ attack?: string;
+  /** what of the roller's makes the attack (as written, neither) better, and worse: the server adds what's on each target */ luck?: Lucks;
   /** which of the table's defenses (System -> Rolls "Attacks against") it's compared to; none: the first */ defense?: string;
   /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
   crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string };
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
-  more?: { dice: string; kind?: string; /** a critical doesn't multiply it (an effect's extra damage) */ once?: true }[];
+  more?: { dice: string; kind?: string; /** a critical doesn't multiply it (an effect's extra damage) */ once?: true; /** only these targets (tokens) take it: an effect on them adds it */ only?: string[] }[];
   /** an attack that only puts effects on (a net, grease): no damage dice */
   noDamage?: boolean;
   /** what it costs the roller's turn (System -> Turn economy); an action when not said */
@@ -204,6 +265,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the table's hold (its name) the roller keeps its effects with: concentration, sustained… */ hold?: string;
   /** the cast it's a step of (an id its caster's browser made up): its steps' effects are kept going together */ cast?: string;
   /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
+  /** the kept area reaches anyone who comes in, but these (in it now, not picked) */ anyone?: boolean; spare?: string[];
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
 export type RollCost = { res: number; n: number; each?: boolean };
 export const MAX_COSTS = 4;
@@ -254,8 +316,10 @@ export function forPlayers(m: ChatMessage): ChatMessage {
   const t = m.result?.targeted;
   if (!t) return m;
   const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
-  const { placed, fired: _f, asked: _a, did, act, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
-  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}), ...(act ? { act: { ...act, token: "" } } : {}) } } };
+  const { placed, fired: _f, asked: _a, did, act, more, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
+  // damage only some targets take: without the hidden ones, and not at all when they're the only ones
+  const parts = more?.map(p => (p.only ? { ...p, only: p.only.filter(id => shown.has(id)) } : p)).filter(p => !p.only || p.only.length);
+  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(parts?.length ? { more: parts } : {}), ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}), ...(act ? { act: { ...act, token: "" } } : {}) } } };
 }
 
 /**
@@ -415,15 +479,18 @@ export function turnDamage(d: TurnHurt, effects: Effect[], t: HurtRules, all: Pi
   return Object.fromEntries(spread(n, "hurt", through.map(r => look(r.name))).map((x, k) => [String(through[k]!.id), x]));
 }
 
+/** A roll's total as it's shown: damage or healing on targets is never less than 0 (its dice still say what they came to). */
+export const shownTotal = (r: { total: number; targeted?: unknown }) => (r.targeted ? Math.max(0, r.total) : r.total);
 /** At most this many damage parts in one roll on targets. */
 export const MAX_DAMAGE_PARTS = 6;
 /** One damage part of a roll on targets: what it rolled, the most it could, and the types or elements its rules go by. */
 export type DamagePart = { amount: number; max?: number; kinds: string[]; /** a critical doesn't multiply it */ once?: true };
-/** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`); each has the roll's tags. */
-export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags">): DamagePart[] {
+/** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`); each has the roll's tags.
+ *  For one target (`token`), without the parts only others take; for none, without any such part. */
+export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags">, token?: string): DamagePart[] {
   const tags = t.tags ?? [];
   const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds: [...kinds, ...tags] });
   return [part(t.amount, t.max, t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
     ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
-    ...(t.more ?? []).map(m => ({ ...part(m.total, m.max, [m.kind ?? ""]), ...(m.once ? { once: true as const } : {}) }))];
+    ...(t.more ?? []).filter(m => !m.only || (!!token && m.only.includes(token))).map(m => ({ ...part(m.total, m.max, [m.kind ?? ""]), ...(m.once ? { once: true as const } : {}) }))];
 }

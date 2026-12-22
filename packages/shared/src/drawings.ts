@@ -43,7 +43,14 @@ export type Drawing = NewDrawing & {
 
 /** A roll that waits for tokens to come into its area: its message, the tokens it reaches once they do, the resources it changes,
  *  and how much a critical multiplies. */
-export type AreaAim = { msg: number; wait: string[]; res: number[]; times?: number };
+export type AreaAim = { msg: number; wait: string[]; res: number[]; times?: number;
+  /** it reaches anyone who comes in, not only those picked: all but these (reached already, its roller, those spared) */ but?: string[] };
+/** The effects of a token that work where it stands: those that work only inside an area rest while it's out of it
+ *  (an area this person isn't told of, a secret one, counts as working). */
+export const working = <E extends { within?: string }>(effects: readonly E[] | undefined, token: string, drawings: readonly Pick<Drawing, "id" | "inside">[]): E[] =>
+  (effects ?? []).filter(e => { const d = e.within ? drawings.find(x => x.id === e.within) : undefined; return !d || !!d.inside?.includes(token); });
+/** Whether a kept area's roll still waits for this token to come in. */
+export const awaits = (a: AreaAim, token: string) => a.wait.includes(token) || (!!a.but && !a.but.includes(token));
 export const aimsOf = (d: Pick<Drawing, "aim">): AreaAim[] => (Array.isArray(d.aim) ? d.aim : d.aim ? [d.aim] : []);
 
 type AnyRole = string | null | undefined;

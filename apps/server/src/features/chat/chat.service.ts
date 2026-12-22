@@ -64,6 +64,8 @@ type DicePart = Extract<RollPart, { kind: "dice" }>;
 /** A critical that waits for its damage, with the rules it was rolled by. */
 type Waiting = { label: string; effect: CritEffect; times: number; confirm: boolean; at: number };
 const attackLabel = (raw: unknown) => nameLine(raw, 90) || "Attack";
+/** Damage is never less than 0, whatever its dice and what takes from them. */
+const atLeast0 = (r: Roll): Roll => (r.total < 0 ? { ...r, total: 0 } : r);
 function criticalRoll(hurt: string, { effect, times }: Waiting): Roll {
   const multiplied = (by: number): Roll => { const r = roll(hurt); return { ...r, total: r.total * by, times: by }; };
   const c = criticalDamage(hurt, effect, times);
@@ -147,14 +149,14 @@ export function createChatService({ repo, access, board, live, people, system, c
     /** An attack's damage: more of it if a critical of that attack waits for it. */
     async damage(seat: Seat | null, raw: { label?: unknown; damage?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
       if (!seat) throw forbidden("You're not at this table");
-      const label = attackLabel(raw.label), hurt = textOf(raw.damage).trim(), normal = roll(hurt);
+      const label = attackLabel(raw.label), hurt = textOf(raw.damage).trim(), normal = atLeast0(roll(hurt));
       if (normal.label || normal.goal) throw invalid("That's not damage");
       pace();
       const waiting = waitingOf(seat), c = waiting.find(w => w.label === label), all: [Roll, string][] = [];
       if (!c || c.confirm) all.push([normal, `${label} damage`]);
       if (c && !(c.confirm && c.effect === "none")) {
         const much = c.effect === "none" ? "critical" : `critical ×${c.times}`;
-        all.push([criticalRoll(hurt, c), c.confirm ? `${label} damage, if confirmed (${much})` : `${label} damage (${much})`]);
+        all.push([atLeast0(criticalRoll(hurt, c)), c.confirm ? `${label} damage, if confirmed (${much})` : `${label} damage (${much})`]);
       }
       if (c) keep(seat, waiting.filter(w => w !== c));
       await postRolls(seat, all, nameOf);

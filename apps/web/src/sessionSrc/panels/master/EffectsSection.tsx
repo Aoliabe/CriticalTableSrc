@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { cleanSymbol, SYMBOL_MAX, cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
+import { type EffectMod, sidedRange, cleanSymbol, SYMBOL_MAX, cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -16,6 +16,7 @@ import { readFromLibrary } from "./systemRead";
 import { t } from "../../../i18n/i18n";
 import { useSystem, type SystemSource } from "./systemSource";
 import { partName } from "../../../shared/turnWords";
+import { modText } from "../../../shared/effectMods";
 import { RuleCard } from "./TargetRulesForm";
 
 const same = (a: string, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
@@ -27,6 +28,12 @@ function saveRules(source: SystemSource, was: string, now: string, rules: Target
   source.setSystem(cleanSystem({ ...system, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
 }
 
+/** An effect's change that adds a number to a roll, ticked in the lists below. */
+const isPlain = (m: EffectMod) => !m.type && !m.set && !m.luck;
+/** Its other changes, a row each: advantage or disadvantage on its own rolls, or on the attacks at it, or damage those add, or a number set. */
+const OTHER_HOWS = ["better", "worse", "at.better", "at.worse", "at.damage", "set"] as const;
+type OtherHow = (typeof OTHER_HOWS)[number];
+type OtherRow = { rollable: string; how: OtherHow; value: string; /** the damage's type */ type?: string; /** only the attacks of whoever put it on */ mine?: boolean };
 const signed = (v: EffectValue) => valueText(v).replace(/^-/, "−");
 /** "+1 Actions", "Moves = 0" */
 const turnText = (plan: TurnPlan) => (c: TurnChange) => c.set ? t("effects.turnSetShort", { part: partName(plan, c.part), n: c.value < 0 ? "∞" : c.value }) : `${c.value > 0 ? "+" : "−"}${Math.abs(c.value)} ${partName(plan, c.part)}`;
@@ -44,6 +51,12 @@ function ValueInput({ names, value, label, onChange }: { names: string[]; value:
       {at && <datalist id={id}>{names.map(n => <option key={n} value={value.slice(0, at.index) + refText(n)} />)}</datalist>}
     </>
   );
+}
+
+/** What a loss or a heal written with dice comes to, when it isn't plain to see: "-1d6+3" takes 4 to 9 (never less than 0). */
+function SidedRange({ value }: { value: string }) {
+  const v = cleanEffectValue(value, EFFECT_RES.value), range = v !== null && /d\d+[+-]/i.test(value.replace(/\s/g, "")) ? sidedRange(v) : null;
+  return range && <small className="effect-range">{t(adds(v!) ? "effects.gives" : "effects.takes", range)}</small>;
 }
 
 export function EffectsSection() {
@@ -106,7 +119,7 @@ function Effects() {
     Promise.all([source.rollables(r => rollableNames(r, name => t("effects.damageOf", { name }))), source.numbers()])
       .then(([rolls, numbers]) => setRollables([...rolls, ...numbers]), err => console.warn("The table's sheets:", err));
   }, [source.rollables, source.numbers]);
-  const known = useMemo(() => [...new Set(list.flatMap(e => e.mods.map(m => m.rollable)))], [list]);   // what the other effects change
+  const known = useMemo(() => [...new Set(list.flatMap(e => e.mods.flatMap(m => (m.at ? [] : [m.rollable]))))], [list]);   // what the other effects change
   const { run, busy, notice } = useAction(async (work: () => Promise<string | void>) => {
     const said = await work();
     if (said) return { kind: "ok", text: said };
@@ -156,7 +169,7 @@ function Effects() {
         <div key={e.id} className="effect-row">
           <span className="effect-name">
             <strong>{e.symbol && `${e.symbol} `}{e.name}</strong>
-            <small title={e.mods.map(m => `${m.rollable} ${signed(m.value)}${m.type ? ` ${m.type}` : ""}`).join(", ")}>{[   // what it changes: on hover, and in Edit
+            <small title={e.mods.map(modText).join(", ")}>{[   // what it changes: on hover, and in Edit
               e.duration && lastsText(e.duration),
               e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
               ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource }) + (r.type ? ` (${r.type})` : "")),
@@ -204,12 +217,15 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const words = [...new Set(system.effects.flatMap(e => [e.name, ...(e.tags ?? [])]))].join("\n");
   const [trigs, setTrigs] = useState<TrigRow[]>(() => (effect.on ?? []).map(x => ({ when: x.when, count: x.count ? String(x.count) : "", put: x.put ?? "", remove: (x.remove ?? []).join(", "), end: !!x.end, if: x.if ?? "", save: x.save?.name ?? "", dc: x.save?.dc ?? "", made: !!x.save?.made })));
   const trig = (i: number, patch: Partial<TrigRow>) => setTrigs(all => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.filter(m => !m.type).map(m => [m.rollable, String(m.value)])));
-  const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.filter(m => !m.type).map(m => m.rollable)));
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(effect.mods.filter(isPlain).map(m => [m.rollable, String(m.value)])));
+  const [on, setOn] = useState<Set<string>>(() => new Set(effect.mods.filter(isPlain).map(m => m.rollable)));
   // damage of its own type it adds to its bearer's attacks ("+1d6 Fire")
-  const [extras, setExtras] = useState(() => effect.mods.flatMap(m => (m.type ? [{ rollable: m.rollable, value: String(m.value), type: m.type }] : [])));
+  const [extras, setExtras] = useState(() => effect.mods.flatMap(m => (m.type && !m.at ? [{ rollable: m.rollable, value: String(m.value), type: m.type }] : [])));
   const extra = (i: number, patch: Partial<(typeof extras)[number]>) => { setExtras(all => all.map((x, j) => (j === i ? { ...x, ...patch } : x))); setWrong(null); };
-  const damageKinds = [...new Set([...system.targets.types, ...system.targets.elements, ...wordNames.map(refText), ...extras.map(x => x.type)])];
+  // what isn't a number added: a roll made better or worse, the attacks at its bearer, a number set
+  const [otherRows, setOtherRows] = useState<OtherRow[]>(() => effect.mods.flatMap((m): OtherRow[] => (m.luck ? [{ rollable: m.rollable, how: `${m.at ? "at." : ""}${m.luck}` as OtherHow, value: "", mine: m.mine }] : m.at ? [{ rollable: m.rollable, how: "at.damage", value: String(m.value), type: m.type, mine: m.mine }] : m.set ? [{ rollable: m.rollable, how: "set", value: String(m.value) }] : [])));
+  const other = (i: number, patch: Partial<OtherRow>) => { setOtherRows(all => all.map((x, j) => (j === i ? { ...x, ...patch } : x))); setWrong(null); };
+  const damageKinds = [...new Set([...system.targets.types, ...system.targets.elements, ...wordNames.map(refText), ...extras.map(x => x.type), ...effect.mods.flatMap(m => m.type ?? [])])];
   const [wrong, setWrong] = useState<string | null>(null);
   const [until, setUntil] = useState(isUntil(effect.duration) ? effect.duration : "");
   const [duration, setDuration] = useState(isUntil(effect.duration) ? "" : effect.duration ?? "");
@@ -248,7 +264,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const general = [t("effects.attackRolls"), t("effects.damageRolls")];
   // the rolls, by the system's lists ("All Perícias", then each skill), then what no list has
   const byList = useMemo(() => rollSections(system.actions.lists, system.turns.list, rollables.filter(n => !general.includes(n)),
-    [...effect.mods, ...known.map(rollable => ({ rollable }))].map(m => m.rollable).filter(n => !general.includes(n))), [system.actions.lists, system.turns.list, rollables, known, effect]);
+    [...effect.mods.filter(m => !m.at), ...known.map(rollable => ({ rollable }))].map(m => m.rollable).filter(n => !general.includes(n))), [system.actions.lists, system.turns.list, rollables, known, effect]);
   const refNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...rollables])], [resources, rollables]);
   const q = search.trim().toLocaleLowerCase(), match = (n: string) => !q || n.toLocaleLowerCase().includes(q);
   const toggle = (r: string, yes: boolean) => setOn(s => { const n = new Set(s); if (yes) n.add(r); else n.delete(r); return n; });
@@ -278,9 +294,18 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const bad = [...[...on].filter(r => (values[r] ?? "").trim() && valueOf(values[r]!) === null), ...resRows.filter(r => res[r.key]?.value.trim() && valueOf(res[r.key]!.value) === null).map(r => r.shown)];
     const badExtra = extras.find(x => { const v = x.value.trim() ? valueOf(x.value) : 0; return v === null || (!!v && !adds(v)); });
     if (badExtra) bad.push(t("effects.extraDamage"));
+    bad.push(...otherRows.filter(x => x.how === "set" && x.rollable.trim() && (!x.value.trim() || valueOf(x.value) === null)).map(x => x.rollable));
+    if (otherRows.some(x => { const v = x.how === "at.damage" && x.value.trim() ? valueOf(x.value) : 0; return v === null || (!!v && !adds(v)); })) bad.push(t("effects.extraDamage"));
     if (bad.length) return setWrong(t("effects.badValue", { name: bad[0]! }));
     const mods = [...[...on].flatMap(r => { const value = valueOf(values[r] ?? ""); return value === null ? [] : [{ rollable: r, value }]; }),
-      ...extras.flatMap(x => { const value = valueOf(x.value); return value === null ? [] : [{ rollable: x.rollable, value, type: x.type }]; })];
+      ...extras.flatMap(x => { const value = valueOf(x.value); return value === null ? [] : [{ rollable: x.rollable, value, type: x.type }]; }),
+      ...otherRows.flatMap((x): EffectMod[] => {
+        const rollable = x.rollable.trim(), at = x.how.startsWith("at."), value = x.how === "set" || x.how === "at.damage" ? valueOf(x.value) : 0;
+        const against = at ? { at: true as const, ...(x.mine ? { mine: true as const } : {}) } : {};
+        if ((!rollable && !at) || value === null) return [];
+        if (x.how === "at.damage") return value && (x.type || damageKinds[0]) ? [{ rollable, value, type: x.type || damageKinds[0]!, ...against }] : [];
+        return [x.how === "set" ? { rollable, value, set: true } : { rollable, value: 0, luck: x.how.endsWith("better") ? "better" : "worse", ...against }];
+      })];
     const lasts = until || duration.replace(/\s/g, "");
     if (!until && lasts && (!DURATION.test(lasts) || lasts === "0")) return setWrong(t("effects.badDuration"));
     const changes: EffectRes[] = resNames.flatMap((resource): EffectRes[] => {
@@ -490,6 +515,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
               <input type="checkbox" aria-label={shown} checked={!!row} onChange={e => setResRow(key, e.target.checked ? { value: "", when: "while" } : null)} />
               <ValueInput names={refNames} label={t("effects.valueOf", { name: shown })} value={row?.value ?? ""}
                           onChange={v => setResRow(key, v ? { ...row, value: v, when: row?.when ?? "while" } : row ? { ...row, value: "" } : null)} />
+              {part === "now" && row && <SidedRange value={row.value} />}
               {row && (
                 <select className="select-dropdown" aria-label={t("effects.resWhen")} value={row.when} onChange={e => setResRow(key, { ...row, when: e.target.value as EffectResWhen })}>
                   <option value="while">{t("effects.whileOn")}</option>
@@ -523,6 +549,27 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
         {!q && damageKinds.length > 0 && (
           <button type="button" className="grey-button" title={t("effects.extraDamageHint")} onClick={() => setExtras(all => [...all, { rollable: general[1]!, value: "", type: damageKinds.find(k => !all.some(x => x.type === k)) ?? damageKinds[0]! }])}>+ {t("effects.extraDamage")}</button>
         )}
+        {otherRows.map((x, i) => (
+          <div key={`o:${i}`} className="effect-mod effect-mod-other" role="listitem">
+            <input className="session-input-text" list={x.how.startsWith("at.") ? "effect-attack-tags" : "effect-saves"} aria-label={t(x.how.startsWith("at.") ? "effects.other.tag" : "effects.other.what")}
+                   placeholder={t(x.how.startsWith("at.") ? "effects.other.everyAttack" : "effects.other.what")} value={x.rollable} maxLength={TABLE_EFFECTS.rollable} onChange={e => other(i, { rollable: e.target.value })} />
+            <select className="select-dropdown" aria-label={t("effects.other.how")} value={x.how} onChange={e => other(i, { how: e.target.value as OtherHow })}>
+              {OTHER_HOWS.filter(h => h !== "at.damage" || damageKinds.length > 0).map(h => <option key={h} value={h}>{t(`effects.other.${h}`)}</option>)}
+            </select>
+            <button type="button" className="grey-button" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => setOtherRows(all => all.filter((_, j) => j !== i))}>×</button>
+            {x.how === "at.damage" && <>
+              <select className="select-dropdown" aria-label={t("chat.damageType")} value={x.type || damageKinds[0]} onChange={e => other(i, { type: e.target.value })}>
+                {damageKinds.map(k => <option key={k} value={k}>{k}</option>)}
+              </select>
+              <ValueInput names={refNames} label={t("effects.extraDamage")} value={x.value} onChange={value => other(i, { value })} />
+            </>}
+            {x.how.startsWith("at.") && <label className="effect-spent" title={t("effects.other.mineHint")}>
+              <input type="checkbox" checked={!!x.mine} onChange={e => other(i, { mine: e.target.checked })} /> {t("effects.other.mine")}</label>}
+            {x.how === "set" && <ValueInput names={refNames} label={t("effects.other.set")} value={x.value} onChange={value => other(i, { value })} />}
+          </div>
+        ))}
+        {otherRows.some(x => x.how.startsWith("at.")) && <datalist id="effect-attack-tags">{system.targets.tags.map(x => <option key={x} value={x} />)}</datalist>}
+        {!q && <button type="button" className="grey-button" title={t("effects.other.hint")} onClick={() => setOtherRows(all => [...all, { rollable: "", how: "worse", value: "" }])}>+ {t("effects.other.add")}</button>}
         {!rollables.length && <p className="drawer-hint">{t("effects.noRollables")}</p>}
         {byList.sections.map(({ list, options }) => {
           const whole = q && match(list), opts = whole ? options : options.filter(o => match(o.name));

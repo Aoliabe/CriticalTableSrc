@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
-import { bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
-import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, takeHit, withEffects } from "../../store/actions";
+import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
+import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
+import { degreeText } from "../../../shared/effectMods";
 import { toast } from "../../../shared/notice";
 import { aim, mayEdit } from "../../store/tableStore";
 import { serverText, t as tr } from "../../../i18n/i18n";
@@ -34,7 +35,9 @@ async function saveDice(token: string, name: string, rolls: Rolls): Promise<stri
   const { rollables, numberOf } = await sheetOfToken(token).catch(() => ({ rollables: [], numberOf: () => undefined }));
   const same = (a: string, b: string) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
   const r = rollables.find(x => x.roll && x.kind !== "damage" && (same(x.label, name) || x.aka?.some(a => same(a, name))));
-  return r ? testOf(rolls, withEffects(r, token).rollable.roll) : checkRoll(rolls, numberOf(name) ?? 0);
+  if (!r) return checkRoll(rolls, numberOf(name) ?? 0, netLuck(rolls, rollerLuck(token, [name])));
+  const w = withEffects(r, token);
+  return testOf(rolls, w.rollable.roll, netLuck(rolls, w.luck));
 }
 
 /** What a reaction says: "Durão (2 PM): halves the damage". */
@@ -147,14 +150,14 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   const answerVs = (tk: string) => aim({ way: "save", dice: "", label: vs!.names.join(", "), secret: false, roller: tk, answer: { msg: id, token: tk, vs: vs!.names } });
   return (
     <div className={t.applied ? "chat-hits" : "chat-hits waiting"}>
-      {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{t.second.total}</strong></p>}
-      {t.more?.map((m, i) => <p key={i} className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{m.total}</strong></p>)}
+      {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{Math.max(0, t.second.total)}</strong></p>}
+      {t.more?.map((m, i) => <p key={i} className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{Math.max(0, m.total)}</strong>{m.only && ` (${[...new Set(t.hits.filter(h => m.only!.includes(h.token)).map(h => h.name))].join(", ")})`}</p>)}
       {!t.second && !t.more?.length && (t.type || t.element || t.tags?.length) && <p className="chat-hits-attack">{[t.type, t.element, ...(t.tags ?? [])].filter(Boolean).join(" · ")}</p>}
       {(t.second || !!t.more?.length) && !!t.tags?.length && <p className="chat-hits-attack">{t.tags.join(" · ")}</p>}
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       {t.hits.length > 0 && <ul>
         {t.hits.map((h, i) => (
-          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(vs ? `chat.opposed.${h.outcome === "miss" ? "resisted" : "won"}` : `chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.opposed && t.hits.find(x => x.token === h.token) === h && <small title={h.opposed.expression}>{h.opposed.name ?? ""} {h.opposed.total}{h.opposed.ties ? ` · ${tr("chat.opposed.ties", { n: h.opposed.ties, mine: h.opposed.mine ?? "" })}` : ""}</small>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage || (vs && !h.outcome) ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
+          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(vs ? `chat.opposed.${h.outcome === "miss" ? "resisted" : "won"}` : `chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.net !== undefined && t.attack && t.hits.find(x => x.token === h.token) === h && <small title={attackFor(t.attack, h).expression}>{levelMark(h.net - (t.attack.net ?? 0))} {attackFor(t.attack, h).total}</small>} {h.opposed && t.hits.find(x => x.token === h.token) === h && <small title={h.opposed.expression}>{h.opposed.name ?? ""} {h.opposed.total}{h.opposed.ties ? ` · ${tr("chat.opposed.ties", { n: h.opposed.ties, mine: h.opposed.mine ?? "" })}` : ""}</small>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.degree ? <em title={degreeText(h.degree)}>{h.degree.name}</em> : h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage || (vs && !h.outcome) ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
         ))}
       </ul>}
       {t.applied && [...new Set(t.hits.filter(h => h.armor === "can").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
@@ -198,6 +201,9 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   );
 }
 
+/** An attack that's better, or worse, than the one shown first (for the targets whose effects make it so). */
+const levelMark = (n: number) => (n > 0 ? "▲" : "▼");
+
 /** Each die of a roll, and the numbers added. */
 function Parts({ parts, goal, math }: { parts: Roll["parts"]; goal?: Roll["goal"]; math?: boolean }) {
   return <>{parts.map((p, i) => (
@@ -229,6 +235,10 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
       {r.targeted?.attack && <>
         <p className="chat-hits-attack">{tr("chat.attackTest")}: {r.targeted.attack.expression} = <strong>{r.targeted.attack.total}</strong>{hitGoal && ` ${outcome({ goal: hitGoal, total: r.targeted.attack.total })}`}{r.targeted.attack.defense && ` ${tr("chat.target.vs", { name: r.targeted.attack.defense })}`}{r.targeted.attack.natural !== undefined && ` (${tr("chat.naturalCritical", { n: r.targeted.attack.natural })})`}</p>
         {r.targeted.attack.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} goal={hitGoal} /></div>}
+        {r.targeted.attack.others?.map(o => <Fragment key={o.net}>
+          <p className="chat-hits-attack">{levelMark(o.net - (r.targeted!.attack!.net ?? 0))} {o.expression} = <strong>{o.total}</strong>{o.natural !== undefined && ` (${tr("chat.naturalCritical", { n: o.natural })})`}</p>
+          {o.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={o.parts} goal={hitGoal} /></div>}
+        </Fragment>)}
         {r.targeted.attack.outcome && <p className="chat-hits-attack" data-outcome={r.targeted.attack.outcome}><em>{tr(`chat.${r.targeted.attack.outcome}`)}{r.targeted.attack.times ? ` ×${r.targeted.attack.times}` : ""}</em>{r.targeted.attack.outcome === "crit" && !r.targeted.noDamage && <> <strong>{critTotal(r.targeted)}</strong></>}</p>}
       </>}
       <div className="chat-roll-top">
@@ -240,7 +250,7 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
         <Parts parts={r.parts} goal={goal} math={r.math} />
         {!!r.times && <span className="chat-op">×{r.times}</span>}
       </div>
-      <div className={`chat-total${n ? (n.best ? " crit" : " fumble") : ""}`} data-natural={n ? `natural ${n.shown}` : undefined}>{r.total}
+      <div className={`chat-total${n ? (n.best ? " crit" : " fumble") : ""}`} data-natural={n ? `natural ${n.shown}` : undefined}>{shownTotal(r)}
         {goal && <small className={goal.passed ? "passed" : "failed"}> {outcome(r)}</small>}
       </div>
       </>}

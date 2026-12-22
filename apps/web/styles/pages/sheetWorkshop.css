@@ -33,6 +33,7 @@
 .workshop-parts { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .workshop-part { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #bbb; font-size: 0.9em; }
 .workshop-small { color: #999; font-size: 0.85em; }
+.workshop-changes { width: 100%; box-sizing: border-box; font-family: monospace; }
 .workshop-about summary { cursor: pointer; color: #999; font-size: 0.85em; }
 .workshop-about textarea { width: 100%; box-sizing: border-box; margin-top: 4px; }
 .workshop-columns { margin: 0 0 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
@@ -45,6 +46,39 @@
 }
 @media (max-width: 640px) {
   .workshop-page.page-container { padding: 0 12px; }
-  .workshop-page .profile-tabs { grid-template-columns: repeat(2, 1fr); }
+  .workshop-page .profile-tabs { grid-template-columns: repeat(3, 1fr); }
 }
 .workshop-builtin { min-width: 6em; color: #bbb; }
+
+/* the Layout tab: the sheet large, its choices beside it */
+.workshop-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 12px 20px; align-items: start; }
+.workshop-layout > .workshop-toolbar { grid-column: 1 / -1; }
+.layout-views { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.layout-views > .active { border-color: #e0b84c; color: #e0b84c; }
+.layout-sheet { border: 1px solid #444; border-radius: 6px; background: #1a1a1a; overflow: hidden; margin: 0 auto; }
+.layout-sheet.window { max-width: 560px; }
+.layout-sheet.phone { max-width: 360px; }
+.layout-sheet > .empty-msg { padding: 16px; }
+.layout-panel { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 24px); overflow: auto; padding: 10px 12px; border: 1px solid #555; border-radius: 6px; box-sizing: border-box; }
+.layout-choices { display: flex; flex-direction: column; gap: 8px; }
+.layout-panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #bbb; font-size: 0.92em; }
+.layout-panel select { width: 130px; margin: 0; flex: none; }
+.layout-colour { display: flex; align-items: center; gap: 8px; }
+.layout-colour label { flex: 1; }
+.layout-colour input[type="color"] { width: 44px; height: 26px; padding: 1px; background: none; border: 1px solid #555; border-radius: 4px; cursor: pointer; }
+.layout-colour > :last-child { min-width: 2em; text-align: center; }
+.layout-faint { margin: 0; color: #ffb74d; font-size: 0.85em; }
+.workshop-layout button:disabled { opacity: 0.5; cursor: default; }
+.layout-row { display: flex; gap: 6px; }
+.layout-row > button { flex: 1; }
+.json-section.layout-section { position: relative; cursor: grab; }
+.layout-section:hover { outline: 1px dashed #e0b84c88; outline-offset: 1px; }
+.layout-section.picked { outline: 2px solid #e0b84c; outline-offset: 1px; }
+.layout-section.drop-before { box-shadow: -4px 0 0 #7fb3ff, 0 -4px 0 #7fb3ff; }
+.layout-section.drop-after { box-shadow: 4px 0 0 #7fb3ff, 0 4px 0 #7fb3ff; }
+.layout-edge { position: absolute; top: 0; bottom: 0; right: -5px; width: 12px; cursor: ew-resize; touch-action: none; z-index: 1; }
+.layout-section:is(:hover, .picked) > .layout-edge::after { content: ""; position: absolute; top: calc(50% - 14px); left: 4px; width: 4px; height: 28px; border-radius: 2px; background: #e0b84c; }
+@media (max-width: 1000px) {
+  .workshop-layout { grid-template-columns: minmax(0, 1fr); }
+  .layout-panel { position: static; max-height: none; }
+}

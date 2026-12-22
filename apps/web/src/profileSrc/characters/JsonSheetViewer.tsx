@@ -7,11 +7,12 @@ import { useT } from "../../i18n/i18n";
 import { api } from "../../shared/api";
 import { libText } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
-import { SHEET_FORMAT, isOff, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
-import { withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
+import { SHEET_FORMAT, isOff, liveSheet, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
+import { turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../../ui/Modal";
-import { SheetForm, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
+import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../ui/sheets/SheetTable";
+import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
 import { DocWindow } from "../assets/DocWindow";
 
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
@@ -84,15 +85,17 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
 }
 
 /** The sheet as the tables show it, without rolls: a description opens under its entry, a box (●/○) turns on and off. */
-function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change) => Promise<void> }) {
+function SheetView({ sheet: written, save }: { sheet: EditedSheet; save: (change: Change) => Promise<void> }) {
+  const sheet = useMemo(() => liveSheet(written, []).sheet, [written]);          // with what its powers give
   const t = useT();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
-  const turn = (e: EditedEntry) => void save({ [`${e.id}|on`]: isOff(e) });
+  const turn = (e: EditedEntry) => void save(turnChange(sheet, e.id, isOff(e)));
   const drag = useEntryDrag(save);
   return (
-    <div className="json-sheet">
+    <div {...sheetDrawn(sheet)}>
       <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      <Sections of={sheet}>
       {sheet.sections.map((s, i) => {
         const rows: TableRow[] = s.entries.map(e => {
           const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
@@ -110,7 +113,7 @@ function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change)
               ) : e.label}
             </>,
             bodyProps: { className: [e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
-              title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined },
+              title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong), changesNote(e)].filter(Boolean).join("\n") || undefined },
             body: <>
               {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
               {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
@@ -118,13 +121,14 @@ function SheetView({ sheet, save }: { sheet: EditedSheet; save: (change: Change)
             </> };
         });
         return (
-          <section key={i} className="json-section">
+          <section key={i} {...sectionDrawn(sheet, s.look)}>
             {s.title && <h3>{s.title}</h3>}
             {s.fields?.length ? <SheetTable section={s} rows={rows} /> : <SheetList section={s} rows={rows} />}
           </section>
         );
       })}
-      {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      </Sections>
     </div>
   );
 }

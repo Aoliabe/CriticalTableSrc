@@ -776,6 +776,21 @@ describe("what a roll costs its caster, and kept areas", () => {
     expect(await ann.ack("draw:remove", { id: area })).toEqual({ ok: true });
     expect((await nor(gm, t, me.id)).effects ?? []).toEqual([]);
   });
+  it("a kept area reaches anyone who comes in, once each, but its roller and those spared", async () => {
+    const { gm, ann, t, res, orc, nor: me } = await caster();
+    const adds = async (name: string) => { expect(await gm.ack("token:add", { asset: image, name })).toEqual({ ok: true }); return ((await gm.ask("token:list", { session_id: t }, "token:all")).tokens as any[]).find(x => x.name === name).id as string; };
+    const friend = await adds("Friend"), late = await adds("Late");
+    for (const id of [friend, late]) expect(await gm.ack("token:update", { id, patch: { res: { [res]: { v: 20, m: 20 } } } })).toEqual({ ok: true });
+    const drawn = gm.next("draw:added");
+    expect(await ann.ack("draw:add", { drawing: { kind: "circle", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], color: "#ff0000" } })).toEqual({ ok: true });
+    const area = (await drawn).id as string, aimed = gm.next("draw:added");
+    // nobody in it yet: it may still be cast
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "min(1d2+4)", label: "Guardians", targets: [], area, anyone: true, spare: [friend, "nobody"], resources: [res], roller: me.id })).toEqual({ ok: true });
+    expect((await aimed).aim).toMatchObject([{ wait: [], but: [me.id, friend] }]);
+    const enter = (token: string) => gm.ack("area:enter", { area, token });
+    for (const id of [orc.id, orc.id, late, friend, me.id]) expect(await enter(id)).toEqual({ ok: true });
+    expect([await hp(gm, t, orc.id, res), await hp(gm, t, late, res), await hp(gm, t, friend, res)]).toEqual([15, 15, 20]);
+  });
   it("what reaches a character's token goes into its sheet too, through whoever runs the table, for resources that say so", async () => {
     const { gm, ann, t, res, orc } = await party();
     const ch = (await gm.http("POST", "/api/characters", { name: "Orc" })).body.character.id;

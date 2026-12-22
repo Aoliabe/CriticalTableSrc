@@ -104,7 +104,9 @@ export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: 
 export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
 export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[] };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
-export type LibraryAction = { label: string; text?: string; action: Record<string, unknown> };
+export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
+  /** what having it gives (action.ts `Passive`), kept as plain JSON too */
+  passive?: Record<string, unknown> };
 /** `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
 export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; game?: ActionList[] };
 /**
@@ -230,13 +232,19 @@ function cleanLibrary(raw: unknown): LibraryAction[] {
   for (const x of Array.isArray(raw) ? raw : []) {
     if (out.length >= ACTION_RULES.library) break;
     const label = word(x?.label, ACTION_RULES.label);
-    if (!label || seen.has(label.toLowerCase()) || !x.action || typeof x.action !== "object" || Array.isArray(x.action)) continue;
+    // one that only gives a passive (a feat, a worn item) needs no action
+    const body = x?.action ?? (x?.passive ? {} : undefined);
+    if (!label || seen.has(label.toLowerCase()) || !body || typeof body !== "object" || Array.isArray(body)) continue;
     let json: string;
-    try { json = JSON.stringify(x.action); } catch { continue; }
+    try { json = JSON.stringify(body); } catch { continue; }
     if (json.length > ACTION_RULES.action) continue;
     const text = typeof x.text === "string" ? x.text.trim().slice(0, ACTION_RULES.ruleText) : "";
     seen.add(label.toLowerCase());
-    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json) });
+    let passive: Record<string, unknown> | undefined;
+    if (x.passive && typeof x.passive === "object" && !Array.isArray(x.passive)) {
+      try { const p = JSON.stringify(x.passive); if (p.length > 2 && p.length <= ACTION_RULES.action) passive = JSON.parse(p); } catch { /* left out */ }
+    }
+    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json), ...(passive ? { passive } : {}) });
   }
   return out;
 }

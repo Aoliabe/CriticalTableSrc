@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { drawFog, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -12,7 +12,7 @@ import { registerLocalAsset } from "../files/transfer";
 import { socket } from "../network/sockets";
 import { dropHandout, mayEdit, patchToken, putHandout, putSystem, table } from "./tableStore";
 import { getLang, t as tr, tEvery } from "../../i18n/i18n";
-import { bonusText, effectBonus, effectDamage, sheetFx, withEffectsRoll, type Bonus } from "../../shared/effectMods";
+import { bonusText, effectBonus, effectDamage, effectLuck, luckText, markDamage, sheetFx, withEffectsRoll, type Bonus, type RollLuck } from "../../shared/effectMods";
 import { liveSheet, type JsonSheet } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
@@ -293,36 +293,54 @@ export const markSaved = (id: number, token: string, saved: boolean) => { ask("c
 export const eraseMessage = (id: number) => { ask("chat:remove", { id }).catch(err => toast((err as Error).message, "err")); };
 
 /** What the sheet's dice are in the table's game: initiative is never against a number. */
-export function diceOnSheet(r: Pick<Rollable, "kind" | "roll">, { rolls }: System, luck: Luck = null): string {
+export function diceOnSheet(r: Pick<Rollable, "kind" | "roll">, { rolls }: System, luck: Luck | number = null): string {
   if (r.kind === "damage" || !r.roll) return r.roll;
   return sheetRoll(r.kind === "initiative" && rolls.way !== "total" ? { ...rolls, count: rolls.way === "pool" ? 1 : rolls.count, way: "total" } : rolls, r.roll, luck);
 }
+/** The effects on a token that work now: those of an area that work only inside it rest while it's out. */
+const effectsOn = (token: string) => working(get().tokens[token]?.effects, token, get().drawings);
 /** The roll as the effects on the sheet's token change it (the master's effects, matched by the roll's name). */
-export function withEffects(r: Rollable, token: string): { rollable: Rollable; bonus: Bonus } {
-  const { tokens, system } = get();
+export function withEffects(r: Rollable, token: string): { rollable: Rollable; bonus: Bonus; luck: RollLuck } {
+  const { system } = get();
   // its own name, and every attack's or every damage roll's
   const names = r.kind === "damage" ? [...tEvery("effects.damageOf", { name: r.label }), ...tEvery("effects.damageRolls")]
     : r.kind === "attack" ? [r.label, ...tEvery("effects.attackRolls")] : [r.label];
-  const bonus = effectBonus(tokens[token]?.effects ?? [], playEffects(system), names);
-  return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus };
+  const bonus = effectBonus(effectsOn(token), playEffects(system), names);
+  return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus, luck: rollerLuck(token, r.kind === "damage" ? [] : names) };
+}
+const NO_LUCK: RollLuck = { better: 0, worse: 0, from: [] };
+/** What the effects on a token make better or worse of its roll that goes by these names; nothing where the table has no advantage. */
+export function rollerLuck(token: string, names: string[]): RollLuck {
+  const { system } = get();
+  return system.rolls.advantage && names.length ? effectLuck(effectsOn(token), playEffects(system), names) : NO_LUCK;
+}
+/** The advantage or disadvantage asked with a click, as one more thing that makes the roll better or worse. */
+export const askedLuck = (l: Luck): Lucks => ({ better: l === "adv" ? 1 : 0, worse: l === "dis" ? 1 : 0 });
+/** A sheet's roll as it's rolled now: with the effects on its token, better or worse as they and the click make it. `why`: those effects. */
+export function sheetDice(sheet: Rollable, token: string, luck: Luck = null): { rollable: Rollable; dice: string; why: string } {
+  const { system } = get(), { rollable, bonus, luck: theirs } = withEffects(sheet, token);
+  return { rollable, dice: diceOnSheet(rollable, system, netLuck(system.rolls, theirs, askedLuck(luck))), why: [bonusText(bonus), luckText(theirs)].filter(Boolean).join(", ") };
 }
 /** The damage of its own type the effects on a token add to its attacks ("+1d6 Fire"); `attack`: the sheet's attack, by name. */
 export function extraDamage(token: string, attack = "") {
-  const { tokens, system } = get();
-  return effectDamage(tokens[token]?.effects ?? [], playEffects(system), [...(attack ? tEvery("effects.damageOf", { name: attack }) : []), ...tEvery("effects.damageRolls")]);
+  const { system } = get();
+  return effectDamage(effectsOn(token), playEffects(system), [...(attack ? tEvery("effects.damageOf", { name: attack }) : []), ...tEvery("effects.damageRolls")]);
+}
+/** The damage the effects on these targets add to an attack of `roller`'s at them (a mark). */
+export function marksOn(targets: string[], roller: string, tags: string[]) {
+  return markDamage(targets.map(id => ({ id, effects: effectsOn(id) ?? [] })), playEffects(get().system), tags, roller);
 }
 /** A JSON sheet as the effects on its token leave it (its numbers, and the formulas that use them). */
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
-  const { tokens, system, resources } = get(), on = token ? tokens[token]?.effects ?? [] : [];
+  const { system, resources } = get(), on = token ? effectsOn(token) : [];
   return liveSheet(sheet, on.length ? sheetFx(on, playEffects(system), resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]) : []);
 }
 /** Something on a character's sheet was clicked. Initiative puts its token in the turn order; an attack and its damage are rolled apart. */
 export function rollFromSheet(character: string, sheet: Rollable, token: string, luck: Luck = null) {
-  const { rollable: r, bonus } = withEffects(sheet, token);
-  const dice = diceOnSheet(r, get().system, luck);
+  const { rollable: r, dice, why: changed } = sheetDice(sheet, token, luck);
   const named = (l: string) => `${character}: ${l}`.slice(0, 90), label = named(r.label), t = get().tokens[token];
   // an attack's and its damage's labels pair them, so only a plain check's tells which effects changed it
-  const why = bonus.from.length ? named(`${r.label} (${bonusText(bonus)})`) : label;
+  const why = changed ? named(`${r.label} (${changed})`) : label;
   const done = r.kind === "attack" ? ask("chat:attack", { label, ...(r.of ? { of: named(r.of) } : {}), hit: dice, threat: r.threat ?? 20, times: r.times ?? 2 } satisfies Attack)
     : r.kind === "damage" ? ask("chat:damage", { label: named(r.of ?? r.label), damage: r.roll } satisfies AttackDamage)
     : r.kind === "initiative" && t && mayEdit(t) ? rollInitiative(token, dice) : say(`/r ${dice} ${why}`);

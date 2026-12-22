@@ -183,6 +183,14 @@
 .effect-mod { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; align-items: center; gap: 8px; color: #ddd; }
 .effect-mod-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .effect-mod input.session-input-text { width: 72px; box-sizing: border-box; }
+.system-degrees { display: flex; flex-direction: column; gap: 6px; }
+.system-degree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.5em auto; gap: 6px; align-items: center; }
+.system-degree > * { min-width: 0; }
+.system-degree > select:nth-of-type(2) { grid-row: 2; grid-column: 1; }
+.system-degree > select:nth-of-type(3) { grid-row: 2; grid-column: 2 / 4; }
+.effect-mod-other { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.effect-mod-other > .effect-spent { grid-column: 1 / -1; }
+.effect-mod-other input.session-input-text, .effect-mod-other select { width: 100%; min-width: 0; box-sizing: border-box; }
 .effect-mod-res { grid-template-columns: minmax(0, 1fr) auto 64px 92px; }
 .effect-mod-res input.session-input-text { width: 64px; }
 .effect-mod-res select { min-width: 0; width: 92px; box-sizing: border-box; }
@@ -190,6 +198,7 @@
 .effect-list-head { color: #e8c766; font-size: 12px; margin-top: 4px; }
 /* the rolls by the system's lists: the list's own "All" row, then its options folded */
 .effect-list-group { display: flex; flex-direction: column; gap: 4px; }
+.effect-range { grid-column: 1 / -1; justify-self: end; color: #aaa; }
 .effect-mod-all .effect-mod-name { color: #fff; font-weight: 600; }
 .effect-mod-missing { color: #888; }
 .effect-list-options { display: flex; flex-direction: column; gap: 4px; }

@@ -60,6 +60,8 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `die` | sides of the main dice: 4, 6, 8, 10, 12, 20 or 100 | `20` |
 | `success` | in a pool, a die showing this or more succeeds | half the die |
 | `advantage` | `true`: one die more, keeping the best or the worst | `true` |
+| `luck` | several things that make a roll better or worse: `cancel` (one of each and it's a plain roll, however many) or `count` (the difference counts) | `cancel` |
+| `luckDice` | in a pool, how many dice each of them adds or takes, 1 to 5 | `1` |
 | `explode` | in a pool, a die at its highest rolls one more | `false` |
 
 ## criticals
@@ -103,6 +105,22 @@ Up to 50 bars or numbers shown on tokens. Each has a `name` (up to 20 characters
 ## effects
 
 What the effects add to or take from rolls, to put on tokens. Each has a `name` and its `mods`. Each mod has a `rollable` (the name of a roll as sheets show it; `"Attack rolls"` or `"Damage rolls"` reach every attack or every damage roll) and a `value`: a whole number, not 0, up to ±999, dice added to the roll (`"1d4"`, `"-1d6"`), or a formula with the values of whoever puts it on (`"5+%CHA"`, `"1d4+%Strength"`, `"-%{Armor class}"`; a value may be multiplied or divided, rounding down: `"%Imagens*2"`, `"%Nível/2+1"`), worked out once, when it's put on. On `"Damage rolls"`, a mod may have a `type` (`{ "rollable": "Damage rolls", "value": "1d6", "type": "fire" }`): it's then damage of its own, joined to every attack's damage (not to rolls without an attack), met by the target's own resistances to that type; whoever attacks may take it off in the pop-up. Up to 600 effects, names up to 40 characters, 40 mods each. An effect may also have a `duration` (turns once put on a token: a number up to 99, or dice rolled then, like `"1d4"` or `"d6+1"`). Who resists it and what it costs are said by the action that puts it on (see `actions`). The `duration` may also be `"fight"` (until the fight ends) or `"scene"` (until the token leaves the scene).
+
+With `"set": true` a mod sets the roll instead of adding to it: `{ "rollable": "Strength", "value": 19, "set": true }`.
+
+With `luck`, `"better"` or `"worse"`, a mod makes the roll better or worse (advantage and disadvantage; how several add up is `rolls.luck`). Its `value` isn't used: write `0`.
+
+With `"at": true`, a mod is about attacks made **at** its bearer. It needs a `luck`, or a `type` (then `value` is extra damage of that type). `rollable` is an attack tag (`"melee"`), or `""` for every attack. `"mine": true` keeps it to the attacks of whoever put the effect on: a mark.
+
+```json
+{ "name": "Prone", "mods": [
+  { "rollable": "Attack rolls", "value": 0, "luck": "worse" },
+  { "rollable": "melee", "value": 0, "luck": "better", "at": true },
+  { "rollable": "ranged", "value": 0, "luck": "worse", "at": true }] }
+{ "name": "Hunter's Mark", "mods": [{ "rollable": "", "value": "1d6", "type": "piercing", "at": true, "mine": true }] }
+```
+
+A `mine` mod needs the effect to come from an action: put on by hand, nobody is its owner. A token holds one effect of each name, so a second hunter's mark takes the first one's place. A roll with no targets doesn't count marks.
 
 An effect may also change its bearer's resources through `res`, a list of up to 8 changes. Each change has a `resource` (the name of a table resource), a `value` (a whole number, not 0, up to ±9999, or dice like `"1d4"`: rolled when it's put on, or each turn) and a `when`:
 
@@ -224,6 +242,15 @@ In both, a number an effect adds to the roll changes the number to be under, or 
 | `heal` | 0–100 | that % less healing (100 = none) |
 | `max` | — | the dice give their most |
 
+`degrees` (up to 6) are how well a save went: `{ "name", "made", "by", "damage", "effects" }`. A save passed (`made: true`) or failed (`false`) by `by` or more (1 to 99) comes to it; of several, the farthest. `damage` is what it takes: `"none"`, `"half"`, `"full"` or `"double"` (a passed save never takes more than `save` leaves). `effects` is `"none"`, `"half"` or `"all"`, like `saveEffects`. What it leaves out stays as for any passed or failed save. In a pool, `by` counts successes. An action may put another effect at a degree (its `degrees`, below).
+
+```json
+"degrees": [{ "name": "Critical success", "made": true, "by": 10, "damage": "none", "effects": "none" },
+            { "name": "Critical failure", "made": false, "by": 10, "damage": "double" }]
+```
+
+A save marked by hand, or asked by an effect's trigger, has no degree. A natural 20 or 1 doesn't move the degree.
+
 `tags` are attack tags (melee, ranged, magic…, up to 20): a roll may have any of them. `types` limits a rule to some damage types, elements and tags: it applies when the damage is any of them (`[]` = all damage, e.g. a flat Damage Reduction). `except` lets some of them past the rule: `{ "name": "", "kind": "reduce", "types": [], "value": 5, "except": ["magic"] }` is DR 5/magic. An older `"type": "fire"` is read as `["fire"]`. `by` (a resource's name) takes the value from that resource on the target instead of `value`, e.g. `{ "name": "", "kind": "reduce", "types": ["fire"], "by": "Fire soak" }`; a target without it (or at 0) isn't changed. `order`: `flat` takes reductions off before the percentages, `percent` after. Before rolling, the roller may also multiply each target's share by ×0, ×½, ×1 or ×2, and mark the targets that made their saving throw. `save` is what a saving throw leaves of the damage: `half` (default), `quarter`, `none` or `full`. `saveEffects` is what it does to the effects the roll puts: `none` (default: none put), `all` (put as they are) or `half` (put for half their turns, rounded up; effects without turns stay so). `attackFrom` names the sheet rolls an attack test may be rolled with (the pop-up offers those on the roller's sheet), `damageFrom` those whose bonus may be added to the damage, `stacking` how an attack's damage type and element (rolled apart) meet reductions: `stack` (default: one attack, each flat reduction and armor once), `apart` (two attacks, each with its own reductions, armor and marks; armor spent once) or `ask` (the roller ticks "Damage rolls stack"), `saveFrom` those a saving throw (`/r save`) may be rolled with. The master adds them from a list of the rolls on the sheets behind the table's tokens.
 
 `soak` lists resources by name in the order damage goes through them, when a roll picks more than one: each takes what it has left, the last takes the rest (no floor); healing fills only the last. A shield is a resource put first. `marks` turns damage into marks before it's taken: `steps` (up to 6) are "damage of at least `at` makes `n` marks", `at` a number or the name of one of the target's resources (its value); `below` is the marks under the first step (0 damage makes none), `every` adds one mark for each that many over the highest step reached (0 = off). Daggerheart: Major → 2, Severe → 3, below 1. Savage Worlds: Toughness → 0, every 4. No steps = damage as it is. `armorDoes` is what armor does: `"off"`, `"step"` (drops the marks one step; below the first step: none; no `every` extras), `"flat"` or `"percent"` (takes `armorBy` off the damage, or that percentage, before the marks). `armorBy` is numbers and the target's resources added up, like `"DR + Power + 2"` (a resource it lacks counts 0), so armor, powers and the like can each be a resource. `armor` names the resource one point of which is spent each time armor helps (`""`: nothing spent, always on); `armorPc` (players' tokens) and `armorNpc` (the rest) say who spends it: `"auto"` whenever it lowers the marks, `"ask"` when the target's controller clicks "Use armor" on the roll. Undoing the roll gives the slot back.
@@ -242,11 +269,13 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 |---|---|
 | `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
-| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action" }`: `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
+| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive" }` (a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, `effects`: names with commas, which go on along with the action's own effect and end with it, and `resisted`: the effect left on who makes the save, in place of the action's); the builder edits them under its steps. See the sheet's `action`.
 
 An action says who resists it and what it costs, not the effects it puts on: `resist` (`{ "save": "Vontade", "dc": "%{CD}", "onSuccess": "half" | "none" }`, or `outcome`), `resisted` (the effect, by name, left on who makes the save instead of the action's; it may name a field, `"%{Se resistir}"`), `hold` (the name of one of the system's `holds`: its caster keeps it going), `cost` (paid when it's used) and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`: paid when it's used and again at each of its caster's turns, while the effect it put on lasts). An action with several `effect` steps, each on its own targets, is held once: one hold and one upkeep for them all, and they end together. A step with `"save": false` isn't resisted: the action's `resist` is for the others.
+
+An action's `degrees`, `[{ "degree": "Critical failure", "effect": "Paralyzed" }]`, puts another effect in place of its own on a target whose save comes to that degree (one of `targets.degrees`, by name).
 
 An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`, how many times it may be used each round, scene or day. Casting it spends one; with none left it isn't cast. Its bearer keeps what's left as an effect named `◷ ` and the action's name (`◷ Fúria`, shown `1/3`), gone (all back) at its bearer's next turn (`round`), at the scene's end (`scene`), or when the master removes it (`day`).
 

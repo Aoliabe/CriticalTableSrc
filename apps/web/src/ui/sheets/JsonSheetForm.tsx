@@ -5,6 +5,7 @@ import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import type { LibraryAction, SheetValue } from "@criticaltable/shared";
 import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonField, type JsonPart } from "../../shared/sheet/json";
 import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
+import { changesText } from "../../shared/sheet/changes";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
@@ -19,6 +20,9 @@ export function wrongText(w: { why: FormulaWhy; ref?: string }) {
   if (w.why === "number") return tr("sheets.formulaNumber", { name: w.ref ?? "" });
   return tr(w.why === "dice" ? "sheets.formulaDice" : "sheets.formulaSyntax");
 }
+
+/** What a power gives the sheet, a line each, and those that can't be given ("⚠ Strenght: no such name"). */
+export const changesNote = (e: JsonEntry) => [changesText(e.passive?.changes), ...(e.changeWrong ?? []).map(w => `⚠ ${w.to}: ${wrongText(w)}`)].filter(Boolean).join("\n");
 
 /** "DES +1 · ½ nível +8 · treino +6 · outros +0": an unticked box and a part of nothing are left out. */
 export function partsText(sheet: EditedSheet, parts: JsonPart[]) {
@@ -149,7 +153,7 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
 const wideField = (f: JsonField) => f.type === "text" || (f.type === "choice" && !!f.options?.some(o => o.length > 14));
 
 function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[] }) {
-  const [about, setAbout] = useState(false), [using, setUsing] = useState(false);
+  const [about, setAbout] = useState(false), [using, setUsing] = useState(false), [giving, setGiving] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
   const now = (v: unknown) => (v === undefined ? "" : String(v));
   // a field holding a formula shows the formula, and what it came to beside it
@@ -182,6 +186,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
         <button type="button" className={e.check ? "je-tool on" : "je-tool"} aria-pressed={!!e.check} title={tr("sheets.canTurnOff")}
                 onClick={() => void save(e.check ? { [`${e.id}|check`]: false, [`${e.id}|on`]: null } : { [`${e.id}|check`]: true, [`${e.id}|on`]: true })}>⏻</button>
         <button type="button" className={e.use || e.formulas?.use || using ? "je-tool on" : "je-tool"} aria-pressed={using} title={tr("sheets.fieldUse")} onClick={() => setUsing(!using)}>/r</button>
+        <button type="button" className={e.passive?.changes || giving ? "je-tool on" : "je-tool"} aria-pressed={giving} title={tr("sheets.fieldChanges")} onClick={() => setGiving(!giving)}>±</button>
         <button type="button" className={e.text || about ? "je-tool on" : "je-tool"} aria-pressed={about} title={tr("sheets.fieldText")} onClick={() => setAbout(!about)}><img src={editIcon} alt="" /></button>
         {grow && <RemoveEntry id={e.id} save={save} />}
         </span>
@@ -201,6 +206,14 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
       {(using || e.use || e.formulas?.use) && (
         <div className="json-edit-row je-use-row">
           <Field className="je-use" value={shown("use")} placeholder="/r heal 2d8+%Sabedoria" title={tr("sheets.fieldUse")} commit={v => set("use", v)} />{came("use")}
+        </div>
+      )}
+      {(giving || e.passive?.changes) && (
+        <div className="json-edit-row je-use-row">
+          <Field area className="je-use je-changes" value={changesText(e.passive?.changes)} placeholder={tr("sheets.changesExample").replace(/ ⏎ /g, "\n")} title={tr("sheets.changesHint")}
+                 commit={v => void save({ [`${e.id}|changes`]: v, ...(v.trim() && !e.check && !e.passive?.changes ? { [`${e.id}|check`]: true, [`${e.id}|on`]: true } : {}) })} />
+          <Field className="je-label" value={e.passive?.one ?? ""} placeholder={tr("sheets.oneAtATime")} title={tr("sheets.oneAtATimeHint")} commit={v => void save({ [`${e.id}|one`]: v })} />
+          {!!e.changeWrong?.length && <small className="je-calc wrong">{e.changeWrong.map(w => `${w.to}: ${wrongText(w)}`).join(" · ")}</small>}
         </div>
       )}
       {about && <Field area className="je-text" value={e.text ?? ""} placeholder={tr("sheets.fieldText")} commit={v => set("text", v)} />}

@@ -1,5 +1,5 @@
 // messages.ts — how what happens at a table looks in Discord.
-import type { ChatMessage, Handout, Roll } from "@criticaltable/shared";
+import { shownTotal, type ChatMessage, type Handout, type Roll } from "@criticaltable/shared";
 import type { Embed, Post } from "./webhooks";
 
 const GOLD = 0xa67c00;
@@ -34,7 +34,7 @@ function dice(r: Roll): string {
   return r.parts.map((p, i) => (p.sign < 0 ? (i ? " − " : "−") : i ? " + " : "") + part(p)).join("");
 }
 function total(r: Roll): string {
-  if (!r.goal) return String(r.total);
+  if (!r.goal) return String(shownTotal(r));
   return r.goal.each ? `${r.total} ${r.total === 1 ? "success" : "successes"}` : `${r.total}: ${r.goal.passed ? "success" : "failure"}`;
 }
 export const rolled = (m: ChatMessage): Embed => ({

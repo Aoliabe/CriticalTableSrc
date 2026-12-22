@@ -294,6 +294,8 @@ export type Aim = {
   resist?: { save: string; dc?: string; onSuccess?: string } & SaveOutcomeSaid;
   /** the effect left on a target that resists, instead of the action's */
   resisted?: string;
+  /** the effects put instead when its save comes to one of the table's degrees */
+  degrees?: { degree: string; effect: string }[];
   /** false: this step of its action asks no save, whatever the system's library says */
   save?: false;
   /** the system's hold its roller keeps what it puts on going by (concentration) */

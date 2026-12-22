@@ -8,16 +8,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
-import { fromLibraryChange, libraryOfKind, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
-import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { fromLibraryChange, libraryOfKind, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
+import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
+import { Sections, sectionDrawn, sheetDrawn } from "../../../ui/sheets/Looked";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
 import { useLoad } from "../../../ui/useLoad";
 import { libText } from "../../../shared/libCache";
 import { socket } from "../../network/sockets";
-import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
+import { liveOf, rollFromSheet, say, sheetDice } from "../../store/actions";
 import { aim, noteSheetInit, openChat, table, tableRules } from "../../store/tableStore";
 import { LIMITS, SHEET_VALUES } from "@criticaltable/shared";
 import { IconButton } from "../../../ui/IconButton";
@@ -100,8 +101,10 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
   const drag = useEntryDrag(save);
   const system = useTable(s => s.system), effects = useTable(s => s.tokens[token]?.effects), resources = useTable(s => s.resources);
+  // the areas it stands in now: some effects work only there
+  const inAreas = useTable(s => s.drawings.filter(d => d.inside?.includes(token)).map(d => d.id).join());
   // what's shown and rolled: the sheet as the token's effects leave it (the base still fills the token and is what's edited)
-  const live = useMemo(() => (sheet ? liveOf(sheet, token) : null), [sheet, token, effects, system, resources]);
+  const live = useMemo(() => (sheet ? liveOf(sheet, token) : null), [sheet, token, effects, system, resources, inAreas]);
   const rollables = useMemo(() => (live ? jsonRollables(live.sheet, mainDice(system.rolls)) : []), [live, system]);
   useEffect(() => {                                                       // the token's resources, as the sheet has them
     if (!sheet) return;
@@ -111,7 +114,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   }, [sheet, token, asset]);
   useEffect(() => {
     const init = rollables.find(r => r.kind === "initiative" && r.roll);
-    if (init) noteSheetInit(token, diceOnSheet(withEffects(init, token).rollable, system));
+    if (init) noteSheetInit(token, sheetDice(init, token).dice);
   }, [rollables, system, effects, token]);
 
   if (error) return <p className="sheet-locked">{error.message}</p>;
@@ -128,14 +131,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   /** An entry turned on or off (Mage armor cast, the armor taken off): kept for the character, and said in the chat. */
   const turn = (e: EditedEntry) => {
     const on = isOff(e);
-    void save({ [`${e.id}|on`]: on });
+    void save(turnChange(sheet, e.id, on));
     void say(tr(on ? "sheets.turnedOn" : "sheets.turnedOff", { name: c.name, entry: e.label })).catch(err => toast((err as Error).message, "err"));
   };
   const view = live.sheet;
-  /** A value written in place: a plain one (not a formula's, not changed by an effect now), by whoever may write on the sheet. */
-  const typed = (e: EditedEntry) => may && !e.formulas?.value && !live.felt.get(e) && !e.wrong;
-  /** Its description written in place, the same way (one an effect is changing now is shown as it is). */
-  const typedText = (e: EditedEntry) => may && !live.felt.get(e);
+  /** A value written in place: a plain one (not a formula's), by whoever may write on the sheet. What a power or an effect makes of
+   *  it now is shown beside it: the number written is always the sheet's own. */
+  const typed = (e: EditedEntry) => may && !e.formulas?.value && !e.wrong;
+  const own = (e: EditedEntry): JsonEntry => live.felt.get(e)?.base ?? e;
+  const nowText = (x: JsonEntry) => `${x.value}${x.max !== undefined ? ` / ${x.max}` : ""}`;
   /** Its label rolls it: an attack opens the pop-up, a roll is rolled (not one the sheet says, nor an action's: the chat icon has those). */
   const labelRoll = (e: EditedEntry): (() => void) | null => {
     if (!may) return null;
@@ -148,21 +152,22 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
   if (editing) return <SheetForm sheet={sheet} name={name} save={save} library={actionRules.library} />;
   return (
-    <div className="json-sheet">
+    <div {...sheetDrawn(view)}>
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      <Sections of={view}>
       {view.sections.map((s, i) => {
         const grow = may && canGrow(view, s);
-        /** a cell written in place: not a formula's, nor one an effect is changing now */
+        /** a cell written in place: not a formula's */
         const cell = may ? (x: JsonEntry, f: JsonField) => {
           const e = x as EditedEntry;
-          if (f.formula || e.cellFormulas?.[f.name] || live.felt.get(e)) return undefined;
+          if (f.formula || e.cellFormulas?.[f.name] ) return undefined;
           return <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
         } : undefined;
         const rows: TableRow[] = s.entries.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
               return { key: k, e, open: shown,
-                about: e.text && typedText(e) ? <InPlaceText value={e.text} label={e.label} put={v => void save({ [`${e.id}|text`]: v || null })} /> : undefined,
+                about: e.text && may ? <InPlaceText value={e.text} label={e.label} put={v => void save({ [`${e.id}|text`]: v || null })} /> : undefined,
                 headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
                 head: <>
                   {may && drag.handle(i, k)}
@@ -188,15 +193,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                   {grow && <RemoveEntry id={e.id} save={save} className="json-remove" />}
                 </>,
                 bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
-                    title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong)].flat().filter(Boolean).join("\n") || undefined },
+                    title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong), changesNote(e)].flat().filter(Boolean).join("\n") || undefined },
                 body: <>
                   {!e.parts && e.value !== undefined && (typed(e)
-                    ? <span>{fieldTag(s, "value")}<InPlace value={String(e.value)} label={e.label} put={v => void save({ [`${e.id}|value`]: v })} />{e.max !== undefined && ` / ${e.max}`}</span>
+                    ? <span>{fieldTag(s, "value")}<InPlace value={String(own(e).value ?? "")} label={e.label} put={v => void save({ [`${e.id}|value`]: v })} />{nowText(own(e)) !== nowText(e) ? <strong className="json-now"> → {nowText(e)}</strong> : e.max !== undefined && ` / ${e.max}`}</span>
                     : <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>)}
                   {e.say && e.roll && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
                   {may && rolls.filter(r => r.roll).map(r => (
                     <button key={r.kind} type="button" className="gold-button btn-compact" onClick={() => roll(r)} aria-label={s.labels?.[r.kind === "damage" ? "damage" : "roll"]}
-                      title={[e.parts && r.kind !== "damage" && partsText(view, e.parts), diceOnSheet(withEffects(r, token).rollable, system, luck)].filter(Boolean).join("\r\n")}>
+                      title={[e.parts && r.kind !== "damage" && partsText(view, e.parts), sheetDice(r, token, luck).dice].filter(Boolean).join("\r\n")}>
                       {fieldTag(s, r.kind === "damage" ? "damage" : "roll")}{r.kind === "damage" ? `⚔ ${r.roll}` : r.roll.replace(new RegExp(`^${mainDice(system.rolls)}(?=[+-])`), "")}
                     </button>
                   ))}
@@ -205,7 +210,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                 </> };
             });
         return (
-          <section key={i} className="json-section">
+          <section key={i} {...sectionDrawn(view, s.look)}>
             {s.title && <h3>{s.title}</h3>}
             {(() => {
               const after = grow && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={(t, a) => void save(addedEntry(t, a))}
@@ -215,7 +220,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           </section>
         );
       })}
-      {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && <section {...sectionDrawn(view, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      </Sections>
     </div>
   );
 }

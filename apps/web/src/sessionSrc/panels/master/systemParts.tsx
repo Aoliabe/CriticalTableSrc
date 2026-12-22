@@ -3,7 +3,7 @@
 import {
   CHECK_EXAMPLE, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
   SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
-} from "@criticaltable/shared";
+  DEGREE_DAMAGE, MAX_DEGREES, type DegreeDamage, type SaveDegree, LUCK_WAYS, type LuckWay } from "@criticaltable/shared";
 import type { ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
 import { Section } from "../drawer/Section";
@@ -39,6 +39,36 @@ export function MeasuresSection({ more }: { more?: ReactNode }) {
   );
 }
 
+/** How far a save passed or failed (Rolls): each degree's name, from which margin, and what it changes. */
+function DegreesForm({ list, onChange }: { list: SaveDegree[]; onChange: (list: SaveDegree[]) => void }) {
+  const put = (i: number, patch: Partial<SaveDegree>) => onChange(list.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  const fresh = () => { for (let n = list.length + 1; ; n++) { const name = t("gm.degrees.new", { n }); if (!list.some(d => d.name.toLowerCase() === name.toLowerCase())) return name; } };
+  return (
+    <div className="system-degrees">
+      <span title={t("gm.degrees.hint")}>{t("gm.degrees")}</span>
+      {list.map((d, i) => (
+        <div key={d.name} className="system-degree">
+          <SavedInput className="session-input-text" aria-label={t("gm.degrees.name")} maxLength={40} value={d.name} onSave={v => { if (v.trim() && !list.some((x, j) => j !== i && x.name.toLowerCase() === v.trim().toLowerCase())) put(i, { name: v }); }} />
+          <select className="select-dropdown" aria-label={t("gm.degrees")} value={d.made ? "made" : "failed"} onChange={e => put(i, { made: e.target.value === "made" })}>
+            <option value="made">{t("gm.degrees.made")}</option><option value="failed">{t("gm.degrees.failed")}</option>
+          </select>
+          <SavedInput type="number" className="session-input-text" min={1} max={99} aria-label={t("gm.degrees.by")} title={t("gm.degrees.by")} value={String(d.by)} onSave={v => put(i, { by: Number(v) })} />
+          <select className="select-dropdown" aria-label={t("gm.damage")} value={d.damage ?? ""} onChange={e => put(i, { damage: (e.target.value || undefined) as DegreeDamage | undefined })}>
+            <option value="">{t("gm.degrees.damage")}</option>
+            {(Object.keys(DEGREE_DAMAGE) as DegreeDamage[]).map(x => <option key={x} value={x}>{t(`gm.degrees.damage.${x}`)}</option>)}
+          </select>
+          <select className="select-dropdown" aria-label={t("gm.saveEffects")} value={d.effects ?? ""} onChange={e => put(i, { effects: (e.target.value || undefined) as SaveEffects | undefined })}>
+            <option value="">{t("gm.degrees.effects")}</option>
+            {SAVE_EFFECTS.map(x => <option key={x} value={x}>{t(`gm.saveEffects.${x}`)}</option>)}
+          </select>
+          <button type="button" className="drawer-close" title={t("common.remove")} aria-label={`${t("common.remove")} ${d.name}`} onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      {list.length < MAX_DEGREES && <button type="button" className="grey-button" onClick={() => onChange([...list, { name: fresh(), made: false, by: 5 }])}>{t("gm.degrees.add")}</button>}
+    </div>
+  );
+}
+
 /** Dice, attacks and saves, criticals. */
 export function RollsPart() {
   const { system, resources, setSystem } = useSystem();
@@ -48,7 +78,7 @@ export function RollsPart() {
   );
   const r = system.rolls, pool = r.way === "pool", [from, to] = threats(r);
   // other dice: their best is the critical, until it's said otherwise
-  const roll = (patch: Partial<Rolls>) => { const rolls = { ...r, ...patch }; setSystem(cleanSystem({ ...system, rolls, criticals: { ...c, ..."advantage" in patch || "success" in patch ? {} : { threat: bestOf(rolls) } } })); };
+  const roll = (patch: Partial<Rolls>) => { const rolls = { ...r, ...patch }; setSystem(cleanSystem({ ...system, rolls, criticals: { ...c, ...Object.keys(patch).every(k => k !== "die" && k !== "count" && k !== "way" && k !== "explode") ? {} : { threat: bestOf(rolls) } } })); };
   const number = CHECK_EXAMPLE[r.way];
   const tg = system.targets, aiming = (patch: Partial<TargetRules>) => setSystem(cleanSystem({ ...system, targets: { ...tg, ...patch } }));
   const { times } = critOf(c, { threat: 20, times: 2 }), example = criticalDamage(EXAMPLE, c.effect, times), multiplies = c.effect !== "none";
@@ -71,9 +101,16 @@ export function RollsPart() {
             <span><SavedInput type="number" className="session-input-text" min={2} max={r.die} aria-label={t("gm.dieSucceedsWith")} value={String(r.success)} onSave={v => roll({ success: Number(v) })} /> {r.success < r.die ? t("gm.orMore") : ""}</span>
           </label>
           <label className="gp-check"><input type="checkbox" checked={r.explode} onChange={e => roll({ explode: e.target.checked })} /> {t("gm.diceExplode")}</label>
-        </>) : <label className="gp-check"><input type="checkbox" checked={r.advantage} onChange={e => roll({ advantage: e.target.checked })} /> {t("gm.advantageDisadvantage")}</label>}
+        </>) : null}
+        <label className="gp-check"><input type="checkbox" checked={r.advantage} onChange={e => roll({ advantage: e.target.checked })} /> {t("gm.advantageDisadvantage")}</label>
+        {r.advantage && <label title={t("gm.luckHint")}>{t("gm.luckAdds")} <select className="select-dropdown" aria-label={t("gm.luckAdds")} value={r.luck} onChange={e => roll({ luck: e.target.value as LuckWay })}>
+          {LUCK_WAYS.map(w => <option key={w} value={w}>{t(`gm.luck.${w}`)}</option>)}
+        </select></label>}
+        {r.advantage && pool && <label className="system-row">{t("gm.luckDice")}
+          <span><SavedInput type="number" className="session-input-text" min={1} max={5} aria-label={t("gm.luckDice")} value={String(r.luckDice)} onSave={v => roll({ luckDice: Number(v) })} /></span>
+        </label>}
         <p className="system-example"><span>{r.way === "total" ? `+${number}` : number}</span><i aria-hidden="true" /><strong>{checkRoll(r, number)}</strong></p>
-        {r.advantage && !pool && <p className="system-example"><span>adv {r.way === "total" ? `+${number}` : number}</span><i aria-hidden="true" /><strong>{checkRoll(r, number, "adv")}</strong></p>}
+        {r.advantage && <p className="system-example"><span>adv {r.way === "total" ? `+${number}` : number}</span><i aria-hidden="true" /><strong>{checkRoll(r, number, "adv")}</strong></p>}
       </div>
     </Section>
     <Section id="system-attacks" title={t("gm.attacksSaves")}>
@@ -124,6 +161,7 @@ export function RollsPart() {
         <label>{t("gm.saveEffects")} <select className="select-dropdown" aria-label={t("gm.saveEffects")} value={tg.saveEffects} onChange={e => aiming({ saveEffects: e.target.value as SaveEffects })}>
           {SAVE_EFFECTS.map(x => <option key={x} value={x}>{t(`gm.saveEffects.${x}`)}</option>)}
         </select></label>
+        <DegreesForm list={tg.degrees} onChange={degrees => aiming({ degrees })} />
       </div>
     </Section>
     {!pool && <Section id="system-criticals" title={t("gm.criticals")}>

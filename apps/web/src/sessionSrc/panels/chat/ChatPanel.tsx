@@ -1,7 +1,7 @@
 // ChatPanel.tsx — the table chat on the left. The speech-bubble button (top-left) opens and closes it. Its tabs show everything,
 // only what isn't a roll, or only the rolls.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { canEraseChat, splitMentions, type ChatMessage } from "@criticaltable/shared";
+import { canEraseChat, shownTotal, splitMentions, type ChatMessage } from "@criticaltable/shared";
 import allChatIcon from "../../../../assets/allChatIcon.png";
 import chatIcon from "../../../../assets/chatIcon.png";
 import chatOnlyIcon from "../../../../assets/chatOnlyIcon.png";
@@ -68,7 +68,7 @@ function Ticker() {
     return () => clearTimeout(hide);
   }, [last?.id]);
   if (!last || shown !== last.id) return null;
-  const said = last.kind === "roll" && last.result ? `${last.result.label || last.result.expression} = ${last.result.total}`
+  const said = last.kind === "roll" && last.result ? `${last.result.label || last.result.expression} = ${shownTotal(last.result)}`
     : last.kind === "event" ? serverText(last.body) : last.body;
   return (
     <button type="button" className="chat-ticker" onClick={() => openChat(true)}>

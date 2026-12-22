@@ -8,6 +8,8 @@
 //   <entry>|gone   true: left out
 //   <entry>|check  true: it's a box that can be turned off; false: it isn't one (whatever the file says)
 //   <entry>|on     its box: turned on or off
+//   <entry>|changes  what it changes in the sheet's numbers while it counts, a line each ("Strength +2", changes.ts); "" is nothing
+//   <entry>|one    one at a time: turning it on turns off the others with the same word
 //   <entry>|new    on an added entry: its kind ("" or "attack")
 //   <entry>|from   on an added entry: the system's saved action it is (System -> Actions, by name): its fields, options, when hit
 //                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins. An entry of
@@ -110,6 +112,14 @@ export function notesChange(text: string): Record<string, SheetValue | null> {
 export type EditedEntry = JsonEntry & { id: string };
 export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSection, "entries"> & { entries: EditedEntry[] })[] };
 
+/** An entry's box turned on or off; on, those it can't be on with (`one`: two forms at once) go off. */
+export function turnChange(sheet: EditedSheet, id: string, on: boolean): Record<string, SheetValue> {
+  const out: Record<string, SheetValue> = { [`${id}|on`]: on }, all = sheet.sections.flatMap(s => s.entries);
+  const one = on ? all.find(e => e.id === id)?.passive?.one : undefined;
+  if (one) for (const e of all) if (e.id !== id && e.check && e.on && e.passive?.one && nameKey(e.passive.one) === nameKey(one)) out[`${e.id}|on`] = false;
+  return out;
+}
+
 /** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet.
  *  `rules`: the table's system (cleanSheet). */
 export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRules & { library?: LibraryAction[] }): EditedSheet {
@@ -130,6 +140,12 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
       const a = saved.action as Record<string, unknown>, fields = { ...(a.fields as Record<string, unknown> | undefined) };
       out.action = { ...a, fields };
       if (saved.text) out.text = saved.text;
+      // what it gives comes with it, unless the file says its own. The numbers of a file made elsewhere have it in them already:
+      // it starts turned off there, and on where it was picked here
+      if (saved.passive && !out.passive) {
+        out.passive = saved.passive;
+        if (saved.passive.changes && !out.check) { out.check = true; out.on = text(`${id}|from`) !== undefined; }
+      }
       const theirs = new Set(Object.keys(fields).map(k => nameKey(k)));   // the file's cells of those fields were its guesses
       for (const k of ["cells", "cellFormulas"] as const) {
         if (!out[k]) continue;
@@ -143,6 +159,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
       if (v.trim() === "" && f !== "label") delete out[f];
       else out[f] = v;
     }
+    for (const k of ["changes", "one"] as const) { const v = text(`${id}|${k}`); if (v !== undefined) out.passive = { ...out.passive, [k]: v }; }
     const check = values[`${id}|check`], on = values[`${id}|on`];
     if (check === true) out.check = true;
     if (check === false) { delete out.check; delete out.on; }

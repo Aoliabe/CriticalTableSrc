@@ -24,20 +24,38 @@ type Dice = Extract<RollPart, { kind: "dice" }>;
 export type Fixed = NonNullable<Roll["fixed"]>;
 type Mods = { reroll?: number; explode?: number; keep?: { how: string; n: number }; fails?: number };
 
+/** Where dice come from: the `k`-th value of a group's `die` (the first; then what it's rolled again as, or explodes into). */
+export type DiceSource = (group: number, die: number, k: number, low: number, high: number) => number;
+const chance: DiceSource = (_g, _d, _k, low, high) => randomInt(low, high + 1);
+/** The same dice each time they're asked for: an attack rolled better for one target and plain for another shares them. `seen`: a
+ *  roll's own dice, to go on from. */
+export function replay(seen: RollPart[] = []): DiceSource {
+  const kept = new Map<string, number>();
+  seen.filter((p): p is Dice => p.kind === "dice").forEach((p, g) => {
+    let die = -1, k = 0, again = false;
+    for (const r of p.rolls) {
+      if (r.extra || again) k++; else { die++; k = 0; }
+      kept.set(`${g}|${die}|${k}`, r.value);
+      again = !!r.rerolled;
+    }
+  });
+  return (g, d, k, low, high) => { const key = `${g}|${d}|${k}`, v = kept.get(key) ?? randomInt(low, high + 1); kept.set(key, v); return v; };
+}
+
 /** One group of dice, with what was written after it done in this order: rolled again, exploded, kept or dropped. */
-function rollDice(sign: 1 | -1, count: number, sides: number, fate: boolean, mods: Mods, written: string, fixed?: Fixed): Dice {
+function rollDice(sign: 1 | -1, count: number, sides: number, fate: boolean, mods: Mods, written: string, fixed?: Fixed, from: DiceSource = chance, group = 0): Dice {
   const low = fate ? -1 : 1, high = fate ? 1 : sides;
-  const one = () => (fixed === "max" ? high : fixed === "min" ? low : fixed === "avg" ? (low + high) / 2 : randomInt(low, high + 1));
+  const one = (die: number, k: number) => (fixed === "max" ? high : fixed === "min" ? low : fixed === "avg" ? (low + high) / 2 : from(group, die, k, low, high));
   // a fixed die is never rolled again, and doesn't explode (at its highest, it would forever)
   if (fixed) mods = { ...mods, reroll: undefined, explode: undefined };
   const rolls: Die[] = [];
   const add = (die: Die) => { if (rolls.length >= MAX_ROLLED) throw new DiceError(`That would roll more than ${MAX_ROLLED} dice.`); rolls.push(die); };
   for (let i = 0; i < count; i++) {
-    let value = one();
-    if (mods.reroll !== undefined && value <= mods.reroll) { add({ value, kept: false, rerolled: true }); value = one(); }
+    let k = 0, value = one(i, k);
+    if (mods.reroll !== undefined && value <= mods.reroll) { add({ value, kept: false, rerolled: true }); value = one(i, ++k); }
     add({ value, kept: true });
     // each die that explodes rolls one more, which may explode too
-    while (mods.explode !== undefined && value >= mods.explode) { value = one(); add({ value, kept: true, extra: true }); }
+    while (mods.explode !== undefined && value >= mods.explode) { value = one(i, ++k); add({ value, kept: true, extra: true }); }
   }
   if (mods.keep) {
     const { how, n } = mods.keep, live = rolls.map((r, i) => ({ v: r.value, i })).filter(o => rolls[o.i]!.kept).sort((a, b) => a.v - b.v);   // low → high
@@ -79,14 +97,14 @@ function readMods(text: string, at: number, sides: number, fate: boolean, follow
   return follow.test(text.slice(pos)) ? { mods, written: text.slice(at, pos), end: pos } : null;
 }
 
-/** Rolls `input` (without the "/r "). Throws DiceError with a friendly message on bad input. `flat`: plain numbers will do (a heal of 8). */
-export function roll(input: string, flat = false): Roll {
+/** Rolls `input` (without the "/r "). Throws DiceError with a friendly message on bad input. `flat`: plain numbers will do (a heal of 8). `from`: where its dice come from. */
+export function roll(input: string, flat = false, from: DiceSource = chance): Roll {
   // max(…), min(…) or avg(…) around the dice: what's inside is read as it is, then what comes after the ")"
   const whole = input.trim(), wrap = /^(max|min|avg)\s*\(([^()]*)\)/i.exec(whole);
   const fixed = wrap ? (wrap[1]!.toLowerCase() as Fixed) : undefined, inside = wrap ? wrap[2]!.trim() : "";
   const src = wrap ? `${inside} ${whole.slice(wrap[0].length).trim()}`.trim() : whole;
   const lower = src.toLowerCase();
-  if (!wrap) { const m = mathRoll(src, lower); if (m) return m; }
+  if (!wrap) { const m = mathRoll(src, lower, from); if (m) return m; }
   // one term: optional sign, then NdM (or Nd% or NdF) and what's written after it, or a plain number; a term must
   // end at a space, a sign or the end, so a label like "dodge" or "heal" is never read as dice
   const term = /\s*([+-]?)\s*(?:(\d*)d(\d+|%|f)|(\d+)(?=[\s+<>-]|$))/y;
@@ -108,7 +126,7 @@ export function roll(input: string, flat = false): Roll {
       if (!read) break;
       if (count < 1 || count > MAX_DICE) throw new DiceError(`Roll between 1 and ${MAX_DICE} dice at a time.`);
       if (sides < 2 || sides > MAX_SIDES) throw new DiceError(`Dice need between 2 and ${MAX_SIDES} sides.`);
-      parts.push(rollDice(sign, count, sides, fate, read.mods, read.written, fixed));
+      parts.push(rollDice(sign, count, sides, fate, read.mods, read.written, fixed, from, parts.filter(p => p.kind === "dice").length));
       pos = read.end;
     }
     if (parts.length > MAX_PARTS) throw new DiceError(`That's a lot of parts — keep it to ${MAX_PARTS}.`);
@@ -140,7 +158,7 @@ export function roll(input: string, flat = false): Roll {
 const MATH_FOLLOW = /^(?:[\s+*/^()<>-]|$)/, MATH_MAX = 1e15;
 class NotMath extends Error {}
 /** Math around numbers and dice: + - * / ^ and brackets. Null when there's none of * / ^ ( ) — the plain reader does that. */
-function mathRoll(src: string, lower: string): Roll | null {
+function mathRoll(src: string, lower: string, from: DiceSource): Roll | null {
   let pos = 0, ops = 0, numbers = 0, wrong: DiceError | null = null;   // a die's error counts only once it's math
   const dice: Dice[] = [];
   const peek = () => { while (/\s/.test(lower[pos] ?? "")) pos++; return lower[pos]; };
@@ -180,7 +198,7 @@ function mathRoll(src: string, lower: string): Roll | null {
         : count < 1 || count > MAX_DICE ? new DiceError(`Roll between 1 and ${MAX_DICE} dice at a time.`)
         : sides < 2 || sides > MAX_SIDES ? new DiceError(`Dice need between 2 and ${MAX_SIDES} sides.`) : null;
       if (wrong) return 0;
-      const g = rollDice(1, count, sides, fate, read.mods, read.written);
+      const g = rollDice(1, count, sides, fate, read.mods, read.written, undefined, from, dice.length);
       dice.push(g);
       if (dice.length + numbers > MAX_PARTS * 2) throw new DiceError(`That's a lot of parts — keep it to ${MAX_PARTS * 2}.`);
       return g.subtotal;

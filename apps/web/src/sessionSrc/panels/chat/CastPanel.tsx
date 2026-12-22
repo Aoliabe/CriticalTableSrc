@@ -64,7 +64,7 @@ export function CastPanel({ at }: { at: Cast }) {
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
       ...(costsNow.length ? { costs: costsNow } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
-      ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), action: at.name ?? "", cast: at.key });
+      ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(saves && facts.degrees ? { degrees: facts.degrees } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), action: at.name ?? "", cast: at.key });
     open.current = i;
     return true;
   };
@@ -129,7 +129,7 @@ export function CastPanel({ at }: { at: Cast }) {
       )}
       {facts.upkeep.length > 0 && <p className="cast-panel-facts">{t("gm.actions.upkeep")}: {facts.upkeep.map(c => `${c.value ?? "?"} ${c.resource}`).join(", ")}</p>}
       {hold && <p className="cast-panel-facts">{t("gm.actions.hold")}: {hold}</p>}
-      {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}{facts.resisted && ` · ${t("gm.actions.resisted")}: ${facts.resisted}`}</p>}
+      {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}{facts.resisted && ` · ${t("gm.actions.resisted")}: ${facts.resisted}`}{facts.degrees?.map(d => ` · ${d.degree}: ${d.effect}`)}</p>}
       {at.action.uses && <p className="cast-panel-facts">{t("gm.actions.uses")}: {at.action.uses.n}/{t(`gm.actions.uses.${at.action.uses.per}`)}</p>}
       {facts.passives.length > 0 && <p className="cast-panel-facts">{t("chat.cast.passives")}: {facts.passives.join(", ")}</p>}
       {options.length > 0 && (

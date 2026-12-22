@@ -2,7 +2,7 @@
 // a JSON sheet (each entry with an `action`, and the rows of its kind sections), a list of them, or what "Copy as sheet entry" gives (one entry or several).
 // Used by the list's importer (sessionSrc/panels/master/ActionsSection.tsx).
 import { ACTION_RULES, cleanActionRules, type LibraryAction } from "@criticaltable/shared";
-import { cleanAction } from "./action";
+import { cleanPassive, cleanAction } from "./action";
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -11,10 +11,10 @@ export function actionsInJson(text: string): LibraryAction[] {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error("json"); }
   const found: LibraryAction[] = [];
-  const take = (label: unknown, body: unknown, words: unknown) => {
-    const action = cleanAction(body), name = typeof label === "string" ? label.trim() : "";
+  const take = (label: unknown, body: unknown, words: unknown, gives?: unknown) => {
+    const passive = cleanPassive(gives), action = cleanAction(body) ?? (passive ? {} : undefined), name = typeof label === "string" ? label.trim() : "";
     if (!action || !name) return;
-    found.push({ label: name, ...(typeof words === "string" && words.trim() ? { text: words.trim() } : {}), action: action as unknown as Record<string, unknown> });
+    found.push({ label: name, ...(typeof words === "string" && words.trim() ? { text: words.trim() } : {}), action: action as unknown as Record<string, unknown>, ...(passive ? { passive } : {}) });
   };
   const walk = (v: unknown, depth: number, kind = ""): void => {
     if (depth > 4) return;
@@ -27,9 +27,9 @@ export function actionsInJson(text: string): LibraryAction[] {
     if (kind && isObject(v.cells)) {
       const own = isObject(v.action) ? v.action : {}, fields = { ...(isObject(own.fields) ? own.fields : {}) };
       for (const [k, x] of Object.entries(v.cells)) if (typeof x === "string" || typeof x === "number") fields[k] = x;
-      return take(v.label ?? v.name, { ...own, kind: own.kind || kind, fields, steps: own.steps ?? [] }, v.text);
+      return take(v.label ?? v.name, { ...own, kind: own.kind || kind, fields, steps: own.steps ?? [] }, v.text, v.passive);
     }
-    if ("action" in v) take(v.label ?? v.name, v.action, v.text);            // a library item or a sheet entry
+    if ("action" in v || "passive" in v) take(v.label ?? v.name, v.action, v.text, v.passive);            // a library item or a sheet entry
   };
   walk(raw, 0);
   const last = new Map<string, LibraryAction>();

@@ -160,3 +160,27 @@ it("a section of an action kind takes its fields as columns, and keeps its kind 
   expect([back.kind, back.fields[1]!.list]).toEqual(["Magia", "Execução"]);
   expect(ofKind(back, undefined).kind).toBeUndefined();
 });
+
+it("keeps what it doesn't ask for: actions, library links, passives, bookmarks, an attack's defense and what it ends", () => {
+  const file = {
+    format: "criticaltable-sheet", name: "Hero",
+    sections: [
+      { title: "Main", entries: [
+        { label: "Wis", value: 3 }, { label: "PM", value: 10, max: 10 },
+        { label: "Heal", pin: true, action: { kind: "Power", fields: { Range: "Touch" }, cost: [{ resource: "PM", formula: "1+%Wis" }], steps: [{ do: "heal", formula: "2d8+%Wis" }] } },
+        { label: "Blessed", check: true, on: true, passive: { step: "atk", dice: "+1d4" } },
+        { label: "Sword", kind: "attack", roll: "+5", damage: "1d8", defense: "Reflex", remove: ["Prone"], cost: [{ resource: "PM", value: 1, each: true }] },
+      ] },
+      { title: "Spells", kind: "Magia", fields: [{ name: "Circle", type: "number" }], entries: [
+        { label: "Fireball", from: "Bola de Fogo", cells: { Circle: 3 }, action: { steps: [{ do: "atk", dice: "6d6" }] } },
+      ] },
+    ],
+  };
+  const sheet = parseSheetJson(JSON.stringify(file)), d = fromSheet(sheet);
+  expect(parseSheetJson(JSON.stringify(toRaw(d)))).toEqual(sheet);
+  expect(d.sections[0]!.entries[2]!.kept!.action!.cost).toEqual([{ resource: "PM", formula: "1+%Wis" }]);
+  // a cell emptied in the workshop doesn't come back from the kept action
+  const spell = d.sections[1]!.entries[0]!;
+  spell.cells = {};
+  expect(parseSheetJson(JSON.stringify(toRaw(d))).sections[1]!.entries[0]!.action!.fields).toBeUndefined();
+});

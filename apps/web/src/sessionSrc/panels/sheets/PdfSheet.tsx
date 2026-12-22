@@ -11,7 +11,7 @@ import type { Rollable, SheetField } from "../../../shared/sheet/types";
 import { PdfPages, placed, useSheetPdf } from "../../../ui/files/PdfPages";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction } from "../../../ui/useAction";
-import { diceOnSheet, rollFromSheet, withEffects } from "../../store/actions";
+import { diceOnSheet, rollFromSheet, sheetDice, withEffects } from "../../store/actions";
 import { bonusText } from "../../../shared/effectMods";
 import { aim, noteSheetInit, openChat } from "../../store/tableStore";
 import diceIcon from "../../../../assets/diceIcon.png";
@@ -75,15 +75,15 @@ export function PdfSheet({ base, url, asset, character: c, token, title, luck, r
   const effects = useTable(s => s.tokens[token]?.effects);                     // the effects on it change its rolls
   useEffect(() => {                                                            // the turn order offers the sheet's initiative
     const init = rollables.find(r => r.kind === "initiative" && r.roll);
-    if (init) noteSheetInit(token, diceOnSheet(withEffects(init, token).rollable, system));
+    if (init) noteSheetInit(token, sheetDice(init, token).dice);
   }, [rollables, system, effects, token]);
   const [picked, setPicked] = useState<SheetField | null>(null);
   useEffect(() => { if (!correcting) setPicked(null); }, [correcting]);
 
   if (!data || !typed) return <PdfPages sheet={here} url={url} title={title} zoom={zoom} setZoom={setZoom} editing={false} />;
   const told = (sheet: Rollable) => {
-    const { rollable: r, bonus } = withEffects(sheet, token);
-    return `${r.label}: ${[diceOnSheet(r, system, luck), r.kind === "attack" && (r.threat !== 20 || r.times !== 2) && `${r.threat}/×${r.times}`, bonus.from.length && bonusText(bonus)].filter(Boolean).join(", ")}`;
+    const { rollable: r, dice, why } = sheetDice(sheet, token, luck);
+    return `${r.label}: ${[dice, r.kind === "attack" && (r.threat !== 20 || r.times !== 2) && `${r.threat}/×${r.times}`, why].filter(Boolean).join(", ")}`;
   };
   const may = c.controlled ? c.manager : c.mine || c.manager || c.controls, editing = writing && may && !correcting;
   /** An attack into the chat's roll pop-up: this token rolls it, its roll to hit, critical and damage filled in. */

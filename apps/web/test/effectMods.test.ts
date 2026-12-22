@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanEffectRes, cleanTableEffects, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue } from "@criticaltable/shared";
-import { bonusText, effectBonus, effectDamage, sheetFx, withBonus, withEffectsRoll } from "../src/shared/effectMods";
+import { cleanSystem, luckAt, netLuck, testOf, cleanEffectRes, cleanTableEffects, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue, rollSided, sidedRange } from "@criticaltable/shared";
+import { bonusText, effectBonus, effectDamage, effectLuck, luckText, markDamage, modText, sheetFx, withBonus, withEffectsRoll } from "../src/shared/effectMods";
 
 const made = [
   { name: "Blessed", mods: [{ rollable: "Fortitude", value: 2 }, { rollable: "Will", value: 1 }] },
@@ -180,5 +180,66 @@ describe("effects of one stacking group", () => {
   });
   it("adds up as before when no effect has a group", () => {
     expect(effectBonus([{ name: "blessed" }, { name: "Slowed" }], made, ["Fortitude"]).bonus).toBe(-1);
+  });
+});
+
+describe("the zero rule: a loss never heals, a heal never hurts", () => {
+  const hp = [{ id: 1, name: "HP", kind: "bar" }] as never, at = { "1": { v: 5, m: 10 } };
+  it("goes by the first sign written", () => {
+    expect([rollSided("-1d4-3", () => 0), rollSided("1d4-3", () => 0), rollSided("1d4-3", () => 0.99), rollSided("%x", () => 0, { x: -4 })]).toEqual([0, 0, 1, 0]);
+    expect([sidedRange("-1d6+3"), sidedRange("1d4-3"), sidedRange(5), sidedRange("1d6+%x")]).toEqual([{ least: 4, most: 9 }, { least: 0, most: 1 }, null, null]);
+  });
+  it("holds once and on each turn, where a 0 is said; what lasts may cross", () => {
+    expect(give(at, [{ resource: "HP", value: "1d4-3", when: "while", part: "now" }], hp, () => 0).res).toEqual(at);
+    expect(eachTurn(at, [{ resource: "HP", value: "1d4-3", when: "turn" }], hp, () => 0)).toEqual({ res: at, changed: {}, lines: [{ id: "1", n: 0 }] });
+    expect(eachTurn(at, [{ resource: "HP", value: "-1d6-%x", when: "turn" }], hp, () => 0, { x: -3 })).toMatchObject({ changed: {}, lines: [{ n: 0 }] });
+    expect(give(at, [{ resource: "HP", value: "1d4-3", when: "while", part: "max" }], hp, () => 0).res["1"]!.m).toBe(8);
+  });
+});
+
+describe("rolls an effect makes better or worse", () => {
+  const book = cleanTableEffects([
+    { name: "Blinded", mods: [{ rollable: "Attack rolls", luck: "worse" }, { rollable: "", luck: "better", at: true }, { rollable: "Perception", value: -5 }] },
+    { name: "Prone", mods: [{ rollable: "Attack rolls", luck: "worse" }, { rollable: "Melee", luck: "better", at: true }, { rollable: "Ranged", luck: "worse", at: true }] },
+    { name: "Blessed", group: "x", mods: [{ rollable: "Attack rolls", luck: "better" }] }, { name: "Hero", group: "x", mods: [{ rollable: "Attack rolls", luck: "better" }] },
+    { name: "Nothing", mods: [{ rollable: "", luck: "better" }, { rollable: "", value: 2 }] }]);
+  const on = (...names: string[]) => names.map(name => ({ name }));
+  it("is kept with no number, and is told", () => {
+    expect(book[0]!.mods).toEqual([{ rollable: "Attack rolls", value: 0, luck: "worse" }, { rollable: "", value: 0, luck: "better", at: true }, { rollable: "Perception", value: -5 }]);
+    expect(book.find(e => e.name === "Nothing")?.mods ?? []).toEqual([]);
+    expect(book[1]!.mods.map(modText)).toEqual(["Attack rolls: disadvantage", "Melee attacks at it: advantage", "Ranged attacks at it: disadvantage"]);
+    expect(book[0]!.mods.slice(2).map(modText)).toEqual(["Perception \u22125"]);
+  });
+  it("counts each effect once, and one of a group; it's never a bonus", () => {
+    const l = effectLuck(on("Blinded", "Blinded", "Prone", "Blessed", "Hero"), book, ["Sword", "attack rolls"]);
+    expect(l).toMatchObject({ better: 1, worse: 2 });
+    expect(luckText(effectLuck(on("Blinded"), book, ["attack rolls"]))).toBe("\u25BC Blinded");
+    expect(effectBonus(on("Blinded"), book, ["Attack rolls"])).toMatchObject({ bonus: 0, from: [] });
+    expect(luckAt(on("Prone"), book, ["melee"])).toEqual({ better: 1, worse: 0 });
+    expect(luckAt(on("Prone"), book, [])).toEqual({ better: 0, worse: 0 });
+  });
+  it("a mark: damage and luck for whoever put it on alone, or for every attack with its tag", () => {
+    const made = cleanTableEffects([
+      { name: "Hunter's Mark", mods: [{ rollable: "", value: "1d6", type: "Force", at: true, mine: true }, { rollable: "", luck: "better", at: true, mine: true }] },
+      { name: "Oiled", mods: [{ rollable: "Fire", value: 5, type: "Fire", at: true }] }]);
+    expect(made[0]!.mods).toEqual([{ rollable: "", value: "1d6", type: "Force", at: true, mine: true }, { rollable: "", value: 0, luck: "better", at: true, mine: true }]);
+    expect(made.flatMap(e => e.mods.map(modText))).toEqual(["Attacks at it: ++1d6 Force (only whoever put it)", "Attacks at it: advantage (only whoever put it)", "Fire attacks at it: ++5 Fire"].map(x => x.replace("++", "+")));
+    const targets = [{ id: "a", effects: [{ name: "hunter's mark", src: "ann" }, { name: "Oiled" }] }, { id: "b", effects: [{ name: "Hunter's Mark", src: "ann" }] }, { id: "c", effects: [{ name: "Hunter's Mark", src: "bob" }, { name: "Hunter's Mark" }] }];
+    expect(markDamage(targets, made, [], "ann")).toEqual([{ name: "Hunter's Mark", type: "Force", dice: "1d6", only: ["a", "b"] }]);
+    expect(markDamage(targets, made, ["fire"], "zed")).toEqual([{ name: "Oiled", type: "Fire", dice: "5", only: ["a"] }]);
+    expect(luckAt(targets[0]!.effects, made, [], "ann")).toEqual({ better: 1, worse: 0 });
+    expect(luckAt(targets[0]!.effects, made, [], "bob")).toEqual({ better: 0, worse: 0 });
+    expect(effectDamage([{ name: "Oiled" }], made, ["Fire"])).toEqual([]);              // not its bearer's own attacks
+  });
+  it("one of each cancels, or each one counts, as the game says; a pool gains dice", () => {
+    const rolls = (r: object) => cleanSystem({ rolls: { count: 1, die: 20, way: "total", advantage: true, ...r } }).rolls, l = { better: 1, worse: 2 };
+    expect(netLuck(rolls({}), l)).toBe(0);
+    expect(netLuck(rolls({ luck: "count" }), l)).toBe(-1);
+    expect(netLuck(rolls({ advantage: false }), l)).toBe(0);
+    expect(testOf(rolls({}), "+7", 1)).toBe("2d20kh1+7");
+    const pool = rolls({ way: "pool", die: 10, success: 8, luck: "count", luckDice: 2 });
+    expect(testOf(pool, "5", 1)).toBe("7d10>=8");
+    expect(testOf(pool, "3d10>=8", -2)).toBe("1d10>=8");
+    expect(testOf(rolls({ way: "under", die: 100 }), "1d100<=45", 1)).toBe("2d100kl1<=45");
   });
 });

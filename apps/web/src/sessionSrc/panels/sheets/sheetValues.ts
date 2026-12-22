@@ -9,13 +9,13 @@ import { readSheet } from "../../../shared/sheet/read";
 import { fieldOf, valuesOf } from "../../../shared/sheet/values";
 import { detect } from "../../../shared/sheet/detect";
 import { detectPrinted } from "../../../shared/sheet/printed";
-import { jsonRollables, jsonValues, numberOnSheet, plainNumber, resourceEntry, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
+import { jsonRollables, jsonValues, liveSheet, numberOnSheet, plainNumber, resourceEntry, resourceGiven, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
 import { convertWith, numbersOfSheet } from "../../../shared/sheet/convert";
-import { withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
+import { turnChange, withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
 import { t as tr } from "../../../i18n/i18n";
 import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
-import { changeToken, diceOnSheet, liveOf, withEffects } from "../../store/actions";
+import { changeToken, liveOf, sheetDice } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
 import { actionOf, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
 import { pickEntry } from "./entryAction";
@@ -98,11 +98,14 @@ async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kin
 // ------------------------------------------------------------------ filling in
 const empty = (v: ResourceValue | undefined) => !v || (v.v === null && v.m === null);
 
+/** A sheet as its own powers leave it, without its token's effects (those reach the token's resources by themselves). */
+const ownPowers = <S extends JsonSheet>(sheet: S): S => liveSheet(sheet, []).sheet;
+
 /** What the sheets say about these resources; the first sheet that does counts. */
 export function valuesOn(pages: Pages[], resources: Resource[]): Values {
   const out: Values = {};
   for (const p of pages) {
-    if (p.json) { for (const [id, v] of Object.entries(jsonValues(p.json, resources))) out[id] ??= v; continue; }
+    if (p.json) { for (const [id, v] of Object.entries(jsonValues(ownPowers(p.json), resources))) out[id] ??= v; continue; }
     for (const [r, v] of valuesOf(resources.filter(r => !out[r.id]), p.fields, p.words)) out[r.id] = v;
   }
   return out;
@@ -122,8 +125,8 @@ const said = new Map<string, Values>();
 /** A resource as the sheet has it; a JSON sheet's bar without a maximum has none (not its number again). */
 function saysNow(pages: Pages, resources: Resource[]): Values {
   if (!pages.json) return valuesOn([pages], resources);
-  const out: Values = {};
-  for (const r of resources) { const v = resourceOnSheet(pages.json, r); if (v) out[r.id] = v; }
+  const out: Values = {}, sheet = ownPowers(pages.json);
+  for (const r of resources) { const v = resourceOnSheet(sheet, r); if (v) out[r.id] = v; }
   return out;
 }
 
@@ -237,7 +240,7 @@ export async function sheetInitiative(id: string): Promise<void> {
   try {
     for (const p of await pagesOfCharacter(t.character)) {
       const init = rollablesOf(p, id).find(r => r.kind === "initiative" && r.roll);
-      if (init) return noteSheetInit(id, diceOnSheet(withEffects(init, id).rollable, table.getState().system));
+      if (init) return noteSheetInit(id, sheetDice(init, id).dice);
     }
   } catch (err) { initAsked.delete(id); throw err; }
 }
@@ -246,7 +249,7 @@ export async function sheetInitiative(id: string): Promise<void> {
 /**
  * A bar changed on the token (damage, healing, a spent point): what it's at now goes into the field its sheet keeps it in, when
  * one says so plainly. On a JSON sheet, the entry named as the resource takes any of its numbers (a bar's maximum too), unless
- * that number is a formula's. Whoever may not write in that sheet (or a table that controls sheet changes, for players) is
+ * that number is a formula's; what its powers add stays out of what's written. Whoever may not write in that sheet (or a table that controls sheet changes, for players) is
  * refused quietly by the server: the token keeps its number either way.
  */
 export async function intoSheet(id: string, before: Token["res"] | undefined, after: Token["res"] | undefined): Promise<void> {
@@ -258,12 +261,13 @@ export async function intoSheet(id: string, before: Token["res"] | undefined, af
   const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
   const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
   for (const f of files.filter(f => f.type === "json")) {
-    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, write: SheetValues = {};
+    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, live = ownPowers(sheet), write: SheetValues = {};
     for (const r of moved) {
       const e = resourceEntry(sheet, r), a = after![r.id]!;
       if (!e) continue;
-      if (a.v !== null && !e.formulas?.value && plainNumber(e.value) !== a.v) write[`${e.id}|value`] = String(a.v);
-      if (r.kind === "bar" && a.m !== null && e.max !== undefined && !e.formulas?.max && e.max !== a.m) write[`${e.id}|max`] = String(a.m);
+      const given = resourceGiven(sheet, live, r), v = a.v === null ? null : a.v - given.v, m = a.m === null ? null : a.m - given.m;
+      if (v !== null && !e.formulas?.value && plainNumber(e.value) !== v) write[`${e.id}|value`] = String(v);
+      if (r.kind === "bar" && m !== null && e.max !== undefined && !e.formulas?.max && e.max !== m) write[`${e.id}|max`] = String(m);
     }
     if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
   }
@@ -290,16 +294,17 @@ export async function sheetBy(id: string, change: SheetChange): Promise<void> {
   const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
   const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
   for (const f of files.filter(f => f.type === "json")) {
-    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, write: SheetValues = {};
+    const sheet = (await pagesOfFile(base, f, kindOfCharacter(t.character))).json as EditedSheet, live = ownPowers(sheet), write: SheetValues = {};
     for (const r of moved) {
       const e = resourceEntry(sheet, r), c = change[r.id]!;
       if (!e) continue;
+      const given = resourceGiven(sheet, live, r);
       const bar = r.kind === "bar", max = bar && e.max !== undefined && !e.formulas?.max ? e.max + (c.m ?? 0) : bar ? e.max : undefined;
       if (bar && c.m && max !== undefined && max !== e.max) write[`${e.id}|max`] = String(max);
       const was = plainNumber(e.value);
       if (!c.v || was == null || e.formulas?.value) continue;
       let v = was + c.v;
-      if (bar) v = Math.max(0, max === undefined ? v : Math.min(max, v));
+      if (bar) v = Math.max(-given.v, max === undefined ? v : Math.min(max + given.m - given.v, v));
       if (v !== was) write[`${e.id}|value`] = String(v);
     }
     if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
@@ -336,5 +341,5 @@ export async function switchesOf(id: string): Promise<{ save: (entry: string, on
     const live = liveOf(sheet, id), e = live.sheet.sections.flatMap(s => s.entries).find(x => x.id === entry);
     if (e) pickEntry(name, id, live, jsonRollables(live.sheet, mainDice(table.getState().system.rolls)), e);
   };
-  return { switches, pins, pick, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: { [`${entry}|on`]: on } }); } };
+  return { switches, pins, pick, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: turnChange(sheet, entry, on) }); } };
 }

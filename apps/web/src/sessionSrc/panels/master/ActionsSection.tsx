@@ -11,9 +11,10 @@ import {
   USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
 import {
-  HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action,
+  HIT_REACTIONS, MAX_OPTION_TIMES, RESIST_OUTCOMES, STEP_KINDS, type HitReaction, actionLookup, cleanAction, cleanPassive, entryOfAction, filledAction, optionNumber, optionText, workCosts, type Action, type Passive,
   type ActionOption as CastOption, type ActionStep, type ActionCost, costName, costResource,
 } from "../../../shared/sheet/action";
+import { changesText } from "../../../shared/sheet/changes";
 import { FormulaError, calc, sumHasDice } from "../../../shared/sheet/formula";
 import { SavedInput } from "../../../ui/SavedField";
 import { toast } from "../../../shared/notice";
@@ -351,25 +352,28 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
 }
 
 /** The action being built, kept in this browser. */
-type Built = { label: string; text: string; action: Action };
+/** `gives`: what having it changes on the sheet, a line each; `passive`: the rest of what it gives, kept as it came. */
+type Built = { label: string; text: string; action: Action; gives?: string; passive?: Passive };
+const passiveOf = (b: Built): Passive | undefined => cleanPassive({ ...b.passive, changes: b.gives });
+const builtOf = (x: LibraryAction): Built => { const p = cleanPassive(x.passive); return { label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? { steps: [] }, ...(p ? { passive: p, gives: changesText(p.changes) } : {}) }; };
 const BUILT = "ct-action-builder";
 const emptyBuilt = (): Built => ({ label: "", text: "", action: { steps: [{ do: "atk" }] } });
 function keptBuilt(): Built {
   try {
     const b = JSON.parse(localStorage.getItem(BUILT) ?? "") as Built, action = cleanAction(b?.action);
-    if (action) return { label: String(b.label ?? ""), text: String(b.text ?? ""), action };
+    if (action) return { label: String(b.label ?? ""), text: String(b.text ?? ""), action, ...(b.passive ? { passive: b.passive } : {}), ...(typeof b.gives === "string" ? { gives: b.gives } : {}) };
   } catch { /* a new one */ }
   return emptyBuilt();
 }
 
 function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules: ActionRules; saves: string[]; unit: string; effects: string[]; resources: string[]; keep: (l: LibraryAction[]) => void }) {
-  const [b, setB] = useState<Built>(keptBuilt), { holds } = useSystem().system;
+  const [b, setB] = useState<Built>(keptBuilt), { holds, targets } = useSystem().system, degrees = targets.degrees.map(d => d.name);
   const library = rules.library, same = (x: LibraryAction) => x.label.toLowerCase() === b.label.trim().toLowerCase();
   const kept = library.some(same);
   const save = () => {
     const label = b.label.trim();
     if (!label) return toast(t("gm.actions.nameIt"), "err");
-    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown> };
+    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown>, ...(passiveOf(b) ? { passive: passiveOf(b)! } : {}) };
     if (JSON.stringify(item.action).length > ACTION_RULES.action) return toast(t("gm.actions.tooBig"), "err");
     if (!kept && library.length >= ACTION_RULES.library) return toast(t("gm.actions.listFull", { n: ACTION_RULES.library }), "err");
     keep(kept ? library.map(x => (same(x) ? item : x)) : [...library, item]);
@@ -392,14 +396,14 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
     </select>
   );
   const copy = async () => {
-    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(b.label, a, rules, b.text), null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(b.label, a, rules, b.text, passiveOf(b)), null, 2));
     toast(t("gm.actions.copied"), "ok");
   };
   return (
     <Section id="system-action-builder" title={t("gm.actions.builder")}>
       <div className="system-form action-builder">
         <Library rules={rules} editing={b.label} keep={keep}
-                 load={x => setB({ label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? emptyBuilt().action })} />
+                 load={x => setB(builtOf(x))} />
         <label>{t("gm.actions.name")}
           <input className="session-input-text" value={b.label} maxLength={80} onChange={e => setB(x => ({ ...x, label: e.target.value }))} />
         </label>
@@ -442,6 +446,15 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
             {pick(a.resisted, effects, v => put({ resisted: v }), t("gm.actions.resisted"))}
           </div>
         )}
+        {a.resist && [...new Set([...degrees, ...(a.degrees ?? []).map(d => d.degree)])].map(name => (
+          <div key={name} className="actions-row" title={t("gm.actions.degree.hint")}>
+            <span>{name}</span>
+            {pick(a.degrees?.find(d => d.degree === name)?.effect, effects, v => {
+              const left = (a.degrees ?? []).filter(d => d.degree !== name), all = v ? [...left, { degree: name, effect: v }] : left;
+              put({ degrees: all.length ? all : undefined });
+            }, name)}
+          </div>
+        ))}
         <div className="actions-row" title={t("gm.actions.upkeep.hint")}>
           <span>{t("gm.actions.upkeep")}</span>
           <input className="session-input-text actions-num" placeholder="—" aria-label={t("gm.actions.upkeep")} value={a.upkeep?.[0]?.formula ?? ""}
@@ -500,6 +513,9 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
         <CastOptions options={a.options ?? []} props={optionProps(a, rules, effects)} unit={costOf(filledAction(a, rules).cost?.[0]) ?? t("gm.actions.cost")} set={options => put({ options: options.length ? options : undefined })} />
         <label>{t("gm.actions.text")}
           <textarea className="session-input-text" rows={3} value={b.text} maxLength={2000} onChange={e => setB(x => ({ ...x, text: e.target.value }))} />
+        </label>
+        <label title={t("sheets.changesHint")}>{t("workshop.field.changes")}
+          <textarea className="session-input-text" rows={2} value={b.gives ?? ""} maxLength={4000} placeholder={t("sheets.changesExample").replace(/ ⏎ /g, "\n")} onChange={e => setB(x => ({ ...x, gives: e.target.value }))} />
         </label>
 
         <div className="action-preview" aria-label={t("gm.actions.preview")}>
@@ -649,7 +665,7 @@ function Library({ rules, editing, keep, load }: { rules: ActionRules; editing: 
   };
   const picked = async (id: number) => take(await libText(id));
   const copy = async (x: LibraryAction) => {
-    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(x.label, cleanAction(x.action) ?? { steps: [] }, rules, x.text), null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(entryOfAction(x.label, cleanAction(x.action) ?? { steps: [] }, rules, x.text, cleanPassive(x.passive)), null, 2));
     toast(t("gm.actions.copied"), "ok");
   };
   return (

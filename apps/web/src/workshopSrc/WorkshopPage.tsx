@@ -14,6 +14,7 @@ import { useLoad } from "../ui/useLoad";
 import { Builder } from "./Builder";
 import { emptyDraft, filled, type Draft } from "./draft";
 import type { Origin } from "./files";
+import { LayoutTab } from "./LayoutTab";
 import { Shelf } from "./Shelf";
 
 export function WorkshopPage() {
@@ -35,7 +36,7 @@ export function WorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="sheet-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["builder", "shelf"] as const;
+const TABS = ["builder", "layout", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 
 type Kept = { draft: Draft; origin: Origin; dirty: boolean };
@@ -57,9 +58,16 @@ function Workshop({ me }: { me: Me }) {
   const [asking, setAsking] = useState<{ draft: Draft; origin: Origin } | null>(null);
   useEffect(() => { localStorage.setItem(KEPT, JSON.stringify(state)); }, [state]);
 
-  const put = (draft: Draft, origin: Origin) => { setState({ draft, origin, dirty: false }); location.hash = "builder"; };
+  const put = (draft: Draft, origin: Origin) => { setState({ draft, origin, dirty: false }); if (tab === "shelf") location.hash = "builder"; };
   const load = (draft: Draft, origin: Origin, ask = true) => (ask && state.dirty ? setAsking({ draft, origin }) : put(draft, origin));
 
+  const making = {
+    ...state, load,
+    change: (f: (d: Draft) => Draft) => setState(s => ({ ...s, draft: f(s.draft), dirty: true })),
+    setOrigin: (origin: Origin) => setState(s => ({ ...s, origin, dirty: true })),
+    // what was changed while it was being saved is still to be saved
+    saved: (draft: Draft, origin: Origin) => setState(s => ({ ...s, origin, dirty: s.draft !== draft })),
+  };
   return (
     <div className="page-container workshop-page">
       <header className="profile-header">
@@ -85,10 +93,9 @@ function Workshop({ me }: { me: Me }) {
         </p>
       )}
       <section className="profile-panel" role="tabpanel" hidden={tab !== "builder"}>
-        <Builder draft={state.draft} origin={state.origin} dirty={state.dirty} load={load}
-                 change={f => setState(s => ({ ...s, draft: f(s.draft), dirty: true }))}
-                 setOrigin={origin => setState(s => ({ ...s, origin, dirty: true }))} />
+        <Builder {...making} />
       </section>
+      {tab === "layout" && <section className="profile-panel" role="tabpanel"><LayoutTab {...making} /></section>}
       <section className="profile-panel" role="tabpanel" hidden={tab !== "shelf"}>
         <Shelf edit={load} />
       </section>

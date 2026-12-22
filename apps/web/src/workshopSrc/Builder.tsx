@@ -27,18 +27,19 @@ const choicesOf = (f: DraftField, rules: ActionRules | null) => {
   return list ? list.options.map(o => o.name) : optionsOf(f);
 };
 
-type Props = {
+export type Props = {
   draft: Draft; origin: Origin; dirty: boolean;
   /** a change made here */
   change: (f: (d: Draft) => Draft) => void;
   /** another sheet in the workshop (new, opened, saved); `ask`: first ask whether to drop unsaved changes */
   load: (d: Draft, origin: Origin, ask?: boolean) => void;
   setOrigin: (o: Origin) => void;
+  /** the draft is now kept in your cloud, as this file */
+  saved: (d: Draft, origin: Origin) => void;
 };
 
-export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props) {
+export function Builder({ draft, origin, dirty, change, load, setOrigin, saved }: Props) {
   const t = useT();
-  const [opening, setOpening] = useState(false);
   const words = useWords();
   const setSection = (i: number, f: (s: DraftSection) => DraftSection) =>
     change(d => ({ ...d, sections: d.sections.map((s, k) => (k === i ? f(s) : s)) }));
@@ -49,7 +50,7 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props
     <Rules.Provider value={draft.rules ? rules.data : null}>
     <div className="workshop-builder">
       <div className="workshop-editor">
-        <Toolbar draft={draft} origin={origin} dirty={dirty} load={load} setOrigin={setOrigin} open={() => setOpening(true)} />
+        <Toolbar draft={draft} origin={origin} dirty={dirty} load={load} setOrigin={setOrigin} saved={saved} />
         <p className="profile-hint">{t("workshop.formulaHint")}</p>
         <div className="workshop-sheet-fields">
           <label>{t("workshop.sheetName")} <input className="session-input-text workshop-name" maxLength={80} value={draft.name}
@@ -72,7 +73,6 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin }: Props
         </label>
       </div>
       <Preview draft={draft} rules={draft.rules ? rules.data : null} />
-      {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o) => { load(d, o); setOpening(false); }} />}
     </div>
     </Rules.Provider>
   );
@@ -105,15 +105,17 @@ function useWords() {
 }
 type Words = ReturnType<typeof useWords>;
 
-function Toolbar({ draft, origin, dirty, load, setOrigin, open }: Omit<Props, "change"> & { open: () => void }) {
+/** New, open, share, save, download: over the editor and over the Layout tab. */
+export function Toolbar({ draft, origin, dirty, load, setOrigin, saved }: Omit<Props, "change">) {
   const t = useT();
+  const [opening, setOpening] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const fromFile = useAction(async (file: File) => { load(fromSheet(readSheet(await file.text())), { assetId: null, shared: false }); }, e => e.message);
   const replace = dirty ? { question: t("workshop.replaceAsk"), yes: t("workshop.replace") } : undefined;
   return (
     <div className="workshop-toolbar">
       <ActionButton className="grey-button" confirm={replace} act={() => load(emptyDraft(), { assetId: null, shared: false }, false)}>{t("workshop.new")}</ActionButton>
-      <button type="button" className="grey-button" onClick={open}>{t("workshop.open")}</button>
+      <button type="button" className="grey-button" onClick={() => setOpening(true)}>{t("workshop.open")}</button>
       <button type="button" className="grey-button" onClick={() => picker.current?.click()}>{t("workshop.openFile")}</button>
       <input ref={picker} type="file" accept="application/json,.json,.txt" hidden
              onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromFile.run(f); }} />
@@ -124,10 +126,11 @@ function Toolbar({ draft, origin, dirty, load, setOrigin, open }: Omit<Props, "c
       </label>
       <ActionButton className="gold-button" act={async () => {
         const id = await saveSheet(draft, origin);
-        load(draft, { ...origin, assetId: id }, false);
+        saved(draft, { ...origin, assetId: id });
         return { kind: "ok", text: t("workshop.saved") };
       }}>{t("workshop.save")}</ActionButton>
       <ActionButton className="grey-button" act={() => downloadSheet(draft)}>{t("workshop.download")}</ActionButton>
+      {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o) => { load(d, o); setOpening(false); }} />}
     </div>
   );
 }
@@ -221,7 +224,7 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
   const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
   const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : true);
   const name = (f: Field) => (isLabeled(f) && labels[f]?.trim()) || t(`workshop.field.${f}`);
-  const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn">, size = 10): ReactNode => asked(f) && (
+  const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn" | "changes">, size = 10): ReactNode => asked(f) && (
     <label key={f} title={f === "dtype" ? t("workshop.dtypeHint") : undefined}>{name(f)}
       <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
              onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
@@ -265,6 +268,18 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
       {asked("parts") && <Parts parts={e.parts} set={parts => set(x => ({ ...x, parts }))} />}
       {asked("cost") && <Costs cost={e.cost} set={cost => set(x => ({ ...x, cost }))} />}
       {asked("effects") && <Effects effects={e.effects} set={effects => set(x => ({ ...x, effects }))} />}
+      {asked("changes") && (
+        <div className="workshop-parts">
+          <span className="workshop-small">{t("workshop.field.changes")}</span>
+          <textarea className="session-input-text workshop-changes" rows={Math.max(2, e.changes.split("\n").length)} maxLength={4000} placeholder={t("sheets.changesExample").replace(/ ⏎ /g, "\n")} title={t("sheets.changesHint")}
+                    aria-label={t("workshop.field.changes")} value={e.changes}
+                    onChange={ev => set(x => ({ ...x, changes: ev.target.value, ...(ev.target.value.trim() && !x.changes.trim() && !x.check ? { check: true, on: true } : {}) }))} />
+          {!!e.changes.trim() && <>
+            <input className="session-input-text" size={12} maxLength={40} placeholder={t("workshop.group")} title={t("workshop.groupHint")} aria-label={t("workshop.group")} value={e.group} onChange={ev => set(x => ({ ...x, group: ev.target.value }))} />
+            <input className="session-input-text" size={12} maxLength={40} placeholder={t("sheets.oneAtATime")} title={t("sheets.oneAtATimeHint")} aria-label={t("sheets.oneAtATime")} value={e.one} onChange={ev => set(x => ({ ...x, one: ev.target.value }))} />
+          </>}
+        </div>
+      )}
       <div className="workshop-fields">
         <label title={t("workshop.switchHint")}><input type="checkbox" checked={e.check} onChange={ev => set(x => ({ ...x, check: ev.target.checked, on: ev.target.checked }))} /> {t("workshop.switch")}</label>
         {e.check && <label><input type="checkbox" checked={e.on} onChange={ev => set(x => ({ ...x, on: ev.target.checked }))} /> {t("workshop.on")}</label>}

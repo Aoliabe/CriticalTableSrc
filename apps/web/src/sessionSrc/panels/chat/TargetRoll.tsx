@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -17,8 +17,8 @@ import implodeIcon from "../../../../assets/implodeIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
-import { withBonus } from "../../../shared/effectMods";
-import { answerOpposed, answerSave, changeToken, diceOnSheet, extraDamage, removeDrawing, rollOnTargets, say, spendReaction, withEffects } from "../../store/actions";
+import { degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
+import { answerOpposed, answerSave, askedLuck, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -28,7 +28,7 @@ import { saidInLibrary } from "../../../shared/sheet/action";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
 import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
-import { t as tr } from "../../../i18n/i18n";
+import { t as tr, tEvery } from "../../../i18n/i18n";
 import { costName } from "../../../shared/turnWords";
 
 export function TargetRoll({ at }: { at: Aim }) {
@@ -213,6 +213,9 @@ export function TargetRoll({ at }: { at: Aim }) {
   const [saveOn, setSaveOn] = useState(() => at.resist?.onSuccess === "none" || at.resist?.onSuccess === "half" ? at.resist.onSuccess : at.resist?.outcome ? `o:${at.resist.outcome}` : "");
   // the effect left on who resists, instead of the roll's
   const [resisted, setResisted] = useState(at.resisted ?? "");
+  // and by how far its save passed or failed (System -> Rolls "Degrees of a save"): the effect each degree puts instead
+  const [byDegree, setByDegree] = useState<{ degree: string; effect: string }[]>(at.degrees ?? []);
+  const degreeEffects = from.degrees.flatMap(d => { const x = byDegree.find(y => same(y.degree, d.name)); return x?.effect ? [{ degree: d.name, name: x.effect }] : []; });
   // the roller keeps it going (System -> Effects "Held by the caster"): what it puts on ends with that
   const holds = useTable(s => s.system.holds), [hold, setHold] = useState(at.hold ?? "");
   const outcomes = useMemo(() => { const names = outcomeLists(tableRules()).flatMap(l => l.options.map(o => o.name));
@@ -239,6 +242,8 @@ export function TargetRoll({ at }: { at: Aim }) {
   const [keepArea, setKeepArea] = useState(false), [drawnArea, setDrawnArea] = useState<string | null>(null);
   // "only inside area": the kept area's effects work only on the turns their bearer stands in it
   const [onlyInside, setOnlyInside] = useState(false);
+  // "reach anyone who enters": not only the targets picked (those in it now and not picked are spared)
+  const [anyone, setAnyone] = useState(false);
   const [followMe, setFollowMe] = useState(false), followed = useRef(table.getState().areaFollows);
   const keep = (on: boolean) => { setKeepArea(on); if (on) limitTargets(null); };
   const follow = (on: boolean) => { setFollowMe(on); if (on) keep(true); table.setState({ areaFollows: on || followed.current, followToken: on ? roller : null }); };
@@ -319,6 +324,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     else if (!saveName.trim() || mine) {
       const r = said?.resist, o = r?.outcome ? `o:${r.outcome}` : r?.onSuccess === "none" || r?.onSuccess === "half" ? r.onSuccess : "";
       filledSave.current = { save: r?.save ?? "", dc: r?.dc ?? "", on: o, resisted: said?.resisted ?? "" };
+      setByDegree(said?.degrees ?? []);
       setSaveName(r?.save ?? ""); setSaveDc(r?.dc ?? ""); setSaveOn(o); setResisted(said?.resisted ?? "");
     } else if (!resisted && said?.resisted && same(said.resist?.save ?? saveName, saveName)) setResisted(said.resisted);
     // (a cast already going has its each-turn cost)
@@ -336,7 +342,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   };
   // what the effects' formulas ask of the roller ("5+%CHA"): a resource's value, or a sheet roll's fixed part; one it hasn't counts 0
   const made = (name: string) => known.find(k => same(k.name, name));
-  const refs = (name: string) => [made(name), made(resisted)].flatMap(formulasOf).flatMap(refsOf);
+  const refs = (name: string) => [made(name), made(resisted), ...degreeEffects.map(d => made(d.name))].flatMap(formulasOf).flatMap(refsOf);
   const valueOf = (ref: string): number | undefined => {
     const own = Object.entries(at.given ?? {}).find(([k]) => same(k, ref));     // the action's own field first (Bênção's Bônus)
     if (own) return own[1];
@@ -348,7 +354,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     return roll ? fixedPart(roll.roll) : undefined;
   };
   /** a parameter's default, when neither the action nor the sheet gives it */
-  const byDefault = (ref: string, name: string) => [made(name), made(resisted)].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
+  const byDefault = (ref: string, name: string) => [made(name), made(resisted), ...degreeEffects.map(d => made(d.name))].flatMap(m => m?.params ?? []).find(p => same(p.name, ref))?.default;
   // the effects' parameters of words ("Elemento"): typed here, else the action's field of that name, else the parameter's own
   const [said, setSaid] = useState<Record<string, string>>({});
   const wordsOf = (name: string) => textParams(made(name));
@@ -413,7 +419,9 @@ export function TargetRoll({ at }: { at: Aim }) {
   // that has none, a fireball, isn't an attack), each with an × to leave it out
   const [fxOff, setFxOff] = useState<string[]>([]), fxKey = (x: { name: string; type: string }) => `${x.name}|${x.type}`;
   const attacking = way === "hurt" && !noDamage && !opposing && !noTest && (defends ? at.action === undefined || !!at.hit || !!fromSheet || !!withAttack : !!at.hit || !!fromSheet || (byItself && !!withAttack));
-  const fxDamage = attacking && roller ? extraDamage(roller, fromSheet).filter(x => !fxOff.includes(fxKey(x))).slice(0, Math.max(0, MAX_DAMAGE_PARTS - 1 - more.length)) : [];
+  // (and what the effects on its targets add to it, for those alone: a mark)
+  const fxDamage: (ExtraDamage & { only?: string[] })[] = attacking && roller ? [...extraDamage(roller, fromSheet), ...marksOn(targets, roller, tagged)]
+    .filter(x => !fxOff.includes(fxKey(x))).slice(0, Math.max(0, MAX_DAMAGE_PARTS - 1 - more.length)) : [];
   // the damage of a critical (the first part's): filled by the system's rule (System -> Criticals) until the user types one; empty: the damage times the multiplier
   const [critTyped, setCritTyped] = useState<string | null>(null);
   const critAuto = (() => {
@@ -423,17 +431,22 @@ export function TargetRoll({ at }: { at: Aim }) {
   })();
   const critDice = critTyped ?? critAuto;
   // advantage or disadvantage on the attack's or the save's test (when the system allows it): its main dice, rolled one more, keep the best or the worst
-  const mayLuck = useTable(s => s.system.rolls.advantage) && !pool, [asked, setLuck] = useState<Luck>(null), luck = mayLuck ? asked : null;
+  const mayLuck = useTable(s => s.system.rolls.advantage), [luck, setLuck] = useState<Luck>(null);
+  // and what the roller's effects say of it, by the roll's names; what's on each target the server adds
+  const luckNames = way === "save" ? [withSave, at.answer ? at.label : ""] : opposing ? [withAttack, fromSheet] : [withAttack, fromSheet, ...tEvery("effects.attackRolls")];
+  const fxLuck = roller ? rollerLuck(roller, luckNames.filter(Boolean)) : null, clicked = askedLuck(luck);
+  const lucks = { better: clicked.better + (fxLuck?.better ?? 0), worse: clicked.worse + (fxLuck?.worse ?? 0) }, net = netLuck(rolls, lucks);
   // ("45" or "6" typed is a check there, as in the chat)
-  const withLuck = (typed: string) => { const dice = byItself ? readRoll(rolls, typed) : typed; return luckOn(dice); };
-  const luckOn = (dice: string) => (luck ? sheetRoll(rolls, dice.trim(), luck) : dice.trim());
+  const asCheck = (typed: string) => (byItself ? readRoll(rolls, typed) : typed).trim();
+  const withLuck = (typed: string) => (net ? sheetRoll(rolls, asCheck(typed), net) : asCheck(typed));
   const luckRow = (dice: string) => mayLuck && (
     <div className="target-roll-row target-roll-line" role="radiogroup" aria-label={tr("chat.luck")}>
       {([[null, "chat.luckNormal"], ["dis", "sheets.disadvantage"], ["adv", "sheets.advantage"]] as const).map(([l, key]) => (
         <button key={key} type="button" role="radio" aria-checked={luck === l} className={`grey-button target-roll-luck ${l ?? "normal"}${luck === l ? " on" : ""}`}
                 onClick={() => setLuck(l)}>{tr(key)}</button>
       ))}
-      {luck && dice.trim() && <small className="target-roll-formula">{withLuck(dice) === dice.trim() ? tr("chat.luckNotMain") : withLuck(dice)}</small>}
+      {!!fxLuck?.from.length && <small className="target-roll-formula">{luckText(fxLuck)}</small>}
+      {!!net && dice.trim() && <small className="target-roll-formula">{withLuck(dice) === asCheck(dice) ? tr("chat.luckNotMain") : withLuck(dice)}</small>}
     </div>
   );
 
@@ -465,27 +478,28 @@ export function TargetRoll({ at }: { at: Aim }) {
     const alone = way === "effect", names = effects.filter(e => e.name.trim()).map(e => e.name).join(", ");
     const said = told(alone ? label && label !== at.label ? label : names || label : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...own] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
-    const rest: (Part & { once?: true })[] = [...own, ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }) }))];
+    const rest: (Part & { once?: true; only?: string[] })[] = [...own, ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
-    const attacks = hurts && tested && (opposing || !noTest) && withLuck(solve(attack));
+    const attacks = hurts && tested && (opposing || !noTest) && asCheck(solve(attack));
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
     // the effects keep the action's DC, as it stands here
     const typed = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, keptDc = Number.isFinite(typed) ? Math.round(typed) : at.dc;
     const put = effects.filter(e => e.name.trim()), putNames = put.flatMap(e => [e.name, ...(e.with ?? [])]);
-    const saveFor = !opposing && way !== "heal" && saveName.trim() ? { save: saveName.trim(), ...(resisted ? { onSave: resisted } : {}) } : {};
+    const saveFor = !opposing && way !== "heal" && saveName.trim() ? { save: saveName.trim(), ...(resisted ? { onSave: resisted } : {}), ...(degreeEffects.length ? { onDegree: degreeEffects } : {}) } : {};
     if (!sends) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
-      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks && opposing ? { attack: attacks, vs } : attacks ? { attack: attacks, ...(defenses.length > 1 && rolls.way !== "under" ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
+      await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks && (lucks.better || lucks.worse) ? { luck: lucks } : {}), ...(attacks && opposing ? { attack: attacks, vs } : attacks ? { attack: attacks, ...(defenses.length > 1 && rolls.way !== "under" ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
-      ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}), ...(p.once ? { once: p.once } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
+      ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}), ...(p.once ? { once: p.once } : {}), ...(p.only ? { only: p.only } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
       effects: put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...saveFor })), ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
       ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}), ...(roller && lasting && at.cast ? { cast: at.cast } : {}),
-      ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
+      ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)),
+        ...(anyone ? { anyone: true, spare: tokensIn(drawnArea).filter(id => !table.getState().targets.includes(id)) } : {}), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
     }
     close();
   }, err => err.message);
@@ -612,6 +626,15 @@ export function TargetRoll({ at }: { at: Aim }) {
             )}
           </div>
         )}
+        {asksSave && big && mayEffect && effects.length > 0 && saveName.trim() && !opposing && way !== "save" && way !== "heal" && from.degrees.map(d => (
+          <div key={d.name} className="target-roll-row"><span className="target-roll-caption" title={degreeText(d)}>{d.name}</span>
+            <select className="select-dropdown" aria-label={d.name} title={degreeText(d)} value={made(degreeEffects.find(x => x.degree === d.name)?.name ?? "")?.name ?? ""}
+                    onChange={e => setByDegree(all => [...all.filter(x => !same(x.degree, d.name)), ...(e.target.value ? [{ degree: d.name, effect: e.target.value }] : [])])}>
+              <option value="">{tr("chat.targetSave.leaves.degree")}</option>
+              {known.map(k => <option key={k.name} value={k.name}>{k.name}</option>)}
+            </select>
+          </div>
+        ))}
         {way === "hurt" && critical && !noTest && !opposing && big && (
           <div className="target-roll-row target-roll-line"><span className="target-roll-caption">{tr("chat.critical")}</span>
             <input className="session-input-text target-roll-turns" type="number" min={lowest} max={highest} title={tr(rolls.way === "under" ? "chat.criticalUpTo" : "chat.criticalFrom")}
@@ -670,7 +693,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         ))}
         {fxDamage.map(x => (
           <div key={fxKey(x)} className="target-roll-row target-roll-line">
-            <span>+{x.dice} {x.type} <small>({x.name})</small></span>
+            <span>+{x.dice} {x.type} <small>({x.name}{x.only && targets.length > x.only.length ? `: ${x.only.map(id => tokens[id]?.name || "?").join(", ")}` : ""})</small></span>
             <button type="button" className="grey-button" aria-label={`${tr("chat.removeDamage")}: ${x.name}`} title={tr("chat.removeDamage")} onClick={() => setFxOff(all => [...all, fxKey(x)])}>×</button>
           </div>
         ))}
@@ -801,6 +824,7 @@ export function TargetRoll({ at }: { at: Aim }) {
               <label className="gp-check target-roll-check"><input type="checkbox" checked={keepArea} disabled={followMe} onChange={e => keep(e.target.checked)} /> {tr("chat.keepArea")}</label>
               <label className="gp-check target-roll-check" title={tr("chat.followMeHint")}><input type="checkbox" checked={followMe} onChange={e => follow(e.target.checked)} /> {tr("chat.followMe")}</label>
               {keepArea && <label className="gp-check target-roll-check" title={tr("chat.onlyInsideHint")}><input type="checkbox" checked={onlyInside} onChange={e => setOnlyInside(e.target.checked)} /> {tr("chat.onlyInside")}</label>}
+              {keepArea && <label className="gp-check target-roll-check" title={tr("chat.anyoneEntersHint")}><input type="checkbox" checked={anyone} onChange={e => setAnyone(e.target.checked)} /> {tr("chat.anyoneEnters")}</label>}
             </span>}
           </div>
           {choosing && drawing && !area && <AreaShapes />}
@@ -835,7 +859,7 @@ export function TargetRoll({ at }: { at: Aim }) {
           <button type="button" className="gold-button" disabled={busy || !test.trim()} onClick={() => void run(false)}>{tr("chat.roll")}</button>
         ) : (<>
           {!alone && <button type="button" className="grey-button" disabled={busy || !filled} onClick={() => void run(false)}>{tr("chat.rollWithoutTargets")}</button>}
-          <button type="button" className="gold-button" disabled={busy || (alone ? !effects.length && !removes.length : !filled && !noDamage) || !shown.length || !picked.length}
+          <button type="button" className="gold-button" disabled={busy || (alone ? !effects.length && !removes.length : !filled && !noDamage) || (!shown.length && !(keepArea && anyone && drawnArea)) || !picked.length}
                   onClick={() => void run(true)}>{tr(alone && !effects.length ? "chat.removeEffects" : alone ? "chat.putEffects" : "chat.roll")}</button>
         </>)}
       </div>

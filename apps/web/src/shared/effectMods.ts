@@ -1,10 +1,36 @@
 // effectMods.ts — what the effects on a token add to or take from one of its sheet's rolls: the master's effects
 // (System -> Effects, kept on the table as `system.effects`) are matched by name, and their changes by the roll's name.
-import { adds, goalIn, resolveValue, textsIn, type Texts, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
+import { type SaveDegree, adds, against, goalIn, luckOf, resolveValue, setText, textsIn, type EffectMod, type Lucks, type Texts, valueText, type EffectValue, type Resource, type TableEffect, type Vars } from "@criticaltable/shared";
+import { t } from "../i18n/i18n";
 import type { SheetFx } from "./sheet/json";
 
 /** `bonus`: the numbers, added up; `dice`: the dice the effects add ("+1d4", "-1d6"), rolled with the roll. */
 export type Bonus = { bonus: number; dice: string[]; from: { name: string; value: EffectValue }[] };
+
+/** What the effects on a token do to one of its rolls (`names`) besides numbers: better, worse, and by which effects. */
+export type RollLuck = Lucks & { from: { name: string; luck: "better" | "worse" }[] };
+export function effectLuck(onToken: { name: string; texts?: Texts }[], made: TableEffect[], names: string[]): RollLuck {
+  const these = new Set(names.map(n => n.trim().toLowerCase())), counts = (m: { rollable: string; at?: true }) => !m.at && these.has(m.rollable.trim().toLowerCase());
+  const from = new Map<string, RollLuck["from"][number]>();
+  for (const e of onToken) {
+    const one = luckOf([e], made, counts);
+    for (const luck of ["better", "worse"] as const) if (one[luck]) from.set(`${e.name.toLowerCase()}|${luck}`, { name: e.name, luck });
+  }
+  return { ...luckOf(onToken, made, counts), from: [...from.values()] };
+}
+/** "▼ Blinded": what makes a roll better or worse. */
+export const luckText = (l: Pick<RollLuck, "from">) => l.from.map(f => `${f.luck === "better" ? "▲" : "▼"} ${f.name}`).join(", ");
+/** "Failed by 5 or more: double damage, no effects": a degree of a save, as it's told. */
+export const degreeText = (d: SaveDegree) => [t(d.made ? "gm.degrees.madeBy" : "gm.degrees.failedBy", { n: d.by }),
+  [d.damage && t(`gm.degrees.damage.${d.damage}`), d.effects && t(`gm.saveEffects.${d.effects}`)].filter(Boolean).join(", ")].filter(Boolean).join(": ");
+/** One change of an effect, as it's told: "Stealth −2", "+1d6 Fire", "Strength = 19", "Attack rolls: disadvantage". */
+export function modText(m: EffectMod): string {
+  if (m.at) return (m.luck ? t(m.rollable ? `effects.at.${m.luck}Tag` : `effects.at.${m.luck}`, { tag: m.rollable })
+    : t(m.rollable ? "effects.at.damageTag" : "effects.at.damage", { tag: m.rollable, dice: `${setText(m.value)} ${m.type ?? ""}`.trim() })) + (m.mine ? ` (${t("effects.at.mine")})` : "");
+  if (m.luck) return t(`effects.luck.${m.luck}`, { name: m.rollable });
+  if (m.set) return `${m.rollable} = ${setText(m.value).replace(/^-/, "−")}`;
+  return `${m.rollable} ${valueText(m.value).replace(/^-/, "−")}${m.type ? ` ${m.type}` : ""}`;
+}
 
 /** What a value is worth, to pick the biggest of a group: a number, or its dice's average ("1d4" is 2.5). */
 export function worth(v: EffectValue): number {
@@ -42,7 +68,7 @@ export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts 
     if (!e || seen.has(key)) continue;
     seen.add(key);
     // a formula ("+%CHA"): with the values of whoever put it on, as they were then
-    for (const m of e.mods) if (!m.type && these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
+    for (const m of e.mods) if (!m.type && !m.set && !m.luck && these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
   }
   const keep = grouped(all), counted = all.filter((_, i) => keep(i));
   const from: Bonus["from"] = [], dice: string[] = [];
@@ -71,12 +97,32 @@ export function effectDamage(onToken: { name: string; vars?: Vars; texts?: Texts
     if (!e || seen.has(key)) continue;
     seen.add(key);
     for (const m of e.mods) {
-      const value = m.type && these.has(m.rollable.trim().toLowerCase()) ? resolveValue(m.value, vars) : 0;
+      const value = m.type && !m.at && these.has(m.rollable.trim().toLowerCase()) ? resolveValue(m.value, vars) : 0;
       if (value && adds(value)) all.push({ name: e.name, type: m.type!, group: e.group, key: m.type!.toLowerCase(), value });
     }
   }
   const keep = grouped(all);
   return all.filter((_, i) => keep(i)).map(({ name, type, value }) => ({ name, type, dice: String(value).replace(/^\+/, "") }));
+}
+/** Damage the effects on some targets add to an attack at them (a mark: "+1d6 Force" from whoever put it on), each with the targets that
+ *  take it; `tags`: the attack's. Of one stacking group, only the biggest of each type on each target. */
+export function markDamage(targets: { id: string; effects: { name: string; vars?: Vars; texts?: Texts; src?: string }[] }[], made: TableEffect[], tags: string[], roller: string): (ExtraDamage & { only: string[] })[] {
+  const book = new Map(made.map(e => [e.name.toLowerCase(), e])), out: (ExtraDamage & { only: string[] })[] = [];
+  for (const { id, effects } of targets) {
+    const all = effects.flatMap(x => {
+      const e = textsIn(book.get(x.name.trim().toLowerCase()), x.texts);
+      return (e?.mods ?? []).flatMap(m => {
+        const value = m.type && against(m, tags, roller, x.src) ? resolveValue(m.value, x.vars) : 0;
+        return value && adds(value) ? [{ name: e!.name, type: m.type!, group: e!.group, key: m.type!.toLowerCase(), value }] : [];
+      });
+    });
+    const keep = grouped(all);
+    for (const { name, type, value } of all.filter((_, i) => keep(i))) {
+      const dice = String(value).replace(/^\+/, ""), had = out.find(o => o.name === name && o.type === type && o.dice === dice);
+      if (had) had.only.push(id); else out.push({ name, type, dice, only: [id] });
+    }
+  }
+  return out;
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -106,18 +152,20 @@ export const withEffectsRoll = (roll: string, b: Pick<Bonus, "bonus" | "dice">) 
 /**
  * What the effects on a token do to its sheet's entries (json.ts liveSheet): a number one adds to a name (dice join the roll only,
  * when it's rolled), and what one gives a resource while it lasts to the entry of that name (a bar's max; with "both", its now too).
- * `skip`: names that are every roll of a kind ("Attack rolls"), not an entry.
+ * One that sets a number ("Strength is 19") goes first. `skip`: names that are every roll of a kind ("Attack rolls"), not an entry.
  */
 export function sheetFx(onToken: { name: string; vars?: Vars; texts?: Texts; gave?: Record<string, number> }[], made: TableEffect[], resources: Resource[], skip: string[] = []): SheetFx[] {
   const book = new Map(made.map(e => [e.name.toLowerCase(), e])), seen = new Set<string>(), out: SheetFx[] = [];
   const skipped = new Set(skip.map(n => n.trim().toLowerCase()));
-  const mods: { ref: string; name: string; group?: string; key: string; value: number }[] = [];
+  const mods: { ref: string; name: string; group?: string; key: string; value: number }[] = [], sets: SheetFx[] = [];
   for (const { name, vars, texts, gave } of onToken) {
     const key = name.trim().toLowerCase(), e = textsIn(book.get(key), texts);
     if (!e || seen.has(key)) continue;
     seen.add(key);
     for (const m of e.mods) {
+      if (m.luck) continue;                                                    // better or worse is the roll's, not a number
       const v = resolveValue(m.value, vars), ref = m.rollable.trim().toLowerCase();
+      if (m.set) { if (typeof v === "number") sets.push({ ref: m.rollable, part: "value", name: e.name, n: v, set: true }); continue; }
       if (!m.type && typeof v === "number" && v && !skipped.has(ref)) mods.push({ ref: m.rollable, name: e.name, group: e.group, key: ref, value: v });
     }
     for (const [id, n] of Object.entries(gave ?? {})) {
@@ -130,5 +178,5 @@ export function sheetFx(onToken: { name: string; vars?: Vars; texts?: Texts; gav
   }
   // of one group's effects, only the biggest bonus and penalty to each entry
   const keep = grouped(mods);
-  return [...mods.flatMap((m, i) => (keep(i) ? [{ ref: m.ref, part: "value" as const, name: m.name, n: m.value }] : [])), ...out];
+  return [...sets, ...mods.flatMap((m, i) => (keep(i) ? [{ ref: m.ref, part: "value" as const, name: m.name, n: m.value, ...(m.group ? { group: m.group } : {}) }] : [])), ...out];
 }

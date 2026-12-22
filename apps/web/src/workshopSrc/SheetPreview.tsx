@@ -1,21 +1,26 @@
 // SheetPreview.tsx — a sheet as the tables show it (the same look as the profile's sheet window), only to look at: what the workshop
 // is making, or a sheet on the shelf. Formulas show what they come to; one that can't be worked out is marked, with why.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
-import { isOff, type JsonSheet, type SheetRules } from "../shared/sheet/json";
+import { isOff, liveSheet, type JsonSheet, type SheetRules } from "../shared/sheet/json";
 import { withEdits } from "../shared/sheet/jsonEdits";
-import { AttackNotes, partsText, wrongText } from "../ui/sheets/JsonSheetForm";
+import { AttackNotes, changesNote, partsText, wrongText } from "../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../ui/sheets/SheetTable";
+import { Sections, sectionDrawn, sheetDrawn } from "../ui/sheets/Looked";
+
+/** What the Layout tab adds to a section: to be picked, dragged, resized (`inside`: what it draws in it). */
+export type Frame = (i: number) => HTMLAttributes<HTMLElement> & { inside?: ReactNode };
 
 /** `rules`: the system's action kinds and lists, for sections of a kind and columns from a list. */
-export function SheetPreview({ sheet: read, rules }: { sheet: JsonSheet; rules?: SheetRules }) {
+export function SheetPreview({ sheet: read, rules, frame }: { sheet: JsonSheet; rules?: SheetRules; frame?: Frame }) {
   const t = useT();
-  const sheet = useMemo(() => withEdits(read, {}, rules), [read, rules]);
+  const sheet = useMemo(() => liveSheet(withEdits(read, {}, rules), []).sheet, [read, rules]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
   return (
-    <div className="json-sheet">
+    <div {...sheetDrawn(sheet)}>
       <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      <Sections of={sheet}>
       {sheet.sections.map((s, i) => {
         const rows: TableRow[] = s.entries.map((e, j) => {
           const k = `${i}.${j}`, shown = open.has(k), box = e.parts?.find(p => p.check);
@@ -32,7 +37,7 @@ export function SheetPreview({ sheet: read, rules }: { sheet: JsonSheet; rules?:
               ) : e.label}
             </>,
             bodyProps: { className: [e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : ""].filter(Boolean).join(" ") || undefined,
-              title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.wrong && wrongText(e.wrong)].filter(Boolean).join("\n") || undefined },
+              title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.wrong && wrongText(e.wrong), changesNote(e)].filter(Boolean).join("\n") || undefined },
             body: <>
               {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
               {e.value === undefined && e.max !== undefined && <span>{fieldTag(s, "max")}{e.max}</span>}
@@ -42,14 +47,17 @@ export function SheetPreview({ sheet: read, rules }: { sheet: JsonSheet; rules?:
               {e.kind === "attack" && <AttackNotes entry={e} />}
             </> };
         });
+        const drawn = sectionDrawn(sheet, s.look), { inside, className, ...framed } = frame?.(i) ?? {};
         return (
-          <section key={i} className="json-section">
+          <section key={i} {...framed} {...drawn} className={[drawn.className, className].filter(Boolean).join(" ")}>
+            {inside}
             {s.title && <h3>{s.title}</h3>}
             {s.fields?.length ? <SheetTable section={s} rows={rows} /> : <SheetList section={s} rows={rows} />}
           </section>
         );
       })}
-      {sheet.notes && <section className="json-section"><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      </Sections>
     </div>
   );
 }

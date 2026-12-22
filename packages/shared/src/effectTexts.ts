@@ -10,7 +10,7 @@ export type Texts = Record<string, string>;
 export const EFFECT_TEXTS = { each: 8, made: 12 } as const;
 
 /** What of a master's effect may call its words. */
-type Worded = { params?: EffectParam[]; mods?: { rollable: string; type?: string }[]; res?: { resource: string; when?: string; part?: string; type?: string }[];
+type Worded = { params?: EffectParam[]; mods?: { rollable: string; type?: string; set?: true }[]; res?: { resource: string; when?: string; part?: string; type?: string }[];
   includes?: string[]; turn?: { part: string }[]; group?: string; self?: string };
 
 /** The parameters of words of an effect. */
@@ -62,7 +62,8 @@ function each<T>(items: readonly T[] | undefined, key: (x: T) => string, put: (x
   return out;
 }
 
-const oneMod = (m: { rollable: string; type?: string }) => `${m.rollable}|${m.type ?? ""}`;
+/** What tells an effect's changes apart: the roll's name, and what it does to it. */
+export const modKey = (m: { rollable: string; type?: string; set?: true; luck?: string; at?: true; mine?: true }) => `${m.rollable}|${(m.type ?? "").toLowerCase()}${m.set ? "|=" : ""}${m.luck || m.at ? `|${m.at ? "@" : ""}${m.mine ? "mine:" : ""}${m.luck ?? ""}` : ""}`;
 const oneRes = (r: { resource: string; when?: string; part?: string; type?: string }) => `${r.resource}|${r.when}|${r.part}|${r.type ?? ""}`;
 const made = new WeakMap<object, Map<string, unknown>>();
 /** The master's effect as the words told make it (`texts`; a parameter none told: its own). Itself when it has no words. */
@@ -78,7 +79,7 @@ export function textsIn<T extends Worded>(e: T | undefined, texts: Texts | undef
   const one = (s: string | undefined) => (s === undefined ? undefined : fill(s, said)[0]);
   const group = one(e.group), self = one(e.self);
   const out: T = { ...e,
-    ...(e.mods ? { mods: each(each(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), said, oneMod), m => m.type ?? "", (m, type) => (type ? { ...m, type } : m), said, oneMod) } : {}),
+    ...(e.mods ? { mods: each(each(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), said, modKey), m => m.type ?? "", (m, type) => (type ? { ...m, type } : m), said, modKey) } : {}),
     ...(e.res ? { res: each(each(e.res, r => r.resource, (r, resource) => ({ ...r, resource }), said, oneRes), r => r.type ?? "", (r, type) => (type ? { ...r, type } : r), said, oneRes) } : {}),
     ...(e.includes ? { includes: each(e.includes, x => x, (_, s) => s, said) } : {}),
     ...(e.turn ? { turn: each(e.turn, c => c.part, (c, part) => ({ ...c, part }), said) } : {}),

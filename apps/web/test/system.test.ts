@@ -59,7 +59,7 @@ describe("a check", () => {
     expect([d20, under, pool, three].map(r => initiativeRoll("+3", mainDice(r)))).toEqual(["1d20+3", "1d100+3", "1d10+3", "3d6+3"]);
   });
   it("is cleaned, with a critical its dice can show", () => {
-    expect(cleanSystem({ rolls: { count: 9, die: 7, way: "x", success: 99, advantage: "no" } }).rolls).toEqual({ count: 5, die: 20, way: "total", success: 20, advantage: true, explode: false });
+    expect(cleanSystem({ rolls: { count: 9, die: 7, way: "x", success: 99, advantage: "no" } }).rolls).toEqual({ count: 5, die: 20, way: "total", success: 20, advantage: true, luck: "cancel", luckDice: 1, explode: false });
     const s = cleanSystem({ rolls: { count: 1, die: 100, way: "under" }, criticals: { threat: 300 } });
     expect(s.criticals.threat).toBe(99);
     expect(cleanSystem({ rolls: { die: 12 } }).criticals.threat).toBe(12);
@@ -80,7 +80,7 @@ it("the table measures in its own unit", () => {
 
 it("keeps the master's effects named once, each with something it changes", () => {
   expect(cleanTableEffects([{ name: " A  very long effect name, longer than a token's ", mods: [{ rollable: "Will", value: 2.7 }, { rollable: "", value: 1 }, { rollable: "Fort", value: 0 }] },
-    { name: "a very long effect name, longer than a token's", mods: [] }, { name: 7 }, null])).toEqual([{ name: "A very long effect name,", mods: [{ rollable: "Will", value: 2 }] }]);
+    { name: "a very long effect name, longer than a token's", mods: [] }, { name: 7 }, null])).toEqual([{ name: "A very long effect name, longer than a t", mods: [{ rollable: "Will", value: 2 }] }]);
   expect(cleanTableEffects("x")).toEqual([]);
 });
 

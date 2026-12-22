@@ -115,7 +115,7 @@ export function createDrawingService({ scenes, live, knowers, sees, gone: told, 
     aim(sessionId: string, scene: Scene, id: string, aims: AreaAim[]) {
       const d = scene.drawings.find(x => x.id === id);
       if (!d) return;
-      const aim = aims.filter(a => a.wait.length), { aim: _was, ...rest } = d, now: Drawing = { ...rest, ...(aim.length ? { aim } : {}) };
+      const aim = aims.filter(a => a.wait.length || a.but), { aim: _was, ...rest } = d, now: Drawing = { ...rest, ...(aim.length ? { aim } : {}) };
       scene.drawings = scene.drawings.map(x => (x === d ? now : x));
       scenes.saveSoon(sessionId, scene);
       hears(sessionId, scene, now).emit("draw:added", now);

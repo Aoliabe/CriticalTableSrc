@@ -3,7 +3,9 @@
 // docs/character-sheet-json.md. Nothing here knows of the table.
 import { cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
-import { FormulaError, calc, formulaLike, nameKey, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
+import { cleanSectionLook, cleanSheetLook, type SectionLook, type SheetLook } from "./look";
 import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
@@ -35,8 +37,11 @@ export type JsonEntry = AttackSetup & {
   /** in a kind's section: the system's saved action it is, by name ("Bola de Fogo"). At a table whose system has it, its fields,
    *  steps and text take the place of the file's (a converted sheet's guesses); a table without it uses the file's */
   from?: string;
-  /** what it changes in the sheet's actions while it counts (no box, or ticked): `{ "kind": "Magia", "dc": "+2" }` (action.ts) */
+  /** what it changes while it counts (no box, or ticked): the sheet's actions, `{ "kind": "Magia", "dc": "+2" }` (action.ts), and
+   *  its numbers, `{ "changes": [{ "to": "Força", "add": "+2" }] }` (changes.ts) */
   passive?: Passive;
+  /** worked out: its changes that couldn't be made, and why */
+  changeWrong?: ChangeWrong[];
   /** what its roll adds up from (a skill: attribute, training, others…); when given, `roll` is their sum */
   parts?: JsonPart[];
   /**
@@ -102,6 +107,8 @@ export type Labeled = (typeof LABELED)[number];
 export type JsonSection = {
   title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; addable?: boolean;
   kind?: string;
+  /** how it looks, where it differs from the sheet's */
+  look?: SectionLook;
   totals?: Record<string, number>;
 };
 /** What a sheet takes of its table's system: the kinds and lists of its actions. */
@@ -109,13 +116,12 @@ export type SheetRules = Pick<ActionRules, "lists" | "kinds">;
 /** Whether players may add and remove entries in this section: the sheet's marked sections only, or all when none is marked. */
 export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addable?: boolean }) =>
   sheet.sections.some(x => x.addable) ? !!s.addable : true;
-export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; sections: JsonSection[] };
+export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[] };
 
 const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
-const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && /^[+-]?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : undefined);
 
 /** Reads and checks a sheet; what doesn't fit is left out, a file that isn't one is refused. */
 export function parseSheetJson(text: string): JsonSheet {
@@ -203,17 +209,17 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       list.push(out);
       entries++;
     }
-    const columns = num(s.columns);
+    const columns = num(s.columns), look = cleanSectionLook(s.look);
     const labels: Partial<Record<Labeled, string>> = {};
     for (const k of LABELED) { const l = str(s.labels?.[k], LIMIT.field); if (l) labels[k] = l; }
     sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
-      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}), ...(kind ? { kind } : {}) });
+      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}), ...(kind ? { kind } : {}), ...(look ? { look } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
-  const sheet: JsonSheet = { name, sections };
+  const sheet: JsonSheet = { name, sections }, sheetLook = cleanSheetLook(raw.look);
   settle(sheet);
-  return { name, sections, ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
+  return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
 }
 
 /** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */
@@ -384,8 +390,6 @@ export function useParts(text: string): { word: "atk" | "heal" | "save"; dice: s
   return d && /[\d%]/.test(d[1]!) ? { word, dice: d[1]!, label: (d[2] ?? "").trim() } : { word, dice: "", label: rest };
 }
 
-const fixedOf = (roll: string) => (roll.replace(/\s/g, "").replace(/[+-]?\d*d\d+/gi, "").match(/[+-]?\d+/g) ?? []).reduce((n, x) => n + Number(x), 0);
-
 /** Nothing written in it (an item that gives nothing now): it counts as 0. */
 const blank = (e: JsonEntry) => (e.value === undefined || e.value === "") && !e.roll;
 const empty = (e: JsonEntry) => blank(e) && !e.formulas && !e.parts;
@@ -399,8 +403,9 @@ export function numberOnSheet(sheet: JsonSheet, ref: string): number | undefined
 /**
  * Works out every total made of parts and every formula, each once, in whatever order they need each other; one that leads back
  * to itself, names an entry that isn't there, or isn't a formula, is marked `wrong` (a value shows "?", a roll is left out).
+ * `live`: with what the sheet's powers change in its numbers (changes.ts) and the token's effects (`fx`), never on the base.
  */
-function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>) {
+function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>, live = false) {
   const names = namesOf(sheet), state = new Map<JsonEntry, "busy" | "done">();
   const passives = sheet.sections.flatMap(s => s.entries.filter(e => e.passive));
   const ofKind = new Map<JsonEntry, JsonField[]>();
@@ -410,7 +415,36 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
   // the effects on each entry, and those that reach it through the entries its formulas name
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
   for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
-  const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part).reduce((n, f) => n + f.n, 0);
+  const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part && !f.set).reduce((n, f) => n + f.n, 0);
+  // the changes of the powers that count, by the entry they go to
+  const changes = new Map<JsonEntry, { from: JsonEntry; c: PassiveChange }[]>();
+  const failed = (from: JsonEntry, c: PassiveChange, err: unknown) => {
+    from.changeWrong = [...(from.changeWrong ?? []), { to: c.to, why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) }];
+  };
+  if (live) for (const from of passives) {
+    delete from.changeWrong;
+    if (isOff(from)) continue;
+    const at = { find: (ref: string) => find(names, ref), own: (name: string) => ownText(from, name),
+      section: (title: string) => sheet.sections.find(s => nameKey(s.title) === nameKey(title) || nameKey(s.title, true) === nameKey(title, true))?.entries };
+    for (const c of from.passive!.changes ?? []) {
+      try {
+        const to = targetsOf(c.to, from, at);
+        if (!to.length) throw new FormulaError("name", c.to);
+        for (const e of to) changes.set(e, [...(changes.get(e) ?? []), { from, c }]);
+      } catch (err) { failed(from, c, err); }
+    }
+  }
+  /** What the sheet's powers change in `e`, each worked out: a name in it is the power's own field, else the sheet's; `e`'s own is
+   *  its number before them. */
+  const givenTo = (e: JsonEntry): SheetFx[] => (changes.get(e) ?? []).flatMap(({ from, c }) => {
+    const before = (ref: string) => (find(names, ref) === e ? numberIn(e) ?? 0 : lookup(ref));
+    const look = (ref: string) => {
+      const mine = ownText(from, ref);
+      if (!mine) return before(ref);
+      return num(mine) ?? (from.action ? actionLookup(from.action, before)(ref) : before(mine));
+    };
+    try { return [workChange(c, from.label, e, look, from.passive!.group)]; } catch (err) { failed(from, c, err); return []; }
+  });
   // a total column, by "Section.Column" (%{Equipamento.Peso}): its entries worked out first, those turned off left out
   const totals = new Map<string, { s: JsonSection; f: JsonField }>(), adding = new Set<string>();
   for (const s of sheet.sections) for (const f of s.fields ?? []) if (f.total) {
@@ -544,12 +578,14 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       if (!p.of) return n + (p.value ?? 0);
       try { return n + lookup(p.of); } catch { return n; }
     }, 0));
-    const mine = own.get(e);
+    const effects = own.get(e) ?? [], given = countedChanges(e, givenTo(e), effects), mine = given.length || effects.length ? [...given, ...effects] : undefined;
     if (mine) {
-      const v = num(e.value), add = sum(e, "value"), more = sum(e, "max");
-      if (v !== undefined && add) e.value = Math.round((v + add) * 100) / 100;
-      if (e.max !== undefined && more) e.max = Math.max(0, e.max + more);
-      if (e.max !== undefined && typeof e.value === "number" && more) e.value = Math.min(e.value, e.max);
+      // what sets a number first (the last one wins), then what adds; a number an effect adds to a roll alone joins it when it's rolled
+      const most = e.max;
+      for (const f of mine) if (f.set) makeChange(e, f);
+      for (const f of given) if (!f.set) makeChange(e, f);
+      for (const f of effects) if (!f.set && (f.part !== "value" || num(e.value) !== undefined)) makeChange(e, f);
+      if (e.max !== undefined && e.max !== most && typeof e.value === "number") e.value = Math.min(e.value, e.max);
       const s = reached.get(e) ?? new Set<string>();
       mine.forEach(f => s.add(f.name));
       reached.set(e, s);
@@ -601,20 +637,32 @@ function workRow(e: JsonEntry, fields: JsonField[], sheet: (ref: string) => numb
 
 // ---------------------------------------------------------------- effects on the sheet
 /** What an effect on the token does to an entry, by its name (`ref`, as a formula names it): its number, or its max. */
-export type SheetFx = { ref: string; part: "value" | "max"; name: string; n: number };
+export type SheetFx = {
+  ref: string; part: ChangePart; name: string; n: number;
+  /** it sets the number instead of adding to it; `text`: dice, or words, in place of `n` */
+  set?: true; text?: string;
+  group?: string;
+  /** one of the sheet's own powers does it (changes.ts); `free`: it didn't say which part of the entry */
+  passive?: true; free?: true;
+};
 /** The effects an entry shows: its own, with their numbers, and those reaching it through the entries it's worked out from. */
 export type Felt = { own: SheetFx[]; through: string[] };
 
+/** Whether a power of the sheet changes its numbers now. */
+const changesNow = (sheet: JsonSheet) => sheet.sections.some(s => s.entries.some(e => e.passive?.changes && !isOff(e)));
+/** A live sheet's base: what an action is worked out again from, so that nothing counts twice. */
+const baseOf = new WeakMap<JsonSheet, JsonSheet>();
 /**
- * The sheet as the token's effects leave it, worked out again: the base stays as it is. `felt`: each changed entry of the copy,
+ * The sheet as its powers and the token's effects leave it, worked out again: the base stays as it is. `felt`: each changed entry of the copy,
  * with its base (the same entry of `sheet`) and what changed it.
  */
 export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet: S; fx: SheetFx[]; felt: Map<S["sections"][number]["entries"][number], Felt & { base: JsonEntry }> } {
-  if (!fx.length) return { sheet, fx, felt: new Map() };
+  if (!fx.length && !changesNow(sheet)) return { sheet, fx, felt: new Map() };
   const copy = structuredClone(sheet) as S, felt = new Map<JsonEntry, Felt>();
   // formulas are worked out again from what they say (and may go wrong again); the rest stays as it's written
   for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
-  settle(copy, fx, felt);
+  settle(copy, fx, felt, true);
+  baseOf.set(copy, sheet);
   const out = new Map<JsonEntry, Felt & { base: JsonEntry }>();
   copy.sections.forEach((s, i) => s.entries.forEach((e, j) => { const f = felt.get(e); if (f) out.set(e, { ...f, base: sheet.sections[i]!.entries[j]! }); }));
   return { sheet: copy, fx, felt: out as never };
@@ -625,11 +673,11 @@ export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet
 export function reworkAction(sheet: JsonSheet, fx: SheetFx[], entry: JsonEntry, action: Action): Action | undefined {
   const i = sheet.sections.findIndex(s => s.entries.includes(entry));
   if (i < 0) return undefined;
-  const j = sheet.sections[i]!.entries.indexOf(entry), copy = structuredClone(sheet);
+  const j = sheet.sections[i]!.entries.indexOf(entry), copy = structuredClone(baseOf.get(sheet) ?? sheet);
   for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
   const e = copy.sections[i]!.entries[j]!;
   e.action = structuredClone(action);
-  settle(copy, fx);
+  settle(copy, fx, undefined, true);
   return e.action;
 }
 
@@ -690,6 +738,11 @@ export function resourceOnSheet(sheet: JsonSheet, r: Resource): ResourceValue | 
   const e = resourceEntry(sheet, r);
   const v = e ? num(e.value) ?? null : null, m = e?.max ?? null;
   return v === null && m === null ? undefined : { v, m: r.kind === "bar" ? m : null };
+}
+/** What the sheet's own powers add to a resource's number and to its maximum now ("+10 max HP"): `live` is the sheet as they leave it. */
+export function resourceGiven(sheet: JsonSheet, live: JsonSheet, r: Resource): { v: number; m: number } {
+  const was = resourceOnSheet(sheet, r), now = sheet === live ? was : resourceOnSheet(live, r);
+  return { v: (now?.v ?? 0) - (was?.v ?? 0), m: (now?.m ?? 0) - (was?.m ?? 0) };
 }
 /** A number as a sheet writes it: 5, "5", "-2.5". */
 export const plainNumber = num;

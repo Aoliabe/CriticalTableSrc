@@ -18,7 +18,7 @@ const check = ({ way }: Rolls) => `${way === "total" ? "+" : ""}${CHECK_EXAMPLE[
 const HINT: Record<RollWay, string> = { total: t("chat.checkWithBonus"), under: t("chat.checkUnderNumber"), pool: t("chat.checkWithManyDice") };
 const commands = (r: Rolls): Suggestion[] => [
   { label: `${check(r)} ${t("chat.attack")}`, hint: HINT[r.way], insert: r.way === "total" ? "+" : "" },
-  ...(r.advantage && r.way !== "pool" ? [{ label: `adv ${check(r)}`, hint: t("chat.withAdvantageDisDisadvantage"), insert: "adv " }] : []),
+  ...(r.advantage ? [{ label: `adv ${check(r)}`, hint: t("chat.withAdvantageDisDisadvantage"), insert: "adv " }] : []),
   { label: t("chat.2d63Sword"), hint: t("chat.diceWhatTheyRe"), insert: "2d6+" },
   { label: "4d6kh3", hint: t("chat.keepHighest3Kl"), insert: "4d6kh3" },
   { label: "3d6!", hint: t("chat.explodeOnMax"), insert: "3d6!" },

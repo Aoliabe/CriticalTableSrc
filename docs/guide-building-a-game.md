@@ -50,7 +50,7 @@ disadvantage, and no exploding dice.
   - It also multiplies effects' extra damage (Hex, Divine Favor…).
 
 ```json
-"rolls": { "way": "total", "count": 1, "die": 20, "advantage": true, "explode": false },
+"rolls": { "way": "total", "count": 1, "die": 20, "advantage": true, "luck": "cancel", "explode": false },
 "criticals": { "threat": 20, "sheetThreat": true, "effect": "dice", "times": 2, "sheetTimes": false,
                "confirm": false, "missOn1": true, "hitOnBest": true, "extra": true }
 ```
@@ -146,16 +146,20 @@ Effects are what stays on a token: conditions, buffs, spells that last. Click **
 
 | Effect name | What to fill in |
 | --- | --- |
-| Grappled, Restrained | **Turn**: moves set to 0 |
+| Grappled | **Turn**: moves set to 0 |
+| Restrained | the same · *Attack rolls* and *Dexterity save* worse · attacks at it better |
 | Incapacitated | **Turn**: actions, bonus and reactions set to 0 |
-| Stunned, Paralyzed | **Includes**: Incapacitated (Paralyzed: moves 0 too) |
-| Unconscious | **Includes**: Incapacitated, Prone |
+| Stunned, Paralyzed | **Includes**: Incapacitated (Paralyzed: moves 0 too) · attacks at it better · Strength and Dexterity saves −99, so they fail |
+| Unconscious | the same · **Includes**: Incapacitated, Prone |
 | Dying | **Includes**: Unconscious · **Roll each turn**: `1d20` (the death save) |
 | Blessed | +`1d4` to *Attack rolls* and to each save · **Duration**: 10 · **Group**: Bless |
 | Mage Armor | **Damage taken** / resources: AC +3 while it lasts · lasts the *scene* |
 | Shield | AC +5 while it lasts · **Duration**: 1 |
 | Fire resistance | nothing more: its rule is on the Damage tab |
-| Blinded, Frightened, Poisoned, Prone | a name only, so it shows on the token |
+| Blinded | *Attack rolls* worse · attacks at it better |
+| Frightened, Poisoned | *Attack rolls* and *Ability checks* (a list, step 7) worse |
+| Prone | *Attack rolls* worse · *melee* attacks at it better, *ranged* worse |
+| Hunter's Mark | attacks at it: +`1d6` damage, only from whoever put it on |
 
 ```json
 { "name": "Blessed", "duration": 10, "group": "Bless",
@@ -164,8 +168,16 @@ Effects are what stays on a token: conditions, buffs, spells that last. Click **
 { "name": "Incapacitated", "mods": [], "turn": [{ "part": "actions", "value": 0, "set": true }, ...] }
 ```
 
-> Many 5e conditions give **disadvantage**. An effect adds numbers or dice, and it can't make you roll twice. So when a
-> condition gives disadvantage, tick disadvantage in the roll pop-up.
+**Better** and **worse** are 5e's advantage and disadvantage: the roll pop-up opens with them set, and says which effect did it.
+One of each and it's a plain roll (**Rolls** → *More than one*: *One of each cancels out*).
+
+```json
+{ "name": "Prone", "mods": [{ "rollable": "Attack rolls", "value": 0, "luck": "worse" },
+  { "rollable": "melee", "value": 0, "luck": "better", "at": true }, { "rollable": "ranged", "value": 0, "luck": "worse", "at": true }] }
+```
+
+Some poisons do more to who fails by 5: that's a **degree** of the save (Rolls tab), *Fails by 5 or more*. *Drow poison* in the
+library leaves its target asleep at that degree, and only poisoned otherwise.
 
 ### 7. Actions
 
@@ -184,6 +196,7 @@ worth in formulas. A range's number is its distance.
 | School | the eight schools of magic |
 | Save | None, Strength negates, Dexterity half, Dexterity negates, Constitution half, … |
 | Hands | One hand, Two hands |
+| Ability checks | STR, DEX, … CHA, Initiative and the 18 skills (for effects: *Poisoned* makes them all worse) |
 
 A *Save* option is read as **the save, then what a success does**: *Dexterity half* means "Dexterity save, half damage on a
 success". *Wisdom negates* means a success avoids it all.
@@ -307,7 +320,8 @@ it on a table from **Game master panel → System → Saved systems → Load**.
 ## Part 2 · The characters (Sheet workshop)
 
 Open **Profile → Create → Sheet workshop** and click **New**. Write `D&D 5e (SRD 5.1)` as **System**, and in **Rules from**
-pick the system file you saved: kind sections and their lists come from it. The **Builder** tab adds sections with **Add:**. **Preview** shows the sheet as the table will.
+pick the system file you saved: kind sections and their lists come from it. The **Builder** tab adds sections with **Add:**. **Layout** moves and resizes the sections and picks their colours and text size.
+**Preview** shows the sheet as the table will.
 
 ### 10. A level 3 Fighter
 
@@ -377,6 +391,9 @@ formula names it.
   "passive": { "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" } }
 ```
 
+A passive may also change the sheet's own numbers: *Cloak of Protection* in the library is `AC, Saving throws +1`, and *Gauntlets of
+Ogre Power* `Strength = max(%Strength,19)`. Make the entry a box to take the item off.
+
 Check it in **Preview**: the Longsword hits at +5 for `1d8+3` plus Dueling's 2, crits on 19, and the two-handed one gets no +2.
 
 ### 11. A level 3 Wizard
@@ -432,7 +449,7 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 
 ## Known limits
 
-- **Disadvantage from conditions**: tick it in the roll pop-up (step 6).
+- **Exhaustion** and conditions that depend on what's in sight or how near it is: tick disadvantage in the roll pop-up.
 - **Spell slots**: a kind pays with up to 4 resources, so make a second kind for slot levels 5 to 9. When you upcast, choose the
   higher slot in the roll pop-up.
 - **Rests**: refill slots, Hit Dice and Second Wind by hand on the token, or with a Feature that heals.

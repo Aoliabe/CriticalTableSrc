@@ -12,6 +12,8 @@ export type Effect = {
   turns: number | null;
   /** who put it there */
   by: string;
+  /** the token (id) whose roll or trigger put it on: what the effect does "only for whoever put it on" goes by it (a mark) */
+  src?: string;
   /** put on during the bearer's own turn, which doesn't count */
   fresh?: boolean;
   /** not counted in turns: it lasts until the fight ends, or until the token leaves the scene */

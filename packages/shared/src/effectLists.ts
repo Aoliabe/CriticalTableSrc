@@ -3,6 +3,7 @@
 // list changes every effect that names it; the table reads effects through `listedEffects`, with the names put out in full.
 // A name written on its own wins over the same name from a list ("+2 Perícias, +4 Furtividade": Furtividade gets +4).
 import type { ActionList } from "./actionRules";
+import { modKey } from "./effectTexts";
 import type { TableEffect } from "./system";
 
 /** The options of the list called `name` (any case), or null when no list has that name. */
@@ -24,7 +25,7 @@ function spread<T>(items: readonly T[] | undefined, key: (x: T) => string, put: 
 /** An effect with the lists it names put out in full: its rolls, resources and turn parts. Itself when it names none. */
 export function listedEffect(e: TableEffect, lists: readonly ActionList[]): TableEffect {
   if (!lists.length) return e;
-  const mods = spread(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), lists, m => `${m.rollable}|${m.type ?? ""}`)!;
+  const mods = spread(e.mods, m => m.rollable, (m, rollable) => ({ ...m, rollable }), lists, modKey)!;
   const res = spread(e.res, m => m.resource, (m, resource) => ({ ...m, resource }), lists);
   const turn = spread(e.turn, m => m.part, (m, part) => ({ ...m, part }), lists);
   return mods === e.mods && res === e.res && turn === e.turn ? e : { ...e, mods, ...(res ? { res } : {}), ...(turn ? { turn } : {}) };

@@ -223,8 +223,8 @@
 .account-section > summary { cursor: pointer; list-style: none; }
 .account-section > summary::-webkit-details-marker { display: none; }
 .account-section > summary h2 { display: inline; }
-.account-section > summary::after { content: ' ▾'; color: #888; }
-.account-section:not([open]) > summary::after { content: ' ▸'; }
+.account-section > summary::after { content: ' \25BE'; color: #888; }
+.account-section:not([open]) > summary::after { content: ' \25B8'; }
 .account-form { display: grid; gap: 6px; max-width: 380px; justify-items: start; }
 .account-form label { margin-top: 8px; font-size: 0.9em; color: #ccc; }
 .account-form input {

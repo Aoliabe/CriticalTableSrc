@@ -57,6 +57,55 @@ workshop.title,Sheet workshop,Oficina de fichas
 workshop.back,Profile,Perfil
 workshop.guide,Step-by-step guide,Guia passo a passo
 workshop.tab.builder,Builder,Montar
+workshop.tab.layout,Layout,Aparência
+workshop.layout.view,Preview size,Tamanho da prévia
+workshop.layout.view.wide,Wide,Largo
+workshop.layout.view.window,Table window,Janela da mesa
+workshop.layout.view.phone,Phone,Celular
+workshop.layout.hint,"Click a section to change it; drag to move, drag its right edge to resize.","Clique numa seção para mudá-la; arraste para mover, arraste a borda direita para redimensionar."
+workshop.layout.of,Change,Mudar
+workshop.layout.whole,Whole sheet,Ficha inteira
+workshop.layout.untitled,Section {n},Seção {n}
+workshop.layout.earlier,Earlier,Antes
+workshop.layout.later,Later,Depois
+workshop.layout.resetSection,Reset this section,Desfazer desta seção
+workshop.layout.reset,Reset look,Desfazer aparência
+workshop.layout.resetAsk,Take back every look of this sheet?,Desfazer toda a aparência desta ficha?
+workshop.layout.edge,Drag to resize,Arraste para redimensionar
+workshop.layout.asSheet,As the sheet,Como a ficha
+workshop.layout.usual,Usual,Padrão
+workshop.layout.auto,auto,auto
+workshop.layout.takeBack,Back to automatic,Voltar ao automático
+workshop.layout.width,Width,Largura
+workshop.layout.widthAll,Width of sections,Largura das seções
+workshop.layout.full,Full,Inteira
+workshop.layout.rows,Height in rows,Altura em linhas
+workshop.layout.rows.hint,A tall section can have shorter ones stacked beside it.,Uma seção alta pode ter outras menores empilhadas ao lado.
+workshop.layout.page,Page,Página
+workshop.layout.background,Background,Fundo
+workshop.layout.backgrounds,Sections,Seções
+workshop.layout.text,Text,Texto
+workshop.layout.title,Titles,Títulos
+workshop.layout.faint,Hard to read on this background.,Difícil de ler neste fundo.
+workshop.layout.size,Text size,Tamanho do texto
+workshop.layout.size.small,Small,Pequeno
+workshop.layout.size.normal,Normal,Normal
+workshop.layout.size.large,Large,Grande
+workshop.layout.size.larger,Larger,Maior
+workshop.layout.margin,Inner margins,Margens internas
+workshop.layout.gap,Space between sections,Espaço entre seções
+workshop.layout.room.none,None,Nenhum
+workshop.layout.room.small,Small,Pequeno
+workshop.layout.room.normal,Normal,Normal
+workshop.layout.room.large,Large,Grande
+workshop.layout.border,Border,Borda
+workshop.layout.border.on,Shown,Visível
+workshop.layout.border.off,None,Nenhuma
+workshop.layout.border.colour,Colour,Cor
+workshop.layout.borderColour,Border colour,Cor da borda
+workshop.layout.copy,Copy look from,Copiar aparência de
+workshop.layout.copy.hint,Sections with the same title get the same look.,Seções com o mesmo título ficam com a mesma aparência.
+workshop.layout.noLook,That sheet has no look of its own.,Essa ficha não tem aparência própria.
 workshop.tab.shelf,Shelf,Estante
 workshop.fileName,Sheet,Ficha
 workshop.nameIt,Give the sheet a name.,Dê um nome à ficha.
@@ -164,6 +213,9 @@ workshop.turnHint,"What it spends of the turn; — : asked at the table.","O que
 workshop.tests,Rolls to hit,Rola para acertar
 workshop.hurts,Rolls damage,Rola dano
 workshop.field.effects,Effects,Efeitos
+workshop.field.changes,Changes on the sheet,Muda na ficha
+workshop.group,Doesn't add up with,Não soma com
+workshop.groupHint,"A bonus type ('enhancement'): of those sharing it, only the biggest counts.","Um tipo de bônus ('aprimoramento'): dos que o têm, só o maior conta."
 workshop.effect,Effect,Efeito
 workshop.effectName,Effect name,Nome do efeito
 workshop.effectTurns,Turns,Turnos
@@ -994,6 +1046,11 @@ gm.mainDie,Main die,Dado principal
 gm.whatCounts,What counts,O que conta
 gm.dieSucceedsWith,A die succeeds with,Um dado tem sucesso com
 gm.orMore,or more,ou mais
+gm.luckAdds,More than one,Mais de uma
+gm.luckHint,"When several things give advantage or disadvantage to one roll","Quando várias coisas dão vantagem ou desvantagem à mesma rolagem"
+gm.luck.cancel,One of each cancels out,Uma de cada se anula
+gm.luck.count,"Each one counts, minus the others","Cada uma conta, menos as outras"
+gm.luckDice,"Dice each one adds or takes","Dados que cada uma soma ou tira"
 gm.advantageDisadvantage,Advantage and disadvantage,Vantagem e desvantagem
 gm.diceExplode,A die at its highest rolls one more,Um dado no máximo rola mais um
 gm.criticals,Criticals,Críticos
@@ -1131,6 +1188,7 @@ gm.actions.onSuccess.half,half,metade
 gm.actions.onSuccess.partial,partial,parcial
 gm.actions.resisted,If resisted,Se resistir
 gm.actions.resisted.hint,Effect left on who saves,Efeito que fica em quem resiste
+gm.actions.degree.hint,Effect put instead at this degree,Efeito posto no lugar neste grau
 gm.actions.upkeep,Each turn,A cada turno
 gm.actions.upkeep.hint,What its caster pays each turn while its effect lasts,O que quem usa paga a cada turno enquanto o efeito durar
 gm.actions.hold,Held as,Mantido como
@@ -1436,6 +1494,11 @@ sheets.capDamage,damage,dano
 sheets.capCritical,critical,crítico
 sheets.removeEntry,Remove,Remover
 sheets.canTurnOff,Can be turned off (counts as 0 in formulas),Pode ser desligado (conta como 0 nas fórmulas)
+sheets.fieldChanges,What it changes in the sheet's numbers,O que muda nos números da ficha
+sheets.changesExample,Strength +2 ⏎ Dexterity = 19 ⏎ HP (max) +10,Força +2 ⏎ Destreza = 19 ⏎ PV (max) +10
+sheets.changesHint,"One per line: an entry or a section, then +2, +1d6 or = 19. (max), (roll) or (damage) picks the part.","Um por linha: um item ou uma seção, e +2, +1d6 ou = 19. (max), (roll) ou (damage) escolhe a parte."
+sheets.oneAtATime,One at a time,Um por vez
+sheets.oneAtATimeHint,"A word ('Form'): turning one on turns off the others with it.","Uma palavra ('Forma'): ligar um desliga os outros com ela."
 sheets.turnOn,Turn on: counts in formulas,Ligar: conta nas fórmulas
 sheets.turnOff,Turn off: counts as 0 in formulas,Desligar: conta como 0 nas fórmulas
 sheets.turnedOn,{name} turns {entry} on,{name} ativa {entry}
@@ -2020,6 +2083,22 @@ gm.saveEffects,Effects after a save,Efeitos após resistir
 gm.saveEffects.none,No effects,Nenhum efeito
 gm.saveEffects.all,All the effects,Todos os efeitos
 gm.saveEffects.half,Effects for half the turns,Efeitos por metade dos turnos
+gm.degrees,Degrees of a save,Graus do teste
+gm.degrees.hint,What passing or failing by much changes,O que muda ao passar ou falhar por muito
+gm.degrees.name,Its name,Seu nome
+gm.degrees.new,Degree {n},Grau {n}
+gm.degrees.add,+ Degree,+ Grau
+gm.degrees.made,Passed by,Passou por
+gm.degrees.failed,Failed by,Falhou por
+gm.degrees.by,This much or more,Este valor ou mais
+gm.degrees.madeBy,Passed by {n} or more,Passou por {n} ou mais
+gm.degrees.failedBy,Failed by {n} or more,Falhou por {n} ou mais
+gm.degrees.damage,Damage as usual,Dano normal
+gm.degrees.damage.none,No damage,Nenhum dano
+gm.degrees.damage.half,Half damage,Metade do dano
+gm.degrees.damage.full,Full damage,Dano inteiro
+gm.degrees.damage.double,Double damage,Dobro do dano
+gm.degrees.effects,Effects as usual,Efeitos normais
 chat.element,Element,Elemento
 chat.saved,Saved,Resistiu
 chat.reactOptionHint,"How many times to take it: each adds to the cost and the amount","Quantas vezes usá-lo: cada vez soma ao custo e à quantia"
@@ -2116,6 +2195,7 @@ chat.targetSave,Targets save,Alvos resistem
 chat.targetSave.hint,The save the targets roll before it lands; empty: none,O teste que os alvos rolam antes de acertar; vazio: nenhum
 chat.targetSave.dc,DC,CD
 chat.targetSave.leaves,Resisted: no other effect,Resistiu: nenhum outro efeito
+chat.targetSave.leaves.degree,As usual,Como sempre
 chat.targetSave.rule,System rule,Regra do sistema
 chat.saveAsked,{save} DC {dc},{save} CD {dc}
 chat.saveWaiting,Waiting: {names},Aguardando: {names}
@@ -2171,6 +2251,8 @@ chat.followMe,Follow me,Seguir-me
 chat.followMeHint,The area follows the rolling token,A área segue o token que rola
 chat.onlyInside,Only inside area,Só dentro da área
 chat.onlyInsideHint,Its effects work only on turns the target is in the area,Os efeitos só valem nos turnos em que o alvo está na área
+chat.anyoneEnters,Reach anyone who enters,Atinge quem entrar
+chat.anyoneEntersHint,"Not only the targets picked; those inside and not picked are spared","Não só os alvos escolhidos; quem está dentro e não foi escolhido é poupado"
 chat.damageStacks,Damage rolls stack,Rolagens de dano se somam
 chat.anyTarget,Targets anywhere,Alvos em qualquer lugar
 chat.elementDamage,Element damage,Dano do elemento
@@ -2343,6 +2425,8 @@ chat.noHealing,No healing,Sem cura
 chat.typeOrElement,Type or element,Tipo ou elemento
 chat.removeDamage,Remove this damage,Remover este dano
 effects.valueHolder,+2 or 1d4,+2 ou 1d4
+effects.takes,takes {least} to {most},tira {least} a {most}
+effects.gives,gives {least} to {most},dá {least} a {most}
 effects.sheetRolls,Sheet rolls,Rolagens das fichas
 effects.allOf,All {name},Todas: {name}
 effects.allHint,"Every option of this list, as the list changes; one ticked on its own wins","Cada opção desta lista, conforme ela mudar; uma marcada sozinha vence"
@@ -2353,6 +2437,29 @@ effects.otherRolls,Other sheet rolls,Outras rolagens das fichas
 effects.attackRolls,Attack rolls,Rolagens de ataque
 effects.damageRolls,Damage rolls,Rolagens de dano
 effects.extraDamage,Extra damage,Dano extra
+effects.luck.better,{name}: advantage,{name}: vantagem
+effects.luck.worse,{name}: disadvantage,{name}: desvantagem
+effects.at.better,Attacks at it: advantage,Ataques contra: vantagem
+effects.at.worse,Attacks at it: disadvantage,Ataques contra: desvantagem
+effects.at.damage,Attacks at it: +{dice},Ataques contra: +{dice}
+effects.at.damageTag,{tag} attacks at it: +{dice},Ataques {tag} contra: +{dice}
+effects.at.mine,only whoever put it,só de quem o pôs
+effects.at.betterTag,{tag} attacks at it: advantage,Ataques {tag} contra: vantagem
+effects.at.worseTag,{tag} attacks at it: disadvantage,Ataques {tag} contra: desvantagem
+effects.other.add,Other change,Outra mudança
+effects.other.hint,"Advantage or disadvantage, on its rolls or on attacks at it; or a number set","Vantagem ou desvantagem, nas suas rolagens ou em ataques contra; ou um número fixo"
+effects.other.how,What it does,O que faz
+effects.other.what,Roll or number,Rolagem ou número
+effects.other.tag,Attack tag,Marca do ataque
+effects.other.everyAttack,Every attack,Todo ataque
+effects.other.better,Advantage,Vantagem
+effects.other.worse,Disadvantage,Desvantagem
+effects.other.at.better,Attacks at it: advantage,Ataques contra: vantagem
+effects.other.at.worse,Attacks at it: disadvantage,Ataques contra: desvantagem
+effects.other.at.damage,Attacks at it: extra damage,Ataques contra: dano extra
+effects.other.mine,Only by whoever put it,Só de quem o pôs
+effects.other.mineHint,"The attacks of the token whose roll put it on, not everyone's (a mark)","Os ataques do token cuja rolagem o pôs, não os de todos (uma marca)"
+effects.other.set,Becomes,Vira
 effects.extraDamageHint,"Its bearer's attacks also deal this, with its own damage type","Os ataques de quem o tem também causam isto, com seu tipo de dano"
 effects.badValue,"{name}: a number, dice or formula, like +2, 1d4 or 5+%CHA","{name}: um número, dados ou fórmula, como +2, 1d4 ou 5+%CAR"
 kinds.shortPc,CHAR,PERS
