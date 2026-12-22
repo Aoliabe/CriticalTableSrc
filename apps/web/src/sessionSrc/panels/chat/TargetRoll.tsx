@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -436,9 +436,20 @@ export function TargetRoll({ at }: { at: Aim }) {
   const luckNames = way === "save" ? [withSave, at.answer ? at.label : ""] : opposing ? [withAttack, fromSheet] : [withAttack, fromSheet, ...tEvery("effects.attackRolls")];
   const fxLuck = roller ? rollerLuck(roller, luckNames.filter(Boolean)) : null, clicked = askedLuck(luck);
   const lucks = { better: clicked.better + (fxLuck?.better ?? 0), worse: clicked.worse + (fxLuck?.worse ?? 0) }, net = netLuck(rolls, lucks);
-  // ("45" or "6" typed is a check there, as in the chat)
-  const asCheck = (typed: string) => (byItself ? readRoll(rolls, typed) : typed).trim();
+  // ("+7" typed is a check, as in the chat; "45" or "6" too, in a pool or under a number)
+  const asCheck = (typed: string) => readRoll(rolls, typed);
+  /** Where the higher total wins, a test typed as plain numbers ("25", "10+7") is its result: what it comes to; null: it's rolled. */
+  const resultOf = (typed: string) => {
+    try { const t = asCheck(solve(typed)); return rolls.way === "total" && /^\d+(\s*[+-]\s*\d+)*$/.test(t) ? bonusOfRoll(t) : null; }
+    catch { return null; }
+  };
+  /** Under a test's box: its result, when it won't be rolled; else what its formula comes to. */
+  const cameTest = (typed: string) => {
+    const n = resultOf(typed);
+    return n === null ? came(typed) : <small className="target-roll-formula">{tr("chat.fixedResult", { n })}</small>;
+  };
   const withLuck = (typed: string) => (net ? sheetRoll(rolls, asCheck(typed), net) : asCheck(typed));
+  const testHint = rolls.way === "total" ? tr("chat.fixedHint") : undefined;
   const luckRow = (dice: string) => mayLuck && (
     <div className="target-roll-row target-roll-line" role="radiogroup" aria-label={tr("chat.luck")}>
       {([[null, "chat.luckNormal"], ["dis", "sheets.disadvantage"], ["adv", "sheets.advantage"]] as const).map(([l, key]) => (
@@ -446,7 +457,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                 onClick={() => setLuck(l)}>{tr(key)}</button>
       ))}
       {!!fxLuck?.from.length && <small className="target-roll-formula">{luckText(fxLuck)}</small>}
-      {!!net && dice.trim() && <small className="target-roll-formula">{withLuck(dice) === asCheck(dice) ? tr("chat.luckNotMain") : withLuck(dice)}</small>}
+      {!!net && dice.trim() && resultOf(dice) === null && <small className="target-roll-formula">{withLuck(dice) === asCheck(dice) ? tr("chat.luckNotMain") : withLuck(dice)}</small>}
     </div>
   );
 
@@ -470,7 +481,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       else if (at.answer) await answerSave(at.answer.msg, at.answer.token, withBonus(withLuck(solve(test)), b.add));
       else {
         const label = [told(at.label || withSave), ...b.names].filter(Boolean).join(" · ");
-        await say(`/r ${withBonus(withLuck(solve(test)), b.add)}${label ? ` ${label}` : ""}`, at.secret);
+        await say(`/r ${withBonus(withLuck(solve(test)), b.add)}${label ? ` ${label}` : ""}`, at.secret, undefined, true);
       }
       return close();
     }
@@ -561,8 +572,8 @@ export function TargetRoll({ at }: { at: Aim }) {
                 {saves.map(r => <option key={r.label} value={r.label}>{r.label}</option>)}
               </select>
             )}
-            <input className="session-input-text" aria-label={tr("chat.saveTest")} placeholder={example || tr("chat.saveTest")} value={test} maxLength={LIMITS.chatText} onChange={e => setTest(e.target.value)} />
-            {came(test)}
+            <input className="session-input-text" aria-label={tr("chat.saveTest")} placeholder={example || tr("chat.saveTest")} value={test} maxLength={LIMITS.chatText} title={testHint} onChange={e => setTest(e.target.value)} />
+            {cameTest(test)}
           </div>
         )}
         {way === "save" && luckRow(test)}
@@ -586,8 +597,8 @@ export function TargetRoll({ at }: { at: Aim }) {
         )}
         {way === "hurt" && tested && (
           <div className="target-roll-row target-roll-line">
-            <input className="session-input-text" aria-label={tr("chat.attack.roll")} placeholder={example || tr("chat.attack.roll")} value={attack} maxLength={LIMITS.chatText} disabled={noTest && !opposing} onChange={e => setAttack(e.target.value)} />
-            {(opposing || !noTest) && came(attack)}
+            <input className="session-input-text" aria-label={tr("chat.attack.roll")} placeholder={example || tr("chat.attack.roll")} value={attack} maxLength={LIMITS.chatText} disabled={noTest && !opposing} title={testHint} onChange={e => setAttack(e.target.value)} />
+            {(opposing || !noTest) && cameTest(attack)}
             {!opposing && <label className="gp-check target-roll-check"><input type="checkbox" checked={noTest} onChange={e => setNoTest(e.target.checked)} /> {tr("chat.noTest")}</label>}
           </div>
         )}

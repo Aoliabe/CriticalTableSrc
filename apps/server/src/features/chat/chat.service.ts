@@ -75,14 +75,15 @@ function criticalRoll(hurt: string, { effect, times }: Waiting): Roll {
 
 export function createChatService({ repo, access, board, live, people, system, command, skinOf }: ChatNeeds) {
   /** "/r 2d6+3 sword" is rolled, "/r effect:…" is done ("/gm": secretly); anything else is said as it is. */
-  async function read(seat: Seat, text: string, secret: boolean): Promise<Pick<ChatMessage, "kind" | "body" | "result" | "mentions" | "private">> {
+  async function read(seat: Seat, text: string, secret: boolean, flat = false): Promise<Pick<ChatMessage, "kind" | "body" | "result" | "mentions" | "private">> {
     const asked = /^\/(r|roll|gm)(\s+|$)/i.exec(text);
     if (!asked) return { kind: "text", body: text, result: null, mentions: text.includes("@") ? mentionsIn(text, await people(seat.sessionId)) : [] };
     const hide = secret || asked[1]!.toLowerCase() === "gm";
     if (hide && !seesHidden(seat.role)) throw forbidden("Only the owner, an admin or the master can roll in secret");
     const rest = text.slice(asked[0].length), c = readCommand(rest), only = hide ? { private: true } : {};
     if (c) return { ...(await command(seat, c)), mentions: [], ...only };
-    const result = roll(readRoll((await system(seat.sessionId)).rolls, rest));
+    // (a saving throw no roll asked for, from the pop-up: a plain number is its result, as when one did)
+    const { rolls } = await system(seat.sessionId), result = roll(readRoll(rolls, rest), flat && rolls.way === "total");
     return { kind: "roll", body: result.expression + (result.label ? ` ${result.label}` : ""), result, mentions: [], ...only };
   }
 
@@ -104,14 +105,14 @@ export function createChatService({ repo, access, board, live, people, system, c
       return seesHidden(role) ? all : all.map(forPlayers);
     },
 
-    async say(seat: Seat | null, { text: raw, secret, dice3d }: { text?: unknown; secret?: unknown; dice3d?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
+    async say(seat: Seat | null, { text: raw, secret, dice3d, flat }: { text?: unknown; secret?: unknown; dice3d?: unknown; flat?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
       if (!seat) throw forbidden("You're not at this table");
       const text = String(raw ?? "").replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim();
       if (!text) throw invalid("Write something first");
       if (text.length > LIMITS.chatText) throw invalid(`Keep messages under ${LIMITS.chatText} characters`);
       pace();
       const name = (await nameOf()) || "Someone";
-      const said = await read(seat, text, secret === true);
+      const said = await read(seat, text, secret === true, flat === true);
       const { color, skin: wantsSkin } = (dice3d ?? {}) as { color?: unknown; skin?: unknown };
       const skin = wantsSkin === true ? await skinOf(seat.who.userId) : null;
       const skinned = skin ? { skin } : {};

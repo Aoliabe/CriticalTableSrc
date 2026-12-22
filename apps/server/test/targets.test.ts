@@ -340,6 +340,67 @@ describe("rolls on targets", () => {
     expect(contest({ expression: "1d20", total: 18 }, theirs, "target").won).toBe(true);       // no tie
   });
 
+  it("an opposed roll's tie with a plain number: it stays as it is, and its bonus is only what was added to it", () => {
+    const rolled = { expression: "1d20+5", total: 25 }, flat = { expression: "25", total: 25 }, ten = { expression: "10+15", total: 25 };
+    expect(contest(rolled, flat, "bonus").won).toBe(true);
+    expect(contest(flat, rolled, "bonus").won).toBe(false);
+    expect(contest(rolled, ten, "bonus").won).toBe(false);
+    expect(contest(flat, flat, "again")).toEqual({ won: false, theirs: 25 });                   // nothing to roll again
+    expect(contest({ expression: "1d2+30", total: 25 }, flat, "again")).toMatchObject({ won: true, theirs: 25, ties: 1 });
+  });
+
+  /** A table whose rolls ask for tests: `ask` a roll on the orc (20 HP, its defense), `answer` for it. */
+  async function testing() {
+    const { gm, res, orc } = await party();
+    expect(await gm.ack("settings:set", { system: { rolls: { advantage: true }, targets: { defense: "HP", saveBy: "targets" } } })).toEqual({ ok: true });
+    const ask = async (raw: object) => {
+      expect(await gm.ack("token:update", { id: orc.id, patch: { res: { [res]: { v: 20, m: 20 } } } })).toEqual({ ok: true });
+      const said = gm.next("chat:message");
+      expect(await gm.ack("chat:target", { way: "hurt", dice: "1", targets: [orc.id], resources: [res], ...raw })).toEqual({ ok: true });
+      return said as Promise<any>;
+    };
+    const answer = async (event: "chat:save" | "chat:oppose", id: number, dice: string) => {
+      const changed = gm.next("chat:changed");
+      expect(await gm.ack(event, { id, token: orc.id, dice })).toEqual({ ok: true });
+      return (await changed as any).result.targeted.hits[0];
+    };
+    return { gm, res, orc, ask, answer };
+  }
+
+  it("a plain number is an attack's result where the higher total wins; +7 still rolls", async () => {
+    const { ask } = await testing(), crit = { threat: 2, times: 2 };
+    // no die shows a 20 (nor a 1), and better or worse changes nothing
+    const hit = (await ask({ attack: "10+10", crit, luck: { better: 1, worse: 0 } })).result.targeted;
+    expect(hit).toMatchObject({ attack: { expression: "10+10", total: 20 }, hits: [{ outcome: "hit" }] });
+    expect(hit.attack.natural).toBeUndefined();
+    expect((await ask({ attack: "19" })).result.targeted).toMatchObject({ attack: { total: 19 }, hits: [{ outcome: "miss" }] });
+    expect((await ask({ attack: "+7" })).result.targeted.attack.expression).toBe("1d20+7");
+  });
+
+  it("a plain number is a save's result", async () => {
+    const { ask, answer } = await testing(), save = { name: "Will", dc: 15 };
+    expect(await answer("chat:save", (await ask({ save })).id, "15")).toMatchObject({ saved: true, rolled: { expression: "15", total: 15 } });
+    expect((await answer("chat:save", (await ask({ save })).id, "14")).saved).toBeUndefined();
+    expect((await answer("chat:save", (await ask({ save })).id, "+3")).rolled.expression).toBe("1d20+3");
+  });
+
+  it("a plain number is an opposed test's result, on either side", async () => {
+    const { ask, answer } = await testing();
+    expect(await answer("chat:oppose", (await ask({ attack: "25", vs: ["Luta"] })).id, "24")).toMatchObject({ outcome: "hit", opposed: { total: 24 } });
+  });
+
+  it("a plain number isn't a result in the chat itself, in a pool nor under a number", async () => {
+    const { gm, res, orc } = await testing();
+    // a save no roll asked for; in the chat itself, dice are still needed
+    expect(await gm.ack("chat:send", { text: "/r 25 Will" })).toMatchObject({ ok: false });
+    expect(await gm.ack("chat:send", { text: "/r 25 Will", flat: true })).toEqual({ ok: true });
+    // a pool, or under a number: a number there isn't a result
+    for (const rolls of [{ way: "pool", die: 10, success: 8 }, { way: "under", count: 1, die: 100 }]) {
+      expect(await gm.ack("settings:set", { system: { rolls } })).toEqual({ ok: true });
+      expect(await gm.ack("chat:target", { way: "hurt", dice: "1", attack: "25", targets: [orc.id], resources: [res] })).toMatchObject({ ok: false });
+    }
+  });
+
   it("an opposed roll of pools goes to more successes; under a number, to who makes it by more", () => {
     const three = { expression: "6d10>=8", total: 3 }, two = { expression: "9d10>=8", total: 2 }, none = { expression: "4d10>=8", total: 0 };
     expect(contest(three, two, "target").won).toBe(true);

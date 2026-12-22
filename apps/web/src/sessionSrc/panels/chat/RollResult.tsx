@@ -233,8 +233,8 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
   return (
     <div className="chat-roll-result">
       {r.targeted?.attack && <>
-        <p className="chat-hits-attack">{tr("chat.attackTest")}: {r.targeted.attack.expression} = <strong>{r.targeted.attack.total}</strong>{hitGoal && ` ${outcome({ goal: hitGoal, total: r.targeted.attack.total })}`}{r.targeted.attack.defense && ` ${tr("chat.target.vs", { name: r.targeted.attack.defense })}`}{r.targeted.attack.natural !== undefined && ` (${tr("chat.naturalCritical", { n: r.targeted.attack.natural })})`}</p>
-        {r.targeted.attack.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} goal={hitGoal} /></div>}
+        <p className="chat-hits-attack">{tr("chat.attackTest")}: {r.targeted.attack.expression !== String(r.targeted.attack.total) && `${r.targeted.attack.expression} = `}<strong>{r.targeted.attack.total}</strong>{hitGoal && ` ${outcome({ goal: hitGoal, total: r.targeted.attack.total })}`}{r.targeted.attack.defense && ` ${tr("chat.target.vs", { name: r.targeted.attack.defense })}`}{r.targeted.attack.natural !== undefined && ` (${tr("chat.naturalCritical", { n: r.targeted.attack.natural })})`}</p>
+        {r.targeted.attack.parts?.some(p => p.kind === "dice") && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} goal={hitGoal} /></div>}
         {r.targeted.attack.others?.map(o => <Fragment key={o.net}>
           <p className="chat-hits-attack">{levelMark(o.net - (r.targeted!.attack!.net ?? 0))} {o.expression} = <strong>{o.total}</strong>{o.natural !== undefined && ` (${tr("chat.naturalCritical", { n: o.natural })})`}</p>
           {o.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={o.parts} goal={hitGoal} /></div>}

@@ -2180,6 +2180,8 @@ chat.cast.go,Cast,Usar
 chat.attackTest,Attack roll,Teste de ataque
 chat.luck,Advantage or disadvantage,Vantagem ou desvantagem
 chat.luckNormal,Normal,Normal
+chat.fixedHint,"+7 rolls the dice, 25 is the result","+7 rola os dados, 25 é o resultado"
+chat.fixedResult,"No dice: the result is {n}","Sem dados: o resultado é {n}"
 chat.luckNotMain,"Doesn't start with the table's dice: rolled as written","Não começa com os dados da mesa: rola como está"
 chat.roller,Who rolls,Quem rola
 chat.sheetAttack,Sheet attack,Ataque da ficha

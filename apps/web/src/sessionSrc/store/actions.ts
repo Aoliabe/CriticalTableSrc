@@ -266,9 +266,9 @@ export function restoreGrid() {
 }
 
 // ------------------------------------------------------------------ chat
-/** `secret`: if it's a roll, only for those who run the table. */
-export const say = (text: string, secret = false, dice3d = myDiceLook()) =>
-  ask("chat:send", { text, ...(secret ? { secret } : {}), ...(dice3d ? { dice3d } : {}) });
+/** `secret`: if it's a roll, only for those who run the table. `flat`: a roll of plain numbers will do, where the higher total wins (a test's result, already known). */
+export const say = (text: string, secret = false, dice3d = myDiceLook(), flat = false) =>
+  ask("chat:send", { text, ...(secret ? { secret } : {}), ...(dice3d ? { dice3d } : {}), ...(flat ? { flat } : {}) });
 /** The look my rolls are thrown with in 3D (color, or my account's skin), when I see 3D dice; the server keeps it on rolls only. */
 function myDiceLook() {
   const p = dicePrefs();

@@ -8,7 +8,7 @@ import {
   aimsOf, awaits, working, type AreaAim, isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, saveShare, effectsLeft, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
-  act, escapes, triggerDc, type TriggerAsk, attackFor, luckAt, lucky, netLuck, type AttackRoll, type Lucks,
+  act, escapes, triggerDc, type TriggerAsk, attackFor, bonusOf, luckAt, lucky, netLuck, readRoll, type AttackRoll, type Lucks,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -77,11 +77,15 @@ function luckAsked(raw: any): Lucks {
   const n = (v: unknown) => Math.round(clampNumber(Number(v) || 0, 0, 20, 0));
   return { better: n(raw?.better), worse: n(raw?.worse) };
 }
+/** A test as it's rolled. Where the higher total wins, "+7" is the main dice plus 7 and a plain number is the result itself ("25", or
+ *  "10+7"); a pool's or an under-a-number's needs its dice. */
+const readTest = (rolls: Rolls, text: string) => (rolls.way === "total" ? readRoll(rolls, text) : text);
+const rollTest = (rolls: Rolls, text: string, from?: Parameters<typeof roll>[2]) => roll(readTest(rolls, text), rolls.way === "total", from);
 /** An attack at each of these levels better or worse, from the same dice: only how many are rolled, and kept, differs. `seen`: go on
  *  from these. */
 function atLevels(text: string, nets: number[], rolls: Rolls, seen?: RollPart[]): Map<number, Roll> {
   const from = replay(seen);
-  return new Map([...new Set(nets)].map(n => [n, roll((n ? lucky(rolls, text, n) : null) ?? text, false, from)]));
+  return new Map([...new Set(nets)].map(n => [n, rollTest(rolls, (n ? lucky(rolls, text, n) : null) ?? text, from)]));
 }
 /** What an attack's main dice show, and whether that threatens a critical. */
 function threatOf(r: { parts?: RollPart[] }, crit: { threat: number } | null | undefined, rolls: Rolls, counts: boolean) {
@@ -119,9 +123,11 @@ function vsAsked(raw: unknown): string[] {
 /**
  * An opposed roll: the roller's test against a target's (higher wins). A tie goes as the table says (System -> Rolls): to the higher
  * bonus, the roller or the target; or both roll again (also when the bonuses are even), up to 20 times, then the target keeps it.
+ * A test that was a plain number stays as it is, and its bonus is only what was added to it ("10+7": 7; "25": none).
  * Rolled under a number, who makes it by more wins; a roller that fails its own test, or has no success in a pool, never does.
  */
-export function contest(mine: { expression: string; total: number }, theirs: { expression: string; total: number }, ties: Ties, again = (e: string) => roll(e).total) {
+export function contest(mine: { expression: string; total: number }, theirs: { expression: string; total: number }, ties: Ties, again = (e: string) => roll(e, true).total) {
+  const plain = (e: string) => !/d/i.test(e), bonus = (e: string) => (plain(e) ? bonusOf(e.replace(/^\s*[+-]?\s*\d+/, "")) : skillOf(e));
   let a = mine.total, b = theirs.total, n = 0;
   const end = (won: boolean) => ({ won, theirs: b, ...(n ? { mine: a, ties: n } : {}) });
   const by = (e: string, n: number) => { const g = goalIn(e); return g?.op === "<=" ? g.value - n : n; };
@@ -133,8 +139,8 @@ export function contest(mine: { expression: string; total: number }, theirs: { e
     if (p !== q) return end(p > q);
     if (ties === "roller") return end(true);
     if (ties === "target") return end(false);
-    if (ties === "bonus") { const x = skillOf(mine.expression), y = skillOf(theirs.expression); if (x !== y) return end(x > y); }
-    if (n >= 20) return end(false);
+    if (ties === "bonus") { const x = bonus(mine.expression), y = bonus(theirs.expression); if (x !== y) return end(x > y); }
+    if (n >= 20 || (plain(mine.expression) && plain(theirs.expression))) return end(false);
     n++; a = again(mine.expression); b = again(theirs.expression);
   }
 }
@@ -664,7 +670,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       pace();
       const { system } = await scenes.table(seat.sessionId);
       // an attack, against each target's defense (System -> Rolls): damage goes only to those it hits
-      const rules = system.targets, attackText = way === "hurt" ? textOf(raw.attack).trim() : "";
+      const rules = system.targets, attackText = way === "hurt" ? readTest(system.rolls, textOf(raw.attack).trim()) : "";
       // an opposed roll (a maneuver): each target rolls one of these against the test; no defense, no critical
       const vs = way === "hurt" ? vsAsked(raw.vs) : [];
       if (vs.length && !attackText) throw invalid("An opposed roll needs a test to roll");
@@ -1013,11 +1019,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const tk = (await scenes.table(seat.sessionId)).maps.find(s => s.id === t.map)?.tokens.get(token);
         if (!tk) throw notFound("That token is gone");
         if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
-        const r = roll(text);
+        const { system } = await scenes.table(seat.sessionId), r = rollTest(system.rolls, text);
         pace();
         const made = saveMade(r, t.save.dc), rolled = { total: r.total, expression: r.expression };
         // how far it passed or failed (System -> Rolls); a trigger's own save only passes or fails
-        const degree = t.act ? undefined : degreeOf((await scenes.table(seat.sessionId)).system.targets.degrees, made, saveMargin(r, t.save.dc));
+        const degree = t.act ? undefined : degreeOf(system.targets.degrees, made, saveMargin(r, t.save.dc));
         await settle(seat.sessionId, m, t, token, h => {
           const { saved: _s, degree: _d, ...rest } = h;
           return { ...rest, rolled, ...(made ? { saved: true as const } : {}), ...(degree ? { degree } : {}) };
@@ -1036,7 +1042,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const table = await scenes.table(seat.sessionId), tk = table.maps.find(s => s.id === t.map)?.tokens.get(token);
         if (!tk) throw notFound("That token is gone");
         if (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), tk)) throw forbidden("That token isn't yours");
-        const r = roll(text);
+        const r = rollTest(table.system.rolls, text);
         // answered as it was rolled: dice and numbers, a pool, or under a number
         if (goalIn(r.expression)?.op !== goalIn(t.attack.expression)?.op) throw invalid("Roll it the way the test was rolled");
         pace();
