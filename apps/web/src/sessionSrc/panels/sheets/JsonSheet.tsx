@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
 import { fromLibraryChange, libraryOfKind, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
-import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, allAttacks, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../../ui/sheets/Looked";
 import type { Rollable } from "../../../shared/sheet/types";
@@ -213,7 +213,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           <section key={i} {...sectionDrawn(view, s.look)}>
             {s.title && <h3>{s.title}</h3>}
             {(() => {
-              const after = grow && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={(t, a) => void save(addedEntry(t, a))}
+              const after = grow && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={(t, a) => void save(addedEntry(t, a))}
                                                                          saved={libraryOfKind(actionRules.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} /></div>;
               return s.fields?.length ? <SheetTable section={s} rows={rows} cell={cell} after={after} /> : <SheetList section={s} rows={rows} after={after} />;
             })()}

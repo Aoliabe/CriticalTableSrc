@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONVERTERS, DEFAULT_SYSTEM, SYSTEM_FORMAT, cleanConverters, cleanSystem, withConverters, type System, matchResources, cleanResources, readSystemFile, systemFile, systemOf, withEffects, onlyParts, partsOf } from "@criticaltable/shared";
+import { otherName, CONVERTERS, DEFAULT_SYSTEM, SYSTEM_FORMAT, cleanConverters, cleanSystem, withConverters, type System, matchResources, cleanResources, readSystemFile, systemFile, systemOf, withEffects, onlyParts, partsOf } from "@criticaltable/shared";
 
 const resources = [{ id: 4, name: "Life", color: "#ff0000", kind: "bar" as const, target: true }, { id: 9, name: "Mana", color: "#0000ff", kind: "value" as const }];
 const saved = systemFile("My rules", { ...DEFAULT_SYSTEM, effects: [{ name: "Blessed", mods: [{ rollable: "Will", value: 1 }] }] }, resources);
@@ -19,6 +19,12 @@ describe("a system file", () => {
   it("takes its name from the file when it has none", () => {
     expect(readSystemFile(JSON.stringify({ ...saved, name: "" }), "House rules.txt")?.name).toBe("House rules");
     expect(readSystemFile(JSON.stringify({ rolls: { dice: 2 } }), "")?.name).toBe("");
+  });
+  it("tells when the file goes by another name than the system inside", () => {
+    expect(otherName("Tormenta20 v2.json", { name: "Tormenta20 v1" })).toBe("Tormenta20 v2");
+    expect(otherName("tormenta20  V1.JSON", { name: "Tormenta20 v1" })).toBeUndefined();
+    expect(otherName("A B.json", { name: "A: B" })).toBeUndefined();                  // a name no file can have
+    expect(otherName("", { name: "Tormenta20" })).toBeUndefined();
   });
 
   it("takes one written by hand, cleaned", () => {

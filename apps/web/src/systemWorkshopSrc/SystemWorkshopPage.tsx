@@ -25,7 +25,7 @@ import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
 import { readDropped } from "../sessionSrc/panels/master/systemRead";
 import { SystemProvider } from "../sessionSrc/panels/master/systemSource";
-import { LIMITS } from "@criticaltable/shared";
+import { LIMITS, otherName } from "@criticaltable/shared";
 import { NO_ORIGIN, emptyDraft, fromFile, keptDraft, type Draft, type Origin } from "./draft";
 import { useDraftSystem } from "./draftSystem";
 import { downloadSystem, myJsonFiles, readLibrarySystem, saveSystemFile } from "./files";
@@ -58,7 +58,8 @@ const TAB_NAMES: Record<Tab, string> = {
   effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
 };
 
-type Kept = { draft: Draft; origin: Origin; dirty: boolean };
+/** `from`: the name of the file it was opened from, to say so when the system inside has another. */
+type Kept = { draft: Draft; origin: Origin; dirty: boolean; from?: string };
 const KEPT = "systemWorkshop";
 function kept(): Kept {
   try {
@@ -74,15 +75,15 @@ function Workshop({ me }: { me: Me }) {
   const hash = useHash();
   const tab: Tab = TABS.find(x => x === hash) ?? "basics";
   const [state, setState] = useState<Kept>(kept);
-  const [asking, setAsking] = useState<{ draft: Draft; origin: Origin } | null>(null);
+  const [asking, setAsking] = useState<Omit<Kept, "dirty"> | null>(null);
   useEffect(() => {
     try { localStorage.setItem(KEPT, JSON.stringify(state)); } catch { /* too big for this browser: it stays until the page closes */ }
   }, [state]);
 
   const change = useCallback((f: (d: Draft) => Draft) => setState(s => ({ ...s, draft: f(s.draft), dirty: true })), []);
   const source = useDraftSystem(state.draft, change);
-  const put = (draft: Draft, origin: Origin) => { setState({ draft, origin, dirty: false }); location.hash = "basics"; };
-  const load = (draft: Draft, origin: Origin, ask = true) => (ask && state.dirty ? setAsking({ draft, origin }) : put(draft, origin));
+  const put = (draft: Draft, origin: Origin, from?: string) => { setState({ draft, origin, dirty: false, from }); location.hash = "basics"; };
+  const load = (draft: Draft, origin: Origin, ask = true, from?: string) => (ask && state.dirty ? setAsking({ draft, origin, from }) : put(draft, origin, from));
   const pane = (id: Tab) => ({ className: id === "shelf" ? "profile-panel" : "profile-panel system", role: "tabpanel", hidden: tab !== id });
 
   return (
@@ -106,11 +107,11 @@ function Workshop({ me }: { me: Me }) {
       {asking && (
         <p className="workshop-asking">
           <Confirm question={t("workshop.replaceAsk")} yes={t("workshop.replace")}
-                   onYes={() => { put(asking.draft, asking.origin); setAsking(null); }} onNo={() => setAsking(null)} />
+                   onYes={() => { put(asking.draft, asking.origin, asking.from); setAsking(null); }} onNo={() => setAsking(null)} />
         </p>
       )}
       {tab !== "shelf" && (
-        <Toolbar draft={state.draft} origin={state.origin} dirty={state.dirty} load={load}
+        <Toolbar draft={state.draft} from={state.from} origin={state.origin} dirty={state.dirty} load={load}
                  setOrigin={origin => setState(s => ({ ...s, origin, dirty: true }))} />
       )}
       <SystemProvider value={source}>
@@ -147,13 +148,14 @@ function Workshop({ me }: { me: Me }) {
   );
 }
 
-function Toolbar({ draft, origin, dirty, load, setOrigin }: {
-  draft: Draft; origin: Origin; dirty: boolean; load: (d: Draft, o: Origin, ask?: boolean) => void; setOrigin: (o: Origin) => void;
+function Toolbar({ draft, from = "", origin, dirty, load, setOrigin }: {
+  draft: Draft; from?: string; origin: Origin; dirty: boolean; load: (d: Draft, o: Origin, ask?: boolean, from?: string) => void; setOrigin: (o: Origin) => void;
 }) {
   const t = useT();
   const picker = useRef<HTMLInputElement>(null);
   const [opening, setOpening] = useState(false);
-  const fromComputer = useAction(async (file: File) => { load(fromFile(await readDropped(file)), NO_ORIGIN); }, e => e.message);
+  const fromComputer = useAction(async (file: File) => { load(fromFile(await readDropped(file)), NO_ORIGIN, true, file.name); }, e => e.message);
+  const other = otherName(from, draft.system);
   const replace = dirty ? { question: t("workshop.replaceAsk"), yes: t("workshop.replace") } : undefined;
   return (
     <div className="workshop-toolbar">
@@ -163,6 +165,7 @@ function Toolbar({ draft, origin, dirty, load, setOrigin }: {
       <input ref={picker} type="file" accept="application/json,.json,.txt" hidden
              onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromComputer.run(f); }} />
       <InlineNotice notice={fromComputer.notice} />
+      {other && <small className="system-load-other" role="note">{t("systems.otherName", { file: other, name: draft.system.name })}</small>}
       <span className="workshop-toolbar-gap" />
       <label className="workshop-share" title={t("systemShop.shareHint")}>
         <input type="checkbox" checked={origin.shared} onChange={e => setOrigin({ ...origin, shared: e.target.checked })} /> {t("workshop.share")}
@@ -173,17 +176,17 @@ function Toolbar({ draft, origin, dirty, load, setOrigin }: {
         return { kind: "ok", text: t("workshop.saved") };
       }}>{t("workshop.save")}</ActionButton>
       <ActionButton className="grey-button" act={() => downloadSystem(draft)}>{t("workshop.download")}</ActionButton>
-      {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o) => { load(d, o); setOpening(false); }} />}
+      {opening && <OpenDialog onClose={() => setOpening(false)} onOpen={(d, o, name) => { load(d, o, true, name); setOpening(false); }} />}
     </div>
   );
 }
 
-function OpenDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (d: Draft, o: Origin) => void }) {
+function OpenDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (d: Draft, o: Origin, name: string) => void }) {
   const t = useT();
   const { data: files, error } = useLoad(myJsonFiles, []);
   const open = useAction(async (a: LibItem) => {
     const { file } = await readLibrarySystem(a);
-    onOpen(fromFile(file), { assetId: a.asset_id, shared: a.share_rule === "all" });
+    onOpen(fromFile(file), { assetId: a.asset_id, shared: a.share_rule === "all" }, nameOf(a));
   }, e => e.message);
   return (
     <Modal label={t("systemShop.openTitle")} onClose={onClose}>

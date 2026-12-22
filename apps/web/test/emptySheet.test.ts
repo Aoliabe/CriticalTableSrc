@@ -29,4 +29,33 @@ describe("a model sheet made from a filled one", () => {
     expect(m.name).toBe("Adella");
     expect(m.sections[3]!.entries).toEqual([{ label: "Espada", kind: "attack", roll: "+0" }]);
   });
+  it("keeps how the sheet and its sections are set up: looks, columns, names, kinds and who may add", () => {
+    const setup = {
+      poderes: { title: "Poderes", columns: 1, kind: "Poder", addable: true, look: { width: 3 }, fields: [{ name: "Custo PM", type: "number" }, { name: "Tipo", type: "choice", options: [], list: "Poder" }] },
+      gear: { title: "Equipamento", addable: true, labels: { value: "Item" }, look: { width: 6, rows: 4 }, fields: [{ name: "Peso", type: "number", total: true }] },
+      armor: { title: "Armadura", labels: { value: "Defesa" }, fields: [{ name: "Penalidade", type: "number", total: true }, { name: "Bônus", type: "number" }] },
+      skills: { title: "Perícias", addable: true },
+    };
+    const full = parseSheetJson(JSON.stringify({ format: "criticaltable-sheet", name: "Adella", look: { page: "#d62e2e", width: 7 }, notes: "dela", sections: [
+      { ...setup.poderes, entries: [{ label: "Sortudo", cells: { "Custo PM": 2 } }] },
+      { ...setup.gear, entries: [{ label: "Corda", cells: { Peso: 1 } }] },
+      { ...setup.armor, entries: [{ label: "Escudo", value: 2, check: true, on: true, say: true, passive: { changes: [{ to: "Defesa", add: "+2" }] }, cells: { Penalidade: 1, "Bônus": "=1+1" } }] },
+      { ...setup.skills, entries: [{ label: "Luta", parts: [{ label: "treino", value: 4 }] }] },
+    ] }));
+    expect([...keptByDefault(full)]).toEqual([2, 3]);
+    const m = emptySheet(full, "Modelo", keptByDefault(full));
+    expect(m.look).toEqual({ page: "#d62e2e", width: 7 });
+    expect(m).not.toHaveProperty("notes");
+    expect(m.sections).toEqual([
+      { ...setup.poderes, entries: [] },
+      { ...setup.gear, entries: [] },
+      { ...setup.armor, entries: [{ label: "Escudo", value: 0, check: true, on: true, say: true, cells: { "Bônus": "=1+1" } }] },
+      { ...setup.skills, entries: [{ label: "Luta", parts: [{ label: "treino", value: 0 }] }] },
+    ]);
+    // read again it's the same sheet, its cell's formula still one
+    const again = parseSheetJson(JSON.stringify(m));
+    expect(again.look).toEqual(m.look);
+    expect(again.sections[2]!.entries[0]!.cellFormulas).toEqual({ "Bônus": "=1+1" });
+    expect(again.sections[0]).toMatchObject(setup.poderes);
+  });
 });

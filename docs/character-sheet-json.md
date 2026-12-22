@@ -16,8 +16,8 @@ New to it? [Building a game, step by step](guide-building-a-game.md) makes a D&D
 ### An empty sheet for new characters
 
 A master can give the table a **model sheet** (Game master panel → System → Sheets → Model sheet): a fillable PDF, or a
-JSON sheet, or a sheet the table's converters read. A JSON sheet is emptied first: numbers go to 0, boxes off, words away,
-and the master says which sections keep their entries (attributes, skills) and which are each character's own lists
+JSON sheet, or a sheet the table's converters read. A JSON sheet is emptied first: numbers go to 0, training boxes off, words away
+(its columns, kinds and looks stay), and the master says which sections keep their entries (attributes, skills) and which are each character's own lists
 (attacks, powers, gear), which start with none. Then, when adding a token, **+ Empty sheet** makes a new character on it, for
 masters and players alike; each character writes its own values on that same file. A token with no picture gets the chicken.
 

@@ -129,6 +129,16 @@ export function readSystemFile(text: string, fileName = ""): ReadSystem | null {
 }
 
 /**
+ * What the file is called when its system goes by another name (a copy renamed outside the workshops): people pick it by the
+ * file's name and get the one inside. Undefined when they're the same, however they're spaced or cased.
+ */
+export function otherName(fileName: string, system: { name: string }): string | undefined {
+  const file = line(fileName.replace(/\.(json|txt)$/i, ""), LIMITS.systemName);
+  const plain = (s: string) => s.normalize("NFC").toLowerCase().replace(/[\s_\\/:*?"<>|]+/g, " ").trim();   // a cloud's file can't have them
+  return file && system.name && plain(file) !== plain(system.name) ? file : undefined;
+}
+
+/**
  * The table's resources once a file's come in: those of the same name keep their id (and the tokens their values), and what the
  * file doesn't say of them (`written`: the resources as the file wrote them; a color, kind or `target` left out) stays as it was.
  */

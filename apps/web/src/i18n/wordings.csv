@@ -1311,6 +1311,7 @@ systems.couldNotRead,Couldn't read the system file.,Não deu para ler o arquivo 
 systems.couldNotSave,Couldn't save the system.,Não deu para salvar o sistema.
 systems.ask,"Load this system? The sections ticked replace this table's; the rest stay as they are.","Carregar este sistema? As seções marcadas substituem as desta mesa; o resto fica como está."
 systems.askNamed,"Load {name}? The sections ticked replace this table's; the rest stay as they are.","Carregar {name}? As seções marcadas substituem as desta mesa; o resto fica como está."
+systems.otherName,"The file is named {file}, but the system inside is {name}.","O arquivo se chama {file}, mas o sistema dentro dele é {name}."
 systems.load,Load,Carregar
 systems.loaded,System loaded.,Sistema carregado.
 systems.loadedNamed,{name} loaded.,{name} carregado.

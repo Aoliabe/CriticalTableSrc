@@ -100,7 +100,7 @@ export function SheetForm({ sheet, name, save, library }: { sheet: EditedSheet; 
             <ul className="json-edit-list">
               {s.entries.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
             </ul>
-            {grow && <SectionAdd title={s.title} kind={s.kind} attacks={s.entries.some(e => e.kind === "attack")} empty={!s.entries.length} add={add}
+            {grow && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
                                  saved={libraryOfKind(library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
           </section>
         );
@@ -113,14 +113,16 @@ export function SheetForm({ sheet, name, save, library }: { sheet: EditedSheet; 
   );
 }
 
-/** + Entry (and + Attack in an empty section: it doesn't say what it holds, a model sheet's attacks…); in a kind's section, + the
- *  kind's name (an entry of it) and one of the system's saved actions of that kind (`saved`, added by `addFrom`). */
-export function SectionAdd({ title, kind, attacks, empty, add, saved, addFrom }: {
-  title: string; kind?: string; attacks: boolean; empty: boolean; add: (title: string, attack: boolean) => void; saved?: LibraryAction[]; addFrom?: (label: string) => void;
+/** Every entry there is an attack (none in an empty section). */
+export const allAttacks = (s: { entries: { kind?: string }[] }) => s.entries.length > 0 && s.entries.every(e => e.kind === "attack");
+/** + Entry, always a plain one, and + Attack beside it; in a kind's section, + the kind's name (an entry of it, an attack where
+ *  all of them are: `attacks`) and one of the system's saved actions of that kind (`saved`, added by `addFrom`). */
+export function SectionAdd({ title, kind, attacks, add, saved, addFrom }: {
+  title: string; kind?: string; attacks: boolean; add: (title: string, attack: boolean) => void; saved?: LibraryAction[]; addFrom?: (label: string) => void;
 }) {
   return <>
-    <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, attacks)}>+ {kind || tr("sheets.addEntry")}</button>
-    {!kind && empty && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, true)}>+ {tr("sheets.addAttack")}</button>}
+    <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, !!kind && attacks)}>+ {kind || tr("sheets.addEntry")}</button>
+    {!kind && <button type="button" className="grey-button btn-compact json-add" onClick={() => add(title, true)}>+ {tr("sheets.addAttack")}</button>}
     {!!saved?.length && addFrom && (
       <select className="select-dropdown json-add json-add-from" aria-label={tr("sheets.addFromSystem")} title={tr("sheets.addFromSystem.hint")} value=""
               onChange={ev => { if (ev.target.value) addFrom(ev.target.value); }}>

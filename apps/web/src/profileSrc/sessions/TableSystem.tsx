@@ -1,7 +1,7 @@
 // TableSystem.tsx — the Manage window's "System": which system the table plays by, and the standard sheet new characters start
 // from, each picked from the public shelf (made in the workshops) or from your own JSON files. Away from the table: no store here.
 import { useRef, useState } from "react";
-import { readSystemFile } from "@criticaltable/shared";
+import { otherName, readSystemFile } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
 import { AssetFilter, useShelf } from "../assets/AssetFilter";
 import { api } from "../../shared/api";
@@ -25,9 +25,11 @@ export function TableSystem({ sessionId }: { sessionId: string }) {
   const [shown, setShown] = useState<Now | null>(null);
   const { run, notice } = useAction(async (kind: JsonKind, a: LibItem) => {
     const text = await libText(a.asset_id);
-    let body: object;
+    let body: object, other: string | undefined;                 // the file's name, when the system inside has another
     if (kind === "system") {
-      if (!readSystemFile(text, nameOf(a))) throw new Error(t("systems.notSystemFile"));
+      const file = readSystemFile(text, nameOf(a));
+      if (!file) throw new Error(t("systems.notSystemFile"));
+      other = otherName(nameOf(a), file);
       body = { text, title: nameOf(a) };
     } else {
       try { parseSheetJson(text); } catch { throw new Error(t("workshop.notSheet")); }
@@ -36,6 +38,7 @@ export function TableSystem({ sessionId }: { sessionId: string }) {
     const set = await api.post<Now>(`/api/session-system/${sessionId}`, body);
     setShown(set);
     setPicking(null);
+    if (other) return { kind: "ok", text: `${t("manage.systemSet", { name: set.name })} ${t("systems.otherName", { file: other, name: set.name })}` };
     return { kind: "ok", text: t(kind === "system" ? "manage.systemSet" : "manage.sheetSet", { name: kind === "system" ? set.name : titleOf(a) }) };
   }, err => err.message);
   const at = shown ?? now.data;
