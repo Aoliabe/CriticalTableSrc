@@ -4,7 +4,7 @@ import {
   LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
-  playEffects, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed,
+  playEffects, turnDamage, isSpent, type TargetRules, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { roll } from "../chat/dice";
@@ -166,17 +166,16 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
    * What `t`'s effects do each turn to `res`, at the start of its turn or at its end: not one put on during it, nor one from a kept
    * area that works only inside while `t` is out of it. Adds to `turned` (resource id -> change) and `said`.
    */
-  function tick(scene: Scene, t: Token, effects: Effect[], res: Token["res"], book: TableEffect[], all: Resource[], start: boolean, turned: Record<string, number>, said: string[]) {
+  function tick(scene: Scene, t: Token, effects: Effect[], res: Token["res"], book: TableEffect[], rules: TargetRules, all: Resource[], start: boolean, turned: Record<string, number>, said: string[]) {
+    const groupOf = (name: string) => book.find(x => x.name.toLowerCase() === name.toLowerCase())?.group;
     for (const e of effects) {
       const made = !e.fresh ? book.find(x => x.name.toLowerCase() === e.name.toLowerCase()) : undefined;
       if (!made?.res?.some(r => r.when === "turn") || !!made.start !== start) continue;
       if (e.within && !scene.drawings.find(d => d.id === e.within)?.inside?.includes(t.id)) continue;
-      const r = eachTurn(res, textsIn(made, e.texts).res, all, undefined, e.vars);
+      const r = eachTurn(res, textsIn(made, e.texts).res, all, undefined, e.vars, d => turnDamage(d, effects, rules, all, groupOf));
       res = r.res;
-      for (const [id, n] of Object.entries(r.changed)) {
-        turned[id] = (turned[id] ?? 0) + n;
-        said.push(`${e.name}: ${n > 0 ? "+" : ""}${n} ${all.find(x => String(x.id) === id)?.name ?? ""}`.trim());
-      }
+      for (const [id, n] of Object.entries(r.changed)) turned[id] = (turned[id] ?? 0) + n;
+      for (const { id, n, type } of r.lines) said.push(`${e.name}: ${n > 0 ? "+" : ""}${n} ${all.find(x => String(x.id) === id)?.name ?? ""}`.trim() + (type ? ` (${type})` : ""));
     }
     return res;
   }
@@ -207,7 +206,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
   }
   /** `t`'s turn began: what its effects do at the start of each turn. `undo`: kept with the turn that just ended, to take it back. */
   async function begin(sessionId: string, scene: Scene, t: Token, undo: boolean, asks: Asking[]): Promise<Said | null> {
-    const book = playEffects((await scenes.table(sessionId)).system), madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
+    const { system } = await scenes.table(sessionId), book = playEffects(system), madeOf = (e: Effect) => book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
     // a reaction that raised its defense "until its next turn" ends now, and so do the uses of actions counted each round
     const orig = t.effects ?? [], guards = orig.filter(e => e.guard !== undefined || e.uses?.per === "round");
     if (guards.length) {
@@ -219,7 +218,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     const gone = guards.filter(e => e.guard !== undefined).map(e => `${e.name} ended`);
     if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll || (madeOf(e) ?? book.find(x => x.name.toLowerCase() === e.hold?.toLowerCase()))?.on?.some(x => x.when === "turn"))) return gone.length ? about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${gone.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) }) : null;
     const all = await kinds(sessionId), turned: Record<string, number> = {}, said: string[] = [];
-    let res = tick(scene, t, was, t.res, book, all, true, turned, said);
+    let res = tick(scene, t, was, t.res, book, system.targets, all, true, turned, said);
     // its rolls each turn (its bearer's values in them): one at or over its number ends that effect
     const ends: Effect[] = [];
     for (const e of was) {
@@ -235,7 +234,9 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     // each turn's changes go into the sheet; what ended effects give back doesn't
     const sheet = sheetChange(t.res, res, all), offs: Effect[] = [];
     let b: Bearer = { res, effects: was };
-    if (ends.length) { const o = takeOff(b, e => ends.includes(e), all); b = o; offs.push(...o.off); }
+    // (and shields its damage emptied)
+    const empty = was.filter(e => !ends.includes(e) && isSpent(e, res, all));
+    if (ends.length || empty.length) { const o = takeOff(b, e => ends.includes(e) || empty.includes(e), all); b = o; offs.push(...o.off); said.push(...empty.map(e => `${e.name} ended`)); }
     // what its effects do by themselves as its turn starts: their counts move, they end, they put others on it
     // (hurt by what they did each turn first)
     const damage = hurtBy(turned, all), to: Acted = { said, offs, asks };
@@ -418,7 +419,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (now) {
         const was = now.effects ?? [], after = afterTurn(was);
         // what its effects do each turn (not one put on during it), then what ended gives back what it gave
-        const book = playEffects((await scenes.table(sessionId)).system), all = await kinds(sessionId);
+        const { system } = await scenes.table(sessionId), book = playEffects(system), all = await kinds(sessionId);
         let res = now.res;
         const turned: Record<string, number> = {};
         const said: string[] = [];
@@ -437,11 +438,11 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         }
         if (broke.length) { after.left = after.left.filter(e => !broke.some(x => x.id === e.id)); after.ended.push(...broke.filter(e => !after.ended.includes(e))); }
         const each: Record<string, number> = {};
-        res = tick(scene, now, was, res, book, all, false, each, said);
+        res = tick(scene, now, was, res, book, system.targets, all, false, each, said);
         for (const [id, n] of Object.entries(each)) turned[id] = (turned[id] ?? 0) + n;
         // upkeep and each turn's changes go into the sheet; what ended effects give back doesn't
-        const sheet = sheetChange(now.res, res, all), off = takeOff({ res, effects: was }, e => after.ended.includes(e), all);
-        // what they brought ends with them
+        const sheet = sheetChange(now.res, res, all), off = takeOff({ res, effects: was }, e => after.ended.includes(e) || isSpent(e, res, all), all);
+        // shields the damage emptied end too, and what they brought with them
         if (off.off.length > after.ended.length) { after.ended = off.off; after.left = after.left.filter(e => !off.off.some(x => x.id === e.id)); }
         // then what those left do by themselves: hurt by it, and as the turn ends (not one put on during it)
         const to: Acted = { said, offs: [], asks }, damage = hurtBy(each, all), left: Bearer = { res: off.res, effects: after.left };

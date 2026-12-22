@@ -16,10 +16,11 @@ export type EffectResWhen = (typeof EFFECT_RES_WHEN)[number];
 export const EFFECT_RES_PART = ["now", "max", "both"] as const;
 export type EffectResPart = (typeof EFFECT_RES_PART)[number];
 /** A resource an effect changes, by the resource's name (so a saved system file works at another table). */
-export type EffectRes = { resource: string; value: EffectValue; when: EffectResWhen; part?: EffectResPart };
+export type EffectRes = { resource: string; value: EffectValue; when: EffectResWhen; part?: EffectResPart;
+  /** what it takes each turn is damage of this type or element: the bearer's rules and the damage order count (targets.ts turnDamage) */ type?: string };
 /** The part of a bar it changes, also for those saved before it could be picked. */
 export const partOf = (m: Pick<EffectRes, "when" | "part">): EffectResPart => m.part ?? (m.when === "while" ? "both" : "now");
-export const EFFECT_RES = { count: 8, value: 9999 } as const;
+export const EFFECT_RES = { count: 8, value: 9999, type: 40 } as const;
 
 /**
  * What an effect adds or takes: a whole number (+2, -1) or dice ("1d4", "-1d6+1"), rolled when it acts; or a formula with the
@@ -122,7 +123,7 @@ const savesOwn = (save: { dc?: string } | undefined, params: { name: string }[] 
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
 export const formulasText = (made: { mods?: { rollable: string; value: EffectValue; type?: string }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
   ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)}${m.type ? ` ${m.type}` : ""} ${m.rollable}`),
-  ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.when === "turn" ? " each turn" : ""}`),
+  ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`),
 ].join(", ");
 /** The caster's values the formulas ask for, cleaned: whole numbers within ±max, only those asked. */
 export function cleanVars(raw: unknown, wanted: readonly string[], max = EFFECT_RES.value): Vars | undefined {
@@ -178,7 +179,9 @@ export function cleanEffectRes(raw: unknown, nameMax: number): EffectRes[] {
     const part = (EFFECT_RES_PART as readonly unknown[]).includes(r?.part) ? (r.part as EffectResPart) : undefined;
     if (!resource || value === null || out.length >= EFFECT_RES.count) continue;
     if (out.some(x => x.when === when && x.part === part && x.resource.toLowerCase() === resource.toLowerCase())) continue;
-    out.push({ resource, value, when, ...(part ? { part } : {}) });
+    // only what it takes from what the bearer has is damage
+    const type = typeof r?.type === "string" && partOf({ when, part }) === "now" && when === "turn" && !adds(value) ? r.type.replace(/\s+/g, " ").trim().slice(0, EFFECT_RES.type).trim() : "";
+    out.push({ resource, value, when, ...(part ? { part } : {}), ...(type ? { type } : {}) });
   }
   return out;
 }
@@ -190,10 +193,11 @@ const num = (n: number | null | undefined) => (typeof n === "number" && Number.i
 
 /**
  * Gives what an effect gives while it lasts. A bar grows (its most and what it has: a shield of 10 on an empty Temp HP is 10/10);
- * a value goes up or down. Returns the resources changed and what was given, by resource id, to take back later.
+ * a value goes up or down. Returns the resources changed and what was given, by resource id, to take back later; `took`: what a
+ * penalty (Defense -5) really took from what a bar had, which comes back too.
  */
-export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars, once?: SheetChange): { res: Res; gave: Record<string, number> } {
-  const out = { ...res }, gave: Record<string, number> = {};
+export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars, once?: SheetChange): { res: Res; gave: Record<string, number>; took: Record<string, number> } {
+  const out = { ...res }, gave: Record<string, number> = {}, took: Record<string, number> = {};
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "while" ? find(all, mod.resource) : undefined;
     if (!r) continue;
@@ -206,44 +210,63 @@ export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random
       continue;
     }
     if (r.kind === "bar") {
-      const max = Math.max(0, num(was.m) + m.value);
-      out[id] = { m: max, v: Math.max(0, Math.min(max, num(was.v) + (part === "both" ? m.value : 0))) };
-    } else out[id] = { ...was, v: num(was.v) + m.value };
+      const max = Math.max(0, num(was.m) + m.value), v = Math.max(Math.min(0, num(was.v)), Math.min(max, num(was.v) + (part === "both" ? m.value : 0)));
+      out[id] = { m: max, v };
+      if (part === "both" && v < num(was.v)) took[id] = (took[id] ?? 0) + num(was.v) - v;
+      if (max !== num(was.m)) gave[id] = (gave[id] ?? 0) + max - num(was.m);          // a bar of 3 can't lose 5
+      continue;
+    }
+    out[id] = { ...was, v: num(was.v) + m.value };
     gave[id] = (gave[id] ?? 0) + m.value;
   }
-  return { res: out, gave };
+  return { res: out, gave, took };
 }
 
-/** Takes back what an effect gave. A bar loses its most, and what it has only down to that (what was used up stays used). */
-export function takeBack(res: Res, gave: Record<string, number> | undefined, all: Kinds): Res {
+/** Takes back what an effect gave. A bar loses its most, and what it has only down to that (what was used up stays used); what a
+ *  penalty took from it comes back. */
+export function takeBack(res: Res, { gave, took }: Pick<Effect, "gave" | "took">, all: Kinds): Res {
   const out = { ...res };
   for (const [id, n] of Object.entries(gave ?? {})) {
     const r = all.find(x => String(x.id) === id), was = out[id];
     if (!r || !was) continue;
     if (r.kind === "bar") {
       const max = Math.max(0, num(was.m) - n);
-      out[id] = { m: max, v: Math.max(0, Math.min(max, num(was.v))) };
+      out[id] = { m: max, v: Math.min(max, num(was.v) + num(took?.[id])) };
     } else out[id] = { ...was, v: num(was.v) - n };
   }
   return out;
 }
 
-/** What an effect does at the end of its bearer's turn: a bar stays between 0 and its most. Returns what really changed. */
-export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars): { res: Res; changed: Record<string, number> } {
-  const out = { ...res }, changed: Record<string, number> = {};
+/** Damage with a type an effect deals each turn: `max`, the most its dice could; `res`, its bearer's resources by then. */
+export type TurnHurt = { resource: string; amount: number; max: number; type: string; res: Res };
+/**
+ * What an effect does at the end of its bearer's turn: a bar stays between 0 and its most. Damage with a type goes through `hurt`
+ * (targets.ts turnDamage: what each resource loses; with no floor, as a roll's). Returns what really changed, and each change to say.
+ */
+export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars, hurt?: (d: TurnHurt) => Record<string, number>):
+  { res: Res; changed: Record<string, number>; lines: { id: string; n: number; type?: string }[] } {
+  const out = { ...res }, changed: Record<string, number> = {}, lines: { id: string; n: number; type?: string }[] = [];
+  const say = (id: string, n: number, type?: string) => { if (n) changed[id] = (changed[id] ?? 0) + n; lines.push({ id, n, ...(type ? { type } : {}) }); };
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "turn" ? find(all, mod.resource) : undefined;
     if (!r) continue;
     const m = { value: rollValue(mod.value, random, vars) };   // dice: rolled each turn
     const id = String(r.id), was = out[id] ?? { v: null, m: null }, from = num(was.v), part = r.kind === "bar" ? partOf(mod) : "now";
+    if (mod.type && hurt && m.value < 0 && part === "now") {
+      if (was.v === null && was.m === null) continue;                 // nothing there to lose
+      const loses = Object.entries(hurt({ resource: r.name, amount: -m.value, max: Math.max(-m.value, -rollValue(mod.value, () => 1 - 1e-9, vars)), type: mod.type, res: out })).filter(([, n]) => n > 0);
+      for (const [k, n] of loses) { const x = out[k]!; out[k] = { ...x, v: (x.v ?? x.m ?? 0) - n }; say(k, -n, mod.type); }
+      if (!loses.length) say(id, 0, mod.type);                         // all of it resisted: said, so nobody wonders
+      continue;
+    }
     const most = part === "now" || was.m === null ? was.m : Math.max(0, num(was.m) + m.value);
     const grown = part === "max" ? from : from + m.value;
-    const to = r.kind === "bar" ? Math.max(0, most === null ? grown : Math.min(num(most), grown)) : grown;
+    const to = r.kind === "bar" ? Math.max(Math.min(0, from), most === null ? grown : Math.min(num(most), grown)) : grown;
     if (to === from && most === was.m) continue;
     out[id] = { ...was, v: to, ...(most !== was.m ? { m: most } : {}) };
-    if (to !== from) changed[id] = (changed[id] ?? 0) + to - from;
+    if (to !== from) say(id, to - from);
   }
-  return { res: out, changed };
+  return { res: out, changed, lines };
 }
 
 /** An effect that ends once what it gave is used up (a shield): all its bars are empty. Nothing given: never. */
@@ -254,7 +277,13 @@ export function usedUp(res: Res, gave: Record<string, number> | undefined, all: 
 
 /** "+5 HP each turn, +10 Temp HP"; with the caster's values, what the formulas came to. */
 export function effectResText(mods: EffectRes[] | undefined, vars?: Vars): string {
-  return (mods ?? []).map(m => `${valueText(vars ? resolveValue(m.value, vars) : m.value)} ${m.part === "max" ? "max " : ""}${m.resource}${m.when === "turn" ? " each turn" : ""}`).join(", ");
+  return (mods ?? []).map(m => `${valueText(vars ? resolveValue(m.value, vars) : m.value)} ${m.part === "max" ? "max " : ""}${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`).join(", ");
+}
+
+/** `e` with what it gave its bearer. */
+function withGiven(e: Effect, { gave, took }: Pick<ReturnType<typeof give>, "gave" | "took">, made: EffectMade): Effect {
+  const { gave: _g, took: _t, spent: _s, ...plain } = e, any = (x: object) => Object.keys(x).length > 0;
+  return { ...plain, ...(any(gave) ? { gave } : {}), ...(any(took) ? { took } : {}), ...(any(gave) && made?.spent ? { spent: true } : {}) };
 }
 
 /** A token's resources and effects, as they're being changed. */
@@ -270,10 +299,7 @@ export function putOn(b: Bearer, e: Effect, made: EffectMade, all: Kinds, once?:
   made = textsIn(made, e.texts);
   const same = b.effects.filter(x => x.name.toLowerCase() === e.name.toLowerCase());
   const back = takeOff(b, x => same.includes(x), all), given = give(back.res, made?.res, all, undefined, e.vars, once);
-  const gave = Object.keys(given.gave).length ? given.gave : null;
-  const { gave: _g, spent: _s, ...plain } = e;
-  const put: Effect = { ...plain, ...(gave ? { gave } : {}), ...(gave && made?.spent ? { spent: true } : {}) };
-  return { res: given.res, effects: [...back.effects, put] };
+  return { res: given.res, effects: [...back.effects, withGiven(e, given, made)] };
 }
 
 /** What putting an effect on needs of the master's effect of that name. */
@@ -366,12 +392,14 @@ export function takeOff(b: Bearer, off: (e: Effect) => boolean, all: Kinds): Bea
   const gone = b.effects.filter(off);
   for (let i = 0; i < gone.length; i++) for (const e of b.effects) if (e.from === gone[i]!.id && !gone.includes(e)) gone.push(e);
   let res = b.res;
-  for (const e of gone) if (e.gave) res = takeBack(res, e.gave, all);
+  for (const e of gone) if (e.gave) res = takeBack(res, e, all);
   return { res, effects: b.effects.filter(e => !gone.includes(e)), off: gone };
 }
 
+/** Whether an effect is a shield that's used up. */
+export const isSpent = (e: Effect, res: Res, all: Kinds) => !!e.spent && usedUp(res, e.gave, all);
 /** Takes off the effects whose shields are used up. */
-export const takeSpent = (b: Bearer, all: Kinds) => takeOff(b, e => !!e.spent && usedUp(b.res, e.gave, all), all);
+export const takeSpent = (b: Bearer, all: Kinds) => takeOff(b, e => isSpent(e, b.res, all), all);
 
 // ---------------------------------------------------------------- a count an effect keeps, and what it does by itself
 /** When an effect acts by itself: its bearer hit or missed by an attack, hurt (damage that got through), its turn starting or ending. */
@@ -406,12 +434,10 @@ const byCount = (made: EffectCounted | undefined) =>
 export function recount(b: Bearer, e: Effect, made: EffectCounted | undefined, all: Kinds): Bearer {
   made = textsIn(made, e.texts);
   const at = b.effects.findIndex(x => x.id === e.id), now = at >= 0 ? b.effects[at]! : undefined;
-  if (now && !byCount(made)) return { ...b, effects: b.effects.map((x, i) => (i === at ? { ...e, ...(now.gave ? { gave: now.gave } : {}), ...(now.spent ? { spent: true } : {}) } : x)) };
-  const res = now?.gave ? takeBack(b.res, now.gave, all) : b.res;
+  if (now && !byCount(made)) return { ...b, effects: b.effects.map((x, i) => (i === at ? { ...e, ...(now.gave ? { gave: now.gave } : {}), ...(now.took ? { took: now.took } : {}), ...(now.spent ? { spent: true } : {}) } : x)) };
+  const res = now?.gave ? takeBack(b.res, now, all) : b.res;
   const given = give(res, made?.res?.filter(r => partOf(r) !== "now"), all, undefined, e.vars);
-  const gave = Object.keys(given.gave).length ? given.gave : null;
-  const { gave: _g, spent: _s, ...plain } = e;
-  const put: Effect = { ...plain, ...(gave ? { gave } : {}), ...(gave && made?.spent ? { spent: true } : {}) };
+  const put = withGiven(e, given, made);
   return { res: given.res, effects: now ? b.effects.map((x, i) => (i === at ? put : x)) : [...b.effects, put] };
 }
 

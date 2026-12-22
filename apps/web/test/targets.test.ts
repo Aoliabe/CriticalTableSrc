@@ -1,6 +1,6 @@
 // Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
 import { describe, expect, it } from "vitest";
-import { armorCut, amountOn, damageParts, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
 
 describe("rolls on targets", () => {
   it("open for signed dice, not for checks", () => {
@@ -85,6 +85,34 @@ describe("rolls on targets", () => {
     const dr = (n: string) => ({ dr: 3, power: 2 } as Record<string, number>)[n.toLowerCase()] ?? null;
     expect([amountOn("DR + Power + 1", dr), amountOn("5", dr), amountOn("Shield", dr), amountOn("", dr)]).toEqual([6, 5, 0, 0]);
     expect([armorCut(10, "flat", "DR", dr), armorCut(2, "flat", "DR", dr), armorCut(11, "percent", "50", dr), armorCut(9, "percent", "150", dr)]).toEqual([7, 0, 5, 0]);
+  });
+});
+
+describe("damage each turn, by the table's rules", () => {
+  const all = [{ id: 1, name: "HP" }, { id: 2, name: "Temp" }, { id: 3, name: "RD Fogo" }, { id: 4, name: "Slots" }, { id: 5, name: "Major" }];
+  const table = (x: Partial<HurtRules>): HurtRules => ({ rules: [], order: "flat", soak: ["Temp", "HP"], marks: { steps: [], below: 1, every: 0 }, armor: "", armorDoes: "off", armorBy: "", ...x });
+  const hit = (amount: number, res: object, more: object = {}) => ({ resource: "HP", amount, max: amount, type: "fire", res: res as any, ...more });
+  const hp = { "1": { v: 20, m: 20 } };
+  it("Tormenta20: the bearer's own fire reduction, only against fire", () => {
+    const t = table({ rules: [{ name: "", kind: "reduce", types: ["fire"], value: 0, by: "RD Fogo" }] }), res = { ...hp, "3": { v: 5, m: null } };
+    expect(turnDamage(hit(7, res), [], t, all)).toEqual({ "1": 2 });
+    expect(turnDamage(hit(7, res, { type: "cold" }), [], t, all)).toEqual({ "1": 7 });
+    expect(turnDamage(hit(4, res), [], t, all)).toEqual({ "1": 0 });
+  });
+  it("5e: resistance by an effect, then temporary HP first", () => {
+    const t = table({ rules: [{ name: "Fire ward", kind: "resist", types: ["fire"], value: 50 }] }), on = [{ id: "e", name: "Fire ward", turns: null }] as any[];
+    const res = { ...hp, "2": { v: 3, m: 3 } };
+    expect(turnDamage(hit(10, res), on, t, all)).toEqual({ "2": 3, "1": 2 });
+    expect(turnDamage(hit(10, res), [], t, all)).toEqual({ "2": 3, "1": 7 });
+    expect(turnDamage(hit(10, hp), [], t, all)).toEqual({ "1": 10 });                       // no Temp on this one
+    expect(turnDamage(hit(4, res, { resource: "Slots" }), [], t, all)).toEqual({});             // it hasn't that
+  });
+  it("thresholds: marks, with armor that's always on; armor with slots isn't spent", () => {
+    const marks = { steps: [{ at: "Major", n: 2 }], below: 1, every: 0 }, res = { ...hp, "5": { v: 7, m: null } };
+    expect(turnDamage(hit(8, res), [], table({ marks }), all)).toEqual({ "1": 2 });
+    expect(turnDamage(hit(8, res), [], table({ marks, armorDoes: "step" }), all)).toEqual({ "1": 1 });
+    expect(turnDamage(hit(8, res), [], table({ marks, armorDoes: "step", armor: "Slots" }), all)).toEqual({ "1": 2 });
+    expect(turnDamage(hit(8, res), [], table({ armorDoes: "flat", armorBy: "3" }), all)).toEqual({ "1": 5 });
   });
 });
 

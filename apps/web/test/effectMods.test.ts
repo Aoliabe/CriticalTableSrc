@@ -59,7 +59,7 @@ describe("effects on a token's rolls", () => {
     expect(rollValue("-1d4", () => 0)).toBe(-1);
     const all = [{ id: 1, name: "Defense", kind: "value" as const }, { id: 2, name: "HP", kind: "bar" as const }];
     const given = give({ "1": { v: 10, m: null } }, [{ resource: "defense", value: "1d4", when: "while" }], all, () => 0.99);
-    expect(given).toEqual({ res: { "1": { v: 14, m: null } }, gave: { "1": 4 } });
+    expect(given).toEqual({ res: { "1": { v: 14, m: null } }, gave: { "1": 4 }, took: {} });
     expect(eachTurn({ "2": { v: 5, m: 20 } }, [{ resource: "HP", value: "1d6", when: "turn" }], all, () => 0).changed).toEqual({ "2": 1 });
   });
 });
@@ -114,6 +114,53 @@ describe("which part of a bar an effect changes", () => {
     expect(res).toHaveLength(2);
     const b = putOn({ res: { "2": { v: 0, m: 0 } }, effects: [] }, { id: "e", name: "Shield", turns: 1 } as never, { res }, all);
     expect(b.res["2"]).toEqual({ v: 10, m: 10 });
+  });
+});
+
+describe("a penalty on a bar comes back when it ends", () => {
+  const all = [{ id: 1, name: "Defesa", kind: "bar" as const }, { id: 2, name: "Temp", kind: "bar" as const }];
+  const pen = (value: number, part?: "max" | "both") => ({ res: cleanEffectRes([{ resource: "Defesa", value, when: "while", part }], 40) });
+  const put = (b: { res: any; effects: any[] }, id: string, m: ReturnType<typeof pen>) => putOn(b, { id, name: id, turns: 1 } as never, m, all);
+  const bar = (v: number, m: number) => ({ res: { "1": { v, m } }, effects: [] as any[] });
+  const roundTrip = (b: ReturnType<typeof bar>, m: ReturnType<typeof pen>) => { const on = put(b, "a", m); return [on.res["1"], takeOff(on, () => true, all).res["1"]]; };
+  it("with what it took, no more", () => {
+    expect(roundTrip(bar(23, 23), pen(-5))).toEqual([{ v: 18, m: 18 }, { v: 23, m: 23 }]);
+    expect(roundTrip(bar(10, 23), pen(-5))).toEqual([{ v: 5, m: 18 }, { v: 10, m: 23 }]);
+    expect(roundTrip(bar(3, 20), pen(-5))).toEqual([{ v: 0, m: 15 }, { v: 3, m: 20 }]);
+    expect(roundTrip(bar(3, 3), pen(-5))).toEqual([{ v: 0, m: 0 }, { v: 3, m: 3 }]);
+    expect(roundTrip(bar(-10, 20), pen(-5))).toEqual([{ v: -10, m: 15 }, { v: -10, m: 20 }]);
+    expect(roundTrip(bar(10, 23), pen(-5, "max"))).toEqual([{ v: 10, m: 18 }, { v: 10, m: 23 }]);
+  });
+  it("two at once, ended in either order; damage meanwhile stays", () => {
+    const two = put(put(bar(23, 23), "a", pen(-5)), "b", pen(-2));
+    expect(two.res["1"]).toEqual({ v: 16, m: 16 });
+    for (const [x, y] of [["a", "b"], ["b", "a"]]) expect(takeOff(takeOff(two, e => e.id === x, all), e => e.id === y, all).res["1"]).toEqual({ v: 23, m: 23 });
+    const hit = { ...two, res: { ...two.res, "1": { v: 12, m: 16 } } };
+    expect(takeOff(hit, () => true, all).res["1"]).toEqual({ v: 19, m: 23 });
+  });
+  it("a bonus used up stays used", () => {
+    const on = put(bar(10, 10), "a", pen(5));
+    expect(takeOff({ ...on, res: { "1": { v: 3, m: 15 } } }, () => true, all).res["1"]).toEqual({ v: 3, m: 10 });
+  });
+});
+
+describe("damage each turn with a type", () => {
+  const all = [{ id: 1, name: "HP", kind: "bar" as const }, { id: 2, name: "Temp", kind: "bar" as const }];
+  const one = (x: object) => cleanEffectRes([{ resource: "HP", value: -3, when: "turn", type: " fire ", ...x }], 40)[0];
+  it("is kept only on what a turn takes from what the bearer has", () => {
+    expect(one({})).toEqual({ resource: "HP", value: -3, when: "turn", type: "fire" });
+    expect(one({ value: "-1d6" })?.type).toBe("fire");
+    for (const x of [{ value: 3 }, { when: "while" }, { part: "max" }, { type: 5 }, { type: " " }]) expect(one(x)).not.toHaveProperty("type");
+  });
+  it("goes through the rules given, and says each change; without a type, straight from the bar", () => {
+    const res = { "1": { v: 5, m: 20 }, "2": { v: 2, m: 2 } }, asked: any[] = [];
+    const r = eachTurn(res, [one({ value: "-1d6+1" })!], all, () => 0.5, undefined, d => { asked.push(d); return { "2": 2, "1": 9 }; });
+    expect(asked[0]).toMatchObject({ resource: "HP", amount: 5, max: 7, type: "fire" });
+    expect(r.res).toEqual({ "1": { v: -4, m: 20 }, "2": { v: 0, m: 2 } });
+    expect(r.lines).toEqual([{ id: "1", n: -9, type: "fire" }, { id: "2", n: -2, type: "fire" }]);
+    expect(eachTurn(res, [one({})!], all, undefined, undefined, () => ({})).lines).toEqual([{ id: "1", n: 0, type: "fire" }]);
+    expect(eachTurn(res, [one({ type: "", value: -9 })!], all, undefined, undefined, () => { throw new Error("not asked"); }).res["1"]).toEqual({ v: 0, m: 20 });
+    expect(eachTurn({ "1": { v: -10, m: 20 } }, [one({ type: "" })!], all).res["1"]).toEqual({ v: -10, m: 20 });      // never lifted to 0
   });
 });
 

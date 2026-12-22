@@ -106,8 +106,8 @@ What the effects add to or take from rolls, to put on tokens. Each has a `name` 
 
 An effect may also change its bearer's resources through `res`, a list of up to 8 changes. Each change has a `resource` (the name of a table resource), a `value` (a whole number, not 0, up to ±9999, or dice like `"1d4"`: rolled when it's put on, or each turn) and a `when`:
 
-- `"while"`: the value is given when the effect is put on and taken back when it ends. A bar grows in both its maximum and its current value, so a shield of 10 on an empty "Temp HP" bar becomes 10/10. A value goes up or down.
-- `"turn"`: the value is added at the end of each of its bearer's turns. A bar stays between 0 and its maximum. Use it for healing or mana auras, or with a minus for poison.
+- `"while"`: the value is given when the effect is put on and taken back when it ends. A bar grows in both its maximum and its current value, so a shield of 10 on an empty "Temp HP" bar becomes 10/10. A value goes up or down. A penalty (`-5`) takes from both, and what it took comes back when it ends: a Defense bar of 23/23 is 18/18 meanwhile, then 23/23 again.
+- `"turn"`: the value is added at the end of each of its bearer's turns. A bar stays between 0 and its maximum. Use it for healing or mana auras, or with a minus for poison. A loss may have a `type`, one of the table's damage types or elements (or a word list, `"%Element"`): it's then damage, so the bearer's damage rules (`targets.rules`), always-on armor, thresholds (`targets.marks`) and the damage order (`targets.soak`, a shield first) count, and like any damage it may go below 0. Armor that is spent isn't used. Without a `type` it comes straight off the resource, down to 0.
 
 A bar's change may have a `part`: `"now"` (what it has; on a `"while"` effect, given once and not taken back, like a heal), `"max"` (its maximum) or `"both"` (the default for `"while"`; `"turn"` defaults to `"now"`). In the editor a bar shows as two rows, "HP (Now)" and "HP (Max)"; the same value on both is saved as `"both"`.
 
@@ -117,6 +117,7 @@ A bar's change may have a `part`: `"now"` (what it has; on a `"while"` effect, g
 
 ```json
 { "name": "Shield", "mods": [], "duration": "fight", "spent": true, "res": [{ "resource": "Temp HP", "value": 10, "when": "while" }] }
+{ "name": "Burning", "mods": [], "res": [{ "resource": "HP", "value": "-1d6", "when": "turn", "type": "fire" }] }
 ```
 
 More an effect may have:

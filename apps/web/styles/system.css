@@ -186,6 +186,7 @@
 .effect-mod-res { grid-template-columns: minmax(0, 1fr) auto 64px 92px; }
 .effect-mod-res input.session-input-text { width: 64px; }
 .effect-mod-res select { min-width: 0; width: 92px; box-sizing: border-box; }
+.effect-mod-res select ~ select { grid-column: 3 / -1; width: 100%; }
 .effect-list-head { color: #e8c766; font-size: 12px; margin-top: 4px; }
 /* the rolls by the system's lists: the list's own "All" row, then its options folded */
 .effect-list-group { display: flex; flex-direction: column; gap: 4px; }

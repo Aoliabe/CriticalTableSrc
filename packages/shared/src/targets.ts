@@ -1,9 +1,9 @@
 // targets.ts — a roll that changes tokens: damage or healing on the targets someone picked, on the resources the master made
 // targetable (System -> Resources). Nothing here knows "HP": a resource is whatever the master named.
 import type { ChatMessage, RollPart } from "./chat";
-import type { ResourceValue } from "./tokens";
-import type { EffectUntil, Vars } from "./effectResources";
-import type { Texts } from "./effectTexts";
+import type { Resource, ResourceValue } from "./tokens";
+import type { EffectUntil, TurnHurt, Vars } from "./effectResources";
+import { rulesWithWords, type Texts } from "./effectTexts";
 import type { Effect } from "./fight";
 import type { TurnCost } from "./turns";
 import { mathOf } from "./formula";
@@ -395,6 +395,24 @@ export function spread(amount: number, way: TargetWay, now: (number | null)[]): 
   }
   out[last] = left;
   return out;
+}
+
+/** What of the table's rules damage goes by. */
+export type HurtRules = { rules: TargetRule[]; order: RuleOrder; soak: string[]; marks: DamageMarks; armor: string; armorDoes: ArmorDoes; armorBy: string };
+/**
+ * Damage with a type an effect deals its bearer each turn (System -> Effects), as a roll's: the rules of the bearer's effects, marks
+ * and armor that's always on (none is spent), then the damage order up to the resource it hurts (a shield first). What each loses, by id.
+ */
+export function turnDamage(d: TurnHurt, effects: Effect[], t: HurtRules, all: Pick<Resource, "id" | "name">[], groupOf?: (effect: string) => string | undefined): Record<string, number> {
+  const named = (n: string) => all.find(r => r.name.toLowerCase() === n.toLowerCase());
+  const look = (n: string) => { const r = named(n), v = r && d.res[String(r.id)]; return v ? v.v ?? v.m : null; };
+  let n = ruled(d.amount, d.max, "hurt", rulesFor(rulesWithWords(t.rules, effects), effects, [d.type], look, groupOf), t.order);
+  const cut = t.armor ? "off" : t.armorDoes;
+  if (cut !== "step") n = armorCut(n, cut, t.armorBy, look);
+  if (t.marks.steps.length) n = marksOf(n, t.marks, look, cut === "step" ? 1 : 0);
+  const i = t.soak.findIndex(x => x.toLowerCase() === d.resource.toLowerCase());
+  const through = [...(i > 0 ? t.soak.slice(0, i) : []), d.resource].flatMap(x => { const r = named(x); return r && d.res[String(r.id)] ? [r] : []; });
+  return Object.fromEntries(spread(n, "hurt", through.map(r => look(r.name))).map((x, k) => [String(through[k]!.id), x]));
 }
 
 /** At most this many damage parts in one roll on targets. */

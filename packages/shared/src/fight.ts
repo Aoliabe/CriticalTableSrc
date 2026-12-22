@@ -18,6 +18,8 @@ export type Effect = {
   until?: EffectUntil;
   /** what it gave its bearer's resources while it lasts (resource id -> amount), taken back when it ends */
   gave?: Record<string, number>;
+  /** of a penalty to a bar: what it took from what the bar had then (resource id -> amount), given back when it ends */
+  took?: Record<string, number>;
   /** it ends once what it gave is used up (a shield) */
   spent?: boolean;
   /** the values of whoever put it on that its formulas ask for ("5+%CHA"), by name in lower case: kept as they were then */

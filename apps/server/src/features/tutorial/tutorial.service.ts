@@ -49,7 +49,7 @@ export function mapFor(m: SavedMap, ids: Map<number, number>, ownerKey: string, 
   copy.tokens = copy.tokens.filter((t: Token) => t.owner === masterKey).map((t: Token) => ({
     ...t, res: res(t.res) ?? {},
     ...(guest && t.id === guest.token ? { owner: guest.key, character: guest.character } : {}),
-    ...(t.effects ? { effects: t.effects.map(e => ({ ...e, ...(e.gave ? { gave: res(e.gave) } : {}), ...(e.upkeep ? { upkeep: res(e.upkeep) } : {}) })) } : {}),
+    ...(t.effects ? { effects: t.effects.map(e => ({ ...e, ...(e.gave ? { gave: res(e.gave) } : {}), ...(e.took ? { took: res(e.took) } : {}), ...(e.upkeep ? { upkeep: res(e.upkeep) } : {}) })) } : {}),
   }));
   if (copy.fight) copy.fight = { order: copy.fight.order.filter(f => copy.tokens.some(t => t.id === f.id)), turn: copy.fight.turn, round: copy.fight.round };
   if (copy.fight?.turn && !copy.fight.order.some(f => f.id === copy.fight!.turn)) copy.fight = { ...copy.fight, turn: null, round: 0 };

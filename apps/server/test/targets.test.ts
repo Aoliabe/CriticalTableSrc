@@ -641,6 +641,33 @@ describe("effects that change resources", () => {
     expect(await effectsOf(gm, t, orc.id)).toEqual([]);
   });
 
+  it("damage each turn with a type goes through the shield and the rules, ends the shield, and is taken back with the turn", async () => {
+    const { gm, t, res, temp, orc } = await shielded();
+    expect(await gm.ack("settings:set", {
+      system: { targets: { types: [], elements: ["fire"], soak: ["Temp HP", "HP"], rules: [{ name: "Fire ward", kind: "resist", types: ["fire"], value: 50 }] } },
+      effects: { put: [{ name: "Fire ward", mods: [] }, ...[["Burning", false], ["Pyre", true]].map(([name, start]) => ({ name, mods: [], start, res: [{ resource: "HP", value: -12, when: "turn", type: "fire" }] }))] },
+    })).toEqual({ ok: true });
+    expect(await gm.ack("fight:set", { id: orc.id, init: 10 })).toEqual({ ok: true });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Shield", turns: "fight" })).toEqual({ ok: true });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Fire ward", turns: null })).toEqual({ ok: true });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Burning", turns: null })).toEqual({ ok: true });
+    expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });
+    const now = async () => { const r = await resOf(gm, t, orc.id); return [r[temp].v, r[temp].m, r[res].v]; };
+    expect(await now()).toEqual([10, 10, 20]);
+    await gm.ack("fight:next", { turn: orc.id });                       // 12 halved: the shield takes it
+    expect(await now()).toEqual([4, 10, 20]);
+    await gm.ack("fight:next", { turn: orc.id });                       // the shield's last 4, then HP
+    expect(await now()).toEqual([0, 0, 18]);
+    expect(await effectsOf(gm, t, orc.id)).toEqual(["Fire ward", "Burning"]);
+    await gm.ack("fight:back", { turn: orc.id });
+    expect(await now()).toEqual([4, 10, 20]);
+    expect(await effectsOf(gm, t, orc.id)).toEqual(["Shield", "Fire ward", "Burning"]);
+    // the same at the start of the turn: the end takes 4 and ends it, the new turn's start hurts HP
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Pyre", turns: null })).toEqual({ ok: true });
+    await gm.ack("fight:next", { turn: orc.id });
+    expect(await now()).toEqual([0, 0, 12]);
+  });
+
   it("an aura that heals at the start of the turn, only those in its area as they come to their turn; taken back with the turn", async () => {
     const { gm, ann, t, res, orc, nor } = await shielded();
     expect(await gm.ack("settings:set", { effects: { put: [{ name: "Cura", mods: [], duration: "fight", start: true, res: [{ resource: "HP", value: 3, when: "turn" }] }] } })).toEqual({ ok: true });

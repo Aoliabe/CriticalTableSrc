@@ -2327,6 +2327,8 @@ effects.untilScene,until it leaves the scene,até sair da cena
 effects.resWhen,When,Quando
 effects.whileOn,While it lasts,Enquanto durar
 effects.eachTurn,Each turn,A cada turno
+effects.noType,No type,Sem tipo
+effects.turnTypeHint,"Damage with a type: resistances and shields count","Dano com tipo: resistências e escudos contam"
 effects.resWhile,{value} {name},{value} {name}
 effects.resTurn,{value} {name} each turn,{value} {name} a cada turno
 effects.part.now,Now,Atual

@@ -159,7 +159,7 @@ function Effects() {
             <small title={e.mods.map(m => `${m.rollable} ${signed(m.value)}${m.type ? ` ${m.type}` : ""}`).join(", ")}>{[   // what it changes: on hover, and in Edit
               e.duration && lastsText(e.duration),
               e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
-              ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource })),
+              ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource }) + (r.type ? ` (${r.type})` : "")),
               e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText(plan)),
               e.self && t("effects.selfShort", { name: e.self }),
               rules.some(r => same(r.name, e.name)) && t("effects.rulesShort", { n: rules.filter(r => same(r.name, e.name)).length }), e.group && t("effects.groupShort", { name: e.group }),
@@ -214,13 +214,13 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const [until, setUntil] = useState(isUntil(effect.duration) ? effect.duration : "");
   const [duration, setDuration] = useState(isUntil(effect.duration) ? "" : effect.duration ?? "");
   // the system's resources (HP, Defense…): each on or off, with its value and when it acts; a bar is two of them, what it has now and its most
-  type ResRow = { value: string; when: EffectResWhen };
+  type ResRow = { value: string; when: EffectResWhen; /** what it takes each turn is damage of this type */ type?: string };
   const isBar = (name: string) => resources.find(r => r.name.toLowerCase() === name.toLowerCase())?.kind === "bar";
   const [res, setRes] = useState<Record<string, ResRow>>(() => {
     const out: Record<string, ResRow> = {};
     for (const r of effect.res ?? []) {
       const p = partOf(r), parts: Part[] = !isBar(r.resource) ? [""] : p === "both" ? ["now", "max"] : [p];
-      for (const part of parts) out[resKey(r.resource, part)] ??= { value: String(r.value), when: r.when };
+      for (const part of parts) out[resKey(r.resource, part)] ??= { value: String(r.value), when: r.when, ...(r.type ? { type: r.type } : {}) };
     }
     return out;
   });
@@ -252,6 +252,8 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const refNames = useMemo(() => [...new Set([...resources.map(r => r.name), ...rollables])], [resources, rollables]);
   const q = search.trim().toLocaleLowerCase(), match = (n: string) => !q || n.toLocaleLowerCase().includes(q);
   const toggle = (r: string, yes: boolean) => setOn(s => { const n = new Set(s); if (yes) n.add(r); else n.delete(r); return n; });
+  // only what it takes each turn from what the bearer has is damage
+  const typed = (r: ResRow, part: Part) => { const v = valueOf(r.value); return r.when === "turn" && part !== "max" && v !== null && !adds(v); };
   const setResRow = (name: string, row: ResRow | null) => { setRes(s => { const n = { ...s }; if (row) n[name] = row; else delete n[name]; return n; }); setWrong(null); };
   const valueOf = (v: string) => cleanEffectValue(v, EFFECT_RES.value);
   /** A roll's row: ticked, and by how much. `all`: a list's own row, every option of it (one ticked on its own wins); `missing`: no sheet has it. */
@@ -284,11 +286,11 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const changes: EffectRes[] = resNames.flatMap((resource): EffectRes[] => {
       const rows = (isBar(resource) ? (["now", "max"] as const) : [""] as const).flatMap(part => {
         const r = res[resKey(resource, part)], value = r ? valueOf(r.value) : null;
-        return r && value !== null ? [{ resource, value, when: r.when, ...(part ? { part } : {}) } as EffectRes] : [];
+        return r && value !== null ? [{ resource, value, when: r.when, ...(part ? { part } : {}), ...(r.type && typed(r, part) ? { type: r.type } : {}) } as EffectRes] : [];
       });
       // the same on both, at the same time: one change (dice rolled once, a shield grows both)
       const [a, b] = rows;
-      return a && b && a.value === b.value && a.when === b.when ? [{ ...a, part: "both" as const }] : rows;
+      return a && b && a.value === b.value && a.when === b.when && !a.type ? [{ ...a, part: "both" as const }] : rows;
     });
     const shield = spent && changes.some(r => r.when === "while" && partOf(r) !== "now" && adds(r.value));
     const turned = cleanTurnChanges(parts.flatMap(part => { const r = rowOf(part); return r.how ? [{ part, value: Number(r.value || 0), set: r.how === "set" }] : []; }));
@@ -480,18 +482,24 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
              onChange={e => setSearch(e.target.value)} />
       <div className="effect-list" role="list">
         {resRows.some(r => match(r.shown)) && <strong className="effect-list-head">{t("common.resources")}</strong>}
-        {resRows.filter(r => match(r.shown)).map(({ key, shown }) => {
-          const row = res[key];
+        {resRows.filter(r => match(r.shown)).map(({ key, part, shown }) => {
+          const row = res[key], kinds = row?.type && !damageKinds.includes(row.type) ? [...damageKinds, row.type] : damageKinds;
           return (
             <div key={`res:${key}`} className="effect-mod effect-mod-res" role="listitem">
               <span className="effect-mod-name" title={shown}>{shown}</span>
               <input type="checkbox" aria-label={shown} checked={!!row} onChange={e => setResRow(key, e.target.checked ? { value: "", when: "while" } : null)} />
               <ValueInput names={refNames} label={t("effects.valueOf", { name: shown })} value={row?.value ?? ""}
-                          onChange={v => setResRow(key, v ? { value: v, when: row?.when ?? "while" } : row ? { ...row, value: "" } : null)} />
+                          onChange={v => setResRow(key, v ? { ...row, value: v, when: row?.when ?? "while" } : row ? { ...row, value: "" } : null)} />
               {row && (
                 <select className="select-dropdown" aria-label={t("effects.resWhen")} value={row.when} onChange={e => setResRow(key, { ...row, when: e.target.value as EffectResWhen })}>
                   <option value="while">{t("effects.whileOn")}</option>
                   <option value="turn">{t("effects.eachTurn")}</option>
+                </select>
+              )}
+              {row && kinds.length > 0 && typed(row, part) && (
+                <select className="select-dropdown" aria-label={t("chat.damageType")} title={t("effects.turnTypeHint")} value={row.type ?? ""} onChange={e => setResRow(key, { ...row, type: e.target.value || undefined })}>
+                  <option value="">{t("effects.noType")}</option>
+                  {kinds.map(k => <option key={k} value={k}>{k}</option>)}
                 </select>
               )}
             </div>
