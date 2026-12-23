@@ -228,7 +228,7 @@ export interface ClientToServerEvents {
   "asset:source": (d: { assetId: string; lib: number }) => void;
   "asset:signal": (d: TransferSignal & { target: string }) => void;
   /** the STUN/TURN servers to use for transfers */
-  "asset:ice": (answer: (d: { iceServers: { urls: string[]; username?: string; credential?: string }[] }) => void) => void;
+  "asset:ice": (d: Record<string, never>, answer: (d: { iceServers: { urls: string[]; username?: string; credential?: string }[] }) => void) => void;
 }
 
 export interface ServerToClientEvents {

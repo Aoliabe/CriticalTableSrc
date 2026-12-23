@@ -166,7 +166,8 @@ test("the table, with fingers", async ({ browser }) => {
   await page.getByRole("button", { name: "Adventure", exact: true }).click();
   await page.getByRole("tab", { name: "Tools" }).click();
   await page.locator(".tool-row").getByRole("button", { name: /^Draw/ }).click();
-  await closePanel(page);
+  await expect(page.locator(".adventure-panel")).toBeHidden();                  // out of the way, and still on
+  await expect(page.locator(".tool-on")).toBeVisible();
   const drawn = gm.page.locator("#drawUnder > g, #drawOver > g");
   await f.send("touchStart", [60, 600]);
   await f.send("touchMove", [120, 600]);
@@ -181,6 +182,25 @@ test("the table, with fingers", async ({ browser }) => {
   await expect(gm.page.locator(".ping")).toHaveCount(1);
   await f.send("touchEnd");
   await expect(drawn).toHaveCount(1);
+
+  // an area: the panel waits for its shape; tapped, a finger resizes it by its handle
+  await page.getByRole("button", { name: "Adventure", exact: true }).click();
+  await page.getByRole("tab", { name: "Tools" }).click();
+  await page.locator(".tool-row").getByRole("button", { name: /^Area/ }).click();
+  await expect(page.locator(".adventure-panel")).toBeVisible();
+  await page.locator(".adventure-panel").getByRole("button", { name: /^Circle/ }).click();
+  await expect(page.locator(".adventure-panel")).toBeHidden();
+  await f.drag([200, 660], [250, 660]);
+  await expect(drawn).toHaveCount(2);
+  await page.locator(".tool-on").click();
+  await f.tap([200, 660]);
+  const handle = page.locator(".area-handle"), at = async (): Promise<At> => { const b = (await handle.boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2]; };
+  await expect(handle).toHaveCount(1);
+  const [hx, hy] = await at();
+  await f.drag([hx + 14, hy], [hx + 94, hy]);                                   // beside it: a finger isn't exact
+  await expect.poll(async () => (await at())[0]).toBeGreaterThan(hx + 40);
+  expect(await view(page)).toEqual([x, y, scale]);
+  await shot(page, "resized");
 });
 
 /** As wide as the screen, with nothing cut by its sides. */

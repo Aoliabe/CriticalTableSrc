@@ -1,5 +1,6 @@
 // Tokens on the table: who may do what, what gets cleaned, what everyone sees, what's kept.
 import { describe, expect, it } from "vitest";
+import { LIMITS } from "@criticaltable/shared";
 import { flushScenes, Person, guest, libraryItem, member, pause, query, table, useServer, user } from "./support/server";
 
 useServer();
@@ -102,6 +103,13 @@ describe("changing", () => {
     await ann.ack("token:update", { id, patch: { x: 70, y: 140 } });
     expect(await theirs).toEqual({ id, patch: { x: 70, y: 140 } });
     expect(mine).toEqual([]);
+  });
+
+  it("keeps as many resources as a system may have", async () => {
+    const { t, ann } = await party(), { id } = await addToken(ann, t);
+    const res = Object.fromEntries(Array.from({ length: LIMITS.resources + 5 }, (_, i) => [i + 1, { v: i, m: null }]));
+    await ann.ack("token:update", { id, patch: { res } });
+    expect(Object.keys((await list(ann, t))[0].res)).toHaveLength(LIMITS.resources);
   });
 
   it("keeps values within limits and drops what isn't a token field", async () => {

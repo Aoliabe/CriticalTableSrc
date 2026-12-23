@@ -2,6 +2,9 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetCloudflare, iceFor, iceServers } from "../src/features/transfers/ice";
+import { table, useServer, user } from "./support/server";
+
+useServer();
 
 describe("ice servers", () => {
   it("is Google's STUN alone without TURN settings", () => {
@@ -49,5 +52,18 @@ describe("Cloudflare TURN", () => {
     await iceFor("a", env, 1, bad);
     expect(bad).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+});
+
+describe("asked by a browser", () => {
+  it("answers, with or without data before the callback (pages from before 2026-12-22 send none)", async () => {
+    const gm = await user("gm"), t = await table(gm);
+    await gm.enter(t);
+    const ask = (...data: unknown[]) => new Promise<any>((ok, no) => {
+      setTimeout(() => no(new Error("no answer")), 3000);
+      gm.socket.emit("asset:ice", ...data, ok);
+    });
+    expect((await ask({})).iceServers.length).toBeGreaterThan(0);
+    expect((await ask()).iceServers.length).toBeGreaterThan(0);
   });
 });

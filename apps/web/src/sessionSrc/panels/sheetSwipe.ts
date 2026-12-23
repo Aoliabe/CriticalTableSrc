@@ -1,7 +1,8 @@
 // sheetSwipe.ts — phones: the side panels are bottom sheets (session.css "FINGERS AND PHONES"); dragging one down by its
 // head closes it, as its × would.
 const PANELS = ".session-drawer, .adventure-panel, .notes-panel, .master-panel, .scene-panel, .chat-panel";
-const phone = () => matchMedia("(max-width: 640px)").matches;
+/** Whether the side panels are bottom sheets now, covering most of the table (as session.css has it). */
+export const phone = () => matchMedia("(max-width: 640px), (max-height: 480px)").matches;
 
 export function setupSheetSwipe() {
   let from: { y: number; panel: HTMLElement; id: number } | null = null;

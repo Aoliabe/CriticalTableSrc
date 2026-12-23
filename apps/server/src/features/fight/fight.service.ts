@@ -1,7 +1,7 @@
 // fight.service.ts — the turn order of a table and the effects on its tokens. Both are part of the scene, so they're kept.
 import crypto from "crypto";
 import {
-  LIMITS, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
+  LIMITS, costsWithin, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
   playEffects, turnDamage, isSpent, type TargetRules, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed,
@@ -423,14 +423,18 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
         let res = now.res;
         const turned: Record<string, number> = {};
         const said: string[] = [];
-        // what keeps an effect or an area going is paid at the end of each turn (not the one it was put on in); can't pay: it ends
+        // what keeps an effect or an area going is paid at the end of each turn (not the one it was put on in); can't pay: it ends,
+        // unless who runs the table cast it (no limit: it pays what it has)
         const broke: Effect[] = [];
         for (const e of was) {
           if (!e.upkeep || e.fresh) continue;
           const pay = Object.entries(e.upkeep).filter(([id]) => res[id]);
-          if (pay.some(([id, n]) => (res[id]!.v ?? res[id]!.m ?? 0) < n)) { broke.push(e); continue; }
+          const short = pay.some(([id, n]) => (res[id]!.v ?? res[id]!.m ?? 0) < n);
+          if (short && !(e.by && runsTable(await access.roleOf(sessionId, identityOf(e.by))))) { broke.push(e); continue; }
           res = { ...res };
-          for (const [id, n] of pay) {
+          for (const { res: k, n } of costsWithin(pay.map(([id, n]) => ({ res: Number(id), n })), res)) {
+            if (!n) continue;
+            const id = String(k);
             res[id] = { ...res[id]!, v: (res[id]!.v ?? res[id]!.m ?? 0) - n };
             turned[id] = (turned[id] ?? 0) - n;
             said.push(`${e.name}: -${n} ${all.find(r => String(r.id) === id)?.name ?? ""}`.trim());

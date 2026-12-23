@@ -3,7 +3,6 @@ import { LIMITS, clampNumber, cleanCrop, type Point, type Token, type TokenPatch
 import { oneLine } from "../../core/clean";
 
 const FAR = 100_000;
-const MAX_RESOURCES = 12;
 const MAX_POINTS = 64;
 
 const num = (v: unknown, min: number, max: number) => clampNumber(v, min, max, null);
@@ -12,7 +11,7 @@ const empty = (v: unknown) => v === null || v === undefined || v === "";
 
 function cleanResources(raw: Record<string, any>): Token["res"] {
   const res: Token["res"] = {};
-  for (const [id, o] of Object.entries(raw).slice(0, MAX_RESOURCES)) {
+  for (const [id, o] of Object.entries(raw).slice(0, LIMITS.resources)) {
     if (!/^\d{1,9}$/.test(id) || !isObject(o)) continue;
     res[id] = { v: empty(o.v) ? null : num(o.v, -99999, 99999), m: empty(o.m) ? null : num(o.m, 0, 99999) };
   }

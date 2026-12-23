@@ -139,7 +139,7 @@ function resize(m: Resizing) {
 }
 /** Takes hold of the selected area's handle. */
 function grabHandle(e: MouseEvent): boolean {
-  if (e.button !== 0 || get().fogTool || !(e.target as Element).closest(".area-handle")) return false;
+  if (e.button !== 0 || get().fogTool || !(e.target as Element).closest(".area-handle, .area-reach")) return false;
   const d = get().drawings.find(x => x.id === selectedDrawing()), at = d && mine(d) ? handleOf(d) : null;
   if (!d || !at || !isArea(d.kind)) return false;
   look(e);

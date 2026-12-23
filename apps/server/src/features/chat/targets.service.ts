@@ -5,7 +5,7 @@ import crypto from "crypto";
 import {
   FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
-  aimsOf, awaits, working, type AreaAim, isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, isArea, sheetChange, type SheetChange,
+  aimsOf, awaits, working, type AreaAim, isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, costsWithin, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, saveShare, effectsLeft, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
   act, escapes, triggerDc, type TriggerAsk, attackFor, bonusOf, luckAt, lucky, netLuck, readRoll, type AttackRoll, type Lucks,
@@ -260,7 +260,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
   }
 
   /**
-   * The roller's token pays for the roll. What it pays each turn, or a hold of the table's (concentration), keeps an effect on it
+   * The roller's token pays for the roll (the master's, no more than it has). What it pays each turn, or a hold of the table's (concentration), keeps an effect on it
    * that the roll's effects end with ("⟳ Bless"): its id is returned. The roll's trade-offs go on it too, for as long. Undoing the
    * roll gives none of it back. `cast`: the id that effect has, for all the steps of one cast; it's there already from the second on
    * (`joins`), and lasts as long as the longest of them.
@@ -270,7 +270,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
     const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     let b = { res: { ...t.res }, effects: [...(t.effects ?? [])] };
-    for (const [id, n] of sums(costs)) b.res[id] = { ...b.res[id]!, v: valueOf(b.res[id]) - n };
+    for (const [id, n] of sums(costsWithin(costs, t.res))) if (n) b.res[id] = { ...b.res[id]!, v: valueOf(b.res[id]) - n };
     const counted = effects.map(e => e.turns).filter((n): n is number => typeof n === "number");
     const turns = area || !counted.length || counted.length < effects.length ? null : Math.max(...counted);
     const mine = scene.fight.turn === t.id ? { fresh: true } : {}, linked = area ? { area } : {};
@@ -614,7 +614,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const mayPay = !!roller && (runsTable(seat.role) || canEditToken(seat.role, key, roller));
       const costs = costsOf(raw.costs, all);
       if (costs.length && !mayPay) throw invalid("Pick your token to pay for it");
-      for (const [id, n] of sums(costs)) if (valueOf(roller!.res[id]) < n) throw invalid("Your token hasn't enough to pay for it");
+      // no limit for those who run the table: it pays what it has
+      const pays = roller ? costsWithin(costs, roller.res) : [];
+      if (!runsTable(seat.role) && pays.some((c, i) => c.n < costs[i]!.n)) throw invalid("Your token hasn't enough to pay for it");
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
       const res = [...new Set((Array.isArray(raw.resources) ? raw.resources : []).map(Number))].filter(id => usable.has(id));
       if (!res.length && !alone) throw invalid("Pick a resource it changes");
@@ -761,7 +763,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const body = noDamage ? label || "—"
         : `${way === "hurt" ? "-" : "+"}${[result.expression, ...(second ? [second.expression] : []), ...more.map(m => m.expression)].join(" + ")}${critRoll ? ` (crit: ${critRoll.expression})` : ""}${label ? ` ${label}` : ""}`;
       const name = (await nameOf()) || "Someone";
-      const paid = costs.map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("");
+      const paid = costs.map((c, i) => ({ ...c, n: c.each ? c.n : pays[i]!.n })).filter(c => c.n).map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("");
       const m = await board.post(seat.sessionId, { author: key, name, kind: "roll", body: body + paid, result: { ...result, label, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
       await inTurn(seat.sessionId, m.id, () => followUp(seat.sessionId, m));
       await acted?.();
@@ -921,8 +923,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (guarding && (!t.attack || !defense || t.vs)) throw invalid("That roll has no attack to raise a defense against");
         let react: HitReact | undefined;
         if (!was) {
-          const costs = costsOf(raw.costs, all).map(({ res, n }) => ({ res, n }));
-          for (const [res, n] of sums(costs)) if (valueOf(tk.res[res]) < n) throw invalid("Your token hasn't enough to pay for it");
+          const asked = costsOf(raw.costs, all).map(({ res, n }) => ({ res, n })), pays = costsWithin(asked, tk.res);
+          const costs = pays.filter(c => c.n);                    // what's given back if it's taken off
+          if (!runsTable(seat.role) && pays.some((c, i) => c.n < asked[i]!.n)) throw invalid("Your token hasn't enough to pay for it");
           const n = does !== "half" ? Math.round(clampNumber(raw.n, 0, 9999, 0)) : undefined;
           react = { name, does, ...(n !== undefined ? { n } : {}), ...(costs.length ? { costs } : {}) };
         }

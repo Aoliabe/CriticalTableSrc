@@ -9,7 +9,7 @@ export function transferSockets({ io }: { io: AppServer }) {
   const holders = new Map<string, Map<string, Set<string>>>();
 
   return (socket: AppSocket) => {
-    socket.on("asset:ice", answer => {
+    socket.on("asset:ice", (_, answer) => {
       if (typeof answer !== "function") return;
       if (!socket.data.room) return answer({ iceServers: [] });
       void iceFor(socket.id).then(iceServers => answer({ iceServers }));

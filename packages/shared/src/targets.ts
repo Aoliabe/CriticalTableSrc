@@ -269,6 +269,15 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
 export type RollCost = { res: number; n: number; each?: boolean };
 export const MAX_COSTS = 4;
+/** What a token can pay of some costs, in their order: never more than it has left (0 of a resource it lacks). */
+export function costsWithin<C extends { res: number; n: number }>(costs: readonly C[], res: Record<string, { v: number | null; m: number | null } | undefined>): C[] {
+  const left = new Map<number, number>();
+  return costs.map(c => {
+    const has = left.get(c.res) ?? Math.max(0, res[c.res]?.v ?? res[c.res]?.m ?? 0), n = Math.min(has, c.n);
+    left.set(c.res, has - n);
+    return { ...c, n };
+  });
+}
 
 /** Who may change tokens they can't edit with a roll: at once, or once the master approves. */
 export const PLAYER_TARGETS = ["apply", "approve"] as const;

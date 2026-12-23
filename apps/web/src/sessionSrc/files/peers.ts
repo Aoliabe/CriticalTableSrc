@@ -15,7 +15,7 @@ function iceServers(): Promise<RTCIceServer[]> {
   if (ice && Date.now() - ice.at < ICE_KEEP) return ice.servers;
   const servers = new Promise<RTCIceServer[]>(ok => {
     const timer = setTimeout(() => { ice = null; ok(FALLBACK_ICE); }, 5000);
-    socket.emit("asset:ice", ({ iceServers }) => {
+    socket.emit("asset:ice", {}, ({ iceServers }) => {
       clearTimeout(timer);
       if (!iceServers?.length) ice = null;      // not at a table yet: ask again next time
       ok(iceServers?.length ? iceServers : FALLBACK_ICE);

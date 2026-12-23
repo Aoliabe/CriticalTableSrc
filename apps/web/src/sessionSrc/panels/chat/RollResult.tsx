@@ -4,7 +4,7 @@ import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { degreeText } from "../../../shared/effectMods";
 import { toast } from "../../../shared/notice";
-import { aim, mayEdit } from "../../store/tableStore";
+import { aim, mayEdit, table } from "../../store/tableStore";
 import { serverText, t as tr } from "../../../i18n/i18n";
 import { useTable } from "../../store/useTable";
 
@@ -53,8 +53,9 @@ export function withReactionOptions(r: Reaction, times: readonly number[]): Reac
   return { ...r, costs: r.costs.map(c => ({ ...c, n: Math.max(0, c.n + cost) })), ...(r.n !== undefined ? { n: Math.max(0, r.n + adds) } : {}) };
 }
 
-/** The resources a token lacks to pay a reaction's costs ("PM"); none when it can pay. */
+/** The resources a token lacks to pay a reaction's costs ("PM"); none when it can pay, or for those who run the table (no limit). */
 function shortOf(r: Reaction, res: Record<string, { v: number | null; m: number | null } | undefined> | undefined, resources: { id: number; name: string }[]): string[] {
+  if (runsTable(table.getState().role)) return [];
   const need = new Map<number, number>();
   for (const c of r.costs) need.set(c.res, (need.get(c.res) ?? 0) + c.n);
   return [...need].filter(([id, n]) => n > 0 && (res?.[String(id)]?.v ?? res?.[String(id)]?.m ?? 0) < n).map(([id]) => resources.find(x => x.id === id)?.name ?? "");

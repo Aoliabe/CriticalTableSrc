@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, costsWithin, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -132,13 +132,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   const boost = async (): Promise<{ add: number; names: string[] }> => {
     const picked = boosts.filter(b => boosted.includes(b.name)), tk = roller ? table.getState().tokens[roller] : undefined;
     if (!picked.length || !tk) return { add: 0, names: [] };
-    const res = { ...tk.res };
-    for (const c of picked.flatMap(b => b.costs)) {
-      const cur = res[c.res], has = cur ? cur.v ?? cur.m ?? 0 : 0, r = resources.find(x => x.id === c.res);
-      if (!cur || has < c.n) throw new Error(tr("chat.notEnough", { name: tk.name || "Token", n: has, res: r?.name ?? "" }));
-      res[c.res] = { ...cur, v: has - c.n };
-    }
-    if (picked.some(b => b.costs.length)) await changeToken(tk.id, { res });
+    await payFrom(tk, picked.flatMap(b => b.costs));
     const n = picked.reduce((k, b) => k + (b.n ?? 0), 0);
     return { add: n, names: picked.map(b => b.name) };
   };
@@ -159,18 +153,20 @@ export function TargetRoll({ at }: { at: Aim }) {
   }).slice(0, MAX_COSTS));
   const cost = (i: number, patch: Partial<Cost>) => setCosts(all => all.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const paid = () => costs.filter(c => c.n > 0 && resources.some(r => r.id === c.res));
+  /** Takes the costs from a token, and returns what was paid: all of it, or (those who run the table: no limit) what it has. */
+  const payFrom = async <C extends { n: number; res: number }>(tk: { id: string; name: string; res: Record<string, { v: number | null; m: number | null }> }, all: C[]): Promise<C[]> => {
+    const pays = costsWithin(all, tk.res), short = pays.findIndex((c, i) => c.n < all[i]!.n), paid = pays.filter(c => c.n);
+    if (short >= 0 && !runsTable(role)) throw new Error(tr("chat.notEnough", { name: tk.name || "Token", n: pays[short]!.n, res: resources.find(x => x.id === pays[short]!.res)?.name ?? "" }));
+    const res = { ...tk.res };
+    for (const c of paid) { const cur = res[c.res]!; res[c.res] = { ...cur, v: (cur.v ?? cur.m ?? 0) - c.n }; }
+    if (paid.length) await changeToken(tk.id, { res });
+    return paid;
+  };
   /** Without targets, the roller's token pays here, once; what the roll's label tells of it. */
   const spend = async (): Promise<string> => {
     const tk = roller ? table.getState().tokens[roller] : undefined, all = paid();
     if (!tk || !all.length) return "";
-    const res = { ...tk.res };
-    for (const c of all) {
-      const r = resources.find(x => x.id === c.res)!, cur = res[r.id], has = cur ? cur.v ?? cur.m ?? 0 : 0;
-      if (!cur || has < c.n) throw new Error(tr("chat.notEnough", { name: tk.name || "Token", n: has, res: r.name }));
-      res[r.id] = { ...cur, v: has - c.n };
-    }
-    await changeToken(tk.id, { res });
-    return all.map(c => tr("chat.spent", { n: c.n, res: resources.find(x => x.id === c.res)!.name })).join(" · ");
+    return (await payFrom(tk, all)).map(c => tr("chat.spent", { n: c.n, res: resources.find(x => x.id === c.res)!.name })).join(" · ");
   };
   /** A sheet roll's modifier ("+7" of "1d20+7", "7" or "+7"), with the token's effects: what it adds to the table's dice or the damage. */
   const bonusOf = (r: Rollable | undefined) => {

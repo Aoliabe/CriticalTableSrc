@@ -1585,6 +1585,8 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 #viewport #toolOverlay { z-index: 82; }
 #viewport #drawHandles { z-index: 83; }
 .area-handle { fill: #ffd54f; stroke: #000; stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: all; cursor: crosshair; }
+.area-reach { display: none; fill: none; pointer-events: all; }
+@media (pointer: coarse) { .area-reach { display: inline; } }      /* a finger needs more to touch */
 .drawing.selected text { transform: translateX(10px); }
 .drawings path { pointer-events: none; }
 .drawings .by-hand { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px rgba(0,0,0,0.8)); }

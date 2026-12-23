@@ -13,9 +13,10 @@ import { ActionButton } from "../../../ui/ActionButton";
 import { ColorRow } from "../../../ui/ColorRow";
 import { IconButton } from "../../../ui/IconButton";
 import { clearDrawings, undoDrawing } from "../../store/actions";
-import { COLORS, DRAW_WIDTHS, chooseColor, myColor, pickTool, table, type Tool } from "../../store/tableStore";
+import { COLORS, DRAW_WIDTHS, chooseColor, myColor, openSide, pickTool, table, type Tool } from "../../store/tableStore";
 import { useLight, useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
+import { phone } from "../sheetSwipe";
 
 const TOOLS: Record<Exclude<Tool, "spot">, { icon: string; title: string }> = {   // the master's ping is in Scene → Perception
   ruler: { icon: rulerIcon, title: tr("adventure.rulerSpaceRightButton") },
@@ -30,19 +31,19 @@ const AREA_LOOKS: Record<AreaKind, string> = {
   circle: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17Z", cone: "M3 12L20 4.5A18 18 0 0 1 20 19.5Z", line: "M2.6 18.2L18.2 2.6L21.4 5.8L5.8 21.4Z", square: "M4 4H20V20H4Z",
 };
 
-/** The shapes an area is drawn as (and how wide a cone opens): in the tools, and in the pop-up of a roll on targets. */
-export function AreaShapes() {
+/** The shapes an area is drawn as (and how wide a cone opens): in the tools, and in the pop-up of a roll on targets. `onPick`: one was picked. */
+export function AreaShapes({ onPick }: { onPick?: () => void }) {
   const kind = useTable(s => s.areaKind), angle = useTable(s => s.coneAngle);
   return (
     <div className="fog-row" role="group" aria-label={tr("adventure.areas")}>
       {AREAS.map(k => (
-        <button key={k} type="button" className={kind === k ? "icon-button active" : "icon-button"} title={AREA_NAMES[k]} aria-label={AREA_NAMES[k]} aria-pressed={kind === k} onClick={() => table.setState({ areaKind: k })}>
+        <button key={k} type="button" className={kind === k ? "icon-button active" : "icon-button"} title={AREA_NAMES[k]} aria-label={AREA_NAMES[k]} aria-pressed={kind === k} onClick={() => { table.setState({ areaKind: k }); if (k !== "cone") onPick?.(); }}>
           <svg className="area-look" viewBox="0 0 24 24" aria-hidden="true"><path d={AREA_LOOKS[k]} /></svg>
         </button>
       ))}
       {kind === "cone" && (
         <span className="fog-mode" role="group" aria-label={tr("adventure.howWideOpens")}>
-          {CONES.map(c => <button key={c} type="button" className={angle === c ? "note-eye on cone-angle" : "note-eye cone-angle"} aria-pressed={angle === c} onClick={() => table.setState({ coneAngle: c })}>{c}°</button>)}
+          {CONES.map(c => <button key={c} type="button" className={angle === c ? "note-eye on cone-angle" : "note-eye cone-angle"} aria-pressed={angle === c} onClick={() => { table.setState({ coneAngle: c }); onPick?.(); }}>{c}°</button>)}
         </span>
       )}
     </div>
@@ -50,8 +51,10 @@ export function AreaShapes() {
 }
 
 export function Tools() {
-  // leaving the tab puts the tool down (the master's ping has its own tab)
-  useEffect(() => () => { const t = table.getState().tool; if (t && t !== "spot") pickTool(null); }, []);
+  // leaving the tab puts the tool down (the master's ping has its own tab); not on a phone, where the panel covers the table
+  useEffect(() => () => { const t = table.getState().tool; if (t && t !== "spot" && !phone()) pickTool(null); }, []);
+  /** A phone: out of the way, with the tool on (ToolOn stops it). An area waits for its shape. */
+  const toTable = () => { if (phone()) openSide(null); };
   const tool = useTable(s => s.tool), width = useTable(s => s.drawWidth), follows = useTable(s => s.areaFollows);
   const light = useLight(), shown = (Object.keys(TOOLS) as Exclude<Tool, "spot">[]).filter(t => !light || t === "ruler" || t === "ping");  // light: no drawings
   const secret = useTable(s => s.toolSecret), runs = useTable(s => runsTable(s.role)), key = useTable(s => s.myKey);
@@ -61,7 +64,7 @@ export function Tools() {
     <div className="fog">
       <div className="fog-row tool-row" role="group" aria-label={tr("adventure.tools")}>
         {shown.map(t => (
-          <IconButton key={t} className={`icon-button tool-${t}${tool === t ? " active" : ""}`} icon={TOOLS[t].icon} title={title(t)} aria-pressed={tool === t} onClick={() => pickTool(tool === t ? null : t)} />
+          <IconButton key={t} className={`icon-button tool-${t}${tool === t ? " active" : ""}`} icon={TOOLS[t].icon} title={title(t)} aria-pressed={tool === t} onClick={() => { pickTool(tool === t ? null : t); if (tool !== t && t !== "area") toTable(); }} />
         ))}
         {runs && tool && (tool === "ruler" || tool === "area" || tool === "draw") && (
           <span className="fog-mode" role="group" aria-label={tr("adventure.whoSees")}>
@@ -70,7 +73,7 @@ export function Tools() {
           </span>
         )}
       </div>
-      {tool === "area" && <AreaShapes />}
+      {tool === "area" && <AreaShapes onPick={toTable} />}
       {(tool === "area" || tool === "move") && (
         <button type="button" className={follows ? "grey-button btn-compact tool-follows on" : "grey-button btn-compact tool-follows"} aria-pressed={follows} onClick={() => table.setState({ areaFollows: !follows })}>
           <img src={tokenIcon} alt="" />{tr("adventure.followToken")}

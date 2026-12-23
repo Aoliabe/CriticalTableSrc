@@ -9,6 +9,7 @@ import { handPath, shapeOf } from "./shapes";
 
 const SVG = "http://www.w3.org/2000/svg";
 const HANDLE = 8;                  // pixels: half of what an area is resized by, at any zoom
+const REACH = 22;                  // half of what a finger takes hold of it by
 const EASY = 16;                   // table pixels: a thin line is this wide for the eraser
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number> = {}, ...children: Node[]): SVGElementTagNameMap[K] {
@@ -93,10 +94,15 @@ export function selectDrawing(id: string | null) {
   document.querySelectorAll<SVGElement>(".drawings .drawing").forEach(g => g.classList.toggle("selected", g.dataset.drawing === id));
   showHandle();
 }
+const sizeHandle = () => { for (const c of handles.children) c.setAttribute("r", String((c.classList.contains("area-reach") ? REACH : HANDLE) / zoom())); };
 /** The handle of the selected area; `as`: how it is for now, while it's dragged. */
 export function showHandle(as?: Shown) {
   const d = as ?? table.getState().drawings.find(x => x.id === selected), at = d && handleOf(d);
-  handles.replaceChildren(...(at ? [svg("circle", { class: "area-handle", cx: at.x, cy: at.y, r: HANDLE / zoom() })] : []));
+  if (!at) return handles.replaceChildren();
+  // the same circles for as long as it's there: a finger's moves stop coming once what it touched is gone
+  if (!handles.firstChild) handles.append(svg("circle", { class: "area-reach" }), svg("circle", { class: "area-handle" }));
+  for (const c of handles.children) { c.setAttribute("cx", String(at.x)); c.setAttribute("cy", String(at.y)); }
+  sizeHandle();
 }
 
 /** The topmost one at a point of the table, of those that `may`: inside an area, or on a line. */
@@ -126,7 +132,7 @@ export function setupDrawings() {
   document.getElementById("gridCanvas")!.after(under, over);
   handles = svg("svg", { id: "drawHandles", class: "drawings" });
   document.getElementById("tabletop")!.append(handles);
-  onView(() => handles.querySelector("circle")?.setAttribute("r", String(HANDLE / zoom())));
+  onView(sizeHandle);
   table.subscribe((s, before) => {
     if (s.drawings !== before.drawings || s.grid !== before.grid || s.system.effects !== before.system.effects) return show();
     if (s.tokens === before.tokens) return;

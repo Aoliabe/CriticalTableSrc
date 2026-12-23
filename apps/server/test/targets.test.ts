@@ -543,6 +543,15 @@ describe("rolls on targets", () => {
     expect([await hp(gm, t, nor.id, res), await pmOf()]).toEqual([25 - d, 1]);
     expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
     expect([await hp(gm, t, nor.id, res), await pmOf()]).toEqual([20, 3]);                        // undo gives the cost back
+
+    // the master's: no limit, it pays what it has, and only that is given back
+    const next = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1d2+10", targets: [nor.id], resources: [res] })).toEqual({ ok: true });
+    const again = { ...durao, id: (await next).id, costs: [{ res: pm, n: 9 }] };
+    expect(await gm.ack("chat:react", again)).toEqual({ ok: true });
+    expect(await pmOf()).toBe(0);
+    expect(await gm.ack("chat:react", again)).toEqual({ ok: true });
+    expect(await pmOf()).toBe(3);
   });
 
   it("hits wait for a reaction (System -> Rolls): each hit target with a character reacts or takes it, then it goes on", async () => {
@@ -814,6 +823,24 @@ describe("what a roll costs its caster, and kept areas", () => {
     now = await nor(gm, t, me.id);
     expect(now.res[mana].v).toBe(0);
     expect([now.effects ?? [], now.res[def].v]).toEqual([[], 10]);                  // the trade-off is for as long: it ends too
+  });
+
+  it("no limit for the master: the token pays what it has, down to 0, and what it keeps going stays", async () => {
+    const { gm, t, res, mana, orc, nor: me } = await caster();
+    const rage = { way: "hurt", dice: "", noDamage: true, targets: [orc.id], resources: [res], effects: [{ name: "Rage", turns: 3 }], roller: me.id, label: "Rage" };
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { ...rage, costs: [{ res: mana, n: 9 }, { res: mana, n: 2, each: true }] })).toEqual({ ok: true });
+    expect((await said).body).toBe("Rage · -5 Mana · -2 Mana ⟳");
+    expect((await nor(gm, t, me.id)).res[mana].v).toBe(0);
+    expect(await gm.ack("fight:set", { id: me.id, init: 10 })).toEqual({ ok: true });
+    await gm.ack("fight:next", { turn: null });
+    await gm.ack("fight:next", { turn: me.id });
+    await gm.ack("fight:next", { turn: me.id });
+    const now = await nor(gm, t, me.id);
+    expect([now.res[mana].v, now.effects.map((e: any) => e.name)]).toEqual([0, ["⟳ Rage", "Reckless"]]);
+    // a token without that resource at all
+    expect(await gm.ack("chat:target", { ...rage, roller: orc.id, costs: [{ res: mana, n: 1 }] })).toEqual({ ok: true });
+    expect((await nor(gm, t, orc.id)).res[mana]).toBeUndefined();
   });
 
   it("a kept area reaches the targets out of it once they come in, and its upkeep ends with it", async () => {
