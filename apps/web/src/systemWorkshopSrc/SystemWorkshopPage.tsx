@@ -20,6 +20,7 @@ import { ResourceEditor } from "../sessionSrc/panels/drawer/ResourceEditor";
 import { Section } from "../sessionSrc/panels/drawer/Section";
 import { ActionsSection, KindsSection, ListsSection } from "../sessionSrc/panels/master/ActionsSection";
 import { TurnsSection } from "../sessionSrc/panels/master/TurnsSection";
+import { TokensSection } from "../sessionSrc/panels/master/TokensSection";
 import { EffectsSection } from "../sessionSrc/panels/master/EffectsSection";
 import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
@@ -51,11 +52,11 @@ export function SystemWorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="system-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "shelf"] as const;
+const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "tokens", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = {
   basics: "gm.sysBasics", sheets: "systemShop.tab.sheets", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth",
-  effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", shelf: "workshop.tab.shelf",
+  effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", tokens: "gm.tokens", shelf: "workshop.tab.shelf",
 };
 
 /** `from`: the name of the file it was opened from, to say so when the system inside has another. */
@@ -140,6 +141,7 @@ function Workshop({ me }: { me: Me }) {
         <section {...pane("kinds")}><KindsSection /></section>
         <section {...pane("actions")}><ActionsSection /></section>
         <section {...pane("resources")}><ResourceEditor /></section>
+        <section {...pane("tokens")}><TokensSection /></section>
       </SystemProvider>
       <section {...pane("shelf")}>
         <Shelf edit={(d, o) => load(d, o)} />

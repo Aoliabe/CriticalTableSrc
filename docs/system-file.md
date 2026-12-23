@@ -284,7 +284,7 @@ A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`
 
 `"list"` may also name one of the game's own lists, kept elsewhere in the file: `"@resources"` (PV, PM…), `"@damage"` (`targets.types` and `elements`), `"@saves"` (`targets.saveFrom`), `"@attacks"` (`targets.attackFrom`), `"@defenses"` (`targets.defense`) and `"@effects"` (the names of `effects`).
 
-**Token sizes** (`sizes`): each option of the list it names is a size, its `value` how many squares wide it is (1 to 6). The list's columns of kind `"mod"` (*Modifies*, with `to`) say what a size changes: `to` is a sheet roll (`"Furtividade"`), a resource (`"Defesa"`) or a list (`"Perícias"`: each of its options), and an option's `cells` hold the numbers. A name on its own wins over the same one from a list.
+**Token sizes** (`sizes`, picked in the system's **Tokens** tab): each option of the list it names is a size, its `value` how many squares wide it is (1 to 6). The list's columns of kind `"mod"` (*Modifies*, with `to`) say what a size changes: `to` is a sheet roll (`"Furtividade"`), a resource (`"Defesa"`) or a list (`"Perícias"`: each of its options), and an option's `cells` hold the numbers. A name on its own wins over the same one from a list.
 
 ```json
 "sizes": "Tamanho",

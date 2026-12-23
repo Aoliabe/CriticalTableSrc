@@ -589,8 +589,7 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
   transform: translate(-50%, -50%);
   container-type: size;
   border-radius: 50%;
-  overflow: hidden;
-  background: #222;
+  overflow: hidden;             /* no background: the map shows through a picture's transparent parts */
   border: 2px solid #a67c00;
   box-shadow: 0 2px 6px rgba(0,0,0,0.6);
 }

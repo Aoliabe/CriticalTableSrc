@@ -52,13 +52,6 @@ export function ListsSection() {
     <Section id="system-lists" title={t("gm.actions.lists")}>
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.lists.hint")}</p>
-        <label className="system-row" title={t("gm.sizeList.hint")}>{t("gm.sizeList")}
-          <select className="select-dropdown" aria-label={t("gm.sizeList")} value={sizeList(a)?.name ?? ""}
-                  onChange={e => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, sizes: e.target.value }) }))}>
-            <option value="">{t("gm.sizeListNone")}</option>
-            {a.lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-          </select>
-        </label>
         <Lists lists={a.lists} turnList={system.turns.list} sizes={sizeList(a)?.name}
                set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists, sizes: listNow(a.sizes, a.lists, lists) }), targets: renamedIn(system.targets, a.lists, lists),
                                                               ...(turnList === undefined ? {} : { turns: { ...system.turns, list: turnList } }) }))} />
