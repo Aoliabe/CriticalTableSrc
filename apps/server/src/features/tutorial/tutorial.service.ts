@@ -47,7 +47,7 @@ export function mapFor(m: SavedMap, ids: Map<number, number>, ownerKey: string, 
   const json = JSON.stringify(m).split(JSON.stringify(ownerKey)).join(JSON.stringify(masterKey));
   const copy: SavedMap = { ...JSON.parse(json), id: crypto.randomUUID() };
   copy.tokens = copy.tokens.filter((t: Token) => t.owner === masterKey).map((t: Token) => ({
-    ...t, res: res(t.res) ?? {},
+    ...t, res: res(t.res) ?? {}, ...(t.sizeGave ? { sizeGave: res(t.sizeGave) } : {}), ...(t.sizeTook ? { sizeTook: res(t.sizeTook) } : {}),
     ...(guest && t.id === guest.token ? { owner: guest.key, character: guest.character } : {}),
     ...(t.effects ? { effects: t.effects.map(e => ({ ...e, ...(e.gave ? { gave: res(e.gave) } : {}), ...(e.took ? { took: res(e.took) } : {}), ...(e.upkeep ? { upkeep: res(e.upkeep) } : {}) })) } : {}),
   }));

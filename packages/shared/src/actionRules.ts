@@ -56,13 +56,14 @@ export type ActionOption = { name: string; value?: number; turn?: OptionTurn; ce
  * dice too) is read in formulas as %{Field:Column}: the column of the option the field picked ("%{Tamanho:Dano}"). `list`: one
  * of another list's options (`list` names it). An outcomes list is one with a `damage` column (what's left of the damage on a
  * success: "%Dano/2", any name not a resource being the damage) or an `effects` one (which of the attack's effects stay).
+ * `mod` (Modifies): a whole number the token sizes' list adds to `to`, a sheet roll, a resource or a list (sizes.ts).
  */
-export const COLUMN_KINDS = ["number", "text", "list", "save", "outcome", "damage", "effects"] as const;
+export const COLUMN_KINDS = ["number", "text", "list", "save", "outcome", "damage", "effects", "mod"] as const;
 export type ColumnKind = (typeof COLUMN_KINDS)[number];
 export const OUTCOMES = ["none", "half", "partial"] as const;
 /** Which of the attack's effects stay on a success: none, all, half their turns (the table's rule when not said). */
 export const OUTCOME_EFFECTS = ["none", "all", "half"] as const;
-export type ListColumn = { name: string; kind: ColumnKind; list?: string };
+export type ListColumn = { name: string; kind: ColumnKind; list?: string; to?: string };
 /** A resistance's success, as an outcomes list's option says it. */
 export type SaveOutcome = { name: string; left?: string; effects?: (typeof OUTCOME_EFFECTS)[number] };
 /** The lists whose options are outcomes: with a damage or an effects column. */
@@ -107,8 +108,8 @@ export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: Action
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
   /** what having it gives (action.ts `Passive`), kept as plain JSON too */
   passive?: Record<string, unknown> };
-/** `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
-export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; game?: ActionList[] };
+/** `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; game?: ActionList[] };
 /**
  * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
  * saves, what attacks roll with and what they're compared to (System -> Targets). Named with "@", they're filled at the table,
@@ -146,6 +147,7 @@ const bounded = (n: number) => Math.max(-ACTION_RULES.value, Math.min(Math.round
 /** A cell as its column takes it: a number, one of the outcomes, words; nothing when it doesn't fit. */
 function cell(kind: ColumnKind, v: unknown): string | number | undefined {
   if (kind === "number") { const n = toNumber(v); return n === undefined ? undefined : bounded(n); }
+  if (kind === "mod") { const n = toNumber(v); return n === undefined ? undefined : Math.round(bounded(n)); }
   const w = word(typeof v === "number" ? String(v) : v, ACTION_RULES.text);
   if (kind === "outcome") return OUTCOMES.find(o => o === w.toLowerCase()) ?? (w || undefined);   // or an outcomes list's option
   if (kind === "effects") return OUTCOME_EFFECTS.find(o => o === w.toLowerCase());
@@ -183,6 +185,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
   const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => {
     const columns = named<ListColumn>(x.columns, ACTION_RULES.columns, (c, cname) => {
       const kind: ColumnKind = COLUMN_KINDS.includes(c.kind) ? c.kind : "number", list = word(c.list);
+      if (kind === "mod") { const to = word(c.to, ACTION_RULES.label); return { name: cname, kind, ...(to ? { to } : {}) }; }
       return kind === "list" ? { name: cname, kind, ...(list ? { list } : {}) } : { name: cname, kind };
     })
       .filter(c => !c.name.includes(":"));
@@ -222,7 +225,8 @@ export function cleanActionRules(raw: unknown): ActionRules {
     }
     return { name, fields, costs, ...(steps.length ? { steps } : {}) };
   });
-  return { lists, kinds, library: cleanLibrary(r.library) };
+  const sizes = actionList({ lists }, word(r.sizes))?.name;
+  return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}) };
 }
 
 /** The kept actions, each name once (any case), within limits; an action is kept as plain JSON of a bounded size (its own

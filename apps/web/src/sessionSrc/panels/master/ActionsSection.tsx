@@ -4,9 +4,9 @@
 // sheet entry, and keeps it in the game's list (`actions.library`). The list comes first, folded on its own: actions
 // imported from a file (a system file, a JSON sheet, copied entries: shared/sheet/actionLibrary.ts), found by name or kind,
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
-  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
   USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
@@ -52,18 +52,29 @@ export function ListsSection() {
     <Section id="system-lists" title={t("gm.actions.lists")}>
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.lists.hint")}</p>
-        <Lists lists={a.lists} turnList={system.turns.list}
-               set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists }), targets: renamedIn(system.targets, a.lists, lists),
+        <label className="system-row" title={t("gm.sizeList.hint")}>{t("gm.sizeList")}
+          <select className="select-dropdown" aria-label={t("gm.sizeList")} value={sizeList(a)?.name ?? ""}
+                  onChange={e => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, sizes: e.target.value }) }))}>
+            <option value="">{t("gm.sizeListNone")}</option>
+            {a.lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+          </select>
+        </label>
+        <Lists lists={a.lists} turnList={system.turns.list} sizes={sizeList(a)?.name}
+               set={(lists, turnList) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, lists, sizes: listNow(a.sizes, a.lists, lists) }), targets: renamedIn(system.targets, a.lists, lists),
                                                               ...(turnList === undefined ? {} : { turns: { ...system.turns, list: turnList } }) }))} />
       </div>
     </Section>
   );
 }
 
-/** The damage names a list gives follow it when it's renamed (a list is renamed in place: same count, same spot). */
+/** What a list is called now (a list is renamed in place: same count, same spot). */
+function listNow(name: string | undefined, was: ActionList[], now: ActionList[]) {
+  const i = name === undefined || was.length !== now.length ? -1 : was.findIndex(l => l.name === name);
+  return i >= 0 ? now[i]!.name : name;
+}
+/** The damage names a list gives follow it when it's renamed. */
 function renamedIn(tg: TargetRules, was: ActionList[], now: ActionList[]): TargetRules {
-  if (was.length !== now.length) return tg;
-  const to = (name: string | undefined) => { const i = name === undefined ? -1 : was.findIndex(l => l.name === name); return i >= 0 ? now[i]!.name : name; };
+  const to = (name: string | undefined) => listNow(name, was, now);
   return { ...tg, typesList: to(tg.typesList), elementsList: to(tg.elementsList), tagsList: to(tg.tagsList) };
 }
 
@@ -106,7 +117,7 @@ const renamed = (options: ActionOption[], j: number, name: string): ActionOption
 
 /** `turnList`: the list System -> Turn economy counts the turn by; renaming it renames that too (`set`'s second argument). */
 /** A list's columns: each named, of a kind; renaming one moves its cells, removing one drops them. */
-function Columns({ list, all, set }: { list: ActionList; all: ActionList[]; set: (patch: Partial<ActionList>) => void }) {
+function Columns({ list, all, targets, set }: { list: ActionList; all: ActionList[]; targets: string; set: (patch: Partial<ActionList>) => void }) {
   const cols = list.columns ?? [];
   const put = (j: number, c: ListColumn) => set({
     columns: at(cols, j, c),
@@ -135,6 +146,10 @@ function Columns({ list, all, set }: { list: ActionList; all: ActionList[]; set:
               {all.filter(x => !same(x.name, list.name)).map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
             </select>
           )}
+          {c.kind === "mod" && (
+            <SavedInput className="session-input-text" list={targets} aria-label={t("gm.actions.column.to")} title={t("gm.actions.column.to.hint")} placeholder={t("gm.actions.column.to")}
+                        value={c.to ?? ""} onSave={v => put(j, { ...c, to: v.trim() || undefined })} />
+          )}
           <Remove onClick={() => drop(j)} />
         </span>
       ))}
@@ -160,19 +175,26 @@ function Cell({ col, value, all, saves, onSave }: { col: ListColumn; value: stri
   if (col.kind === "effects") return pick(OUTCOME_EFFECTS.map(o => [o, t(`gm.actions.effects.${o}`)]));
   if (col.kind === "save") return pick(saves.map(s => [s, s]));
   if (col.kind === "list") return pick(names(all.find(l => same(l.name, col.list ?? ""))));
+  const n = col.kind === "number" || col.kind === "mod";
   return (
-    <SavedInput className={col.kind === "number" ? "session-input-text actions-num" : "session-input-text"} type={col.kind === "number" ? "number" : "text"} step="any"
-                aria-label={col.name} title={col.name} placeholder={col.kind === "damage" ? "%Dano/2" : col.name} value={value === undefined ? "" : String(value)}
-                onSave={v => onSave(v.trim() === "" ? undefined : col.kind === "number" ? Number(v) : v.trim())} />
+    <SavedInput className={n ? "session-input-text actions-num" : "session-input-text"} type={n ? "number" : "text"} step={col.kind === "mod" ? 1 : "any"}
+                aria-label={col.name} title={col.kind === "mod" && col.to ? `${col.name}: ${col.to}` : col.name} placeholder={col.kind === "damage" ? "%Dano/2" : col.name} value={value === undefined ? "" : String(value)}
+                onSave={v => onSave(v.trim() === "" ? undefined : n ? Number(v) : v.trim())} />
   );
 }
 
-function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string; set: (l: ActionList[], turnList?: string) => void }) {
-  const { system, resources } = useSystem();
+function Lists({ lists, turnList, sizes, set }: { lists: ActionList[]; turnList: string; sizes?: string; set: (l: ActionList[], turnList?: string) => void }) {
+  const source = useSystem(), { system, resources } = source, targets = useId();
   const all = [...lists, ...gameLists(system.targets, resources, system.effects)];
+  // what a "Modifies" column may name: the rolls on the table's sheets, read once there is one, the resources and the lists
+  const mods = lists.some(l => l.columns?.some(c => c.kind === "mod")), [rolls, setRolls] = useState<string[]>([]);
+  useEffect(() => {
+    if (mods) source.rollables(r => r.map(x => x.label)).then(names => setRolls(names), err => console.warn("The table's sheets:", err));
+  }, [mods, source.rollables]);
   return (
     <fieldset className="actions-list actions-lists">
       <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
+      {mods && <datalist id={targets}>{[...new Set([...resources.map(r => r.name), ...lists.map(l => l.name), ...rolls])].map(n => <option key={n} value={n} />)}</datalist>}
       {lists.map((l, i) => {
         const turns = !!turnList && same(l.name, turnList);
         const putTurn = (j: number, patch: Partial<OptionTurn>) => {
@@ -190,14 +212,14 @@ function Lists({ lists, turnList, set }: { lists: ActionList[]; turnList: string
             <Remove onClick={() => set(without(lists, i))} />
           </div>
           {turns && <span className="actions-label">{t("gm.actions.turnList")}</span>}
-          <Columns list={l} all={all} set={patch => set(at(lists, i, patch))} />
+          <Columns list={l} all={all} targets={targets} set={patch => set(at(lists, i, patch))} />
           {l.options.map((o, j) => (
             <div key={j} className={turns ? "actions-turn-option" : undefined}>
-            <div className="actions-row actions-sub">
+            <div className={l.columns?.length ? "actions-row actions-sub actions-cells" : "actions-row actions-sub"}>
               <SavedInput className="session-input-text" aria-label={t("gm.actions.option")} value={o.name}
                           onSave={v => set(at(lists, i, { options: turns ? renamed(l.options, j, v) : at(l.options, j, { name: v }) }))} />
               <SavedInput className="session-input-text actions-num" type="number" step="any" aria-label={t("gm.actions.number")}
-                          title={t(turns ? "gm.turnListParts" : "gm.actions.number.hint")} placeholder={turns ? "∞" : undefined}
+                          title={t(turns ? "gm.turnListParts" : same(l.name, sizes ?? "") ? "gm.sizeList.cells" : "gm.actions.number.hint")} placeholder={turns ? "∞" : undefined}
                           value={o.value === undefined ? "" : String(o.value)}
                           onSave={v => set(at(lists, i, { options: at(l.options, j, { value: v === "" ? undefined : Number(v) }) }))} />
               {(l.columns ?? []).map(c => (

@@ -3,10 +3,10 @@
 import crypto from "crypto";
 import {
   LIMITS, DOOR_LOOKS, DOOR_REACH, canEditToken, canManageMaps, cleanDoor, cleanLights, cleanWallBlocks, doorMiddle, canManageVision, cleanGrid, cleanPicturePatch, cleanSpot, clampNumber, coverOf, followPicture, pictureUnder, seenWalls, identityOf, isLight, isMonster, measured, packFog, packShades, patched, personKey, seenPictures, seesDrawing, seesHidden,
-  SCENE_FORMAT, SHADES, cleanCrop, cleanDrawing, isSceneFile, isTokenKind, unpackFog,
-  type AssetMeta, type Door, type DoorLook, type Identity, type MapList, type MapState, type Picture, type Point, type Role, type SceneFile, type Token, type Wall,
+  SCENE_FORMAT, SHADES, cleanCrop, cleanDrawing, isSceneFile, isTokenKind, sizeBack, unpackFog,
+  type AssetMeta, type Door, type DoorLook, type Identity, type MapList, type MapState, type Picture, type Point, type Resource, type Role, type SceneFile, type Token, type Wall,
 } from "@criticaltable/shared";
-import { cleanPatch as cleanTokenPatch } from "../tokens/tokens.rules";
+import { cleanPatch as cleanTokenPatch, sized } from "../tokens/tokens.rules";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
@@ -24,13 +24,14 @@ export type MapNeeds = {
   sight: Pick<SightService, "enter" | "party" | "check">;
   fight: Pick<FightService, "forget" | "finish" | "release">;
   fog: Pick<FogService, "cover">;
+  resources(sessionId: string): Promise<Resource[]>;
   cleanAsset(who: Identity, raw: unknown): Promise<AssetMeta>;
 };
 
 const LIST_MS = 250;
 const FAR = 100_000;
 
-export function createMapService({ scenes, access, live, sight, fight, fog, cleanAsset }: MapNeeds) {
+export function createMapService({ scenes, access, live, sight, fight, fog, resources, cleanAsset }: MapNeeds) {
   // ---------------------------------------------------------------- the list
   async function list(sessionId: string): Promise<MapList> {
     const t = await scenes.table(sessionId);
@@ -229,10 +230,10 @@ export function createMapService({ scenes, access, live, sight, fight, fog, clea
 
     /** As a file to keep: all but the players' tokens and what's going on. */
     async exportScene(from: Seat | null, id: unknown): Promise<SceneFile> {
-      const { sessionId } = runner(from), m = await mapOf(sessionId, id), tokens: SceneFile["tokens"] = [];
+      const { sessionId } = runner(from), m = await mapOf(sessionId, id), all = await resources(sessionId), tokens: SceneFile["tokens"] = [];
       for (const x of m.tokens.values()) if (!(await isPlayers(sessionId, x))) {
-        const { id: _id, owner: _o, character: _c, fogged: _f, effects: _e, ...rest } = structuredClone(x);
-        tokens.push(rest);
+        const { id: _id, owner: _o, character: _c, fogged: _f, effects: _e, sizeGave, sizeTook, ...rest } = structuredClone(x);
+        tokens.push(sizeGave ? { ...rest, res: sizeBack(rest.res, { sizeGave, sizeTook }, all) } : rest);      // its size lends them again where it's read
       }
       return {
         format: SCENE_FORMAT, version: 1, name: m.name, grid: m.grid, light: m.light, lights: m.lights, entrance: m.entrance,
@@ -261,12 +262,14 @@ export function createMapService({ scenes, access, live, sight, fight, fog, clea
         const { token: _t, ...clean } = cleanDrawing(d) ?? {} as any;
         if (clean.kind) m.drawings.push({ ...clean, under: true, id: crypto.randomUUID(), owner: key, who });
       }
+      const all = await resources(sessionId);
       for (const x of list(raw.tokens, LIMITS.tokens)) {
         const asset = await cleanAsset(seat.who, x?.asset).catch(() => null);
         if (!asset || !/^(image|video)\//.test(asset.mime)) continue;
         const y: Token = { id: crypto.randomUUID(), asset, name: "", size: 1, x: 0, y: 0, res: {}, crop: cleanCrop({}), notes: "", ...cleanTokenPatch(x), owner: key, character: null };
         if (isTokenKind(x.kind) && x.kind !== "pc") y.kind = x.kind;
         if (x.hidden === true) y.hidden = true;
+        sized(y, t.system.actions, all);
         await fog.cover(sessionId, m, y);
         m.tokens.set(y.id, y);
       }

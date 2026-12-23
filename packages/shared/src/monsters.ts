@@ -42,6 +42,8 @@ export function playersToken(t: Token, table: HpView, ownerRole: AnyRole, bars: 
   const token: Token = { ...rest, notes: monster ? "" : t.notes };
   if (view === "numbers") return token;
   token.res = {};
+  delete token.sizeGave;                                  // it would tell of the resources they don't see
+  delete token.sizeTook;
   token.blur = { as: view };
   if (view === "words") {
     const condition = conditionOf(t, bars);

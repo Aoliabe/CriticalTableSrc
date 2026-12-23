@@ -2,14 +2,14 @@
 import crypto from "crypto";
 import {
   LIMITS, canAddTokens, canEditToken, canHide, canManageVision, canShareSheets, cleanCrop, cleanGrid, cleanVision, crosses, movesStoppedBy, identityOf, isHpView, isTokenKind, kindOf, personKey, plays, runsTable, seesHidden,
-  type AssetMeta, type Identity, type Point, type Token, type TokenPatch, type TurnUse,
+  type AssetMeta, type Identity, type Point, type Resource, type Token, type TokenPatch, type TurnUse,
 } from "@criticaltable/shared";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Seat } from "../../core/socket";
 import type { Scene, SceneStore } from "../scene/scene.store";
 import type { SightService } from "../scene/sight.service";
 import type { Access } from "../sessions/access";
-import { cleanPatch, cleanPoints } from "./tokens.rules";
+import { cleanPatch, cleanPoints, resized, sized } from "./tokens.rules";
 
 export type TokenNeeds = {
   scenes: SceneStore;
@@ -23,6 +23,8 @@ export type TokenNeeds = {
     takePicture(characterId: unknown, lib: unknown, crop: unknown): Promise<void>;
   };
   sight: Pick<SightService, "enter" | "sees" | "know" | "isCharacter">;
+  /** the table's resources: its sizes may change them */
+  resources(sessionId: string): Promise<Resource[]>;
   fog: { cover(sessionId: string, scene: Scene, t: Token): Promise<boolean> };
   /** a token is leaving the table */
   gone(sessionId: string, scene: Scene, id: string): Promise<void>;
@@ -32,7 +34,7 @@ export type TokenNeeds = {
   turn?(seat: Seat, scene: Scene, t: Token, use: TurnUse, to?: Point): Promise<() => Promise<void>>;
 };
 
-export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, gone, left, turn }: TokenNeeds) {
+export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, resources, gone, left, turn }: TokenNeeds) {
   const mayEdit = (seat: Seat, t: Token) => canEditToken(seat.role, personKey(seat.who), t);
   /** What they can't see isn't there for them. */
   const find = async (seat: Seat | null, id: string) => {
@@ -74,6 +76,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
         owner: personKey(seat.who),
         character: (await characters.isOwn(seat.who, raw.character)) ? raw.character : null,
       };
+      if (t.sizeName !== undefined) sized(t, (await scenes.table(seat.sessionId)).system.actions, await resources(seat.sessionId));
       let role = seat.role;
       if (runsTable(seat.role)) {
         if (isTokenKind(raw.kind)) t.kind = raw.kind;
@@ -143,6 +146,8 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
           throw forbidden("You can only link your own characters");
         changes.character = asked.character;
       }
+      if (changes.sizeName !== undefined || (t.sizeName && (changes.res || changes.size !== undefined)))
+        resized(t, changes, (await scenes.table(seat.sessionId)).system.actions, await resources(seat.sessionId));
       Object.assign(t, changes);
       await paid?.();
       if (await fog.cover(seat.sessionId, scene, t)) changes.fogged = !!t.fogged;

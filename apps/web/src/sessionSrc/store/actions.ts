@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { sizeEffect, working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -13,7 +13,7 @@ import { socket } from "../network/sockets";
 import { dropHandout, mayEdit, patchToken, putHandout, putSystem, table } from "./tableStore";
 import { getLang, t as tr, tEvery } from "../../i18n/i18n";
 import { bonusText, effectBonus, effectDamage, effectLuck, luckText, markDamage, sheetFx, withEffectsRoll, type Bonus, type RollLuck } from "../../shared/effectMods";
-import { liveSheet, type JsonSheet } from "../../shared/sheet/json";
+import { liveSheet, type JsonSheet, type SheetFx } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
 
@@ -34,7 +34,7 @@ async function ask<E extends Asked>(event: E, data: Parameters<ClientToServerEve
 // ------------------------------------------------------------------ tokens
 /** Shown at once; if it's refused, the tokens come back as they are. `fromSheet`: the numbers came from its sheet, not back into it. */
 export async function changeToken(id: string, patch: TokenPatch, fromSheet = false) {
-  const before = get().tokens[id]?.res;
+  const before = get().tokens[id];
   patchToken(id, patch);
   try {
     await ask("token:update", { id, patch });
@@ -44,7 +44,7 @@ export async function changeToken(id: string, patch: TokenPatch, fromSheet = fal
   }
   // a bar that changed reaches its sheet too (loaded only then: the sheet reader is heavy)
   if (patch.res && !fromSheet && get().tokens[id]?.character)
-    void import("../panels/sheets/sheetValues").then(m => m.intoSheet(id, before, patch.res)).catch(() => { /* the token keeps its number */ });
+    void import("../panels/sheets/sheetValues").then(m => m.intoSheet(id, before?.res, patch.res, before)).catch(() => { /* the token keeps its number */ });
 }
 
 /** A link to a character: shown only once it's accepted. */
@@ -299,13 +299,22 @@ export function diceOnSheet(r: Pick<Rollable, "kind" | "roll">, { rolls }: Syste
 }
 /** The effects on a token that work now: those of an area that work only inside it rest while it's out. */
 const effectsOn = (token: string) => working(get().tokens[token]?.effects, token, get().drawings);
+/** What changes a token's rolls and its sheet: the effects on it and its size (a system's own), and the effects to read them in. */
+function changing(token: string) {
+  const { system, resources, tokens } = get(), t = tokens[token], on = effectsOn(token) ?? [], book = playEffects(system);
+  const size = sizeEffect(system.actions, t?.sizeName, resources);
+  if (!size) return { on, book, took: [] };
+  // a penalty on a bar goes to its most; what it has loses only what was really taken (it may have had less left)
+  const took: SheetFx[] = Object.entries(t?.sizeTook ?? {}).flatMap(([id, n]) => { const r = n ? resources.find(x => String(x.id) === id && x.kind === "bar") : undefined; return r ? [{ ref: r.name, part: "value" as const, name: size.name, n: -n }] : []; });
+  const res = size.res?.filter(r => typeof r.value === "number" && r.value > 0);
+  return { on: [...on, { name: size.name, gave: t?.sizeGave }], book: [...book, { ...size, res }], took };
+}
 /** The roll as the effects on the sheet's token change it (the master's effects, matched by the roll's name). */
 export function withEffects(r: Rollable, token: string): { rollable: Rollable; bonus: Bonus; luck: RollLuck } {
-  const { system } = get();
   // its own name, and every attack's or every damage roll's
   const names = r.kind === "damage" ? [...tEvery("effects.damageOf", { name: r.label }), ...tEvery("effects.damageRolls")]
     : r.kind === "attack" ? [r.label, ...tEvery("effects.attackRolls")] : [r.label];
-  const bonus = effectBonus(effectsOn(token), playEffects(system), names);
+  const { on, book } = changing(token), bonus = effectBonus(on, book, names);
   return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus, luck: rollerLuck(token, r.kind === "damage" ? [] : names) };
 }
 const NO_LUCK: RollLuck = { better: 0, worse: 0, from: [] };
@@ -332,8 +341,8 @@ export function marksOn(targets: string[], roller: string, tags: string[]) {
 }
 /** A JSON sheet as the effects on its token leave it (its numbers, and the formulas that use them). */
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
-  const { system, resources } = get(), on = token ? effectsOn(token) : [];
-  return liveSheet(sheet, on.length ? sheetFx(on, playEffects(system), resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]) : []);
+  const { resources } = get(), { on, book, took } = token ? changing(token) : { on: [], book: [], took: [] };
+  return liveSheet(sheet, on.length ? sheetFx(on, book, resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]).concat(took) : []);
 }
 /** Something on a character's sheet was clicked. Initiative puts its token in the turn order; an attack and its damage are rolled apart. */
 export function rollFromSheet(character: string, sheet: Rollable, token: string, luck: Luck = null) {

@@ -1,6 +1,6 @@
 // sheetValues.ts — a token's resources, from its character's sheet. Read once: from then on the token's own numbers count, until
 // someone asks for the sheet's again.
-import { mainDice, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
+import { mainDice, sizeLent, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { libFile, libText } from "../../../shared/libCache";
 import { openPdf } from "../../../shared/pdf";
@@ -111,11 +111,17 @@ export function valuesOn(pages: Pages[], resources: Resource[]): Values {
   return out;
 }
 
+/** A sheet's value as the token has it: with what its size lent it. */
+function withSize(x: ResourceValue, t: Token, r: Resource): ResourceValue {
+  const { v, m } = sizeLent(t, r);
+  return { v: x.v === null || !v ? x.v : r.kind === "bar" ? Math.max(0, x.v + v) : x.v + v, m: x.m === null || !m ? x.m : Math.max(0, x.m + m) };
+}
 /** Those that have no value yet; with `all`, every one the sheet knows. Returns what was filled in. */
 async function fill(id: string, pages: Pages[], all: boolean): Promise<Resource[]> {
   const { tokens, resources } = table.getState(), t = tokens[id];
   if (!t || t.blur || !mayEdit(t)) return [];
   const wanted = resources.filter(r => all || empty(t.res?.[r.id])), found = valuesOn(pages, wanted);
+  for (const r of wanted) if (found[r.id]) found[r.id] = withSize(found[r.id]!, t, r);
   if (Object.keys(found).length) await changeToken(id, { res: { ...table.getState().tokens[id]?.res, ...found } }, true);
   return wanted.filter(r => found[r.id]);
 }
@@ -143,7 +149,7 @@ export async function fillFrom(id: string, pages: Pages, file: number, mine = fa
   if (!mine || !t || t.blur || !mayEdit(t)) return [];
   const res = { ...t.res }, moved: Resource[] = [];
   for (const r of resources) {
-    const a = now[r.id], b = was[r.id], cur = res[r.id] ?? { v: null, m: null };
+    const a = now[r.id] && withSize(now[r.id]!, t, r), b = was[r.id] && withSize(was[r.id]!, t, r), cur = res[r.id] ?? { v: null, m: null };
     if (!a) continue;
     const next = { ...cur };
     if (a.v !== null && a.v !== b?.v) next.v = a.v;
@@ -249,10 +255,10 @@ export async function sheetInitiative(id: string): Promise<void> {
 /**
  * A bar changed on the token (damage, healing, a spent point): what it's at now goes into the field its sheet keeps it in, when
  * one says so plainly. On a JSON sheet, the entry named as the resource takes any of its numbers (a bar's maximum too), unless
- * that number is a formula's; what its powers add stays out of what's written. Whoever may not write in that sheet (or a table that controls sheet changes, for players) is
+ * that number is a formula's; what its powers add, and what its size lent (`had`: the token before), stay out of what's written. Whoever may not write in that sheet (or a table that controls sheet changes, for players) is
  * refused quietly by the server: the token keeps its number either way.
  */
-export async function intoSheet(id: string, before: Token["res"] | undefined, after: Token["res"] | undefined): Promise<void> {
+export async function intoSheet(id: string, before: Token["res"] | undefined, after: Token["res"] | undefined, had?: Token): Promise<void> {
   const { tokens, resources, sessionId } = table.getState(), t = tokens[id];
   if (!t?.character || t.blur) return;
   const moved = resources.filter(r => { const a = after?.[r.id], b = before?.[r.id]; return !!a && (a.v !== b?.v || (r.kind === "bar" && a.m !== b?.m)); });
@@ -265,7 +271,7 @@ export async function intoSheet(id: string, before: Token["res"] | undefined, af
     for (const r of moved) {
       const e = resourceEntry(sheet, r), a = after![r.id]!;
       if (!e) continue;
-      const given = resourceGiven(sheet, live, r), v = a.v === null ? null : a.v - given.v, m = a.m === null ? null : a.m - given.m;
+      const given = resourceGiven(sheet, live, r), lent = sizeLent(had, r), v = a.v === null ? null : a.v - given.v - lent.v, m = a.m === null ? null : a.m - given.m - lent.m;
       if (v !== null && !e.formulas?.value && plainNumber(e.value) !== v) write[`${e.id}|value`] = String(v);
       if (r.kind === "bar" && m !== null && e.max !== undefined && !e.formulas?.max && e.max !== m) write[`${e.id}|max`] = String(m);
     }
@@ -275,7 +281,7 @@ export async function intoSheet(id: string, before: Token["res"] | undefined, af
     const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
     const fields = withTyped(pages.fields, values), write: SheetValues = {};
     for (const r of changed) {
-      const field = fieldOf(r, fields, pages.words), v = String(after![r.id]!.v);
+      const field = fieldOf(r, fields, pages.words), v = String(after![r.id]!.v! - sizeLent(had, r).v);
       if (field && field.text.trim() !== v) write[field.name] = v;
     }
     if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });

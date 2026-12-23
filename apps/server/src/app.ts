@@ -231,12 +231,12 @@ export function createServerApp({
   const fight: FightService = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
     dropArea: (...a) => drawings.drop(...a), ask: (...a) => targets.ask(...a), unask: (...a) => targets.unask(...a) });
   const fog: FogService = createFogService({ scenes, access, live, sight });
-  const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset });
+  const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset, resources: id => resourceRepo.list(id) });
   scenes.onChange(maps.touched);
   const drawings = createDrawingService({ scenes, live, knowers: sight.knowers, sees: sight.sees, gone: (...a) => fight.areaGone(...a),
     zoned: (id, scene) => sight.check(id, scene).finish() });
   const tokens = createTokenService({
-    scenes, access, cleanAsset: scene.cleanAsset, sight, fog,
+    scenes, access, cleanAsset: scene.cleanAsset, sight, fog, resources: id => resourceRepo.list(id),
     characters: {
       takePicture: characters.takePicture,
       isOwn: async (who, id) => (who.guest ? tutorial.granted(`g:${who.guest.id}`, id) : characters.isOwn(who.userId, id)),

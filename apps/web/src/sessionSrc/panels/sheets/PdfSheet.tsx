@@ -73,10 +73,11 @@ export function PdfSheet({ base, url, asset, character: c, token, title, luck, r
   const rollables = useMemo(() => (data ? detect(fields, data.words, TORMENTA20, marks, data.printed) : []), [data, fields, marks]);
   const system = useTable(s => s.system);
   const effects = useTable(s => s.tokens[token]?.effects);                     // the effects on it change its rolls
+  const sizeName = useTable(s => s.tokens[token]?.sizeName);                   // and its size, in a system with its own
   useEffect(() => {                                                            // the turn order offers the sheet's initiative
     const init = rollables.find(r => r.kind === "initiative" && r.roll);
     if (init) noteSheetInit(token, sheetDice(init, token).dice);
-  }, [rollables, system, effects, token]);
+  }, [rollables, system, effects, sizeName, token]);
   const [picked, setPicked] = useState<SheetField | null>(null);
   useEffect(() => { if (!correcting) setPicked(null); }, [correcting]);
 

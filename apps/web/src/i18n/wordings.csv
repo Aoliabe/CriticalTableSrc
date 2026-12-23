@@ -1090,6 +1090,10 @@ gm.turnBonus,Bonus action,Ação bônus
 gm.turnList,Turn list,Lista de turno
 gm.turnList.hint,"An action list whose options are the turn's parts (Lists tab). Built-in: movement, action, bonus, reaction.","Uma lista de ações cujas opções são as partes do turno (aba Listas). Embutida: movimento, ação, bônus, reação."
 gm.turnListNone,Built-in,Embutida
+gm.sizeList,Token sizes,Tamanhos de token
+gm.sizeList.hint,"The list with this game's sizes: the number is the squares, ""Modifies"" columns what each size changes","A lista com os tamanhos deste jogo: o número são os quadrados, colunas ""Modifica"" o que cada tamanho muda"
+gm.sizeListNone,Standard,Padrão
+gm.sizeList.cells,Squares wide (1 to 6),Quadrados de lado (1 a 6)
 gm.turnListParts,"Each option is a part: its number is how many per turn (empty: unlimited).","Cada opção é uma parte: o número é quantas por turno (vazio: ilimitado)."
 gm.turnRole,Is,É
 gm.turnRole.hint,"Movement: what moving spends. Reaction: what acting out of turn spends.","Movimento: o que mover gasta. Reação: o que agir fora do turno gasta."
@@ -1138,6 +1142,9 @@ gm.actions.column.list,From a list,De uma lista
 gm.actions.column.of,Which list,Qual lista
 gm.actions.column.damage,Damage left,Dano que sobra
 gm.actions.column.effects,Effects left,Efeitos que ficam
+gm.actions.column.mod,Modifies,Modifica
+gm.actions.column.to,What it modifies,O que modifica
+gm.actions.column.to.hint,"For token sizes: a sheet roll, a resource, or a list (each of its options)","Para tamanhos de token: uma rolagem da ficha, um recurso ou uma lista (cada opção dela)"
 gm.actions.effects.none,None,Nenhum
 gm.actions.effects.all,All,Todos
 gm.actions.effects.half,"All, half the turns","Todos, metade dos turnos"

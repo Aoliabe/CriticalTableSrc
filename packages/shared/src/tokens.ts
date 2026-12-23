@@ -28,6 +28,11 @@ export type Token = {
   name: string;
   /** in grid cells (1 = one square) */
   size: number;
+  /** its size's name, where the system has sizes of its own (sizes.ts); "" or absent: a plain number of squares */
+  sizeName?: string;
+  /** what that size lent its resources, by id, to give back when it changes; `sizeTook`: what a penalty took of what a bar had */
+  sizeGave?: Record<string, number>;
+  sizeTook?: Record<string, number>;
   /** top-left corner, in table pixels */
   x: number;
   y: number;
@@ -65,7 +70,7 @@ export type Token = {
 };
 
 /** What someone sends to put a token on the table. */
-export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision">>;
+export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision" | "sizeGave" | "sizeTook">>;
 /** What can be changed on a token; its kind, and who controls it, only by those who run the table. */
 export type TokenPatch = Partial<Omit<Token, "id">>;
 

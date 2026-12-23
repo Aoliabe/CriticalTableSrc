@@ -18,7 +18,7 @@ export type ViewNeeds = {
   fell?(sessionId: string, mapId: string, t: Token): Promise<void>;
 };
 
-const SENSITIVE: (keyof TokenPatch)[] = ["res", "notes", "initRoll", "hpView", "character", "kind", "owner"];
+const SENSITIVE: (keyof TokenPatch)[] = ["res", "sizeGave", "sizeTook", "notes", "initRoll", "hpView", "character", "kind", "owner"];
 /** Whether players may have to get something else. */
 export const sensitive = (patch: TokenPatch) => SENSITIVE.some(k => k in patch);
 
@@ -66,7 +66,8 @@ export function createTokenViews({ scenes, access, live, bars, resources, knower
     async patch(sessionId: string, t: Token, patch: TokenPatch): Promise<TokenPatch> {
       const [seen] = await forPlayers(sessionId, [t]);
       const rest = Object.fromEntries(Object.entries(patch).filter(([k]) => k === "character" || k === "kind" || k === "owner" || !SENSITIVE.includes(k as keyof TokenPatch)));
-      return { ...rest, res: seen!.res, notes: seen!.notes, blur: seen!.blur ?? null, ...(seen!.initRoll ? { initRoll: seen!.initRoll } : {}) };
+      return { ...rest, res: seen!.res, notes: seen!.notes, blur: seen!.blur ?? null, ...(seen!.initRoll ? { initRoll: seen!.initRoll } : {}),
+        ...(seen!.sizeGave ? { sizeGave: seen!.sizeGave, sizeTook: seen!.sizeTook } : {}) };
     },
 
     /** The players who see it hear of a change; not those for whom `skip` says so. */

@@ -32,6 +32,7 @@ export function tokenSockets({ tokens, views, sight, live, nameOf }: TokenEvents
       const { changes, scene, token } = await tokens.update(seat, id, patch), { sessionId, mapId } = seat!;
       if (await views.settle(sessionId, token, changes)) socket.emit("token:updated", { id, patch: { down: changes.down } });      // saved with the rest
       if (changes.owner !== undefined) socket.emit("token:updated", { id, patch: changes });
+      if (changes.sizeGave) socket.emit("token:updated", { id, patch: { size: token.size, sizeName: token.sizeName, res: token.res, sizeGave: token.sizeGave, sizeTook: token.sizeTook } });      // what its size lends is worked out here
       if (changes.fogged !== undefined) socket.emit("token:updated", { id, patch: { fogged: changes.fogged } });      // whoever moved it doesn't know
       otherRunners(socket, seat!).emit("token:updated", { id, patch: changes });
       const seen = sight.check(sessionId, scene);

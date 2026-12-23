@@ -295,8 +295,9 @@
 .action-library-name small { color: #aaa; }
 .action-option { display: flex; flex-direction: column; gap: 3px; padding-bottom: 4px; border-bottom: 1px solid #333; }
 /* System -> Lists: a list's columns, and each option's cells in them */
-.actions-columns { flex-wrap: wrap; gap: 4px 8px; }
-.actions-column { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.actions-lists .actions-row.actions-columns, .actions-lists .actions-row.actions-cells { flex-wrap: wrap; gap: 4px 6px; }
+.actions-lists .actions-row.actions-cells > .session-input-text:not(.actions-num) { flex: 1 1 8em; min-width: 6em; }
+.actions-column { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; max-width: 100%; }
 .actions-column > .session-input-text { flex: 0 0 8em; width: 8em; min-width: 0; }
 .actions-column > .select-dropdown, .actions-lists .actions-row > .select-dropdown { flex: 0 0 auto; width: auto; max-width: 9em; min-width: 0; }
 /* System -> Damage: names typed here, or a list's options */

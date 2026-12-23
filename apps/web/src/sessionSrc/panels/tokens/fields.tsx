@@ -1,6 +1,6 @@
 // fields.tsx — the pieces that a token's card, its details and "Add a token" share.
 import { useEffect, useState } from "react";
-import { LIMITS, seesHidden, type HpView, type Resource, type ResourceValue, type Token, type TokenPatch } from "@criticaltable/shared";
+import { LIMITS, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenPatch } from "@criticaltable/shared";
 import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
 import { SavedInput, SavedTextarea } from "../../../ui/SavedField";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -13,7 +13,20 @@ import { HP_VIEW_NAMES } from "../master/hpViews";
 import { t as tr } from "../../../i18n/i18n";
 
 const SIZES = [tr("token.11Medium"), tr("token.22Large"), tr("token.33Huge"), tr("token.44Gargantuan"), "5×5", "6×6"];
-export function SizeOptions() { return SIZES.map((t, i) => <option key={t} value={i + 1}>{t}</option>); }
+/** Its size: one of the system's own (System -> Lists), by name, or else a number of squares. A token without one of the system's
+ *  shows the squares it takes until one is picked. */
+export function SizeSelect({ size, name, className, disabled, onPick }: { size: number; name?: string; className: string; disabled?: boolean; onPick: (p: { size: number; sizeName?: string }) => void }) {
+  const actions = useTable(s => s.system.actions), own = tokenSizes(actions), now = sizeNamed(actions, name);
+  return (
+    <select className={`select-dropdown ${className}`} disabled={disabled} value={own ? now?.name ?? "" : size}
+            onChange={e => { const s = own?.find(x => x.name === e.target.value); onPick(s ? { size: s.cells, sizeName: s.name } : { size: Number(e.target.value) || size }); }}>
+      {own ? <>
+        {!now && <option value="">{SIZES[size - 1]}</option>}
+        {own.map(s => <option key={s.name} value={s.name}>{`${s.name} (${s.cells}×${s.cells})`}</option>)}
+      </> : SIZES.map((t, i) => <option key={t} value={i + 1}>{t}</option>)}
+    </select>
+  );
+}
 
 // ------------------------------------------------------------------ resources
 type Values = Record<string, ResourceValue>;
@@ -89,8 +102,7 @@ export function NameField({ token: t, editable, change, prefix, autoFocus }: Fie
                                  value={t.name} onSave={v => change({ name: v.trim() })} /></label>;
 }
 export function SizeField({ token: t, editable, change, prefix }: FieldsProps) {
-  return <label>{prefix === "tv" ? tr("token.sizeGrid") : tr("common.size")} <select className={`select-dropdown ${prefix}-size`} disabled={!editable} value={t.size}
-                onChange={e => change({ size: Number(e.target.value) })}><SizeOptions /></select></label>;
+  return <label>{prefix === "tv" ? tr("token.sizeGrid") : tr("common.size")} <SizeSelect className={`${prefix}-size`} disabled={!editable} size={t.size} name={t.sizeName} onPick={change} /></label>;
 }
 export function NotesField({ token: t, editable, change, prefix }: FieldsProps) {
   return <label>{tr("sessions.notes")} <SavedTextarea className={`session-input-text ${prefix}-notes`} rows={prefix === "tv" ? 4 : 3} maxLength={LIMITS.tokenNotes}

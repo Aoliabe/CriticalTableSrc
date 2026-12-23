@@ -101,10 +101,11 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
   const drag = useEntryDrag(save);
   const system = useTable(s => s.system), effects = useTable(s => s.tokens[token]?.effects), resources = useTable(s => s.resources);
+  const sizeName = useTable(s => s.tokens[token]?.sizeName), sizeGave = useTable(s => s.tokens[token]?.sizeGave);     // a system's own size changes it too
   // the areas it stands in now: some effects work only there
   const inAreas = useTable(s => s.drawings.filter(d => d.inside?.includes(token)).map(d => d.id).join());
   // what's shown and rolled: the sheet as the token's effects leave it (the base still fills the token and is what's edited)
-  const live = useMemo(() => (sheet ? liveOf(sheet, token) : null), [sheet, token, effects, system, resources, inAreas]);
+  const live = useMemo(() => (sheet ? liveOf(sheet, token) : null), [sheet, token, effects, sizeName, sizeGave, system, resources, inAreas]);
   const rollables = useMemo(() => (live ? jsonRollables(live.sheet, mainDice(system.rolls)) : []), [live, system]);
   useEffect(() => {                                                       // the token's resources, as the sheet has them
     if (!sheet) return;
@@ -115,7 +116,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   useEffect(() => {
     const init = rollables.find(r => r.kind === "initiative" && r.roll);
     if (init) noteSheetInit(token, sheetDice(init, token).dice);
-  }, [rollables, system, effects, token]);
+  }, [rollables, system, effects, sizeName, token]);
 
   if (error) return <p className="sheet-locked">{error.message}</p>;
   if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;

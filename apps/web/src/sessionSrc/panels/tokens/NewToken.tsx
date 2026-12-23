@@ -24,14 +24,14 @@ import { kindOf } from "../../files/mediaUrls";
 import { addToken } from "../../store/actions";
 import { table, type ScreenPoint } from "../../store/tableStore";
 import { useLight, useTable } from "../../store/useTable";
-import { ResourceRows, SizeOptions } from "./fields";
+import { ResourceRows, SizeSelect } from "./fields";
 import { KindField } from "./KindField";
 import { myCharacters } from "./myCharacters";
 import { t } from "../../../i18n/i18n";
 const chickens = Object.values(import.meta.glob<string>("../../../../assets/chickenToken*.gif", { eager: true, query: "?url", import: "default" }));
 
 type Picture = { file: File; lib?: number; url: string; crop: Crop };
-type Form = { name: string; size: number; notes: string; res: Record<string, ResourceValue>; character: number | null; at?: ScreenPoint };
+type Form = { name: string; size: number; sizeName?: string; notes: string; res: Record<string, ResourceValue>; character: number | null; at?: ScreenPoint };
 const EMPTY: Form = { name: "", size: 1, notes: "", res: {}, character: null };
 
 /** The picture a token gets when none was chosen: one of the chickens, at random. */
@@ -225,7 +225,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       <InlineNotice notice={said} />
       <label>{t("common.name")} <input ref={name} className="session-input-text td-name" maxLength={LIMITS.tokenName} placeholder={t("token.eGGoblinArcher")}
                          value={form.name} onChange={e => set({ name: e.target.value })} /></label>
-      <label>{t("token.sizeGrid")} <select className="select-dropdown td-size" value={form.size} onChange={e => set({ size: Number(e.target.value) })}><SizeOptions /></select></label>
+      <label>{t("token.sizeGrid")} <SizeSelect className="td-size" size={form.size} name={form.sizeName} onPick={set} /></label>
       <div className="td-res-wrap">
         <span className="td-label">{t("common.resources")}</span>
         <div className="td-res"><ResourceRows values={form.res} onSave={(id, v) => setForm(f => ({ ...f, res: { ...f.res, [id]: v } }))} /></div>
