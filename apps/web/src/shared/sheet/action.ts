@@ -4,6 +4,7 @@
 // action of one step. Formulas (steps, costs, formula fields) may name the action's own fields and the sheet's entries.
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
+import { withEffectsRoll } from "../effectMods";
 import { cleanWords, LIMITS, MAX_DEGREES, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { cleanChanges, type PassiveChange } from "./changes";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
@@ -18,6 +19,7 @@ export type StepKind = (typeof STEP_KINDS)[number];
 type Wrong = { why: FormulaWhy; ref?: string };
 /** The effect one of the table's save degrees puts instead of the action's. */
 export type DegreeEffect = { degree: string; effect: string };
+type RollFx = { bonus: number; dice: string[] };
 export type ActionStep = {
   do: StepKind;
   /** its dice ("6d6", "2d8+3"); worked out from `formula` when written with names ("2d8+%Sabedoria") */
@@ -50,6 +52,9 @@ export type ActionStep = {
   wrong?: Wrong;
   /** worked out: what the sheet's passives add to its dice ("+1d4", "+5"), rolled with them */
   boost?: string;
+  /** what the token's effects on every attack or damage roll add to an attack's roll to hit and its damage (json.ts settle):
+   *  kept apart, so working the action out again never adds it twice */
+  fx?: { hit?: RollFx; dice?: RollFx };
   /** worked out: the notes in its formulas and the fields they name ("[Arma Mágica]"), not counted, shown with the roll */
   notes?: string[];
 };
@@ -641,11 +646,18 @@ function alongWith(a: Action, names: string[]) {
   else a.steps.push({ do: "effect", effect: names[0]!, ...(names.length > 1 ? { with: names.slice(1) } : {}) });
 }
 
+/** A step's roll to hit and its damage as they're rolled: with what the token's effects, its options and the sheet's powers add. */
+export const stepHit = (s: ActionStep) => (s.hit && s.fx?.hit ? withEffectsRoll(s.hit, s.fx.hit) : s.hit);
+export function stepDice(s: ActionStep): string {
+  const dice = s.dice && s.fx?.dice ? withEffectsRoll(s.dice, s.fx.dice) : s.dice ?? "";
+  return dice && s.boost ? `${dice}${s.boost}` : dice;
+}
+
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
 export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
-  const dice = s.dice ?? "", atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
+  const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
   // what its options put on: along with its own effect, else as effects of the roll's
   const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || s.do === "effect" || s.with);
@@ -654,7 +666,7 @@ export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string;
   const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
     ...(puts ? { effects: [{ name: onHit }] } : s.with && !along ? { effects: s.with.map(name => ({ name })) } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
-  return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice: dice && s.boost ? `${dice}${s.boost}` : dice, label: s.label ?? "", ...(s.hit ? { hit: s.hit } : {}),
+  return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}), ...(s.save === false ? { save: false as const } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),

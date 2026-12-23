@@ -149,6 +149,29 @@ export const bonusText = ({ from }: Bonus) => from.map(f => `${f.name} ${valueTe
 export const withEffectsRoll = (roll: string, b: Pick<Bonus, "bonus" | "dice">) =>
   !roll.trim() ? roll : `${withBonus(roll, b.bonus)}${goalIn(roll) ? "" : b.dice.join("")}`;
 
+const groupOf = (made: TableEffect[], name: string) => { const group = made.find(e => e.name === name)?.group; return group ? { group } : {}; };
+/** What's already in the skill an attack is rolled with (`own`: Luta −2) of what the effects on every attack give it (`every`): an
+ *  effect on both counts once, as it says for attacks; of two of one group, the biggest. */
+export const givenTwice = (every: Pick<SheetFx, "name" | "group" | "n">[], own: Pick<SheetFx, "name" | "group" | "n">[]): number => own.reduce((sum, f) => {
+  if (every.some(x => x.name === f.name)) return sum + f.n;
+  const rival = f.group ? every.find(x => x.group?.toLowerCase() === f.group!.toLowerCase() && x.n * f.n > 0) : undefined;
+  return rival ? sum + Math.sign(f.n) * Math.min(Math.abs(f.n), Math.abs(rival.n)) : sum;
+}, 0);
+/** A roll made with a skill (`name`) turned into an attack: with what's on every attack, nothing twice. */
+export function asAttack(roll: string, name: string, onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], attacks: string[]): string {
+  const every = effectBonus(onToken, made, attacks), own = effectBonus(onToken, made, [name]).from;
+  const had = givenTwice(everyFx(onToken, made, attacks, []), own.flatMap(f => (typeof f.value === "number" ? [{ name: f.name, n: f.value, ...groupOf(made, f.name) }] : [])));
+  return withEffectsRoll(roll, { bonus: every.bonus - had, dice: every.dice });
+}
+
+/** What the effects on a token add to every attack (`attacks`: that roll's names) and every attack's damage, for the attacks of the
+ *  sheet's actions (json.ts settle). */
+export function everyFx(onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], attacks: string[], damages: string[]): SheetFx[] {
+  const of = (every: "hit" | "damage", names: string[]) => effectBonus(onToken, made, names).from.map(({ name, value }): SheetFx =>
+    ({ ref: "", part: "value", name, every, ...groupOf(made, name), ...(typeof value === "number" ? { n: value } : { n: 0, text: valueText(value) }) }));
+  return [...of("hit", attacks), ...of("damage", damages)];
+}
+
 /**
  * What the effects on a token do to its sheet's entries (json.ts liveSheet): a number one adds to a name (dice join the roll only,
  * when it's rolled), and what one gives a resource while it lasts to the entry of that name (a bar's max; with "both", its now too).

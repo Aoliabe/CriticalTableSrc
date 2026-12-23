@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, addedCost, castFacts, costResource, holdOf, optionText, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionPicks, addedCost, castFacts, costResource, holdOf, optionText, stepDice, stepHit, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
@@ -27,7 +27,7 @@ function resistFor(r: NonNullable<ReturnType<typeof castFacts>["resist"]>): NonN
 }
 
 const stepText = (s: ActionStep) => s.do === "say" ? s.label ?? ""
-  : [s.hit && `${s.hit} →`, s.dice ? `${s.dice}${s.boost ?? ""}` : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label, s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ");
+  : [s.hit && `${stepHit(s)} →`, s.dice ? stepDice(s) : s.formula, s.extra ? `+ ${s.extra}` : s.extraFormula && `+ ${s.extraFormula}`, s.label, s.notes?.map(n => `[${n}]`).join(" ")].filter(Boolean).join(" ");
 
 export function CastPanel({ at }: { at: Cast }) {
   const options = at.action.options ?? [];
