@@ -12,7 +12,7 @@ import { registerLocalAsset } from "../files/transfer";
 import { socket } from "../network/sockets";
 import { dropHandout, mayEdit, patchToken, putHandout, putSystem, table } from "./tableStore";
 import { getLang, t as tr, tEvery } from "../../i18n/i18n";
-import { bonusText, effectBonus, effectDamage, effectLuck, luckText, markDamage, sheetFx, withEffectsRoll, type Bonus, type RollLuck } from "../../shared/effectMods";
+import { asAttack, bonusText, effectBonus, effectDamage, effectLuck, everyFx, luckText, markDamage, sheetFx, withEffectsRoll, type Bonus, type RollLuck } from "../../shared/effectMods";
 import { liveSheet, type JsonSheet, type SheetFx } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
@@ -317,6 +317,14 @@ export function withEffects(r: Rollable, token: string): { rollable: Rollable; b
   const { on, book } = changing(token), bonus = effectBonus(on, book, names);
   return { rollable: (bonus.bonus || bonus.dice.length) && r.roll ? { ...r, roll: withEffectsRoll(r.roll, bonus) } : r, bonus, luck: rollerLuck(token, r.kind === "damage" ? [] : names) };
 }
+/** A sheet roll an attack is made with (Luta), as `withEffects`, and with what's on every attack; an effect on both counts once, as it
+ *  says for attacks. */
+export function attackWith(r: Rollable, token: string): Rollable {
+  const { rollable } = withEffects(r, token);
+  if (r.kind === "attack" || !rollable.roll) return rollable;                   // an attack's own roll has them already
+  const { on, book } = changing(token);
+  return { ...rollable, roll: asAttack(rollable.roll, r.label, on, book, tEvery("effects.attackRolls")) };
+}
 const NO_LUCK: RollLuck = { better: 0, worse: 0, from: [] };
 /** What the effects on a token make better or worse of its roll that goes by these names; nothing where the table has no advantage. */
 export function rollerLuck(token: string, names: string[]): RollLuck {
@@ -342,7 +350,8 @@ export function marksOn(targets: string[], roller: string, tags: string[]) {
 /** A JSON sheet as the effects on its token leave it (its numbers, and the formulas that use them). */
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
   const { resources } = get(), { on, book, took } = token ? changing(token) : { on: [], book: [], took: [] };
-  return liveSheet(sheet, on.length ? sheetFx(on, book, resources, [...tEvery("effects.attackRolls"), ...tEvery("effects.damageRolls")]).concat(took) : []);
+  const attacks = tEvery("effects.attackRolls"), damages = tEvery("effects.damageRolls");
+  return liveSheet(sheet, on.length ? [...sheetFx(on, book, resources, [...attacks, ...damages]), ...everyFx(on, book, attacks, damages), ...took] : []);
 }
 /** Something on a character's sheet was clicked. Initiative puts its token in the turn order; an attack and its damage are rolled apart. */
 export function rollFromSheet(character: string, sheet: Rollable, token: string, luck: Luck = null) {

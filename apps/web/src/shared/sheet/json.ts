@@ -1,12 +1,13 @@
 // json.ts — a character sheet written as JSON (format "criticaltable-sheet"), in place of a PDF. Made of sections of entries;
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
+import { givenTwice } from "../effectMods";
 import { cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sumText, type FormulaWhy } from "./formula";
 import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
 import { cleanSectionLook, cleanSheetLook, type SectionLook, type SheetLook } from "./look";
-import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type Passive } from "./action";
+import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type ActionStep, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -414,7 +415,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
   for (const s of sheet.sections) if (s.fields?.some(f => f.formula)) for (const e of s.entries) ofRow.set(e, s.fields);
   // the effects on each entry, and those that reach it through the entries its formulas name
   const own = new Map<JsonEntry, SheetFx[]>(), reached = new Map<JsonEntry, Set<string>>(), working: JsonEntry[] = [];
-  for (const f of fx) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
+  const every = fx.filter(f => f.every);
+  for (const f of fx) if (!f.every) { const e = find(names, f.ref); if (e) own.set(e, [...(own.get(e) ?? []), f]); }
   const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part && !f.set).reduce((n, f) => n + f.n, 0);
   // the changes of the powers that count, by the entry they go to
   const changes = new Map<JsonEntry, { from: JsonEntry; c: PassiveChange }[]>();
@@ -517,6 +519,13 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       }
     }
     const look = e.action ? actionLookup(e.action, lookup) : lookup;
+    // what an attack is rolled with (Luta), for the effects on every attack
+    const rolledWith = new Map<ActionStep, Set<JsonEntry>>();
+    const hitLook = (step: ActionStep) => {
+      const used = new Set<JsonEntry>(), noting = (ref: string) => { const x = find(names, ref); if (x) used.add(x); return lookup(ref); };
+      rolledWith.set(step, used);
+      return actionLookup(e.action!, noting);
+    };
     for (const step of e.action?.steps ?? []) {
       delete step.notes;
       const notes = e.action ? [step.dice, step.hit, step.extra, step.formula, step.hitFormula, step.extraFormula].flatMap(f => f ? formulaNotes(f, e.action!) : []) : [];
@@ -527,7 +536,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         const f = step[from];
         if (!f) continue;
         try {
-          const worked = sumText(calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), look), true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
+          const worked = sumText(calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), to === "hit" ? hitLook(step) : look), true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
           if (!DICE.test(text)) throw new FormulaError("dice");
           step[to] = to === "extra" ? text.replace(/^\+/, "") : text;
         } catch (err) {
@@ -535,6 +544,18 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
           delete step[to];
         }
       }
+    }
+    for (const step of e.action?.steps ?? []) {
+      delete step.fx;
+      if (!every.length || step.do !== "atk" || !step.hit || step.vs) continue;
+      const adding = (on: "hit" | "damage") => {
+        const mine = every.filter(f => f.every === on), dice = mine.flatMap(f => f.text ?? []);
+        const had = on === "hit" ? givenTwice(mine, [...(rolledWith.get(step) ?? [])].flatMap(x => (isOff(x) ? [] : (own.get(x) ?? []).filter(f => f.part === "value" && !f.set)))) : 0;
+        const bonus = mine.reduce((n, f) => n + f.n, 0) - had;
+        return bonus || dice.length ? { bonus, dice } : undefined;
+      };
+      const hit = adding("hit"), dice = adding("damage");
+      if (hit || dice) step.fx = { ...(hit ? { hit } : {}), ...(dice ? { dice } : {}) };
     }
     if (e.action) {
       workFields(e.action, look);
@@ -644,6 +665,8 @@ export type SheetFx = {
   group?: string;
   /** one of the sheet's own powers does it (changes.ts); `free`: it didn't say which part of the entry */
   passive?: true; free?: true;
+  /** it's on every attack's roll to hit, or every attack's damage (`ref` is empty): it joins the attacks of actions */
+  every?: "hit" | "damage";
 };
 /** The effects an entry shows: its own, with their numbers, and those reaching it through the entries it's worked out from. */
 export type Felt = { own: SheetFx[]; through: string[] };

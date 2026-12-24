@@ -18,7 +18,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
 import { degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
-import { answerOpposed, answerSave, askedLuck, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -106,7 +106,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   const pickAttack = (label: string) => {
     setWithAttack(label);
     const r = attacks.find(x => x.label === label), c = critFor(r);
-    setAttack(r ? checkOf(r) : plain);
+    setAttack(r ? opposing || !roller ? checkOf(r) : testOf(rolls, attackWith(r, roller).roll) : plain);
     setThreat(c.threat);
     setTimes(c.times);
   };
