@@ -600,6 +600,7 @@ files.pasteLink,Paste a link ({what}),Cole um link ({what})
 files.linkTitle,Title (optional),Título (opcional)
 files.linkTitleGuess,Title (blank: {name}),Título (vazio: {name})
 files.pasteImageVideoLink,Paste an image or video link,Cole um link de imagem ou vídeo
+files.youtubeIsNoFile,YouTube videos can't go here. Use an MP4 or WebM file.,Vídeos do YouTube não funcionam aqui. Use um arquivo MP4 ou WebM.
 files.pasteLinkFirst,Paste a link first.,Cole um link primeiro.
 files.linkDoesnTEnd,That link doesn't end like a {what}.,Esse link não termina como {what}.
 files.linkDoesnTLook,That link doesn't look like an image or video.,Esse link não parece ser de uma imagem ou vídeo.
@@ -915,6 +916,7 @@ gm.undoChanges,Undo changes,Desfazer alterações
 gm.addHandout,Add a handout,Adicionar um material
 gm.newHandout,New handout,Novo material
 gm.imageVideoPdf,"image, video or PDF","imagem, vídeo ou PDF"
+gm.handoutOrYoutube,"image, video, PDF or .md text; or a YouTube link","imagem, vídeo, PDF ou texto .md; ou um link do YouTube"
 gm.imageVideoPdfMd,"image, video, PDF or .md text","imagem, vídeo, PDF ou texto .md"
 gm.everyone,Everyone,Todos
 gm.takeBack,Take {name} back,Recolher {name}
@@ -1424,6 +1426,10 @@ music.youtubeCouldnTPlay,YouTube couldn't play the music,O YouTube não consegui
 music.musicSilent,Music (silent),Música (sem som)
 music.volume,Your volume,Seu volume
 music.silent,Silent,Sem som
+music.stopForMe,Stop for me,Parar para mim
+music.playForMe,Play for me,Tocar para mim
+music.stoppedForMe,Music (stopped for you),Música (parada para você)
+music.waitsForVideo,The music waits for the video,A música espera o vídeo
 music.theVideo,The music's video,O vídeo da música
 music.youtubeDidnTLoad,YouTube's player didn't load.,O player do YouTube não carregou.
 music.youtubeTooLong,YouTube took too long to answer.,O YouTube demorou demais para responder.

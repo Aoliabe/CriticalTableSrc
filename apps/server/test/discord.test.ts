@@ -242,6 +242,10 @@ describe("what's posted", () => {
     await arrive(channel, 2);
     expect(posts(channel).map(p => p.embeds[0]!.title)).toEqual(["Letter", "Map"]);
     expect(posts(channel)[0]!.embeds[0]!.description).toBe("Meet me");
+    // a YouTube video has no file: its link goes instead
+    await show(await add("Trailer", { assetId: "youtube:dQw4w9WgXcQ", name: "Trailer", mime: "video/x-youtube", size: 0 }), "all");
+    await arrive(channel, 3);
+    expect(posts(channel)[2]!.embeds[0]!.description).toBe("Meet me\n\nhttps://youtu.be/dQw4w9WgXcQ");
   });
 });
 

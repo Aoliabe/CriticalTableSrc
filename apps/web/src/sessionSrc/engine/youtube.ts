@@ -1,6 +1,6 @@
 import { t } from "../../i18n/i18n";
-// youtube.ts — YouTube's own player, for music from a YouTube link. Its terms want it seen (200 by 200 at least), so it's
-// a small box in a corner while it plays, never hidden.
+// youtube.ts — YouTube's own player, for music and handouts from a YouTube link. Its terms want it seen (200 by 200 at least)
+// with nothing over it, so music is a small box in a corner while it plays, never hidden, with its × above the video.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
@@ -19,22 +19,23 @@ function loadApi(): Promise<any> {
   return api;
 }
 
-const STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3, cued: 5 };
+export const STATE = { unstarted: -1, ended: 0, playing: 1, paused: 2, buffering: 3, cued: 5 };
 /** What YouTube's errors mean. */
 const ERRORS: Record<number, string> = {
   2: t("table.isnTYoutubeVideo"), 5: t("table.browserCanTPlay"), 100: t("table.videoGonePrivate"),
   101: t("table.videoCanTPlay"), 150: t("table.videoCanTPlay"),
 };
 
-/** A player in an element of its own; `blocked`: the browser won't let it play before the person touched the page. */
-async function player(id: string, box: HTMLElement, on: { error?: (text: string) => void; state?: (state: number) => void; blocked?: () => void } = {}) {
+/** A player in an element of its own, with YouTube's buttons when `buttons`; `blocked`: the browser won't let it play before
+ *  the person touched the page. */
+export async function player(id: string, box: HTMLElement, on: { error?: (text: string) => void; state?: (state: number) => void; blocked?: () => void } = {}, buttons = false) {
   const YT = await loadApi(), spot = document.createElement("div");
   box.appendChild(spot);
   return new Promise<any>((ok, no) => {
     let ready = false;
     const p = new YT.Player(spot, {
       width: "100%", height: "100%", videoId: id,
-      playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
+      playerVars: { controls: buttons ? 1 : 0, disablekb: buttons ? 0 : 1, fs: buttons ? 1 : 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
       events: {
         onReady: () => { ready = true; ok(p); },
         onStateChange: (e: any) => on.state?.(e.data),
@@ -42,7 +43,7 @@ async function player(id: string, box: HTMLElement, on: { error?: (text: string)
         onAutoplayBlocked: () => on.blocked?.(),
       },
     });
-    p.getIframe?.()?.setAttribute("allow", "autoplay; encrypted-media");
+    p.getIframe?.()?.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
   });
 }
 
@@ -88,13 +89,21 @@ export class Tube {
   readonly steady = true;
   private p: any = null;
   private box: HTMLDivElement;
+  private closed = false;
   private wanted: { volume: number; at: number | null; playing: boolean } = { volume: 0, at: null, playing: false };
   private starting: { ok: () => void; no: (err: Error) => void; timer: number } | null = null;
 
-  constructor(private id: string, private title: string, private broke: (text: string) => void) {
+  /** `stop`: this person closed it */
+  constructor(private id: string, private title: string, stop: () => void, private broke: (text: string) => void) {
     this.box = document.createElement("div");
     this.box.className = "youtube-box";
     this.box.setAttribute("aria-label", t("music.theVideo"));
+    const bar = document.createElement("div"), out = document.createElement("button");
+    bar.className = "youtube-bar";
+    bar.append(t("common.music"), out);
+    Object.assign(out, { type: "button", className: "fw-btn", textContent: "×", title: t("music.stopForMe"), onclick: stop });
+    out.setAttribute("aria-label", t("music.stopForMe"));
+    this.box.append(bar);
     document.body.appendChild(this.box);
   }
 
@@ -104,6 +113,7 @@ export class Tube {
       state: s => this.changed(s),
       blocked: () => { const err = new Error("blocked"); err.name = "NotAllowedError"; this.fail(err); },
     });
+    if (this.closed) return this.p.destroy();
     this.p.getIframe?.()?.setAttribute("title", this.title || "Music");
     this.p.setVolume(this.wanted.volume * 100);
     if (this.wanted.at !== null) this.p.seekTo(this.wanted.at, true);
@@ -140,6 +150,7 @@ export class Tube {
   pause() { this.paused = true; this.wanted.playing = false; this.p?.pauseVideo(); this.clearStart(); }
 
   close() {
+    this.closed = true;
     this.clearStart();
     this.p?.destroy?.();
     this.box.remove();

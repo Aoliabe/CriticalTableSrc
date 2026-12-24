@@ -25,11 +25,11 @@ const now = (page: Page) => page.evaluate(() => {
   const a = ((window as any).heard as HTMLMediaElement[]).filter(x => !x.paused && x.src).at(-1);
   return a ? { at: a.currentTime, long: a.duration, loud: a.volume } : null;
 });
+const music = async (gm: Page) => { await gm.getByRole("button", { name: "Scene", exact: true }).click(); await gm.getByRole("tab", { name: "Music" }).click(); };
 async function party(browser: Parameters<typeof ownTable>[0]) {
   const { gm, table } = await ownTable(browser), ann = await seated(browser, table, "player", "ann");
   for (const p of [gm.page, ann.page]) { await listen(p); await p.reload(); await expect(p.locator(".menu-open-button")).toBeVisible(); await p.mouse.click(300, 300); }
-  await gm.page.getByRole("button", { name: "Game master", exact: true }).click();
-  await gm.page.getByRole("tab", { name: "Music" }).click();
+  await music(gm.page);
   return { gm: gm.page, ann: ann.page, table };
 }
 const add = (gm: Page, ...files: ReturnType<typeof song>[]) => gm.locator('.map-add ~ input[type="file"]').first().setInputFiles(files);
@@ -87,6 +87,29 @@ test("everyone hears it, where the table is in it", async ({ browser }) => {
   for (const p of [gm, ann, bob.page]) { await expect.poll(() => now(p)).toBeNull(); await expect(p.locator(".music-open-button")).toHaveCount(0); }
 });
 
+test("stop for me: only theirs stops, also at the next one, and it comes back where the table is", async ({ browser }) => {
+  const { gm, ann } = await party(browser);
+  await add(gm, song("the_inn.wav", 40), song("boss-fight.wav", 30, 330));
+  await expect.poll(() => titles(gm)).toEqual(["the inn", "boss fight"]);
+  await gm.getByRole("button", { name: "Play the inn" }).click();
+  await expect.poll(async () => (await now(ann))?.long).toBe(40);
+
+  await ann.locator(".music-open-button").click();
+  await ann.getByRole("button", { name: "Stop for me" }).click();
+  await expect.poll(() => now(ann)).toBeNull();
+  await expect(ann.locator(".music-open-button")).toHaveClass(/silent/);
+  expect((await now(gm))?.long).toBe(40);                       // the others hear it still
+
+  await gm.locator(".player").getByRole("button", { name: "Next" }).click();
+  await expect.poll(async () => (await now(gm))?.long).toBe(30);
+  await ann.waitForTimeout(1000);
+  expect(await now(ann)).toBeNull();
+
+  await ann.getByRole("button", { name: "Play for me" }).click();
+  await expect.poll(async () => (await now(ann))?.long).toBe(30);
+  await expect.poll(async () => Math.abs((await now(gm))!.at - (await now(ann))!.at)).toBeLessThan(0.8);
+});
+
 test("the list: titles, order, one after the other, dropped on the table, and deleted", async ({ browser }) => {
   const { gm, ann } = await party(browser);
   await add(gm, song("one.wav", 2), song("two.wav", 20), { name: "letter.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
@@ -105,8 +128,7 @@ test("the list: titles, order, one after the other, dropped on the table, and de
   await gm.keyboard.press("ArrowDown");
   await expect.poll(() => titles(gm)).toEqual(["two", "The first"]);
   await gm.reload();
-  await gm.getByRole("button", { name: "Game master", exact: true }).click();
-  await gm.getByRole("tab", { name: "Music" }).click();
+  await music(gm);
   await expect.poll(() => titles(gm)).toEqual(["two", "The first"]);
 
   // dropped anywhere on the table
@@ -147,13 +169,16 @@ const watchTube = (page: Page) => page.addInitScript(() => {
   });
 });
 
+const letYoutube = async (...pages: Page[]) => {
+  for (const p of pages) await p.context().route(url => /(^|\.)(youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|google\.com|gstatic\.com)$/.test(url.hostname), r => r.continue());
+};
+
 test("a YouTube link: everyone's page plays it with YouTube's player, which is seen", async ({ browser }) => {
   test.setTimeout(120_000);                                     // (YouTube, on the internet)
   const { gm, ann } = await party(browser);
   for (const p of [gm, ann]) { await watchTube(p); await p.reload(); await p.mouse.click(300, 300); }
-  await gm.getByRole("button", { name: "Game master", exact: true }).click();
-  await gm.getByRole("tab", { name: "Music" }).click();
-  for (const p of [gm, ann]) await p.context().route(url => /(^|\.)(youtube\.com|ytimg\.com|googlevideo\.com|ggpht\.com|google\.com|gstatic\.com)$/.test(url.hostname), r => r.continue());
+  await music(gm);
+  await letYoutube(gm, ann);
   await gm.locator(".maps").getByRole("button", { name: "Import from a link" }).click();
   await gm.locator("#linkInput").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s");
   await gm.locator("#importLinkBtn").click();
@@ -175,4 +200,37 @@ test("a YouTube link: everyone's page plays it with YouTube's player, which is s
   await shot(gm, "music-youtube");
   await gm.locator(".player").getByRole("button", { name: "Stop" }).click();
   for (const p of [gm, ann]) await expect(p.locator(".youtube-box")).toHaveCount(0);
+});
+
+test("a YouTube handout: a large player for whom it's shown to; their music waits for it", async ({ browser }) => {
+  test.setTimeout(75_000);                                      // (YouTube, on the internet)
+  const { gm, ann } = await party(browser);
+  await add(gm, song("the_inn.wav", 120));
+  await gm.getByRole("button", { name: "Play the inn" }).click();
+  await expect.poll(async () => (await now(ann))?.long, { timeout: 20_000 }).toBe(120);      // (it comes from gm's browser)
+  await letYoutube(gm, ann);
+  await gm.getByRole("button", { name: "Game master", exact: true }).click();
+  await gm.getByRole("tab", { name: "Handouts" }).click();
+  await gm.getByRole("button", { name: "Import from a link" }).filter({ visible: true }).click();
+  await gm.locator("#linkInput").fill("https://youtu.be/aqz-KE-bpKQ");
+  await gm.locator("#importLinkBtn").click();
+  await expect(gm.locator("#linkModal")).toHaveCount(0, { timeout: 30_000 });
+  await gm.getByRole("button", { name: /^Show Big Buck Bunny/ }).click();
+  await gm.locator(".show-map").getByRole("button", { name: "Show", exact: true }).click();
+
+  const video = ann.locator(".fw-tube iframe");
+  await expect(video).toBeVisible({ timeout: 30_000 });
+  expect((await video.boundingBox())!.width).toBeGreaterThan(700);
+  await expect.poll(() => now(ann)).toBeNull();
+  expect((await now(gm))?.long).toBe(120);                      // only hers waits
+  await shot(ann, "handout-youtube");
+
+  await ann.locator(".fw").getByRole("button", { name: "Minimize" }).click();
+  await expect.poll(async () => (await now(ann))?.long).toBe(120);
+  await ann.getByTitle("Bring it back").click();
+  await expect.poll(() => now(ann)).toBeNull();
+  await ann.locator(".fw").getByRole("button", { name: "Close" }).click();
+  await expect(video).toHaveCount(0);
+  await expect.poll(async () => (await now(ann))?.long).toBe(120);
+  await expect.poll(async () => Math.abs((await now(gm))!.at - (await now(ann))!.at)).toBeLessThan(0.8);
 });

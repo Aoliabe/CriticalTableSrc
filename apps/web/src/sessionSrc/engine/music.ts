@@ -40,19 +40,26 @@ function fadeTo(s: Sound, target: number, then?: () => void) {
   }, TICK);
 }
 
-function end(s: Sound) {
-  fadeTo(s, 0, () => {
-    if (s.audio instanceof Tube) s.audio.close();
-    else { s.audio?.pause(); s.audio?.removeAttribute("src"); }
-    s.audio = null;
-  });
+function cut(s: Sound) {
+  clearInterval(s.timer);
+  if (s.audio instanceof Tube) s.audio.close();
+  else { s.audio?.pause(); s.audio?.removeAttribute("src"); }
+  s.audio = null;
 }
+const end = (s: Sound) => fadeTo(s, 0, () => cut(s));
 
 // ------------------------------------------------------------------ what the table plays
 let sound: Sound | null = null;
 
+/** Not on this page: this person stopped it, or watches a YouTube handout. */
+const quiet = () => get().musicStopped || get().videosOpen > 0;
+
 function follow() {
   const { music } = get();
+  if (quiet()) {
+    if (sound) { cut(sound); sound = null; }
+    return problem(null);
+  }
   if (sound && sound.id !== music?.track?.id) { end(sound); sound = null; }
   if (!music?.track) return problem(null);
   if (!sound) { sound = { id: music.track.id, audio: null, fade: 0, target: 0 }; void load(sound, music); }
@@ -79,7 +86,7 @@ async function load(s: Sound, { track }: Music) {
 }
 
 async function loadTube(s: Sound, video: string, title: string) {
-  const tube = new Tube(video, title, text => { if (s === sound) { set({ musicError: text }); problem("youtube"); } });
+  const tube = new Tube(video, title, () => set({ musicStopped: true }), text => { if (s === sound) { set({ musicError: text }); problem("youtube"); } });
   s.audio = tube;
   try {
     await tube.open();
@@ -132,7 +139,7 @@ export function where(): number {
 
 export function setupMusic() {
   table.subscribe((s, before) => {
-    if (s.music !== before.music) follow();
+    if (s.music !== before.music || s.musicStopped !== before.musicStopped || s.videosOpen !== before.videosOpen) follow();
     if ((s.myVolume !== before.myVolume || s.muted !== before.muted) && sound) turn(sound);
   });
   setInterval(check, CHECK_MS);

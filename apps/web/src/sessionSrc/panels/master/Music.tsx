@@ -15,6 +15,7 @@ import { useReorder } from "../../../ui/useReorder";
 import { where } from "../../engine/music";
 import { MUSIC_ACCEPT, newMusic, newYoutubeMusic } from "../../files/newMusic";
 import { moveTrack, pauseMusic, playMusic, removeTrack, renameTrack, seekMusic, setMusic, skipMusic, stopMusic } from "../../store/actions";
+import { table } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { Volume } from "../music/Volume";
 import { t as tr } from "../../../i18n/i18n";
@@ -84,7 +85,7 @@ const REPEAT_SAYS: Record<Repeat, string> = { list: tr("gm.playsWholeListAgain")
 
 function Player({ music: m, track }: { music: Playing; track: Track }) {
   const { run, notice } = useAction((work: () => Promise<void>) => work(), err => err.message);
-  const problem = useTable(s => s.musicProblem), error = useTable(s => s.musicError);
+  const problem = useTable(s => s.musicProblem), error = useTable(s => s.musicError), stopped = useTable(s => s.musicStopped);
   const button = (name: GlyphName, title: string, work: () => Promise<void>, extra = "") => (
     <button type="button" className={`player-button ${extra}`} title={title} aria-label={title} onClick={() => void run(work)}><Glyph name={name} /></button>
   );
@@ -103,6 +104,7 @@ function Player({ music: m, track }: { music: Playing; track: Track }) {
       <Volume label={tr("gm.everyoneSVolume")} value={m.volume} late onChange={volume => void run(() => setMusic({ volume }))} />
       {problem === "missing" && <p className="player-problem">{tr("gm.nobodyHereHasFile")}</p>}
       {problem === "youtube" && <p className="player-problem">{error}</p>}
+      {stopped && <p className="player-problem">{tr("music.stoppedForMe")} <button type="button" className="link-button" onClick={() => table.setState({ musicStopped: false })}>{tr("music.playForMe")}</button></p>}
       <InlineNotice notice={notice} />
     </section>
   );

@@ -1,6 +1,6 @@
 // handouts.service.ts — handouts of a session. Players only know of those they're shown, and not who else was.
 import {
-  LIMITS, canManageHandouts, canSeeHandout, isHandoutFile, personKey, seesHidden,
+  LIMITS, YOUTUBE_MIME, canManageHandouts, canSeeHandout, isHandoutFile, isYoutubeId, personKey, seesHidden, youtubeAsset,
   type AssetMeta, type Handout, type HandoutChanges, type Identity, type ShownTo,
 } from "@criticaltable/shared";
 import { idOf, oneLine } from "../../core/clean";
@@ -35,8 +35,13 @@ export function createHandoutService({ repo, access, live, cleanAsset, shown }: 
     if (!h) throw notFound("That handout is gone");
     return h;
   }
-  async function file(who: Identity, raw: unknown): Promise<AssetMeta | null> {
+  async function file(who: Identity, raw: any): Promise<AssetMeta | null> {
     if (raw === null || raw === undefined) return null;
+    if (raw.mime === YOUTUBE_MIME) {                               // YouTube's player plays it: there's no file
+      const id = String(raw.assetId ?? "").slice("youtube:".length);
+      if (!isYoutubeId(id)) throw invalid("That isn't a YouTube video");
+      return { ...youtubeAsset(id, oneLine(raw.name, LIMITS.assetName)), by: personKey(who) };
+    }
     const asset = { ...(await cleanAsset(who, raw)), by: personKey(who) };
     if (!isHandoutFile(asset.mime)) throw invalid("A handout is a picture, a video or a PDF");
     return asset;

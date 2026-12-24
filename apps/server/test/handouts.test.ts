@@ -97,6 +97,17 @@ describe("handouts", () => {
     expect([h.title.length, h.text.length]).toEqual([80, 10000]);
   });
 
+  it("hold a YouTube video by its id, with no file", async () => {
+    const { t, gm, ann } = await party();
+    const tube = (assetId: string) => ({ asset: { assetId, name: "Trailer", mime: "video/x-youtube", size: 5, lib: 7 } });
+    for (const bad of ["youtube:short", "youtube:dQw4w9WgXcQ&x", "dQw4w9WgXcQ"]) expect((await gm.http("POST", url(t), tube(bad))).status).toBe(400);
+    const h = await add(gm, t, { title: "Trailer", ...tube("youtube:dQw4w9WgXcQ") });
+    expect(h.asset).toMatchObject({ assetId: "youtube:dQw4w9WgXcQ", name: "Trailer", mime: "video/x-youtube", size: 0 });
+    expect(h.asset.lib).toBeUndefined();
+    await show(gm, t, h.id, [`u:${ann.id}`]);
+    expect((await list(ann, t))[0].asset.assetId).toBe("youtube:dQw4w9WgXcQ");
+  });
+
   it("their saved copy is only fetched by those who see them", async () => {
     const { t, gm, ann, bob } = await party();
     const lib = await libraryItem(gm);

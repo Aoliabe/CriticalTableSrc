@@ -11,7 +11,7 @@ import { useAction } from "../../../ui/useAction";
 import { useLoad } from "../../../ui/useLoad";
 import { useSaving } from "../../../ui/useSaving";
 import { handoutFile, kindOfHandout } from "../../files/handoutFile";
-import { newHandout, titleOf, withFile } from "../../files/newHandout";
+import { newHandout, newYoutubeHandout, titleOf, withFile } from "../../files/newHandout";
 import { addHandout, changeHandout, removeHandout, showHandout } from "../../store/actions";
 import { openHandout } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
@@ -33,9 +33,9 @@ export function Handouts() {
   return (
     <div className="maps">
       <DropZone className="map-drop map-add" aria-label={t("gm.addHandout")} accept={ACCEPT} onFile={f => void run(f)}>
-        <strong>{t("gm.newHandout")}</strong><span>{t("gm.imageVideoPdfMd")}</span>
+        <strong>{t("gm.newHandout")}</strong><span>{t("gm.handoutOrYoutube")}</span>
       </DropZone>
-      <LibraryRow kinds={["image", "video", "pdf"]} onPick={async (id, name) => {
+      <LibraryRow kinds={["image", "video", "pdf"]} onYoutube={newYoutubeHandout} onPick={async (id, name) => {
         const title = titleOf(name);
         await withFile(await libFile(id, title), id, asset => addHandout({ title, asset }));
       }} onText={async (title, text) => { await addHandout({ title: title.slice(0, LIMITS.handoutTitle), text: text.slice(0, LIMITS.handoutText) }); }} />
@@ -74,7 +74,7 @@ function Row({ handout: h, onEdit, onShow }: { handout: Handout; onEdit: () => v
 }
 
 function Thumb({ handout: h }: { handout: Handout }) {
-  const { data: url } = useLoad(async () => (h.asset && kindOfHandout(h.asset) !== "pdf" ? handoutFile(h.asset) : ""), [h.asset?.assetId]);
+  const { data: url } = useLoad(async () => (h.asset && !["pdf", "youtube"].includes(kindOfHandout(h.asset)) ? handoutFile(h.asset) : ""), [h.asset?.assetId]);
   if (!h.asset || !url) return <span className="asset-type">{h.asset ? kindOfHandout(h.asset).toUpperCase() : "TEXT"}</span>;
   return kindOfHandout(h.asset) === "video" ? <video src={url} muted /> : <img src={url} alt="" />;
 }

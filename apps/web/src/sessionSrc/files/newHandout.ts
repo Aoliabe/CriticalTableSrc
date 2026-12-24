@@ -1,5 +1,6 @@
 // newHandout.ts — a file that becomes a handout.
-import { LIMITS, isHandoutFile, type AssetMeta } from "@criticaltable/shared";
+import { LIMITS, isHandoutFile, youtubeAsset, type AssetMeta } from "@criticaltable/shared";
+import { probeYoutube } from "../engine/youtube";
 import { addHandout } from "../store/actions";
 import { keepAvailable } from "./availability";
 import { registerLocalAsset } from "./transfer";
@@ -17,3 +18,9 @@ export async function withFile<T>(file: File, lib: number | undefined, put: (ass
 export const titleOf = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, LIMITS.handoutTitle);
 
 export const newHandout = (file: File, lib?: number) => withFile(file, lib, asset => addHandout({ title: titleOf(file.name), asset }));
+
+/** A YouTube video: each page plays it with YouTube's player. */
+export async function newYoutubeHandout(id: string) {
+  const title = (await probeYoutube(id)).title.slice(0, LIMITS.handoutTitle);
+  await addHandout({ title, asset: youtubeAsset(id, title) });
+}

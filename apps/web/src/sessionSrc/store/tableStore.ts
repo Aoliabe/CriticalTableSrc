@@ -184,6 +184,10 @@ export type TableState = {
   /** this person's own, 0 to 1 */
   myVolume: number;
   muted: boolean;
+  /** this person stopped it for themselves: it doesn't play here at all, whatever the table plays */
+  musicStopped: boolean;
+  /** YouTube handouts in sight on this screen: the music waits (YouTube takes one player at a time) */
+  videosOpen: number;
   /** the browser wants a click first, or the file isn't here */
   musicProblem: "blocked" | "missing" | "youtube" | null;
   /** what YouTube said, when it's "youtube" */
@@ -203,7 +207,7 @@ export const table = createStore<TableState>(() => ({
   messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
-  tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicProblem: null, musicError: "",
+  tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicStopped: false, videosOpen: 0, musicProblem: null, musicError: "",
 }));
 
 const { getState: get, setState: set } = table;
@@ -418,6 +422,12 @@ export const putMusic = (music: Music) => set({ music, musicTold: performance.no
 export function setMyVolume(myVolume: number) {
   set({ myVolume, muted: false });
   try { localStorage.setItem(VOLUME, String(myVolume)); } catch { /* until the page closes */ }
+}
+
+/** A YouTube handout is in sight; call what it gives when it no longer is. */
+export function holdMusic(): () => void {
+  set(s => ({ videosOpen: s.videosOpen + 1 }));
+  return () => set(s => ({ videosOpen: s.videosOpen - 1 }));
 }
 
 // ------------------------------------------------------------------ handouts

@@ -36,8 +36,9 @@ export function LinkDialog({ kinds, onClose, onPicked, onYoutube, onText }: Prop
         <ActionButton id="importLinkBtn" className="gold-button" act={async () => {
           const link = rawLink(input.current!.value);
           if (!link) return { kind: "info", text: t("files.pasteLinkFirst") };
-          const video = onYoutube && youtubeIdOfLink(link);
-          if (video) return void await onYoutube(video);
+          const video = youtubeIdOfLink(link);
+          if (video && onYoutube) return void await onYoutube(video);
+          if (video && (!kinds || kinds.includes("video"))) return { kind: "err", text: t("files.youtubeIsNoFile") };
           if (onText && isMarkdown(link)) {
             const text = await textOfLink(link);
             if (text === null) return { kind: "err", text: t("files.couldNotReadText") };

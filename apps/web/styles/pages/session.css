@@ -1651,7 +1651,7 @@ body.tool-move #viewport { cursor: move; }
 
 /* ===== MUSIC ===== */
 .music-mine { top: 166px; z-index: 159; padding: 0; background: none; box-shadow: none; transition: right 0.25s ease; }
-.music-mine.lower { top: 218px; }
+.music-mine.lower { top: 270px; }      /* under the Scene button */
 .music-open-button { position: relative; width: 44px; height: 44px; padding: 13px; border: none; border-radius: 50%; background: rgba(17,17,17,0.75); box-shadow: 0 2px 8px rgba(0,0,0,0.6); cursor: pointer; }
 .music-open-button::before { content: ""; position: absolute; inset: 6px; border: 2px solid #a67c00; border-radius: 50%; }
 .music-open-button:hover { background: rgba(40,40,40,0.9); }
@@ -1664,6 +1664,7 @@ body.tool-move #viewport { cursor: move; }
 @keyframes music-asks { 50% { box-shadow: 0 0 0 4px #d4a017, 0 2px 8px rgba(0,0,0,0.6); } }
 @media (prefers-reduced-motion: reduce) { .music-mine { transition: none; } .music-open-button.blocked { animation: none; outline: 3px solid #d4a017; } }
 .music-box { position: absolute; top: 0; right: 52px; box-sizing: border-box; width: 250px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(17,17,17,0.95); border: 1px solid #a67c00; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.6); color: #eee; font-size: 0.9em; }
+.music-waits { margin: 0; color: #ccc; font-size: 0.9em; }
 .music-mute { display: flex; align-items: center; gap: 6px; align-self: flex-start; cursor: pointer; }
 .music-mute input, .volume input, .player-seek input { accent-color: #a67c00; }
 .volume { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; font-size: 0.9em; }
@@ -1880,11 +1881,19 @@ body.fw-alone { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
 }
 
 /* YouTube music: its player is seen while it plays (YouTube's terms: 200 by 200 at least) */
-.youtube-box { position: fixed; left: 10px; bottom: 10px; z-index: 158; width: 200px; height: 200px; overflow: hidden; background: #000; border: 1px solid #a67c00; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+.youtube-box { position: fixed; left: 10px; bottom: 10px; z-index: 158; box-sizing: border-box; width: 202px; height: 228px; display: flex; flex-direction: column; overflow: hidden; background: #000; border: 1px solid #a67c00; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
 .youtube-box { transition: left 0.2s ease; }
 body.chat-open .youtube-box { left: 330px; }                  /* beside the open chat, not over it */
 @media (max-width: 540px) { body.chat-open .youtube-box { left: 10px; } }      /* there's no beside */
-.youtube-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.youtube-bar { flex: none; height: 26px; padding-left: 8px; display: flex; align-items: center; justify-content: space-between; background: #222; color: #ffd54f; font-size: 0.85em; }
+.youtube-box iframe { display: block; width: 100%; height: 200px; border: 0; }
+@media (pointer: coarse) { .youtube-box { height: 238px; } .youtube-bar { height: 36px; } }      /* the × is bigger there, and never over the video */
+body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windows go above it */
+@media (pointer: coarse) { body:has(.youtube-box) .fw-dock { bottom: 256px; } }
+/* a YouTube handout; the strip under it is for the corner that resizes the window */
+.fw-tube { flex: 1 0 200px; box-sizing: border-box; padding-bottom: 16px; background: #000; }
+.fw-tube:not(:last-child) { padding-bottom: 0; }
+.fw-tube > div, .fw-tube iframe { display: block; width: 100%; height: 100%; border: 0; }
 .youtube-probe { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; }
 
 /* the library / Drive / OneDrive / link row under a token's picture */

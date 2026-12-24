@@ -726,6 +726,7 @@ select.pdf-input { appearance: auto; padding: 0; }
 .sw-frame video { width: 100%; display: block; }
 .note .sw-frame { min-height: 300px; max-height: 55vh; border: 1px solid #333; border-radius: 6px; }
 .note .sw-frame iframe { min-height: 50vh; }
+.note-tube { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; background: #000; }
 .note-icon { width: 22px; height: 22px; object-fit: contain; }
 
 /* ===== RESTART ALERT: the admin's warning, on top of every page ===== */

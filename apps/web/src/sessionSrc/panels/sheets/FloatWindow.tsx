@@ -16,14 +16,16 @@ const load = (key: string): Geo | null => {
 const save = (key: string, g: Geo) => { try { localStorage.setItem(`fw:${key}`, JSON.stringify(g)); } catch { /* fine */ } };
 
 /** Enough of it stays inside the window to grab it. */
-function clamp(g: Geo): Geo {
+function clamp(g: Geo, min = 200): Geo {
   const w = Math.min(Math.max(g.w, 280), innerWidth - 16);
-  const h = Math.min(Math.max(g.h, 200), innerHeight - 16);
+  const h = Math.min(Math.max(g.h, min), innerHeight - 16);
   return { w, h, x: Math.min(Math.max(g.x, 8 - w + 120), innerWidth - 120), y: Math.min(Math.max(g.y, 8), innerHeight - 40) };
 }
 
-const start = (): Geo => ({ w: 560, h: Math.round(innerHeight * 0.8), x: innerWidth - 640, y: 56 });
+const start = (size?: Size): Geo => (size ? { w: size.w, h: size.h, x: Math.round((innerWidth - size.w) / 2), y: 56 }
+  : { w: 560, h: Math.round(innerHeight * 0.8), x: innerWidth - 640, y: 56 });
 
+type Size = { w: number; h: number; /** the least height */ min: number };
 type Props = {
   storageKey: string;
   title: string;
@@ -33,18 +35,23 @@ type Props = {
   zIndex: number;
   /** grows when it's asked for again: brings it back */
   opened: number;
+  /** a video's window: begins this big, in the middle, and can't be taken out of the page */
+  size?: Size;
+  onMinimized?: (minimized: boolean) => void;
   onFront: () => void;
   onClose: () => void;
   children: ReactNode;
 };
 
-export function FloatWindow({ storageKey, title, tools, zIndex, opened, onFront, onClose, children }: Props) {
-  const [geo, setGeo] = useState(() => clamp(load(storageKey) ?? start()));
+export function FloatWindow({ storageKey, title, tools, zIndex, opened, size, onMinimized, onFront, onClose, children }: Props) {
+  const fit = (g: Geo) => clamp(g, size?.min);
+  const [geo, setGeo] = useState(() => fit(load(storageKey) ?? start(size)));
   const [minimized, setMinimized] = useState(false);
-  const restore = () => { setMinimized(false); setGeo(clamp); onFront(); };
+  const restore = () => { setMinimized(false); setGeo(fit); onFront(); };
   /** The browser's window it's in, when it's out of the page. */
   const [out, setOut] = useState<Window | null>(null);
   useLayoutEffect(() => { setMinimized(false); out?.focus(); }, [opened]);
+  useLayoutEffect(() => onMinimized?.(minimized), [minimized]);
   useEffect(() => {
     if (!out) return;
     const back = () => setOut(null), leave = () => out.close();
@@ -63,7 +70,7 @@ export function FloatWindow({ storageKey, title, tools, zIndex, opened, onFront,
     else toast(t("sheets.browserBlockedWindowAllow"), "err");
   };
   useEffect(() => {
-    const onResize = () => setGeo(clamp);
+    const onResize = () => setGeo(fit);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -77,7 +84,7 @@ export function FloatWindow({ storageKey, title, tools, zIndex, opened, onFront,
     const handle = e.currentTarget, from = geo, x0 = e.clientX, y0 = e.clientY;
     handle.setPointerCapture(e.pointerId);
     document.body.classList.add("fw-moving");
-    const move = (ev: globalThis.PointerEvent) => { latest.current = clamp(to(from, ev.clientX - x0, ev.clientY - y0)); setGeo(latest.current); };
+    const move = (ev: globalThis.PointerEvent) => { latest.current = fit(to(from, ev.clientX - x0, ev.clientY - y0)); setGeo(latest.current); };
     const up = () => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", up);
@@ -108,7 +115,7 @@ export function FloatWindow({ storageKey, title, tools, zIndex, opened, onFront,
                 onDoubleClick={e => { if (!(e.target as HTMLElement).closest("button")) setMinimized(true); }}>
           <strong className="fw-title">{title}</strong>
           <span className="fw-tools">{tools}</span>
-          <button type="button" className="fw-btn fw-out" title={t("sheets.windowOwn")} aria-label={t("sheets.windowOwn")} onClick={takeOut}>⇱</button>
+          {!size && <button type="button" className="fw-btn fw-out" title={t("sheets.windowOwn")} aria-label={t("sheets.windowOwn")} onClick={takeOut}>⇱</button>}
           <button type="button" className="fw-btn fw-min" title={t("sheets.minimize")} aria-label={t("sheets.minimize")} onClick={() => setMinimized(true)}>–</button>
           <button type="button" className="fw-btn fw-close" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}>×</button>
         </header>

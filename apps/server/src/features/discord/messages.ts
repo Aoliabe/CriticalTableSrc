@@ -1,5 +1,5 @@
 // messages.ts — how what happens at a table looks in Discord.
-import { shownTotal, type ChatMessage, type Handout, type Roll } from "@criticaltable/shared";
+import { shownTotal, youtubeOf, type ChatMessage, type Handout, type Roll } from "@criticaltable/shared";
 import type { Embed, Post } from "./webhooks";
 
 const GOLD = 0xa67c00;
@@ -46,9 +46,10 @@ export const rolled = (m: ChatMessage): Embed => ({
 export const message = (m: ChatMessage): Embed => ({ author: { name: cut(m.name || "Someone", 100) }, description: cut(plain(m.body), 1500) });
 
 export function handout(table: string, h: Handout, file: Post["file"] | null) {
-  const picture = file?.type.startsWith("image/");
+  const picture = file?.type.startsWith("image/"), video = youtubeOf(h.asset);
+  const says = [h.text && cut(plain(cut(h.text, 2000)), 3900), video && `https://youtu.be/${video}`].filter(Boolean).join("\n\n");
   return postOf(table, [{
-    ...(h.title ? { title: plain(cut(h.title, 120)) } : {}), ...(h.text ? { description: cut(plain(cut(h.text, 2000)), 4000) } : {}),
+    ...(h.title ? { title: plain(cut(h.title, 120)) } : {}), ...(says ? { description: says } : {}),
     ...(picture ? { image: { url: `attachment://${file!.name}` } } : {}),
   }], file ? { file } : {});
 }
