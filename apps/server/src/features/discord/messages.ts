@@ -1,5 +1,5 @@
 // messages.ts — how what happens at a table looks in Discord.
-import { shownTotal, youtubeOf, type ChatMessage, type Handout, type Roll } from "@criticaltable/shared";
+import { diceText, shownTotal, youtubeOf, type ChatMessage, type Handout, type Roll } from "@criticaltable/shared";
 import type { Embed, Post } from "./webhooks";
 
 const GOLD = 0xa67c00;
@@ -26,13 +26,7 @@ export function invitation(table: string, url: string, role: string, next: Date 
   return postOf(table, [{ title: plain(cut(table, 120)), description: [`**[${call}](${url})**`, ...(next ? [`Next session: ${when(next)}`] : [])].join("\n\n") }]);
 }
 
-function dice(r: Roll): string {
-  const face = (v: number, fate?: true) => (fate ? (v > 0 ? "+" : v < 0 ? "−" : "0") : String(v));
-  const part = (p: Roll["parts"][number]) =>
-    p.kind === "dice" ? `${p.count}d${p.fate ? "F" : p.sides}${p.keep ?? ""} (${p.rolls.map(d => (d.kept ? face(d.value, p.fate) : `~~${face(d.value, p.fate)}~~`) + (d.extra ? "!" : "")).join(", ")})` : String(p.value);
-  if (r.math) return r.parts.map(part).join(" · ");
-  return r.parts.map((p, i) => (p.sign < 0 ? (i ? " − " : "−") : i ? " + " : "") + part(p)).join("");
-}
+const dice = (r: Roll) => diceText(r, face => `~~${face}~~`);
 function total(r: Roll): string {
   if (!r.goal) return String(shownTotal(r));
   return r.goal.each ? `${r.total} ${r.total === 1 ? "success" : "successes"}` : `${r.total}: ${r.goal.passed ? "success" : "failure"}`;

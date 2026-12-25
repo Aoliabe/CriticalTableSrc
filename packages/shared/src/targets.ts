@@ -1,6 +1,6 @@
 // targets.ts — a roll that changes tokens: damage or healing on the targets someone picked, on the resources the master made
 // targetable (System -> Resources). Nothing here knows "HP": a resource is whatever the master named.
-import type { ChatMessage, RollPart } from "./chat";
+import type { ChatMessage, RolledDice } from "./chat";
 import type { Resource, ResourceValue } from "./tokens";
 import type { EffectUntil, TurnHurt, Vars } from "./effectResources";
 import { rulesWithWords, type Texts } from "./effectTexts";
@@ -34,17 +34,17 @@ export type Hit = {
   /** the target hasn't the defense the attack was against: the table's first was used instead (its name) */
   against?: string;
   /** the saving throw its controller (or the master) rolled for the roll's `save` */
-  rolled?: { total: number; expression: string };
+  rolled?: { total: number; expression: string } & RolledDice;
   /** a reaction its controller used on it (a sheet entry's "when hit"): halves the damage or takes `n` off, paying `costs` */
   react?: HitReact;
   /** an opposed roll: what this target rolled against the roller's test (`name`: the sheet roll it used); `mine`: the roller's total
-   *  after rolling a tie again; `ties`: how many times it was a tie */
-  opposed?: { total: number; expression: string; name?: string; mine?: number; ties?: number };
+   *  after rolling a tie again (`mineDice`: its dice); `ties`: how many times it was a tie */
+  opposed?: { total: number; expression: string; name?: string; mine?: number; mineDice?: RolledDice; ties?: number } & RolledDice;
 };
 /** An attack's roll at some levels better (or worse). */
-export type AttackRoll = { net: number; expression: string; total: number; parts?: RollPart[]; natural?: number };
+export type AttackRoll = { net: number; expression: string; total: number; natural?: number } & RolledDice;
 /** The attack's roll that counts for a target: the one shown first, or its own (better, or worse, for it). */
-export function attackFor(a: NonNullable<Targeted["attack"]>, h: Pick<Hit, "net">): { expression: string; total: number; parts?: RollPart[]; natural?: number } {
+export function attackFor(a: NonNullable<Targeted["attack"]>, h: Pick<Hit, "net">): { expression: string; total: number; natural?: number } & RolledDice {
   return (h.net === undefined ? undefined : a.others?.find(o => o.net === h.net)) ?? a;
 }
 /** half or cut: less damage, paid when the roll goes on; defense: its defense `n` higher for this attack (Armadura arcana), paid when used */
@@ -195,7 +195,7 @@ export type Targeted = {
   /** hit targets that may still use a reaction or take it (System -> Rolls "Hits wait for a reaction"); `auto`: put on them once all have */
   reacting?: { ask: string[]; auto?: true };
   /** the attack roll, when there was one; `defense`: what it was compared to, when the table has more than one */
-  attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
+  attack?: RolledDice & { defense?: string; expression: string; total: number; /** what the main dice showed, when that made it a critical */ natural?: number;
     /** better or worse: the attack as it's written, what of the roller's makes it so, and the levels of this roll */ base?: string; luck?: { better: number; worse: number }; net?: number;
     /** the same dice, better or worse, for the targets whose own effects change it */ others?: AttackRoll[];
     /** its own critical (threat, multiplier, dice): kept so it can be rolled again; `type`: see `TargetRoll` */ crit?: { threat: number; times: number; dice?: string; type?: string };
@@ -203,13 +203,13 @@ export type Targeted = {
   /** how many times its roller (or the master) rolled it again while it waited */
   again?: number;
   /** a critical's own damage, rolled once: on a target the attack crits, it stands for the first part (`amount`), not multiplied */
-  critical?: { expression: string; total: number; max?: number };
+  critical?: { expression: string; total: number; max?: number } & RolledDice;
   /** the damage type, one the master named; and the most the dice could give (for "max roll" rules) */
   type?: string; element?: string; max?: number;
   /** the element's own damage, rolled apart: then `type` goes with `amount` and `element` with this */
-  second?: { expression: string; total: number; max?: number };
+  second?: { expression: string; total: number; max?: number } & RolledDice;
   /** more damage parts, rolled apart, each with its damage type or element */
-  more?: { expression: string; total: number; max?: number; kind?: string; /** a critical doesn't multiply it */ once?: true; /** only these targets take it (a mark on them) */ only?: string[] }[];
+  more?: (RolledDice & { expression: string; total: number; max?: number; kind?: string; /** a critical doesn't multiply it */ once?: true; /** only these targets take it (a mark on them) */ only?: string[] })[];
   /** only effects: no damage was rolled */
   noDamage?: boolean;
   /** attack tags the master named (melee, magic…): every part of the damage has them, for the targets' rules */
@@ -332,10 +332,11 @@ export function forPlayers(m: ChatMessage): ChatMessage {
   const t = m.result?.targeted;
   if (!t) return m;
   const hits = t.hits.filter(h => !h.hidden).map(({ delta: _d, ...h }) => h), shown = new Set(hits.map(h => h.token));
-  const { placed, fired: _f, asked: _a, did, act, more, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
+  const { placed, fired: _f, asked: _a, did, act, more, critical, ...rest } = t, seen = did?.filter(d => shown.has(d.token));
+  // a critical's damage: not when only hidden targets took one
   // damage only some targets take: without the hidden ones, and not at all when they're the only ones
   const parts = more?.map(p => (p.only ? { ...p, only: p.only.filter(id => shown.has(id)) } : p)).filter(p => !p.only || p.only.length);
-  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(parts?.length ? { more: parts } : {}), ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}), ...(act ? { act: { ...act, token: "" } } : {}) } } };
+  return { ...m, result: { ...m.result!, targeted: { ...rest, hits, ...(critical && (t.attack?.outcome === "crit" || hits.some(h => h.outcome === "crit")) ? { critical } : {}), ...(parts?.length ? { more: parts } : {}), ...(placed ? { placed: placed.filter(p => shown.has(p.token)) } : {}), ...(seen?.length ? { did: seen } : {}), ...(act ? { act: { ...act, token: "" } } : {}) } } };
 }
 
 /**
@@ -510,4 +511,23 @@ export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "eleme
   return [part(t.amount, t.max, critType ? [critType] : t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
     ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
     ...(t.more ?? []).filter(m => !m.only || (!!token && m.only.includes(token))).map(m => ({ ...part(m.total, m.max, [m.kind ?? ""]), ...(m.once ? { once: true as const } : {}) }))];
+}
+/**
+ * What a target takes of each damage part, before its rules and armor: `by`, what the part is multiplied by (its critical, factor
+ * and save). A critical with its own damage: that, not multiplied, stands for the first part. `save`: what the table's saves leave;
+ * `look`: the target's resources by name (an outcomes list's formula asks for them).
+ */
+export function hitParts(t: Targeted, h: Hit, save: SaveRule, look: (name: string) => number | null = () => null): (DamagePart & { by: number })[] {
+  const left = t.save?.left ? outcomeShare(t.save.left, damageParts(t, h.token).reduce((n, p) => n + p.amount, 0), look)
+    : t.save?.onSuccess === "none" ? 0 : t.save?.onSuccess === "half" ? 0.5 : SAVE_FACTOR[save];
+  const rest = (h.factor ?? 1) * saveShare(h, left), by = (h.times ?? 1) * rest, crit = h.outcome === "crit", own = crit ? t.critical : undefined;
+  const { max: _m, ...plain } = t;
+  return damageParts(own ? { ...plain, amount: own.total, ...(own.max === undefined ? {} : { max: own.max }) } : t, h.token, crit)
+    .map((p, i) => ({ ...p, by: (own && i === 0) || p.once ? rest : by }));
+}
+/** What a target takes in all, before its rules and armor: what the chat says while the roll waits, and always to players. */
+export function hitAmount(t: Targeted, h: Hit, save: SaveRule, look?: (name: string) => number | null): number {
+  const n = hitParts(t, h, save, look).reduce((n, p) => n + Math.floor(p.amount * p.by), 0);
+  const r = t.way === "hurt" ? t.hits.find(x => x.token === h.token && x.react)?.react : undefined;
+  return r ? reacted(n, r) : n;
 }

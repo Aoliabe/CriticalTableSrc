@@ -1,6 +1,6 @@
 // Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
 import { describe, expect, it } from "vitest";
-import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, effectsOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, hitAmount, hitParts, diceText, effectsOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
 
 describe("rolls on targets", () => {
   it("open for signed dice, not for checks", () => {
@@ -172,6 +172,31 @@ describe("rules about attack tags, rules let past, amounts on the token, groups"
     expect(first(true)).toEqual(["necrotic", "magic"]);
     expect(first(false)).not.toContain("necrotic");
     expect([last(true), last(false)]).toEqual([["cold", "magic"], ["cold", "magic"]]);
+  });
+  it("says what a hit takes as it's applied: a critical's own damage isn't multiplied, the other parts are", () => {
+    const t = { way: "hurt", amount: 8, critical: { expression: "2d8+5", total: 21 }, more: [{ expression: "1d6", total: 3 }, { expression: "2", total: 2, once: true }], hits: [] } as unknown as Parameters<typeof hitAmount>[0];
+    const hit = (h: object) => ({ token: "a", name: "A", res: 1, resName: "HP", ...h }) as Parameters<typeof hitAmount>[1];
+    const crit = hit({ outcome: "crit", times: 2 });
+    expect(hitParts(t, crit, "half").map(p => [p.amount, p.by])).toEqual([[21, 1], [3, 2], [2, 1]]);
+    expect(hitAmount(t, crit, "half")).toBe(29);
+    expect(hitAmount(t, hit({ outcome: "hit" }), "half")).toBe(13);
+    expect(hitAmount({ ...t, critical: undefined } as unknown as typeof t, crit, "half")).toBe(24);                 // 8 × 2 + 3 × 2 + 2
+    expect(hitAmount(t, hit({ outcome: "crit", times: 2, saved: true }), "half")).toBe(14);     // 10 + 3 + 1
+    expect(hitAmount(t, hit({ factor: 0.5 }), "half")).toBe(6);                                 // 4 + 1 + 1
+    const least = { ...t, hits: [hit({ outcome: "crit", times: 2, react: { name: "Durão", does: "half" } })] };
+    expect(hitAmount(least, least.hits[0]!, "half")).toBe(14);
+  });
+  it("a critical only a hidden token took isn't told to players", () => {
+    const at = (hidden: boolean) => ({ id: 1, result: { targeted: { way: "hurt", amount: 8, critical: { expression: "2d8", total: 9 }, hits: [{ token: "a", outcome: "hit" }, { token: "b", outcome: "crit", ...(hidden ? { hidden: true } : {}) }] } } }) as unknown as ChatMessage;
+    expect(forPlayers(at(true)).result!.targeted).not.toHaveProperty("critical");
+    expect(forPlayers(at(false)).result!.targeted!.critical).toMatchObject({ total: 9 });
+  });
+  it("writes a roll's dice in words", () => {
+    const d20 = { kind: "dice", sign: 1, count: 2, sides: 20, keep: "kh1", rolls: [{ value: 15, kept: true }, { value: 4, kept: false }], subtotal: 15 } as const;
+    const parts = [d20, { kind: "number", sign: -1, value: 3 }] as unknown as Parameters<typeof diceText>[0]["parts"];
+    expect(diceText({ parts })).toBe("2d20kh1 (15, [4]) − 3");
+    expect(diceText({ parts }, undefined, 1)).toBe("2d20kh1 (15…) − 3");
+    expect(diceText({ parts: parts.slice(0, 1), math: true })).toBe("2d20kh1 (15, [4])");
   });
   it("a critical's effects go only on a critical, in place of a usual one of the same name", () => {
     const all = [{ name: "Prone", turns: null }, { name: "Bleeding", turns: "1" }, { name: "bleeding", turns: "1d4", crit: true }] as Parameters<typeof effectsOn>[0];

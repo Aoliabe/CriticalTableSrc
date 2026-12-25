@@ -190,6 +190,8 @@ describe("rolls on targets", () => {
     const m = await said;
     expect(m.result.targeted.hits.map((h: any) => h.outcome)).toEqual(["hit", "crit"]);    // the ghost is beaten by 10
     expect(m.result.targeted.critical).toMatchObject({ total: 5 });
+    expect(m.result.targeted.attack.parts).toMatchObject([{ kind: "dice", sides: 2 }, { kind: "number", value: 20 }]);
+    expect(m.result.targeted.critical.parts).toEqual([{ kind: "number", sign: 1, value: 5 }]);
     expect(await hp(gm, t, orc.id, res)).toBe(19);
     expect(await hp(gm, t, ghost.id, res)).toBe(5);                                     // 5, not 1 × 3
   });
@@ -296,7 +298,7 @@ describe("rolls on targets", () => {
     let c = (await changed).result.targeted;
     expect(c.applied).toBe(false);
     expect(c.save.ask).toEqual([orc.id]);
-    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ saved: true, rolled: { expression: "1d2+20" } });
+    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ saved: true, rolled: { expression: "1d2+20", parts: [{ kind: "dice", sides: 2 }, { kind: "number", value: 20 }] } });
     expect(await ann.ack("chat:save", { id: m.id, token: nor.id, dice: "1d2+20" })).toMatchObject({ ok: false });    // once
 
     changed = gm.next("chat:changed");
@@ -341,7 +343,7 @@ describe("rolls on targets", () => {
     expect(await ann.ack("chat:oppose", { id: m.id, token: nor.id, dice: "1d2+20", name: "Atletismo" })).toEqual({ ok: true });
     let c = (await changed).result.targeted;
     expect(c).toMatchObject({ applied: false, vs: { ask: [orc.id] } });
-    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ outcome: "miss", opposed: { expression: "1d2+20", name: "Atletismo" } });
+    expect(c.hits.find((h: any) => h.token === nor.id)).toMatchObject({ outcome: "miss", opposed: { expression: "1d2+20", name: "Atletismo", parts: [{ kind: "dice", sides: 2 }, { kind: "number", value: 20 }] } });
 
     changed = gm.next("chat:changed");
     expect(await gm.ack("chat:oppose", { id: m.id, token: orc.id, dice: "1d2" })).toEqual({ ok: true });

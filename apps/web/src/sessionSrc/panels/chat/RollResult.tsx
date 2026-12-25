@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, effectsOn, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
+import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, effectsOn, formulasText, hitAmount, runsTable, worstOf, type Die, type Goal, type Roll, type RolledDice, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
 import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { degreeText } from "../../../shared/effectMods";
@@ -28,6 +28,12 @@ function natural(r: Roll, rolls: Rolls): { shown: number; best: boolean } | null
 function outcome({ goal, total }: Pick<Roll, "goal" | "total">): string {
   if (!goal) return "";
   return goal.each ? (total === 1 ? "success" : "successes") : goal.passed ? "success" : "failure";
+}
+
+/** What a kept roll was rolled against, when it's a pool or under a number. */
+function goalOf({ expression, total }: { expression: string; total: number }): Goal | undefined {
+  const g = goalIn(expression);
+  return g ? { ...g, ...(g.op === ">=" ? { each: true as const } : {}), passed: g.op === ">=" ? total > 0 : total <= g.value } : undefined;
 }
 
 /** A token's save by its name, from its sheet: the table's dice and the save's modifier (with its effects); without it, the dice alone. */
@@ -154,17 +160,24 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       } catch (err) { toast(`${nameOf(tk)}: ${(err as Error).message}`, "err"); }
     }
   };
+  // what a target takes before its resistances and armor: said while the roll waits, and to players
+  const resources = useTable(s => s.resources);
+  const takes = (h: Targeted["hits"][number]) => hitAmount(t, h, save, name => {
+    const r = resources.find(x => x.name.toLowerCase() === name.toLowerCase()), v = r && tokens[h.token]?.res?.[String(r.id)];
+    return v ? v.v ?? v.m : null;
+  });
   const answerVs = (tk: string) => aim({ way: "save", dice: "", label: vs!.names.join(", "), secret: false, roller: tk, answer: { msg: id, token: tk, vs: vs!.names } });
   return (
     <div className={t.applied ? "chat-hits" : "chat-hits waiting"}>
       {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{Math.max(0, t.second.total)}</strong></p>}
-      {t.more?.map((m, i) => <p key={i} className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{Math.max(0, m.total)}</strong>{m.only && ` (${[...new Set(t.hits.filter(h => m.only!.includes(h.token)).map(h => h.name))].join(", ")})`}</p>)}
+      {t.second && <DiceRow r={t.second} />}
+      {t.more?.map((m, i) => <Fragment key={i}><p className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{Math.max(0, m.total)}</strong>{m.only && ` (${[...new Set(t.hits.filter(h => m.only!.includes(h.token)).map(h => h.name))].join(", ")})`}</p><DiceRow r={m} /></Fragment>)}
       {!t.second && !t.more?.length && (t.type || t.element || t.tags?.length) && <p className="chat-hits-attack">{[t.type, t.element, ...(t.tags ?? [])].filter(Boolean).join(" · ")}</p>}
       {(t.second || !!t.more?.length) && !!t.tags?.length && <p className="chat-hits-attack">{t.tags.join(" · ")}</p>}
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       {t.hits.length > 0 && <ul>
         {t.hits.map((h, i) => (
-          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(vs ? `chat.opposed.${h.outcome === "miss" ? "resisted" : "won"}` : `chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.net !== undefined && t.attack && t.hits.find(x => x.token === h.token) === h && <small title={attackFor(t.attack, h).expression}>{levelMark(h.net - (t.attack.net ?? 0))} {attackFor(t.attack, h).total}</small>} {h.opposed && t.hits.find(x => x.token === h.token) === h && <small title={h.opposed.expression}>{h.opposed.name ?? ""} {h.opposed.total}{h.opposed.ties ? ` · ${tr("chat.opposed.ties", { n: h.opposed.ties, mine: h.opposed.mine ?? "" })}` : ""}</small>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <small title={h.rolled.expression}>{asked?.name ?? ""} {h.rolled.total}</small>} {h.degree ? <em title={degreeText(h.degree)}>{h.degree.name}</em> : h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage || (vs && !h.outcome) ? "" : `${sign}${Math.floor(damageParts(t).reduce((n, p) => n + p.amount, 0) * (h.times ?? 1) * (h.factor ?? 1) * (h.saved ? SAVE_FACTOR[save] : 1))}`}</strong></li>
+          <li key={i} data-outcome={h.outcome}>{h.name} {!bare && <small>{h.resName}</small>} {h.outcome && <em>{tr(vs ? `chat.opposed.${h.outcome === "miss" ? "resisted" : "won"}` : `chat.${h.outcome}`)}{h.times ? ` ×${h.times}` : ""}</em>} {h.net !== undefined && t.attack && t.hits.find(x => x.token === h.token) === h && <small title={attackFor(t.attack, h).expression}>{levelMark(h.net - (t.attack.net ?? 0))} {attackFor(t.attack, h).total}</small>} {h.opposed && t.hits.find(x => x.token === h.token) === h && <><DiceLine name={h.opposed.name} r={h.opposed} />{!!h.opposed.ties && <small> · {tr("chat.opposed.ties", { n: h.opposed.ties, mine: "" })}<DiceLine r={{ expression: t.attack?.expression ?? "", total: h.opposed.mine ?? 0, ...h.opposed.mineDice }} /></small>}</>} {h.chance && <small>{tr("chat.missChance", { of: h.chance.of, rolled: h.chance.rolled })}</small>} {h.against && t.attack?.defense && t.hits.find(x => x.token === h.token) === h && <small>{tr("chat.target.otherDefense", { name: t.attack.defense, used: h.against })}</small>} {h.factor !== undefined && <em>×{h.factor === 0.5 ? "½" : h.factor}</em>} {h.rolled && t.hits.find(x => x.token === h.token) === h && <DiceLine name={asked?.name} r={h.rolled} />} {h.degree ? <em title={degreeText(h.degree)}>{h.degree.name}</em> : h.saved && <em>{tr("chat.saved")}</em>} {h.armor === "used" && t.hits.find(x => x.token === h.token) === h && <em>{tr("chat.armorUsed")}</em>} {h.react && t.hits.find(x => x.token === h.token) === h && <em>{h.react.name}{h.react.does === "defense" ? ` +${h.react.n ?? 0}` : ""}</em>} <strong>{bare ? "" : h.delta !== undefined && t.applied ? `${h.delta > 0 ? "+" : h.delta < 0 ? "−" : ""}${Math.abs(h.delta)}` : h.outcome === "miss" || t.noDamage || (vs && !h.outcome) ? "" : `${sign}${takes(h)}`}</strong></li>
         ))}
       </ul>}
       {t.applied && [...new Set(t.hits.filter(h => h.armor === "can").map(h => h.token))].filter(tk => runs || (tokens[tk] && mayEdit(tokens[tk]!))).map(tk => (
@@ -226,6 +239,18 @@ function Parts({ parts, goal, math }: { parts: Roll["parts"]; goal?: Roll["goal"
   ))}</>;
 }
 
+/** A kept roll's dice and numbers, under its line; nothing for an older one, or one with no dice. */
+function DiceRow({ r }: { r: { expression: string; total: number } & RolledDice }) {
+  return r.parts?.some(p => p.kind === "dice") ? <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.parts} goal={goalOf(r)} math={r.math} /></div> : null;
+}
+/** The same inside a line of text: "Fortitude [7] + 5 = 12"; without dice, its name and total. */
+function DiceLine({ name, r }: { name?: string | undefined; r: { expression: string; total: number } & RolledDice }) {
+  const dice = r.parts?.some(p => p.kind === "dice");
+  return (
+    <small className="chat-dice-line" title={r.expression}>{name && `${name} `}{dice && <>{r.math && `${r.expression} `}<span className="chat-roll-parts"><Parts parts={r.parts!} goal={goalOf(r)} math={r.math} /></span> = </>}<b>{r.total}</b></small>
+  );
+}
+
 /** An attack's damage on a critical with no target: its own critical damage for the first part, else the parts times its multiplier. */
 const critTotal = (t: Targeted) => {
   const parts = damageParts(t), k = t.attack?.times ?? 1;
@@ -236,16 +261,18 @@ const critTotal = (t: Targeted) => {
 export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; author?: string }) {
   const rolls = useTable(s => s.system.rolls), n = natural(r, rolls), { goal } = r;
   // the attack's own number, when it's a pool or under it
-  const hit = r.targeted?.attack, aimed = hit && goalIn(hit.expression);
-  const hitGoal: Goal | undefined = aimed ? { ...aimed, ...(aimed.op === ">=" ? { each: true as const } : {}), passed: aimed.op === ">=" ? hit.total > 0 : hit.total <= aimed.value } : undefined;
+  const hit = r.targeted?.attack, hitGoal = hit && goalOf(hit);
+  // the critical's own damage; when nobody takes the usual one, that fades
+  const critical = r.targeted?.critical, landed = r.targeted?.hits.filter(h => h.outcome !== "miss") ?? [];
+  const replaced = !!critical && (landed.length ? landed.every(h => h.outcome === "crit") : hit?.outcome === "crit");
   return (
     <div className="chat-roll-result">
       {r.targeted?.attack && <>
         <p className="chat-hits-attack">{tr("chat.attackTest")}: {r.targeted.attack.expression !== String(r.targeted.attack.total) && `${r.targeted.attack.expression} = `}<strong>{r.targeted.attack.total}</strong>{hitGoal && ` ${outcome({ goal: hitGoal, total: r.targeted.attack.total })}`}{r.targeted.attack.defense && ` ${tr("chat.target.vs", { name: r.targeted.attack.defense })}`}{r.targeted.attack.natural !== undefined && ` (${tr("chat.naturalCritical", { n: r.targeted.attack.natural })})`}</p>
-        {r.targeted.attack.parts?.some(p => p.kind === "dice") && <div className="chat-roll-parts chat-attack-dice"><Parts parts={r.targeted.attack.parts} goal={hitGoal} /></div>}
+        <DiceRow r={r.targeted.attack} />
         {r.targeted.attack.others?.map(o => <Fragment key={o.net}>
           <p className="chat-hits-attack">{levelMark(o.net - (r.targeted!.attack!.net ?? 0))} {o.expression} = <strong>{o.total}</strong>{o.natural !== undefined && ` (${tr("chat.naturalCritical", { n: o.natural })})`}</p>
-          {o.parts && <div className="chat-roll-parts chat-attack-dice"><Parts parts={o.parts} goal={hitGoal} /></div>}
+          <DiceRow r={o} />
         </Fragment>)}
         {r.targeted.attack.outcome && <p className="chat-hits-attack" data-outcome={r.targeted.attack.outcome}><em>{tr(`chat.${r.targeted.attack.outcome}`)}{r.targeted.attack.times ? ` ×${r.targeted.attack.times}` : ""}</em>{r.targeted.attack.outcome === "crit" && !r.targeted.noDamage && <> <strong>{critTotal(r.targeted)}</strong></>}</p>}
       </>}
@@ -258,9 +285,14 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
         <Parts parts={r.parts} goal={goal} math={r.math} />
         {!!r.times && <span className="chat-op">×{r.times}</span>}
       </div>
-      <div className={`chat-total${n ? (n.best ? " crit" : " fumble") : ""}`} data-natural={n ? `natural ${n.shown}` : undefined}>{shownTotal(r)}
+      <div className={`chat-total${n ? (n.best ? " crit" : " fumble") : ""}${replaced ? " replaced" : ""}`} title={replaced ? tr("chat.criticalReplaces") : undefined} data-natural={n ? `natural ${n.shown}` : undefined}>{shownTotal(r)}
         {goal && <small className={goal.passed ? "passed" : "failed"}> {outcome(r)}</small>}
       </div>
+      {critical && <>
+        <span className="chat-roll-expr">{tr("chat.criticalDamage")}: {critical.expression}</span>
+        {critical.parts && <div className="chat-roll-parts"><Parts parts={critical.parts} math={critical.math} /></div>}
+        <div className="chat-total">{critical.total}</div>
+      </>}
       </>}
       {r.targeted && <Hits t={r.targeted} id={id} author={author} />}
     </div>

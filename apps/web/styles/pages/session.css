@@ -1508,6 +1508,7 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .chat-num { font-weight: bold; color: #ddd; }
 .chat-total { font-size: 1.6em; font-weight: bold; color: #ffd54f; line-height: 1.1; }
 .chat-total small { font-size: 0.5em; }
+.chat-total.replaced { opacity: 0.45; }
 .chat-total .passed { color: #7fc97f; }
 .chat-total .failed { color: #ff6b6b; }
 .chat-total.crit::after { content: " \B7  " attr(data-natural) "!"; font-size: 0.5em; color: #7fc97f; }
@@ -1969,6 +1970,11 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .target-roll-line > .session-input-text ~ .target-roll-formula { order: 1; }
 .chat-hits ul { list-style: none; margin: 4px 0; padding: 0; }
 .chat-hits li small { color: #aaa; }
+/* a target's own roll, in its line */
+.chat-dice-line .chat-roll-parts { display: inline-flex; gap: 2px; vertical-align: middle; }
+.chat-dice-line .chat-die { min-width: 18px; height: 18px; padding: 0 3px; }
+.chat-dice-line b { color: #ddd; }
+.chat-dice-line ~ strong:not(:empty)::before { content: "· "; color: #888; font-weight: normal; }
 .chat-hits.waiting { opacity: 0.7; }
 .chat-hits-effects { margin: 2px 0; color: #ccc; font-size: 0.9em; }
 .chat-hits-save { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }

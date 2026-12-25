@@ -157,7 +157,7 @@ describe("damage each turn with a type", () => {
     const r = eachTurn(res, [one({ value: "-1d6+1" })!], all, () => 0.5, undefined, d => { asked.push(d); return { "2": 2, "1": 9 }; });
     expect(asked[0]).toMatchObject({ resource: "HP", amount: 5, max: 7, type: "fire" });
     expect(r.res).toEqual({ "1": { v: -4, m: 20 }, "2": { v: 0, m: 2 } });
-    expect(r.lines).toEqual([{ id: "1", n: -9, type: "fire" }, { id: "2", n: -2, type: "fire" }]);
+    expect(r.lines).toEqual([{ id: "1", n: -9, type: "fire", dice: "1d6 (4) + 1 = 5" }, { id: "2", n: -2, type: "fire" }]);      // its dice, once
     expect(eachTurn(res, [one({})!], all, undefined, undefined, () => ({})).lines).toEqual([{ id: "1", n: 0, type: "fire" }]);
     expect(eachTurn(res, [one({ type: "", value: -9 })!], all, undefined, undefined, () => { throw new Error("not asked"); }).res["1"]).toEqual({ v: 0, m: 20 });
     expect(eachTurn({ "1": { v: -10, m: 20 } }, [one({ type: "" })!], all).res["1"]).toEqual({ v: -10, m: 20 });      // never lifted to 0
@@ -191,7 +191,7 @@ describe("the zero rule: a loss never heals, a heal never hurts", () => {
   });
   it("holds once and on each turn, where a 0 is said; what lasts may cross", () => {
     expect(give(at, [{ resource: "HP", value: "1d4-3", when: "while", part: "now" }], hp, () => 0).res).toEqual(at);
-    expect(eachTurn(at, [{ resource: "HP", value: "1d4-3", when: "turn" }], hp, () => 0)).toEqual({ res: at, changed: {}, lines: [{ id: "1", n: 0 }] });
+    expect(eachTurn(at, [{ resource: "HP", value: "1d4-3", when: "turn" }], hp, () => 0)).toEqual({ res: at, changed: {}, lines: [{ id: "1", n: 0, dice: "1d4 (1) - 3 = -2" }] });
     expect(eachTurn(at, [{ resource: "HP", value: "-1d6-%x", when: "turn" }], hp, () => 0, { x: -3 })).toMatchObject({ changed: {}, lines: [{ n: 0 }] });
     expect(give(at, [{ resource: "HP", value: "1d4-3", when: "while", part: "max" }], hp, () => 0).res["1"]!.m).toBe(8);
   });

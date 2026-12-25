@@ -2272,6 +2272,7 @@ chat.criticalFrom,"A critical when the dice show this, or more","Crítico quando
 chat.criticalUpTo,"A critical when the dice show this, or less","Crítico quando os dados mostram isto, ou menos"
 chat.criticalTimes,What a critical multiplies the damage by,Por quanto um crítico multiplica o dano
 chat.criticalDamage,Critical damage,Dano crítico
+chat.criticalReplaces,The critical damage replaces this,O dano crítico substitui este
 chat.criticalDamageHint,"Rolled instead of the damage on a critical; empty: the damage × the multiplier","Rolado no lugar do dano num crítico; vazio: o dano × o multiplicador"
 chat.criticalDamageAuto,As the system says,Como o sistema diz
 chat.critType,Damage type on a critical,Tipo do dano no crítico

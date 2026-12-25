@@ -153,7 +153,7 @@ More an effect may have:
 | `immune` | up to 12 effects, by name or tag, its bearer can't have while it lasts: they don't go on, and those it had end as this one goes on (Petrified → Poisoned) |
 | `includes` | up to 6 other effects (by name) it brings along, which end with it (Stunned → Flat-footed) |
 | `repeat` | put on a token that has it already, it becomes this other effect instead (Shaken twice → Frightened) |
-| `turnRoll` | `{ "dice", "ends" }`: dice rolled at the start of its bearer's turn, said in the chat (may use the bearer's values: `"1d20+%Fort"`); a total at or over `ends` ends it |
+| `turnRoll` | `{ "dice", "ends" }`: dice rolled at the start of its bearer's turn, said in the chat with what they showed (may use the bearer's values: `"1d20+%Fort"`); a total at or over `ends` ends it |
 | `miss` | `{ "by", "at" }`: the % chance an attack misses anyway, for attacks its bearer makes (`by`) or attacks made at it (`at`); the biggest counts |
 | `params` | up to 6 `{ "name", "default" }` its values use as `%Name` (`"%Bônus"`): an action casting it passes its number fields of that name (after its options), else the caster's sheet entry, else `default`. A parameter of words, `{ "name": "Elemento", "text": "fogo" }` (or a `default` in words), goes into its names instead: mods' `rollable`, `res`' `resource`, `includes`, `group`, `self` and `turn`' `part` (`"RD %Elemento"`); the action's text field of that name tells it, else the roll pop-up, else `text`. Several words (`"fogo, frio"`) make one of each. The token's chip shows the words |
 | `count` | one of its `params` that the token keeps as a count: the effect's chip shows it with −/+ (for whoever may remove the effect), its values follow it, and it ends at 0 |

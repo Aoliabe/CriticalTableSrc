@@ -148,15 +148,16 @@ export function withParams(vars: Vars | undefined, made: readonly ({ params?: { 
   return out && Object.keys(out).length ? out : undefined;
 }
 
-/** Rolls dice values (each time it's asked); a number is itself; a formula, with the caster's values. */
-export function rollValue(v: EffectValue, random: () => number = Math.random, vars?: Vars): number {
+/** Rolls dice values (each time it's asked); a number is itself; a formula, with the caster's values. `seen`: told what the dice
+ *  showed, "2d6 (3, 4) + 1 = 8" (without the value's sign). */
+export function rollValue(v: EffectValue, random: () => number = Math.random, vars?: Vars, seen?: (dice: string) => void): number {
   v = resolveValue(v, vars);
   if (typeof v === "number") return v;
   const d = EFFECT_DICE.exec(v);
   if (!d) return 0;
-  let sum = 0;
-  for (let i = 0; i < (Number(d[2]) || 1); i++) sum += 1 + Math.floor(random() * Number(d[3]));
-  sum += d[4] ? Number(`${d[4]}${d[5]}`) : 0;
+  const shown = Array.from({ length: Number(d[2]) || 1 }, () => 1 + Math.floor(random() * Number(d[3])));
+  const sum = shown.reduce((n, x) => n + x, 0) + (d[4] ? Number(`${d[4]}${d[5]}`) : 0);
+  seen?.(`${shown.length}d${d[3]} (${shown.slice(0, 20).join(", ")}${shown.length > 20 ? "…" : ""})${d[4] ? ` ${d[4]} ${d[5]}` : ""} = ${sum}`);
   return d[1] === "-" ? -sum : sum;
 }
 /** Adds rather than takes (a shield gives): +2, 1d4. */
@@ -165,8 +166,8 @@ export const adds = (v: EffectValue) => (typeof v === "number" ? v > 0 : !v.star
  * What a value gives or takes of what a bar has, once or on a turn: the first sign written says which, and it never turns into the
  * other ("-1d6-3" takes 0 at the least, "1d4-3" gives 0). What lasts (a bonus, a bar's most) goes by its number alone: it may cross.
  */
-export function rollSided(v: EffectValue, random?: () => number, vars?: Vars): number {
-  const n = rollValue(v, random, vars);
+export function rollSided(v: EffectValue, random?: () => number, vars?: Vars, seen?: (dice: string) => void): number {
+  const n = rollValue(v, random, vars, seen);
   return (adds(v) ? Math.max(0, n) : Math.min(0, n)) || 0;
 }
 /** The least and the most a value may take (of a loss) or give, as `rollSided` counts it: "-1d6+3" is 4 to 9. Dice only: a
@@ -258,17 +259,19 @@ export function takeBack(res: Res, { gave, took }: Pick<Effect, "gave" | "took">
 export type TurnHurt = { resource: string; amount: number; max: number; type: string; res: Res };
 /**
  * What an effect does at the end of its bearer's turn: a bar stays between 0 and its most. Damage with a type goes through `hurt`
- * (targets.ts turnDamage: what each resource loses; with no floor, as a roll's). Returns what really changed, and each change to say.
+ * (targets.ts turnDamage: what each resource loses; with no floor, as a roll's). Returns what really changed, and each change to say
+ * (`dice`: what its dice showed, on the first of a value's changes).
  */
 export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, random?: () => number, vars?: Vars, hurt?: (d: TurnHurt) => Record<string, number>):
-  { res: Res; changed: Record<string, number>; lines: { id: string; n: number; type?: string }[] } {
-  const out = { ...res }, changed: Record<string, number> = {}, lines: { id: string; n: number; type?: string }[] = [];
-  const say = (id: string, n: number, type?: string) => { if (n) changed[id] = (changed[id] ?? 0) + n; lines.push({ id, n, ...(type ? { type } : {}) }); };
+  { res: Res; changed: Record<string, number>; lines: { id: string; n: number; type?: string; dice?: string }[] } {
+  const out = { ...res }, changed: Record<string, number> = {}, lines: { id: string; n: number; type?: string; dice?: string }[] = [];
+  let dice = "";
+  const say = (id: string, n: number, type?: string) => { if (n) changed[id] = (changed[id] ?? 0) + n; lines.push({ id, n, ...(type ? { type } : {}), ...(dice ? { dice } : {}) }); dice = ""; };
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "turn" ? find(all, mod.resource) : undefined;
     if (!r) continue;
     const id = String(r.id), was = out[id] ?? { v: null, m: null }, from = num(was.v), part = r.kind === "bar" ? partOf(mod) : "now";
-    const sided = r.kind === "bar" && part === "now", m = { value: (sided ? rollSided : rollValue)(mod.value, random, vars) };   // dice: rolled each turn
+    const sided = r.kind === "bar" && part === "now", m = { value: ((dice = ""), (sided ? rollSided : rollValue)(mod.value, random, vars, d => { dice = d; })) };   // dice: rolled each turn
     if (sided && !m.value) { if (was.v !== null || was.m !== null) say(id, 0, mod.type); continue; }      // it came to nothing: said, as damage all resisted is
     if (mod.type && hurt && m.value < 0 && part === "now") {
       if (was.v === null && was.m === null) continue;                 // nothing there to lose

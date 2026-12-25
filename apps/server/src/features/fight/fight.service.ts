@@ -1,7 +1,7 @@
 // fight.service.ts — the turn order of a table and the effects on its tokens. Both are part of the scene, so they're kept.
 import crypto from "crypto";
 import {
-  LIMITS, costsWithin, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
+  LIMITS, diceText, costsWithin, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
   type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
   playEffects, turnDamage, isSpent, type TargetRules, withParams, withTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed,
@@ -175,7 +175,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const r = eachTurn(res, textsIn(made, e.texts).res, all, undefined, e.vars, d => turnDamage(d, effects, rules, all, groupOf));
       res = r.res;
       for (const [id, n] of Object.entries(r.changed)) turned[id] = (turned[id] ?? 0) + n;
-      for (const { id, n, type } of r.lines) said.push(`${e.name}: ${n > 0 ? "+" : ""}${n} ${all.find(x => String(x.id) === id)?.name ?? ""}`.trim() + (type ? ` (${type})` : ""));
+      for (const { id, n, type, dice } of r.lines) said.push(`${e.name}: ${n > 0 ? "+" : ""}${n} ${all.find(x => String(x.id) === id)?.name ?? ""}`.trim() + (type ? ` (${type})` : "") + (dice ? ` · ${dice}` : ""));
     }
     return res;
   }
@@ -225,11 +225,12 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       const r = madeOf(e)?.turnRoll;
       if (!r || (e.within && !scene.drawings.find(d => d.id === e.within)?.inside?.includes(t.id))) continue;
       const look = (name: string, max: boolean) => { const k = all.find(x => x.name.toLowerCase() === name.toLowerCase()), v = k ? res[String(k.id)] : undefined; return v ? (max ? v.m : v.v ?? v.m) : null; };
-      let total: number;
-      try { total = roll(withValues(r.dice, look)).total; } catch { continue; }
+      let thrown: Roll;
+      try { thrown = roll(withValues(r.dice, look)); } catch { continue; }
+      const { total } = thrown, shown = [...(thrown.math ? [thrown.expression] : []), diceText(thrown, undefined, 20)].join(" · ");
       const over = r.ends !== undefined && total >= r.ends;
       if (over) ends.push(e);
-      said.push(`${e.name}: ${r.dice} = ${total}${over ? ", ended" : ""}`);
+      said.push(`${e.name}: ${shown} = ${total}${over ? ", ended" : ""}`);
     }
     // each turn's changes go into the sheet; what ended effects give back doesn't
     const sheet = sheetChange(t.res, res, all), offs: Effect[] = [];
