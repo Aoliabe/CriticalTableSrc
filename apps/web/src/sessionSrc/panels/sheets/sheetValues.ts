@@ -207,8 +207,7 @@ export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[];
     if (!seen.has(k)) { seen.add(k); rollables.push(r); }
   }
   const sheets = pages.flatMap(p => (p.json ? [liveOf(p.json, id).sheet] : []));
-  const listed = sheets.map(s => ({ ...s, missing: undefined }));
-  return { rollables, numberOf: name => { for (const s of [...listed, ...sheets]) { const n = numberOnSheet(s, name); if (n !== undefined) return n; } return undefined; } };
+  return { rollables, numberOf: name => { for (const listed of [true, false]) for (const s of sheets) { const n = numberOnSheet(s, name, listed); if (n !== undefined) return n; } return undefined; } };
 }
 
 /** A sheet entry its bearer may use when hit (Durão): what it does, how much, and its cost in the table's resources. */

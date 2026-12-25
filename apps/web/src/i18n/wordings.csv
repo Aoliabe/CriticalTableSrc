@@ -442,6 +442,12 @@ characters.public,"By default, everyone at a table can open the sheet","Por padr
 characters.publicHint,"Off: only you and the table's owner, admins and master. A table's master can still change it for their table.","Desligado: só você e o dono, os admins e o mestre da mesa. O mestre ainda pode mudar isso na mesa dele."
 characters.deleteAsk,Delete {name}? Its tokens lose their sheet; the files stay in your library.,Excluir {name}? Os tokens perdem a ficha; os arquivos ficam na sua biblioteca.
 characters.delete,Delete character,Excluir personagem
+characters.select,Select…,Selecionar…
+characters.selected.one,{n} selected,{n} selecionado
+characters.selected.other,{n} selected,{n} selecionados
+characters.selectFree,Select those at no table ({n}),Selecionar os que não estão em mesa ({n})
+characters.deleteManyAsk.one,Delete {n} character? Its tokens lose their sheet; the files stay in your library.,Excluir {n} personagem? Os tokens perdem a ficha; os arquivos ficam na sua biblioteca.
+characters.deleteManyAsk.other,Delete {n} characters? Their tokens lose their sheets; the files stay in your library.,Excluir {n} personagens? Os tokens perdem as fichas; os arquivos ficam na sua biblioteca.
 # Profile: Account tab
 account.nameEmail,Name and email,Nome e email
 account.displayName,Display name,Nome de exibição

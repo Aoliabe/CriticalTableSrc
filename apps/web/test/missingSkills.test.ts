@@ -28,6 +28,19 @@ describe("a skill the sheet doesn't list", () => {
     const s = live(sheet({ label: "atletismo", roll: "+12" }));
     expect(jsonRollables(s).filter(r => /atletismo/i.test(r.label)).map(r => r.roll)).toEqual(["1d20+12"]);
   });
+  it("isn't hidden by a power or an attack of its name, and formulas mean the skill", () => {
+    const with_ = (extra: object[]) => cleanSheet({ name: "Orc", sections: [
+      { title: "Poderes", kind: "Poder", entries: [{ label: "Atletismo", text: "A power", value: 1 }, { label: "Climb", text: "x" }] },
+      { title: "Ataques", entries: [{ label: "Furtividade", kind: "attack", roll: "+9", damage: "1d6" }] },
+      { title: "All", entries: [{ label: "Nível", value: 7 }, { label: "Força", value: 4 }, { label: "Destreza", value: 1 }, { label: "Test", roll: "1d6+%Atletismo" }, ...extra] }] });
+    const s = live(with_([]));
+    expect(roll(s, "Atletismo").map(r => r.roll)).toEqual(["1d20+7"]);
+    expect(roll(s, "Furtividade").filter(r => r.kind === "roll")).toMatchObject([{ roll: "1d20+4", missing: true }]);
+    expect(roll(s, "Test")[0]!.roll).toBe("1d6+7");
+    expect([numberOnSheet(s, "Atletismo"), numberOnSheet(s, "Atletismo", true), numberOnSheet(s, "Climb")]).toEqual([7, undefined, 0]);
+    const own = live(with_([{ label: "Atletismo", roll: "+12" }]));                  // listed after the power: still the skill
+    expect([roll(own, "Atletismo").map(r => r.roll), roll(own, "Test")[0]!.roll]).toEqual([["1d20+12"], "1d6+12"]);
+  });
   it("takes a power's change, and formulas may name it", () => {
     const s = live(sheet({ label: "Armor", check: true, on: true, passive: { changes: [{ to: "Atletismo, Furtividade", add: -2 }] } }, { label: "Climb", roll: "1d6+%Atletismo" }));
     expect(["Atletismo", "Furtividade"].map(x => roll(s, x)[0]!.roll)).toEqual(["1d20+5", "1d20+2"]);

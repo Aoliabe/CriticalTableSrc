@@ -68,12 +68,14 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const [hidden, setHidden] = useState(false);               // stays for the next one
   const [copies, setCopies] = useState(1);
   const [kind, setKind] = useState<TokenKind | null>(null), [owner, setOwner] = useState("");
+  const [picked, setPicked] = useState<TokenKind | null>(null);   // the kind the master chose: stays for the next one too
   const myKey = useTable(s => s.myKey), is: TokenKind = kind ?? (sheet || form.character ? "pc" : "monster"), theirs = is === "pc" && !!owner && owner !== myKey;
   // the model sheet for the kind shown (none chosen yet: a monster, unless it's someone's character); else the first there is
   const model = models[kind ?? (form.character ? "pc" : "monster")] ?? TOKEN_KINDS.map(x => models[x]).find(Boolean) ?? null;
   /** Another kind: an empty model sheet picked becomes that kind's (if it has one). */
   const chooseKind = (k: TokenKind) => {
     setKind(k);
+    setPicked(k);
     const next = models[k];
     if (next && !form.character && sheet && TOKEN_KINDS.some(x => models[x]?.asset === sheet.id)) setSheet({ id: next.asset, title: next.title, type: next.type });
   };
@@ -100,7 +102,8 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     requestAnimationFrame(() => (seed.file ? name.current : drop.current?.querySelector<HTMLElement>(".token-drop"))?.focus());
   }, [seed]);
 
-  const clear = () => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(null); setOwner(""); editor.current = null; };
+  /** `next`: the kind the following token starts with. */
+  const clear = (next: TokenKind | null) => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(next); setPicked(next); setOwner(""); editor.current = null; };
 
   /** What its sheets say fills in, where there's nothing yet. */
   async function fromSheets(files: { id: number; title: string; type?: string }[]) {
@@ -175,7 +178,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     if (sheet) void myCharacters(true);
     const said = n > 1 ? "token.manyOnTable" : mayHide && hidden && !theirs ? "token.onTableHidden" : "token.onTable";
     toast(t(said, { name: called || t("common.token"), n }), "ok", 3000);
-    clear();
+    clear(picked);
   }
 
   return (
@@ -240,7 +243,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
         </label>
       )}
       <div className="modal-actions">
-        <button type="button" className="grey-button td-clear" onClick={clear}>{t("common.clear")}</button>
+        <button type="button" className="grey-button td-clear" onClick={() => clear(null)}>{t("common.clear")}</button>
         <ActionButton className="gold-button td-place" act={place}>{t("token.placeTable")}</ActionButton>
       </div>
     </div>

@@ -13,7 +13,7 @@ export const LIMITS = {
   tokenSize: 6,
   resources: 50,
   resourceName: 20,
-  characters: 50,
+  characters: 300,
   characterName: 60,
   characterFiles: 10,
   guestName: 30,

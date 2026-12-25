@@ -525,6 +525,9 @@
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .char-tile:hover, .char-tile:focus-visible { border-color: #a67c00; background: #1b1b1b; outline: none; }
+.char-tile.picked { border-color: #a67c00; background: #211b0b; }
+.char-select { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.char-select.on { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: #101010; }   /* in reach down a long list */
 .char-tile .char-portrait { width: 56px; height: 56px; font-size: 1.4em; }
 .char-tile-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .char-tile-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

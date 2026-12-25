@@ -361,27 +361,37 @@ export function cleanSetup(e: any): AttackSetup {
 /**
  * Entries by the names a formula may call them: their label (any case, with or without accents), and a part's short name ("DES").
  * Of two called the same, the first that holds something (an armor listed again, empty, in another section doesn't hide it).
+ * An action (a power, an attack) comes after the numbers and the system's fallback of its name; `listed`: neither of those two.
  */
-function namesOf(sheet: JsonSheet): Map<string, JsonEntry> {
+function namesOf(sheet: JsonSheet, listed = false): Map<string, JsonEntry> {
   const out = new Map<string, JsonEntry>(), put = (k: string, e: JsonEntry) => {
     const had = out.get(k);
     if (!had || (empty(had) && !empty(e))) out.set(k, e);
   };
-  const all = sheet.sections.flatMap(s => s.entries);
-  for (const e of all) put(nameKey(e.label), e);
-  for (const e of all) put(nameKey(e.label, true), e);
-  for (const e of all) for (const p of e.parts ?? []) {
-    const to = p.of && p.label ? out.get(nameKey(p.of)) : undefined;
-    if (to) { put(nameKey(p.label), to); put(nameKey(p.label, true), to); }
-  }
+  const all = sheet.sections.flatMap(s => s.entries), actions = sheet.sections.flatMap(s => s.entries.filter(e => isAction(s, e))), acts = new Set(actions);
+  const numbers = all.filter(e => !acts.has(e));
+  const shorts = () => {
+    for (const e of all) for (const p of e.parts ?? []) {
+      const to = p.of && p.label ? out.get(nameKey(p.of)) : undefined;
+      if (to) { put(nameKey(p.label), to); put(nameKey(p.label, true), to); }
+    }
+  };
+  for (const bare of [false, true]) for (const e of numbers) put(nameKey(e.label, bare), e);
+  shorts();
+  if (listed) return out;
   for (const bare of [false, true]) for (const e of sheet.missing ?? []) { const k = nameKey(e.label, bare); if (!out.has(k)) out.set(k, e); }
+  for (const bare of [false, true]) for (const e of actions) put(nameKey(e.label, bare), e);
+  shorts();                                                  // of what only an action is called
   return out;
 }
+/** A power, a spell, an attack: not the skill it may share its name with. An entry that rolls by itself is one of the sheet's numbers. */
+const isAction = (s: JsonSection, e: JsonEntry) =>
+  e.kind === "attack" || (!e.roll && !e.formulas?.roll && !e.parts?.length && (s.kind ? true : !!e.action && empty(e)));
 const find = (names: Map<string, JsonEntry>, ref: string) => names.get(nameKey(ref)) ?? names.get(nameKey(ref, true));
 /** The sheet with the rolls the system gives for what it doesn't list (`missingRolls`), for `liveSheet` to work out: what it lists wins. */
 export function withMissing<S extends JsonSheet>(sheet: S, rolls: { name: string; formula: string }[]): S {
   if (!rolls.length) return sheet;
-  const names = namesOf({ ...sheet, missing: undefined });
+  const names = namesOf(sheet, true);
   const missing = rolls.filter(r => !find(names, r.name)).map((r): JsonEntry => ({ label: r.name, formulas: { roll: r.formula } }));
   return missing.length ? { ...sheet, missing } : sheet;
 }
@@ -403,9 +413,9 @@ export function useParts(text: string): { word: "atk" | "heal" | "save"; dice: s
 /** Nothing written in it (an item that gives nothing now): it counts as 0. */
 const blank = (e: JsonEntry) => (e.value === undefined || e.value === "") && !e.roll;
 const empty = (e: JsonEntry) => blank(e) && !e.formulas && !e.parts;
-/** A name's number on this sheet (for the chat's roll pop-up), or undefined. */
-export function numberOnSheet(sheet: JsonSheet, ref: string): number | undefined {
-  const e = find(namesOf(sheet), ref);
+/** A name's number on this sheet (for the chat's roll pop-up), or undefined. `listed`: only the numbers it lists itself. */
+export function numberOnSheet(sheet: JsonSheet, ref: string, listed = false): number | undefined {
+  const e = find(namesOf(sheet, listed), ref);
   if (e && isOff(e)) return 0;
   return e ? numberIn(e) ?? (blank(e) ? 0 : undefined) : undefined;
 }

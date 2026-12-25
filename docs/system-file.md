@@ -284,7 +284,7 @@ A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`
 
 `"list"` may also name one of the game's own lists, kept elsewhere in the file: `"@resources"` (PV, PM…), `"@damage"` (`targets.types` and `elements`), `"@saves"` (`targets.saveFrom`), `"@attacks"` (`targets.attackFrom`), `"@defenses"` (`targets.defense`) and `"@effects"` (the names of `effects`).
 
-**Not on the sheet** (a list's `missing`, in the workshop under the list's columns): how to roll an option a JSON sheet doesn't list, so a sheet needs only the skills that differ. It is a formula (up to 120 characters). A name in it that is one of the list's columns becomes the option's cell: a number, or the sheet entry the cell names. Other names are the sheet's own entries.
+**Not on the sheet** (a list's `missing`, in the workshop under the list's columns): how to roll an option a JSON sheet doesn't list, so a sheet needs only the skills that differ. It is a formula (up to 120 characters). A name in it that is one of the list's columns becomes the option's cell: a number, or the sheet entry the cell names. Other names are the sheet's own entries. A power, spell or attack with the option's name doesn't count as the sheet listing it, and formulas that use the name mean the skill.
 
 ```json
 "lists": [{ "name": "Perícias", "missing": "floor(%Nível/2)+%Atributo",

@@ -34,7 +34,8 @@ function outcome({ goal, total }: Pick<Roll, "goal" | "total">): string {
 async function saveDice(token: string, name: string, rolls: Rolls): Promise<string> {
   const { rollables, numberOf } = await sheetOfToken(token).catch(() => ({ rollables: [], numberOf: () => undefined }));
   const same = (a: string, b: string) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
-  const r = rollables.find(x => x.roll && x.kind !== "damage" && (same(x.label, name) || x.aka?.some(a => same(a, name))));
+  const called = rollables.filter(x => x.roll && x.kind !== "damage" && (same(x.label, name) || x.aka?.some(a => same(a, name))));
+  const r = called.find(x => x.kind !== "attack") ?? called[0];              // the skill, not an attack of its name
   if (!r) return checkRoll(rolls, numberOf(name) ?? 0, netLuck(rolls, rollerLuck(token, [name])));
   const w = withEffects(r, token);
   return testOf(rolls, w.rollable.roll, netLuck(rolls, w.luck));

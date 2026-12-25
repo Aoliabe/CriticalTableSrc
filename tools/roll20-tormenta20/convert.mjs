@@ -251,7 +251,10 @@ function convertDoc(doc, fileName) {
       // The total as parts (docs/character-sheet-json.md): the attribute is the Atributos entry, so changing either changes
       // the skill; training is a box. What's left (armor and load penalty…) is a part of its own.
       const part = { attr: attr ? fixed[attr[0] + '_mod'] : 0, half: Math.floor(level / 2), train: trained ? fixed.bonus_treino : 0, other: num(stored[key + 'outros']) };
-      const rest = total - part.half - part.attr - part.train - part.other;
+      // Roll20 takes the armor penalty off these (Acrobacia, Furtividade, Ladinagem): here it's the worn armor's own column.
+      const worn = /@\{penalidades_armadura\}/.test(formulas[key + 'total'] ?? '');
+      const rest = total - part.half - part.attr - part.train - part.other + (worn ? fixed.penalidades_armadura : 0);
+      const load = worn && rest === -fixed.penalidades_armadura_carga;
       const e = {
         label: clip(label), roll: sign(total),
         parts: [
@@ -259,7 +262,8 @@ function convertDoc(doc, fileName) {
           { label: '½ nível', value: '=floor(%Nível/2)' },
           { label: 'treino', value: '=2+2*min(1,floor(%Nível/7))+2*min(1,floor(%Nível/15))+2*min(1,floor(%Nível/22))', check: true, on: trained },
           { label: 'outros', value: part.other },
-          ...(rest ? [{ label: rest < 0 ? 'penalidade' : 'ajuste', value: rest }] : []),
+          ...(worn ? [{ label: 'penalidade', value: '=-%{Armadura e Escudo.Penalidade}' }] : []),
+          ...(rest ? [{ label: load ? 'carga' : rest < 0 && !worn ? 'penalidade' : 'ajuste', value: rest }] : []),
         ],
       };
       if (key === 'iniciativa') e.kind = 'initiative';
