@@ -1,7 +1,7 @@
 // systemParts.tsx — the System tab's parts that are the same on a table and in the system workshop: measuring, rolls (dice,
 // attacks and saves, criticals), damage and health. They edit the rules of their SystemProvider (systemSource.tsx).
 import {
-  CHECK_EXAMPLE, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
+  CHECK_EXAMPLE, CRIT_EFFECTS, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critMultipliesAll, critOf, isD20, threats, worstOf,
   SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
   DEGREE_DAMAGE, MAX_CRIT_PUTS, MAX_DEGREES, cleanCritPuts, type CritPut, type DegreeDamage, type SaveDegree, LUCK_WAYS, type LuckWay } from "@criticaltable/shared";
 import type { ReactNode } from "react";
@@ -13,12 +13,9 @@ import { SheetNames } from "./SheetNames";
 import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
 
-const EFFECTS: Record<CritEffect, string> = {
-  dice: t("gm.moreDice"), all: t("gm.moreDiceMoreBonus"), total: t("gm.totalMultiplied"), most: t("gm.diceMostTheyCan"), none: t("gm.nothingMore"),
-};
 const WAYS: Record<RollWay, string> = { total: t("gm.totalHigherBetter"), under: t("gm.underNumber"), pool: t("gm.asManyDiceAs") };
 const DIAGONAL: Record<Diagonals, string> = { one: t("gm.1Cell"), alternate: t("gm.1CellThen2"), double: t("gm.2Cells"), exact: t("gm.exactDistance") };
-const EXAMPLE = "1d8+4";
+const EXAMPLE = "1d8+4", EXTRA = "1d6";
 
 /** The unit and how diagonals count; `more`: what a table adds (its map's cell distance). */
 export function MeasuresSection({ more }: { more?: ReactNode }) {
@@ -78,7 +75,7 @@ function CritDoes({ type, puts, onChange }: { type: string; puts: CritPut[]; onC
   return (<>
     {(types.length + elements.length > 0 || type) && (
       <label title={t("gm.critOwnFirst")}>{t("chat.critType")} <select className="select-dropdown" aria-label={t("chat.critType")} value={[...types, ...elements].find(x => same(x, type)) ?? type} onChange={e => onChange({ type: e.target.value })}>
-        <option value="">{t("chat.critType.same")}</option>
+        <option value="">{t("gm.critType.same")}</option>
         {!!type && !has([...types, ...elements], type) && <option value={type}>{type}</option>}
         {types.length > 0 && <optgroup label={t("chat.damageType")}>{types.map(x => <option key={x} value={x}>{x}</option>)}</optgroup>}
         {elements.length > 0 && <optgroup label={t("chat.element")}>{elements.map(x => <option key={x} value={x}>{x}</option>)}</optgroup>}
@@ -204,8 +201,8 @@ export function RollsPart() {
           <span><SavedInput type="number" className="session-input-text" min={from} max={to} aria-label={t("gm.criticalFrom")} value={String(c.threat)} onSave={v => set({ threat: Number(v) })} /> {c.threat === bestOf(r) ? "" : r.way === "under" ? t("gm.orLess") : t("gm.orMore")}</span>
         </label>
         {isD20(r) && check("sheetThreat", t("gm.whatSheetSays19"))}
-        <label>{t("gm.damage")} <select className="select-dropdown" aria-label={t("gm.damageCritical")} value={c.effect} onChange={e => set({ effect: e.target.value as CritEffect })}>
-          {Object.entries(EFFECTS).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+        <label>{t("gm.damageCritical")} <select className="select-dropdown" aria-label={t("gm.damageCritical")} value={c.effect} onChange={e => set({ effect: e.target.value as CritEffect })}>
+          {CRIT_EFFECTS.map(x => <option key={x} value={x}>{t(`gm.critDamage.${x}`)}</option>)}
         </select></label>
         {multiplies && (
           <>
@@ -216,6 +213,7 @@ export function RollsPart() {
           </>
         )}
         <p className="system-example"><span>{EXAMPLE}</span><i aria-hidden="true" /><strong>{example.times > 1 ? `(${example.roll}) × ${example.times}` : example.roll}</strong></p>
+        <p className="system-example"><span>{t("gm.actions.extra")} {EXTRA}</span><i aria-hidden="true" /><strong>{critMultipliesAll(c.effect) ? `${EXTRA} × ${times}` : EXTRA}</strong></p>
         {multiplies && check("extra", t("gm.criticalExtra"))}
         {check("confirm", t("gm.rolledAgainConfirm"))}
         <CritDoes type={c.type} puts={c.puts} onChange={set} />

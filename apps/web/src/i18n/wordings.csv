@@ -1040,11 +1040,11 @@ gm.discord,Discord,Discord
 gm.nextSessionDateTime,Next session date and time,Data e hora da próxima sessão
 gm.pickDateFirst,Pick a date first.,Escolha uma data primeiro.
 gm.save,Save,Salvar
-gm.moreDice,More dice,Mais dados
-gm.moreDiceMoreBonus,"More dice, and more bonus","Mais dados, e mais bônus"
-gm.totalMultiplied,"The total, multiplied","O total, multiplicado"
-gm.diceMostTheyCan,"The dice, and the most they can show","Os dados, e o máximo que podem mostrar"
-gm.nothingMore,Nothing more,Nada a mais
+gm.critDamage.dice,"Multiply the dice, not bonus or extra","Multiplicar os dados, não bônus nem extra"
+gm.critDamage.all,"Multiply the dice, bonus and extra","Multiplicar os dados, o bônus e o extra"
+gm.critDamage.total,"Roll, then multiply everything","Rolar, depois multiplicar tudo"
+gm.critDamage.most,Add the dice's maximum to the roll,Somar o máximo dos dados à rolagem
+gm.critDamage.none,Normal damage,Dano normal
 gm.totalHigherBetter,"The total: the higher, the better","O total: quanto maior, melhor"
 gm.underNumber,Under a number,Abaixo de um número
 gm.asManyDiceAs,As many dice as the number: each may succeed,Tantos dados quanto o número: cada um pode ter sucesso
@@ -1066,19 +1066,20 @@ gm.luckDice,"Dice each one adds or takes","Dados que cada uma soma ou tira"
 gm.advantageDisadvantage,Advantage and disadvantage,Vantagem e desvantagem
 gm.diceExplode,A die at its highest rolls one more,Um dado no máximo rola mais um
 gm.criticals,Criticals,Críticos
-gm.diceShow,Dice that show,Dados que mostram
-gm.dShows,A d{die} that shows,Um d{die} que mostra
+gm.diceShow,Critical when the dice show,Crítico quando os dados mostram
+gm.dShows,Critical when the d{die} shows,Crítico quando o d{die} mostra
 gm.criticalFrom,A critical from,Um crítico a partir de
 gm.orLess,or less,ou menos
-gm.whatSheetSays19,or what the sheet says (19-20),ou o que a ficha disser (19-20)
+gm.whatSheetSays19,"Use the sheet's range if wider (19-20)",Usar margem da ficha se maior (19-20)
 gm.damage,Damage,Dano
-gm.damageCritical,Damage of a critical,Dano de um crítico
-gm.times,Times,Vezes
-gm.whatSheetSaysX3,or what the sheet says (x3),ou o que a ficha disser (x3)
-gm.critPuts,Every critical puts,Todo crítico põe
-gm.critOwnFirst,An attack with its own uses its own,Um ataque que tem o seu usa o seu
-gm.criticalExtra,Also multiplies effects' extra damage,Também multiplica o dano extra de efeitos
-gm.rolledAgainConfirm,"Rolled again, to confirm it","Rolado de novo, para confirmar"
+gm.damageCritical,Critical damage,Dano crítico
+gm.times,Critical multiplier,Multiplicador do crítico
+gm.whatSheetSaysX3,Use the sheet's multiplier instead (x3),Usar o multiplicador da ficha (x3)
+gm.critPuts,Effects every critical applies,Efeitos que todo crítico aplica
+gm.critOwnFirst,What the attack itself sets comes first,O que o próprio ataque define vale primeiro
+gm.critType.same,Same as the attack,O mesmo do ataque
+gm.criticalExtra,Also multiply damage added by effects,Multiplicar também o dano de efeitos
+gm.rolledAgainConfirm,Roll again to confirm the critical,Rolar de novo para confirmar o crítico
 gm.measuring,Measuring,Medidas
 gm.turnEconomy,Turn economy,Economia de turno
 gm.turnMode.off,Off,Desligada
@@ -1242,7 +1243,7 @@ gm.actions.do.say,Say,Dizer
 gm.actions.hit,Hit,Acerto
 gm.actions.dice,Dice or formula,Dados ou fórmula
 gm.actions.extra,Extra damage,Dano extra
-gm.actions.extra.hint,"Added apart; a critical multiplies it if System → Criticals multiplies the total or the bonus","Somado à parte; o crítico o multiplica se Sistema → Críticos multiplicar o total ou o bônus"
+gm.actions.extra.hint,"Added apart; System → Criticals says if a critical multiplies it","Somado à parte; Sistema → Críticos diz se o crítico o multiplica"
 gm.actions.vs,Opposed by,Oposto por
 gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
 gm.actions.noSave,No save,Sem resistência
@@ -2254,7 +2255,7 @@ chat.damageAddsUnset,Set in System: Damage adds from,Defina em Sistema: Dano som
 chat.damageAddsMissing,{name} (not on the sheet),{name} (não está na ficha)
 chat.damage,Damage,Dano
 chat.healing,Healing,Cura
-gm.critMargin,Critical when it beats by,Crítico quando passa por
+gm.critMargin,Critical when it beats the defense by (0 = never),Crítico ao superar a defesa por (0 = nunca)
 chat.attack.roll,Attack,Ataque
 chat.hit,Hit,Acertou
 chat.miss,Miss,Errou

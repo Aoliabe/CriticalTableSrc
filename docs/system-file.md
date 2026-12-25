@@ -70,7 +70,7 @@ What the system is called, up to 60 characters. When there's none, the file's na
 |---|---|---|
 | `threat` | the main dice show this or better | the best they can show |
 | `sheetThreat` | a sheet's own range (`19-20`) counts too | `true` |
-| `effect` | `dice`: more dice, with what's added to them once. `all`: more of both. `total`: the total, multiplied. `most`: the most the dice can show, on top of what's rolled. `none`. An attack's `extra` damage is multiplied by `all` and `total`, and added once by the others | `dice` |
+| `effect` | `dice`: multiply the dice, not the bonus (`1d8+4` → `2d8+4`). `all`: multiply the dice and the bonus (`2d8+8`). `total`: roll, then multiply everything (`(1d8+4) × 2`). `most`: add the dice's maximum to the roll (`1d8+4+8`). `none`: normal damage. The rest of an attack's damage (its `extra`, and parts added by hand in the roll pop-up) is multiplied by `all` and `total`, and added once by the others | `dice` |
 | `times` | how many times, 2 to 10 | `2` |
 | `sheetTimes` | a sheet's own (`x3`) counts instead | `true` |
 | `confirm` | a critical is rolled again to confirm it | `false` |

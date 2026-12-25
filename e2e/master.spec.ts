@@ -114,38 +114,44 @@ test("a token is a character, an NPC or a monster; a character may be given to a
 test("the table's own rules: no game to choose, the master sets them", async ({ browser }) => {
   const { gm: { page }, table } = await ownTable(browser), master = (await seated(browser, table, "master")).page;
   const system = async (p: Page) => { await p.getByRole("button", { name: "Game master", exact: true }).click(); await p.getByRole("tab", { name: "System" }).click(); };
+  const part = (p: Page, name: string) => p.locator(".system-tabs").getByRole("tab", { name, exact: true }).click();
   await system(page);
   await expect(page.getByLabel("Game", { exact: true })).toHaveCount(0);
-  await page.getByLabel("Damage of a critical").selectOption("total");
+  await part(page, "Rolls");
+  await page.getByLabel("Critical damage").selectOption("total");
+  await part(page, "Basics");
   await page.getByLabel("A diagonal counts as").selectOption("alternate");
+  await part(page, "Resources");
   await page.getByRole("button", { name: "＋ Add resource" }).click();
   await page.getByLabel("Resource name").last().fill("Hero Points");
-  await page.locator(".drawer-section:has(.res-editor)").getByRole("button", { name: "Save for everyone" }).click();
+  await page.getByRole("button", { name: "Save for everyone" }).click();
   await expect(page.locator(".td-res .res-name").first()).toBeAttached();
   await expect(page.locator(".td-res .res-name")).toHaveText(["HP", "Hero Points"]);
-  await expect(page.locator(".system-example strong").last()).toHaveText("(1d8+4) × 2");
-  await page.getByLabel("Damage of a critical").selectOption("most");
-  await expect(page.locator(".system-example strong").last()).toHaveText("1d8+4+8");
+  await expect(page.locator(".system-example strong")).toHaveText(["1d20+5", "2d20kh1+5", "(1d8+4) × 2", "1d6 × 2"]);   // the extra damage too
+  await part(page, "Rolls");
+  await page.getByLabel("Critical damage").selectOption("most");
+  await expect(page.locator(".system-example strong")).toHaveText(["1d20+5", "2d20kh1+5", "1d8+4+8", "1d6"]);
   await page.getByLabel("A critical from").fill("2");
   await page.getByLabel("A critical from").press("Tab");
-  await page.getByLabel("A natural 1 misses").check();
-  await expect(page.getByLabel("A natural 1 misses")).toBeChecked();
+  await page.getByLabel("A natural 1 always misses").check();
+  await expect(page.getByLabel("A natural 1 always misses")).toBeChecked();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/system.png` });
   await system(master);
+  await part(master, "Rolls");
   // another way of rolling
   const rolls = master.locator(".system-example strong");
   await expect(rolls.first()).toHaveText("1d20+5");
   await master.getByLabel("Advantage and disadvantage").uncheck();
-  await expect(rolls).toHaveText(["1d20+5", "1d8+4+8"]);
+  await expect(rolls).toHaveText(["1d20+5", "1d8+4+8", "1d6"]);
   await master.getByLabel("Advantage and disadvantage").check();
   await page.getByLabel("What counts").selectOption("pool");
   await page.getByLabel("Main die").selectOption("d10");
   await page.getByLabel("A die succeeds with").fill("8");
   await page.getByLabel("A die succeeds with").press("Tab");
-  await expect(rolls).toHaveText(["6d10>=8"]);                                             // no criticals in a pool
+  await expect(rolls).toHaveText(["6d10>=8", "7d10>=8"]);                                  // no criticals in a pool
   await page.getByLabel("Main die").selectOption("d100");
   await page.getByLabel("What counts").selectOption("under");
-  await expect(rolls).toHaveText(["1d100<=45", "2d100kl1<=45", "1d8+4+8"]);
+  await expect(rolls).toHaveText(["1d100<=45", "2d100kl1<=45", "1d8+4+8", "1d6"]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/system-under.png` });
   await page.getByLabel("What counts").selectOption("total");
   await page.getByLabel("Main die").selectOption("d20");
@@ -155,7 +161,7 @@ test("the table's own rules: no game to choose, the master sets them", async ({ 
   await expect(master.getByLabel("A critical from")).toHaveValue("2");
   await page.reload();
   await system(page);
-  await expect(page.locator(".system-example strong").last()).toHaveText("1d8+4+8");
+  await expect(page.locator(".system-example strong").nth(2)).toHaveText("1d8+4+8");
 });
 
 test("handouts, music and maps are taken from the library, as tokens are", async ({ browser }) => {

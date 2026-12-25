@@ -181,14 +181,14 @@ export function TargetRoll({ at }: { at: Aim }) {
   const [factors, setFactors] = useState<Record<string, number>>({});
   const elements = useTable(s => s.system.targets.elements), known = useTable(s => s.system.effects);
   // the damage, in parts: each its dice and a damage type ("t:Slashing") or element ("e:Fire"); the first part's dice are `base`
-  // `extra`: the attack's own extra damage, which a critical multiplies or not as System -> Criticals says
-  type Part = { kind: string; dice: string; extra?: true };
+  // (`more` starts with the attack's own extra damage)
+  type Part = { kind: string; dice: string };
   /** A damage type or element by its name (a sheet attack's `type`), as the picker holds it; "" when the system hasn't it. */
   const kindOf = (name?: string) => {
     const t = name ? types.find(x => same(x, name)) : undefined, e = name && !t ? elements.find(x => same(x, name)) : undefined;
     return t ? `t:${t}` : e ? `e:${e}` : "";
   };
-  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => (at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra, extra: true }] : [])), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
+  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => (at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : [])), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
   // the damage's type on a critical, instead of its own ("": the same): the attack's, else the system's (System -> Criticals)
   const critKindOf = (name?: string) => kindOf(name) || kindOf(criticals.type);
   const [critKind, setCritKind] = useState(() => critKindOf(at.setup?.critType));
@@ -426,8 +426,9 @@ export function TargetRoll({ at }: { at: Aim }) {
   // the damage of a critical (the first part's): filled by the system's rule (System -> Criticals) until the user types one; empty: the damage times the multiplier
   const [critTyped, setCritTyped] = useState<string | null>(null);
   const critAuto = (() => {
-    if (criticals.effect === "total" || noDamage || !base.trim()) return "";
-    try { return criticalDamage(`${solve(base.trim())}${bonusOf(adds.find(x => x.label === withDamage))}`, criticals.effect, times).roll; }
+    const first = base.trim() || more.map(p => p.dice.trim()).find(Boolean);
+    if (criticals.effect === "total" || noDamage || !first) return "";
+    try { return criticalDamage(`${solve(first)}${bonusOf(adds.find(x => x.label === withDamage))}`, criticals.effect, times).roll; }
     catch { return ""; }
   })();
   const critDice = critTyped ?? critAuto;
@@ -490,7 +491,8 @@ export function TargetRoll({ at }: { at: Aim }) {
     const alone = way === "effect", names = effects.filter(e => e.name.trim()).map(e => e.name).join(", ");
     const said = told(alone ? label && label !== at.label ? label : names || label : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...own] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }] as Part[]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
-    const rest: (Part & { once?: true; only?: string[] })[] = [...own.map(p => (p.extra && !critMultipliesAll(criticals.effect) ? { ...p, once: true as const } : p)), ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
+    // a critical multiplies the other parts or not, as System -> Criticals says; those of effects have their own setting there
+    const rest: (Part & { once?: true; only?: string[] })[] = [...own.map(p => (critMultipliesAll(criticals.effect) ? p : { ...p, once: true as const })), ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && asCheck(solve(attack));
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);

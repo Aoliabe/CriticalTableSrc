@@ -44,11 +44,11 @@ disadvantage, and no exploding dice.
 - **Main die**: d20 · **How many dice**: 1 · the total counts
 - **Advantage and disadvantage**: on
 - **Criticals**:
-  - **A critical from**: 20, with *the sheet may change it* on. A Champion crits on 19.
-  - **Damage of a critical**: roll the dice twice (**Times**: 2)
+  - **Critical when the d20 shows**: 20, with *Use the sheet's range if wider* on. A Champion crits on 19.
+  - **Critical damage**: *Multiply the dice, not bonus or extra*, with **Critical multiplier** at 2
   - A natural 1 always misses, and a natural 20 always hits.
-  - It also multiplies effects' extra damage (Hex, Divine Favor…).
-  - **Every critical puts** and **Damage type on a critical** stay empty: 5e has no such rule. A game where criticals always bleed names its
+  - *Also multiply damage added by effects* is on (Hex, Divine Favor…).
+  - **Effects every critical applies** and **Damage type on a critical** stay empty: 5e has no such rule. A game where criticals always bleed names its
     effect here; an attack with its own on a critical uses its own.
 
 ```json

@@ -651,7 +651,7 @@ export function criticalDamage(damage: string, effect: CritEffect, times: number
   return { roll: most ? `${roll}+${most * (times - 1)}` : roll, times: 1 };
 }
 
-/** Whether a critical multiplies all of an attack's damage, its "Extra damage" too; the other ways add that once. */
+/** Whether a critical multiplies all of an attack's damage, its "Extra damage" and parts added by hand too; the other ways add those once. */
 export const critMultipliesAll = (effect: CritEffect) => effect === "total" || effect === "all";
 
 /** Rollem (Discord) rolls: "[2d20dl1+35 Pancada] [3d6+12 Essência]" → each group's dice and label; "3#d20" repeats a group.
