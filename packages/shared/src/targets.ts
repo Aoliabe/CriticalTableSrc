@@ -250,7 +250,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
-  more?: { dice: string; kind?: string; /** a critical doesn't multiply it (an effect's extra damage) */ once?: true; /** only these targets (tokens) take it: an effect on them adds it */ only?: string[] }[];
+  more?: { dice: string; kind?: string; /** a critical doesn't multiply it (extra damage of the attack or of an effect, as System -> Criticals says) */ once?: true; /** only these targets (tokens) take it: an effect on them adds it */ only?: string[] }[];
   /** an attack that only puts effects on (a net, grease): no damage dice */
   noDamage?: boolean;
   /** what it costs the roller's turn (System -> Turn economy); an action when not said */

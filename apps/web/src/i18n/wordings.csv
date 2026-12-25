@@ -1242,7 +1242,7 @@ gm.actions.do.say,Say,Dizer
 gm.actions.hit,Hit,Acerto
 gm.actions.dice,Dice or formula,Dados ou fórmula
 gm.actions.extra,Extra damage,Dano extra
-gm.actions.extra.hint,"Added once; a critical doesn't multiply it","Somado uma vez; o crítico não multiplica"
+gm.actions.extra.hint,"Added apart; a critical multiplies it if System → Criticals multiplies the total or the bonus","Somado à parte; o crítico o multiplica se Sistema → Críticos multiplicar o total ou o bônus"
 gm.actions.vs,Opposed by,Oposto por
 gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
 gm.actions.noSave,No save,Sem resistência
