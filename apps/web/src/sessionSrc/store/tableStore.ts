@@ -5,6 +5,7 @@ import {
   DEFAULT_SYSTEM, gameLists, withGame, type SaveOutcomeSaid,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
+  forKind, type Exit,
 } from "@criticaltable/shared";
 import type { AttackSetup } from "../../shared/sheet/types";
 import type { Action } from "../../shared/sheet/action";
@@ -88,7 +89,9 @@ export type TableState = {
   mapId: string | null;
   pictures: Picture[];
   walls: Wall[];
-  entrance: Point | null;
+  entrance: Area | null;
+  /** areas that lead to other scenes (only those who run the table get them) */
+  exits: Exit[];
   /** for those who run the table: all maps, and the one the players are at */
   /** the fog of war on it */
   fog: FogMask | null;
@@ -132,8 +135,8 @@ export type TableState = {
   wallTool: WallTool | null;
   wallSnap: WallSnap;
   wallBlocks: WallKind;
-  /** the next click on the table is the scene's entrance */
-  entrancePick: boolean;
+  /** the next drag on the table draws the scene's entrance, or an exit */
+  areaPick: "entrance" | "exit" | null;
   /** the next click on the table puts a light there */
   lightPick: boolean;
   adventureTab: AdventureTab;
@@ -204,8 +207,8 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
-  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", entrancePick: false, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, exits: [], fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
+  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicStopped: false, videosOpen: 0, musicProblem: null, musicError: "",
 }));
@@ -218,6 +221,8 @@ export const isLight = () => isLightTable(get().mode);
 export const mayEdit = (t: Token) => canEditToken(get().role, get().myKey, t);
 const ownerRole = (t: Pick<Token, "owner">) => get().members.find(m => m.k === t.owner)?.role;
 export const kindHere = (t: Pick<Token, "owner" | "character" | "kind">): TokenKind => kindOf(t, ownerRole(t));
+/** The table's resources that tokens of its kind have. */
+export const ownResources = (t: Pick<Token, "owner" | "character" | "kind">): Resource[] => forKind(get().resources, kindHere(t));
 /** A monster, or an NPC. */
 export const isMonsterHere = (t: Token) => kindHere(t) !== "pc";
 /** It may have a sheet made just for it, which goes with it. */
@@ -239,8 +244,8 @@ export function setTokens(tokens: Record<string, Token>) {
 export function enterMap(m: MapState) {
   const grid = measured(m.grid ? cleanGrid(m.grid) : DEFAULT_GRID, get().system.measures);
   set(s => ({
-    mapId: m.id, pictures: m.pictures ?? [], walls: m.walls ?? [], entrance: m.entrance ?? null, fight: m.fight, fog: unpackFog(m.fog), shades: unpackShades(m.shades), light: m.light, lights: m.lights ?? [], drawings: m.drawings, eyes: m.eyes, grid, pointed: null, targets: [],
-    ...(s.mapId === m.id ? {} : { map: { x: 0, y: 0, w: 0, h: 0 }, picked: null, moving: false, entrancePick: false, lightPick: false }),
+    mapId: m.id, pictures: m.pictures ?? [], walls: m.walls ?? [], entrance: m.entrance ?? null, exits: m.exits ?? [], fight: m.fight, fog: unpackFog(m.fog), shades: unpackShades(m.shades), light: m.light, lights: m.lights ?? [], drawings: m.drawings, eyes: m.eyes, grid, pointed: null, targets: [],
+    ...(s.mapId === m.id ? {} : { map: { x: 0, y: 0, w: 0, h: 0 }, picked: null, moving: false, areaPick: null, lightPick: false }),
   }));
   setTokens(Object.fromEntries(m.tokens.map(t => [t.id, t])));
 }
@@ -266,13 +271,13 @@ export const openChat = (open: boolean) => set(s => ({ chatOpen: open, unread: o
 /** Where tokens are added and their details shown: the Game master panel for those who run the table, Adventure for others. */
 const tokenSide = (role: Role): Side => (seesHidden(role) ? "master" : "adventure");
 export const openSide = (side: Side | null) => set(s => ({ side, details: side === tokenSide(s.role) ? s.details : null }));
-export const pickFogTool = (fogTool: FogTool | null) => { if (get().fogTool !== fogTool) set(fogTool ? { fogTool, tool: null, wallTool: null, entrancePick: false, lightPick: false } : { fogTool }); };
-export const pickTool = (tool: Tool | null) => { if (get().tool !== tool) set(tool ? { tool, fogTool: null, wallTool: null, entrancePick: false, lightPick: false } : { tool }); };
-export const pickWallTool = (wallTool: WallTool | null) => { if (get().wallTool !== wallTool) set(wallTool ? { wallTool, tool: null, fogTool: null, entrancePick: false, lightPick: false } : { wallTool }); };
-/** The next click on the table says where players come in. */
-export const pickEntrance = (entrancePick: boolean) => set(entrancePick ? { entrancePick, tool: null, fogTool: null, wallTool: null, lightPick: false } : { entrancePick });
+export const pickFogTool = (fogTool: FogTool | null) => { if (get().fogTool !== fogTool) set(fogTool ? { fogTool, tool: null, wallTool: null, areaPick: null, lightPick: false } : { fogTool }); };
+export const pickTool = (tool: Tool | null) => { if (get().tool !== tool) set(tool ? { tool, fogTool: null, wallTool: null, areaPick: null, lightPick: false } : { tool }); };
+export const pickWallTool = (wallTool: WallTool | null) => { if (get().wallTool !== wallTool) set(wallTool ? { wallTool, tool: null, fogTool: null, areaPick: null, lightPick: false } : { wallTool }); };
+/** The next drag on the table says where players come in, or go out. */
+export const pickArea = (areaPick: "entrance" | "exit" | null) => set(areaPick ? { areaPick, tool: null, fogTool: null, wallTool: null, lightPick: false } : { areaPick });
 /** The next click on the table puts a light there. */
-export const pickLight = (lightPick: boolean) => set(lightPick ? { lightPick, tool: null, fogTool: null, wallTool: null, entrancePick: false } : { lightPick });
+export const pickLight = (lightPick: boolean) => set(lightPick ? { lightPick, tool: null, fogTool: null, wallTool: null, areaPick: null } : { lightPick });
 export const pickPicture = (picked: string | null) => set(s => (s.picked === picked ? {} : { picked, moving: picked ? s.moving : false }));
 /** The scene panel, at that tab. */
 export const openSceneTab = (sceneTab: SceneTab) => {

@@ -3,7 +3,7 @@
 // yours, or an empty one made from the table's model sheet. With no picture, it's one of the chickens. The master may place several
 // at once (numbered; with a sheet, each copy is its own character).
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_CROP, LIMITS, TOKEN_KINDS, type Character, type Crop, type ResourceValue, type TokenKind } from "@criticaltable/shared";
+import { DEFAULT_CROP, LIMITS, TOKEN_KINDS, forKind, type Character, type Crop, type ResourceValue, type TokenKind } from "@criticaltable/shared";
 import { isPicture, tooBigToMove } from "../../../shared/filetype";
 import { libFile } from "../../../shared/libCache";
 import { api } from "../../../shared/api";
@@ -172,7 +172,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       }
       const [dx, dy] = blockSpot(i, n, form.size), spot = i && grid ? step(grid, { size: form.size }, first, dx, dy) : first;
       await addToken(pic.file, pic.lib, {
-        ...rest, character: mine, name: each, crop: editor.current?.getCrop() ?? DEFAULT_CROP, x: spot.x, y: spot.y,
+        ...rest, res: Object.fromEntries(forKind(table.getState().resources, is).flatMap(r => (rest.res[r.id] ? [[r.id, rest.res[r.id]!]] : []))), character: mine, name: each, crop: editor.current?.getCrop() ?? DEFAULT_CROP, x: spot.x, y: spot.y,
         ...(mayHide ? { kind: is, ...(theirs ? { owner } : hidden ? { hidden } : {}) } : {}),
       });
     }
@@ -232,7 +232,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       <label>{t("token.sizeGrid")} <SizeSelect className="td-size" size={form.size} name={form.sizeName} onPick={set} /></label>
       <div className="td-res-wrap">
         <span className="td-label">{t("common.resources")}</span>
-        <div className="td-res"><ResourceRows values={form.res} onSave={(id, v) => setForm(f => ({ ...f, res: { ...f.res, [id]: v } }))} /></div>
+        <div className="td-res"><ResourceRows values={form.res} kind={is} onSave={(id, v) => setForm(f => ({ ...f, res: { ...f.res, [id]: v } }))} /></div>
       </div>
       <label>{t("sessions.notes")} <textarea className="session-input-text td-notes" rows={3} maxLength={LIMITS.tokenNotes} placeholder={t("token.optional")}
                              value={form.notes} onChange={e => set({ notes: e.target.value })} /></label>

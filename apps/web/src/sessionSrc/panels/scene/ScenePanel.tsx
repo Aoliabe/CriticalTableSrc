@@ -62,7 +62,7 @@ export function ScenePanel() {
             <>
               <Section id="scene-list" title={t("scene.scenes")} icon={sceneIcon}><Maps /></Section>
               <Section id="gm-grid" title={t("gm.grid")} icon={gridIcon} wake={gridAsked} onAwake={() => table.setState({ gridAsked: false })}><MapDrop /><GridTab /></Section>
-              <Section id="scene-entrance" title={t("scene.entrance")}><Entrance /></Section>
+              <Section id="scene-entrance" title={t("scene.entranceExits")}><Entrance /></Section>
             </>
           )}
           {open && tab === "maps" && <SceneMaps />}

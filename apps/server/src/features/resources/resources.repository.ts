@@ -1,14 +1,18 @@
 // resources.repository.ts — which resources the tokens of a session track.
-import type { Resource } from "@criticaltable/shared";
+import { someKinds, type Resource } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 
 /** A resource to save; no id when it's new. */
 export type ResourceEntry = Omit<Resource, "id"> & { id: number | null };
 
+/** "monster" or "pc,npc"; null: every kind. */
+const kindsOut = (r: ResourceEntry) => r.for?.join(",") ?? null;
+const kindsIn = (text: string | null) => { const kinds = someKinds(text?.split(",")); return kinds ? { for: kinds } : {}; };
+
 const read = async (db: Db, sessionId: string): Promise<Resource[]> =>
   (await db.rows(
-    "SELECT resource_id, name, color, kind, targetable, pinned, to_sheet FROM session_resource_types WHERE session_id = ? ORDER BY sort_order, resource_id",
-    [sessionId])).map(r => ({ id: r.resource_id, name: r.name, color: r.color, kind: r.kind === "value" ? "value" : "bar", target: !!r.targetable, pinned: !!r.pinned, sheet: !!r.to_sheet }));
+    "SELECT resource_id, name, color, kind, targetable, pinned, to_sheet, for_kinds FROM session_resource_types WHERE session_id = ? ORDER BY sort_order, resource_id",
+    [sessionId])).map(r => ({ id: r.resource_id, name: r.name, color: r.color, kind: r.kind === "value" ? "value" : "bar", target: !!r.targetable, pinned: !!r.pinned, sheet: !!r.to_sheet, ...kindsIn(r.for_kinds) }));
 
 export const createResourceRepository = (db: Db) => ({
   list: (sessionId: string) => read(db, sessionId),
@@ -33,12 +37,12 @@ export const createResourceRepository = (db: Db) => ({
       for (const [i, r] of list.entries()) {
         if (r.id !== null && current.has(r.id))
           await tx.run(
-            "UPDATE session_resource_types SET name = ?, color = ?, kind = ?, targetable = ?, pinned = ?, to_sheet = ?, sort_order = ? WHERE resource_id = ? AND session_id = ?",
-            [r.name, r.color, r.kind, r.target ? 1 : 0, r.pinned ? 1 : 0, r.sheet ? 1 : 0, i, r.id, sessionId]);
+            "UPDATE session_resource_types SET name = ?, color = ?, kind = ?, targetable = ?, pinned = ?, to_sheet = ?, for_kinds = ?, sort_order = ? WHERE resource_id = ? AND session_id = ?",
+            [r.name, r.color, r.kind, r.target ? 1 : 0, r.pinned ? 1 : 0, r.sheet ? 1 : 0, kindsOut(r), i, r.id, sessionId]);
         else
           await tx.run(
-            "INSERT INTO session_resource_types (session_id, name, color, kind, targetable, pinned, to_sheet, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [sessionId, r.name, r.color, r.kind, r.target ? 1 : 0, r.pinned ? 1 : 0, r.sheet ? 1 : 0, i]);
+            "INSERT INTO session_resource_types (session_id, name, color, kind, targetable, pinned, to_sheet, for_kinds, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [sessionId, r.name, r.color, r.kind, r.target ? 1 : 0, r.pinned ? 1 : 0, r.sheet ? 1 : 0, kindsOut(r), i]);
       }
     });
   },

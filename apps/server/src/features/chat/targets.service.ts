@@ -26,7 +26,7 @@ import { replay, roll } from "./dice";
 export type TargetNeeds = {
   scenes: SceneStore;
   sight: Pick<SightService, "sees" | "lit" | "partySees">;
-  views: Pick<TokenViews, "tell">;
+  views: Pick<TokenViews, "tell" | "resourcesOf">;
   board: Board;
   repo: ChatRepository;
   resources(sessionId: string): Promise<Resource[]>;
@@ -63,15 +63,17 @@ function defensesOf(rules: TargetRules, all: Resource[], asked: unknown, express
 }
 /**
  * A target's value of the defense; one without it is compared to the table's first defense instead (`against` names it).
- * `guard`: what a reaction adds to it (Armadura arcana).
+ * `guard`: what a reaction adds to it (Armadura arcana). `its`: the resources tokens of its kind have.
  */
-function defenseValue(t: Token, defense: Resource, first: Resource | undefined, guard = 0): { value: number | null; against?: string } {
-  const of = (r: Resource) => { const x = t.res[r.id], v = x?.v ?? x?.m ?? null; return v === null ? null : v + guard; };
+function defenseValue(t: Token, its: Resource[], defense: Resource, first: Resource | undefined, guard = 0): { value: number | null; against?: string } {
+  const of = (r: Resource) => { const x = its.some(k => k.id === r.id) ? t.res[r.id] : undefined, v = x?.v ?? x?.m ?? null; return v === null ? null : v + guard; };
   const value = of(defense);
   if (value !== null || !first || first.id === defense.id) return { value };
   const instead = of(first);
   return instead === null ? { value } : { value: instead, against: first.name };
 }
+/** Of the resources a roll changes (ids), those a target has; one with none of them is still hit (the roll's effects go on it), by the first. */
+const hitOn = (res: number[], its: Resource[]) => { const own = res.filter(id => its.some(r => r.id === id)); return own.length ? own : res.slice(0, 1); };
 /** What of the roller's own makes the attack better, and worse (its effects, and what it picked). */
 function luckAsked(raw: any): Lucks {
   const n = (v: unknown) => Math.round(clampNumber(Number(v) || 0, 0, 20, 0));
@@ -200,7 +202,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
   const asking = new WeakMap<Targeted, Asking[]>();
   /** Asks them in the chat, a message each: what they do waits for the save, then goes on by itself. Returns the messages' ids. */
   async function ask(sessionId: string, scene: Scene, list: Asking[]): Promise<number[]> {
-    const all = await resources(sessionId), { system, active } = await scenes.table(sessionId), book = playEffects(system), ids: number[] = [];
+    const { all, named } = await views.resourcesOf(sessionId), { system, active } = await scenes.table(sessionId), book = playEffects(system), ids: number[] = [];
     const find = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase());
     const res = all.find(r => r.target);
     for (const { bearer, saver, ask: { from, x }, damage } of list) {
@@ -212,7 +214,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         way: "heal", amount: 0, noDamage: true, applied: false, map: scene.id,
         hits: [{ token: s.id, name: nameOfToken(s), res: res?.id ?? 0, resName: res?.name ?? "", ...(unseen(s) ? { hidden: true as const } : {}) }],
         ...(put ? { effects: [{ name: put.name, turns: put.turns, ...(put.until ? { until: put.until } : {}), ...(put.vars ? { vars: put.vars } : {}), ...(put.texts ? { texts: put.texts } : {}), ...(put.dc !== undefined ? { dc: put.dc } : {}) }] } : {}),
-        save: { name: x.save.name, dc: triggerDc(x.save, from, b, all, damage), onSuccess: "none", effects: "none", ask: [s.id], auto: true },
+        save: { name: x.save.name, dc: triggerDc(x.save, from, b, named(b), damage), onSuccess: "none", effects: "none", ask: [s.id], auto: true },
         act: { token: b.id, id: from.id, name: what, ...(from.by ? { by: from.by } : {}), ...(x.count ? { count: x.count } : {}), ...(x.end ? { end: true as const } : {}),
           ...(x.remove?.length ? { remove: x.remove } : {}), ...(x.save.made ? { made: true as const } : {}) },
       };
@@ -268,7 +270,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
    */
   async function pay(sessionId: string, scene: Scene, t: Token, by: string, costs: Cost[], selves: TableEffect[], effects: RollEffect[], what: string, area?: string, hold?: Hold, cast?: string, joins = false): Promise<string | undefined> {
     if (hold && !joins) await fight?.makeRoom(sessionId, scene, t, hold.name);
-    const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
+    const all = (await views.resourcesOf(sessionId)).named(t), book = playEffects((await scenes.table(sessionId)).system);
     const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     let b = { res: { ...t.res }, effects: [...(t.effects ?? [])] };
     for (const [id, n] of sums(costsWithin(costs, t.res))) if (n) b.res[id] = { ...b.res[id]!, v: valueOf(b.res[id]) - n };
@@ -319,14 +321,16 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (!d) touched.set(token.id, d = { res: { ...token.res }, effects: [...(token.effects ?? [])] });
       return d;
     };
-    const all = await resources(sessionId), book = playEffects((await scenes.table(sessionId)).system);
+    // a resource that isn't for a token's kind is left alone on it
+    const { all, of: ownOf, named: allOf } = await views.resourcesOf(sessionId), book = playEffects((await scenes.table(sessionId)).system);
+    const has = (token: Token, h: Hit) => ownOf(token).some(r => r.id === h.res);
     // an effect's stacking group: of the rules effects of one group give, only the biggest of each kind counts
     const groupOf = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase())?.group;
     const find = (name: string) => book.find(e => e.name.toLowerCase() === name.toLowerCase());
     // what goes into the sheets: the hits (and armor slots), an effect's once-only heals; not what effects give while they last
     const sheets = new Map<string, SheetChange>();
     const snap = () => { for (const [id, d] of touched) sheets.set(id, sheetChange(scene.tokens.get(id)!.res, d.res, all)); };
-    const named = (name: string) => all.find(r => r.name.toLowerCase() === name.toLowerCase());
+    const named = (name: string, list = all) => list.find(r => r.name.toLowerCase() === name.toLowerCase());
     const soakAt = (h: Hit) => rules.soak.findIndex(n => n.toLowerCase() === h.resName.toLowerCase());
     const amounts = new Map<Hit, number>();             // what each hit takes, once its token's share went through the order
     // what keeps its effects going may be over by now (its caster fell while the targets rolled): then none goes on
@@ -338,7 +342,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       for (const id of new Set(t.hits.map(h => h.token))) {
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id && lands(t, h));
         if (!token || !mine.length) continue;
-        const h = mine[0]!, look = (n: string) => { const r = named(n); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
+        const own = ownOf(token), h = mine[0]!, look = (n: string) => { const r = named(n, own); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
         const worded = rulesWithWords(rules.rules, token.effects), kindsOf = (kinds: string[]) => rulesFor(worded, token.effects, kinds, look, groupOf);
         const part = (amount: number, max: number | undefined, kinds: string[], k: number) =>
           ruled(Math.floor(amount * k), max === undefined ? undefined : Math.floor(max * k), t.way, kindsOf(kinds), rules.order);
@@ -356,7 +360,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const lower = pieces.reduce((n, p) => n + (does === "off" ? marked(p) : does === "step" ? marked(p, 1) : marked(armorCut(p, does, rules.armorBy, look))), 0);
           share = plain;
           if (lower < plain && !rules.armor) share = lower;                          // nothing to spend: always on
-          else if (lower < plain && armor) {
+          else if (lower < plain && armor && own.includes(armor)) {
             const slots = draft(token).res[armor.id], left = slots ? slots.v ?? slots.m ?? 0 : 0;
             const asked = mine.some(x => x.armor === "used"), way = kindOf(token, await roleOf(sessionId, token.owner)) === "pc" ? rules.armorPc : rules.armorNpc;
             if (left > 0 && (asked || way === "auto")) {
@@ -374,7 +378,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (t.way === "hurt") hurt.set(id, share);
         const ordered = mine.filter(x => soakAt(x) >= 0).sort((a, b) => soakAt(a) - soakAt(b));
         for (const x of mine) if (soakAt(x) < 0) amounts.set(x, share);
-        spread(share, t.way, ordered.map(x => token.res[x.res]?.v ?? token.res[x.res]?.m ?? null)).forEach((n, i) => amounts.set(ordered[i]!, n));
+        spread(share, t.way, ordered.map(x => (has(token, x) ? token.res[x.res]?.v ?? token.res[x.res]?.m ?? null : null))).forEach((n, i) => amounts.set(ordered[i]!, n));
       }
     }
     for (const h of t.hits) {
@@ -383,7 +387,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const d = draft(token), now = d.res[h.res];
       if (on && !lands(t, h)) { hits.push({ ...h, delta: 0 }); continue; }
       if (on) {
-        const next = afterHit(now, t.way, amounts.get(h) ?? 0), { armor: _a, react, ...plain } = h, a = armorOf.get(h.token);
+        const next = afterHit(has(token, h) ? now : undefined, t.way, amounts.get(h) ?? 0), { armor: _a, react, ...plain } = h, a = armorOf.get(h.token);
         if (next) d.res[h.res] = next;
         hits.push({ ...plain, ...(a ? { armor: a } : {}), ...(react && !unpaid.has(h.token) ? { react } : {}), delta: next ? (next.v ?? 0) - valueOf(now) : 0 });
       } else {
@@ -397,7 +401,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // attacker), then as it hurts them (concentration); a saving throw they ask for comes after the roll's message
       const attacker = t.roller ? scene.tokens.get(t.roller) : undefined;
       const acts = (token: Token, when: "hit" | "missed" | "damage", other: Token | undefined, damage?: number) => {
-        const d = draft(token), f = fire(d, when, find, all);
+        const d = draft(token), f = fire(d, when, find, allOf(token));
         d.res = f.res; d.effects = f.effects;
         if (f.was.length) fired.push({ token: token.id, was: f.was });
         for (const a of f.asks) { const saver = a.x.put ? other : token; if (saver) asks.push({ bearer: token.id, saver: saver.id, ask: a, ...(damage ? { damage } : {}) }); }
@@ -407,7 +411,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const e = triggered(p.name, p.from, find(p.name), crypto.randomUUID(), dice => roll(dice).total);
           e.src = token.id;
           if (e.turns !== null && scene.fight.turn === other!.id) e.fresh = true;
-          const b = putWith(a, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+          const b = putWith(a, e, find, allOf(other!), () => crypto.randomUUID(), undefined, LIMITS.effects);
           a.res = b.res; a.effects = b.effects;
           if (b.off.length) fired.push({ token: other!.id, was: b.off });
           if (b.put[0]) placed.push({ token: other!.id, id: b.put[0].id });
@@ -423,7 +427,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // a saving throw an effect asked for came out so: what it does to that effect, unless it's gone since
       const does = t.act && t.hits.some(h => lands(t, h) && !escapes(t, h)) ? t.act : undefined, bearer = does && scene.tokens.get(does.token);
       if (does && bearer?.effects?.some(e => e.id === does.id)) {
-        const d = draft(bearer), f = act({ ...d, was: [], off: [], said: [] }, d.effects.find(e => e.id === does.id)!, [does], find, all);
+        const d = draft(bearer), f = act({ ...d, was: [], off: [], said: [] }, d.effects.find(e => e.id === does.id)!, [does], find, allOf(bearer));
         d.res = f.res; d.effects = f.effects;
         if (f.was.length) fired.push({ token: bearer.id, was: f.was });
         if (f.off.length) did.push({ token: bearer.id, off: [...new Set(f.off.map(e => (e.id === does.id ? does.name : e.name)))] });
@@ -440,7 +444,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const d = draft(token), once = sheets.get(id) ?? {}, off: Effect[] = [], blocked: { name: string; by: string }[] = [];
         sheets.set(id, once);
         // what it ends goes first: a cure that leaves a blessing
-        if (ends) { const b = takeCalled(d, ends, find, all); d.res = b.res; d.effects = b.effects; off.push(...b.off); }
+        if (ends) { const b = takeCalled(d, ends, find, allOf(token)); d.res = b.res; d.effects = b.effects; off.push(...b.off); }
         for (const e of put) {
           const others = d.effects.filter(x => x.name.toLowerCase() !== e.name.toLowerCase());
           if (others.length >= LIMITS.effects) continue;
@@ -450,7 +454,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           const effect: Effect = { id: crypto.randomUUID(), name: e.name, turns: until ? null : e.turns, by: t.act ? t.act.by ?? "" : by, ...(until ? { until } : {}), ...(e.vars ? { vars: e.vars } : {}),
             ...(t.roller && !t.act ? { src: t.roller } : {}), ...(t.act && !until && e.turns !== null && scene.fight.turn === id ? { fresh: true as const } : {}), ...(e.texts ? { texts: e.texts } : {}), ...(t.within ? { within: t.within } : {}), ...(t.held ? { held: t.held } : {}), ...(e.dc !== undefined ? { dc: e.dc } : {}) };
           // it may turn into another (on repeat), and bring others along; undoing the roll takes it off, and they go with it
-          const b = putWith(d, effect, find, all, () => crypto.randomUUID(), once, LIMITS.effects, "with" in e ? e.with : undefined);
+          const b = putWith(d, effect, find, allOf(token), () => crypto.randomUUID(), once, LIMITS.effects, "with" in e ? e.with : undefined);
           d.res = b.res; d.effects = b.effects;
           off.push(...b.off);
           if (b.put[0]) placed.push({ token: id, id: b.put[0].id }); else if (b.by) blocked.push({ name: e.name, by: b.by.name });
@@ -536,7 +540,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
   async function reach(seat: Seat, scene: Scene, t: Token, aim: AreaAim) {
     const m = await repo.one(seat.sessionId, aim.msg), was = m?.result?.targeted;
     if (!m || !was) return;
-    const table = await scenes.table(seat.sessionId), rules = table.system.targets, all = await resources(seat.sessionId);
+    const table = await scenes.table(seat.sessionId), rules = table.system.targets, { all, of: ownOf } = await views.resourcesOf(seat.sessionId);
     const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
     // compared to the defense the roll was against (it was kept with it)
     const { defense, first } = was.attack && !was.vs ? defensesOf(rules, all, was.attack.defense, was.attack.expression) : { defense: undefined, first: undefined };
@@ -554,11 +558,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     }
     const outcome = (): Pick<Hit, "outcome" | "times" | "against"> => {
       if (!mine || was.vs || (!defense && !goalIn(mine.expression))) return {};
-      const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects)) : { value: null, against: undefined }, also = against ? { against } : {};
+      const { value, against } = defense ? defenseValue(t, ownOf(t), defense, first, guardOf(t.effects)) : { value: null, against: undefined }, also = against ? { against } : {};
       const shown = mine.parts ? naturalOf({ parts: mine.parts } as Roll, table.system.rolls) : null;
       return { ...judge(mine, shown, mine.natural !== undefined, aim.times ?? table.system.criticals.times, value, !!defense, table.system), ...also };
     };
-    const hits: Hit[] = aim.res.filter(r => usable.has(r)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));
+    const hits: Hit[] = hitOn(aim.res.filter(r => usable.has(r)), ownOf(t)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcome(), ...(unseen(t) ? { hidden: true as const } : {}) }));
     if (!hits.length) return;
     const { placed: _p, armored: _a, ...plain } = was;
     let targeted: Targeted = { ...plain, ...(mine ? { attack: mine } : {}), hits, applied: false, entered: true, map: scene.id };
@@ -600,11 +604,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // an attack with no targets: its test and damage are rolled and shown (a critical on its own), nothing is changed
       const alone = !tokens.length && !later.length && !(area && raw.anyone === true);
       if (alone && !(way === "hurt" && textOf(raw.attack).trim() && !vsAsked(raw.vs).length)) throw notFound("Pick a target first");
-      const all = await resources(seat.sessionId);
+      const { all, of: ownOf } = await views.resourcesOf(seat.sessionId);
       // what it costs the roller's token, now (and each of its turns while it lasts)
       const roller = scene.tokens.get(textOf(raw.roller));
       const mayPay = !!roller && (runsTable(seat.role) || canEditToken(seat.role, key, roller));
-      const costs = costsOf(raw.costs, all);
+      const costs = costsOf(raw.costs, roller ? ownOf(roller) : all);
       if (costs.length && !mayPay) throw invalid("Pick your token to pay for it");
       // no limit for those who run the table: it pays what it has
       const pays = roller ? costsWithin(costs, roller.res) : [];
@@ -696,7 +700,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const outcome = (t: Token): Pick<Hit, "outcome" | "times" | "chance" | "against" | "net"> => {
         if (!attack || vs.length) return {};
         const at = netOf(t), swing = levels!.get(at)!, its = threat(swing);
-        const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects)) : { value: null };
+        const { value, against } = defense ? defenseValue(t, ownOf(t), defense, first, guardOf(t.effects)) : { value: null };
         // a natural 1 misses even a token with no defense
         const own = at !== net ? { net: at } : {}, was: Pick<Hit, "outcome" | "times" | "against" | "net"> = { ...judge(swing, its.shown, its.threatened, times, value, !!defense, system), ...(against ? { against } : {}), ...own };
         const o = was.outcome;
@@ -730,7 +734,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const crits = [own, ...outcomes.values()].some(o => o.outcome === "crit");
       const critRoll = crit?.dice && !noDamage && crits ? roll(crit.dice, true) : null;
       if (critRoll?.goal) throw invalid("That's not damage or healing");
-      const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
+      const hits: Hit[] = tokens.flatMap(t => hitOn(res, ownOf(t)).map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
       const within = area && effects.length && raw.inside === true ? area.id : undefined;
       let targeted: Targeted = { way, amount: Math.max(0, result.total), hits, applied: false, map: scene.id, ...(effects.length ? { effects } : {}), ...(remove.length ? { remove } : {}), ...(within ? { within } : {}),
@@ -795,7 +799,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         // (at the levels it had, better or worse: the same new dice for all its targets)
         const net = was.attack?.net ?? 0, levels = was.attack ? atLevels(was.attack.base ?? was.attack.expression, [net, ...was.hits.map(h => h.net ?? net)], system.rolls) : null;
         const attack = levels?.get(net) ?? null, crit = was.attack?.crit ?? null;
-        const { defense, first } = attack && !was.vs ? defensesOf(rules, await resources(seat.sessionId), was.attack!.defense, attack.expression) : { defense: undefined, first: undefined };
+        const { all, of: ownOf } = await views.resourcesOf(seat.sessionId);
+        const { defense, first } = attack && !was.vs ? defensesOf(rules, all, was.attack!.defense, attack.expression) : { defense: undefined, first: undefined };
         const threat = (r: Roll) => threatOf(r, crit, system.rolls, !!defense || r.goal?.op === "<=");
         const times = crit?.times ?? system.criticals.times;
         const outcomes = new Map<string, Pick<Hit, "outcome" | "times" | "chance" | "against" | "opposed">>();
@@ -806,7 +811,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           // an opposed roll: what its targets answered stays, compared to the new test
           if (was.vs) { const o = h.opposed; outcomes.set(h.token, o ? opposedHit({ ...was, attack: { ...was.attack!, expression: attack.expression, total: attack.total } }, o, rules.ties) : {}); continue; }
           // a reaction that raised its defense still counts
-          const { value, against } = defense ? defenseValue(t, defense, first, guardOf(t.effects, was.hits.find(x => x.token === h.token && x.react)?.react)) : { value: null };
+          const { value, against } = defense ? defenseValue(t, ownOf(t), defense, first, guardOf(t.effects, was.hits.find(x => x.token === h.token && x.react)?.react)) : { value: null };
           const swing = levels!.get(h.net ?? net)!, its = threat(swing);
           const got: Pick<Hit, "outcome" | "times" | "chance" | "against"> = { ...judge(swing, its.shown, its.threatened, times, value, !!defense, system), ...(against ? { against } : {}) };
           const o = got.outcome;
@@ -916,13 +921,13 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (!runsTable(seat.role) && !canEditToken(seat.role, key, tk)) throw forbidden("That token isn't yours");
         const was = t.hits.find(h => h.token === token && h.react)?.react;
         if (was && was.name.toLowerCase() !== name.toLowerCase()) throw invalid(`It used ${was.name} already`);
-        const system = table.system, rules = system.targets, all = await resources(seat.sessionId);
+        const system = table.system, rules = system.targets, { all, of: ownOf } = await views.resourcesOf(seat.sessionId);
         const { defense, first } = t.attack && !t.vs ? defensesOf(rules, all, t.attack.defense, t.attack.expression) : { defense: undefined, first: undefined };
         const guarding = (was ?? { does }).does === "defense";
         if (guarding && (!t.attack || !defense || t.vs)) throw invalid("That roll has no attack to raise a defense against");
         let react: HitReact | undefined;
         if (!was) {
-          const asked = costsOf(raw.costs, all).map(({ res, n }) => ({ res, n })), pays = costsWithin(asked, tk.res);
+          const asked = costsOf(raw.costs, ownOf(tk)).map(({ res, n }) => ({ res, n })), pays = costsWithin(asked, tk.res);
           const costs = pays.filter(c => c.n);                    // what's given back if it's taken off
           if (!runsTable(seat.role) && pays.some((c, i) => c.n < asked[i]!.n)) throw invalid("Your token hasn't enough to pay for it");
           const n = does !== "half" ? Math.round(clampNumber(raw.n, 0, 9999, 0)) : undefined;
@@ -945,7 +950,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const judged = (h: Hit): Pick<Hit, "outcome" | "times" | "chance"> => {
           const { outcome, times, chance } = h, same = { ...(outcome ? { outcome } : {}), ...(times ? { times } : {}), ...(chance ? { chance } : {}) };
           if (!guarding || !t.attack || !defense || (chance && chance.rolled <= chance.of)) return same;
-          const { value } = defenseValue(tk, defense, first, guardOf(tk.effects, react));
+          const { value } = defenseValue(tk, ownOf(tk), defense, first, guardOf(tk.effects, react));
           const swing = attackFor(t.attack, h), shown = naturalOf({ parts: swing.parts } as Roll, system.rolls);
           const o = judge(swing, shown, swing.natural !== undefined, t.attack.crit?.times ?? system.criticals.times, value, true, system);
           return { ...o, ...(chance ? { chance } : {}) };

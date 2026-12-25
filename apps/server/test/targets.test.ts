@@ -1154,3 +1154,13 @@ describe("effects ended by a roll, and immunity", () => {
     expect(last().result.targeted.did).toEqual([{ token: orc.id, off: ["Hexed"] }]);
   });
 });
+
+describe("a resource only some kinds have", () => {
+  it("isn't hurt on a token of another kind", async () => {
+    const { gm, t, res, orc, nor } = await party();
+    const { resources } = await gm.ask("resources:list", { session_id: t }, "resources:data") as { resources: any[] };
+    expect(await gm.ack("resources:save", { session_id: t, resources: resources.map(r => (r.id === res ? { ...r, for: ["monster"] } : r)) })).toEqual({ ok: true });
+    await gm.ack("chat:target", { way: "hurt", dice: "3", targets: [orc.id, nor.id], resources: [res] });
+    expect([await hp(gm, t, orc.id, res), await hp(gm, t, nor.id, res)]).toEqual([17, 5]);
+  });
+});

@@ -1,14 +1,14 @@
 // sceneTools.ts — what those who run the table do to a scene with the mouse: move and resize its maps (the Maps tab) and objects (the Objects tab), draw and
-// erase walls (the Perception tab), and say where players come in. The left button acts; the others, and the wheel, move and
+// erase walls (the Perception tab), and draw where players come in and go out. The left button acts; the others, and the wheel, move and
 // zoom the table as always. Escape stops. Moved maps and the line tool's walls catch the grid; Alt lets them go anywhere.
 import { cleanGrid, distanceToWall, followPicture, isObject, roundCell, runsTable, simplifyStroke, type MapLight, type Picture, type Point, type Wall } from "@criticaltable/shared";
 import { toast } from "../../shared/notice";
-import { changePicture, setEntrance, setLights } from "../store/actions";
+import { changePicture, setEntrance, setExits, setLights } from "../store/actions";
 import { cutWalls, drawWalls, eraseWalls, redoWalls, undoWalls } from "../store/wallHistory";
-import { pickEntrance, pickLight, pickPicture, pickWallTool, table } from "../store/tableStore";
+import { pickArea, pickLight, pickPicture, pickWallTool, table } from "../store/tableStore";
 import { onView, tablePoint, zoom } from "./camera";
 import { cellOf, onGrid } from "./cells";
-import { wallPoint } from "./fog/snap";
+import { fogRect, wallPoint } from "./fog/snap";
 import { boxOf } from "./map";
 import { t as tr } from "../../i18n/i18n";
 
@@ -18,13 +18,15 @@ const SMALLEST = 16;               // table pixels on a map's shorter side
 const CLICK_PX = 4;                // moved less than this: a click
 
 let overlay: SVGSVGElement, wallLines: SVGGElement, frame: SVGRectElement, corners: SVGRectElement[] = [];
-let preview: SVGPathElement, dot: SVGCircleElement, door: SVGGElement, lightMarks: SVGGElement;
+let preview: SVGPathElement, dot: SVGCircleElement, wayRect: SVGRectElement, lightMarks: SVGGElement;
 /** a light being dragged: where it was */
 let lightDrag: MapLight | null = null;
 let last: Point | null = null;
 /** where the line tool's next wall begins */
 let chain: Point | null = null;
 let stroke: Point[] | null = null;
+/** where the entrance or the exit being drawn began */
+let areaFrom: Point | null = null;
 /** the eraser's (or the remove tool's) drag, while it lasts: what it erases is one step to undo */
 let erasing: object | null = null;
 /** Alt held, at the last press or move: nothing catches the grid */
@@ -87,10 +89,13 @@ function paint() {
     });
     overlay.classList.toggle("moving", s.moving);
   }
-  // where players come in
-  const at = s.entrance;
-  door.style.display = at && runs() && s.side === "scene" ? "" : "none";
-  if (at) door.setAttribute("transform", `translate(${at.x} ${at.y}) scale(${1 / zoom()})`);
+  // where players come in or go out, while it's drawn (engine/passages.ts has those that are there)
+  wayRect.style.display = areaFrom && last && s.areaPick ? "" : "none";
+  if (areaFrom && last && s.areaPick) {
+    const a = drawnArea(areaFrom, last);
+    wayRect.setAttribute("class", s.areaPick === "entrance" ? "way-in" : "way-out");
+    Object.entries({ x: a.x, y: a.y, width: a.w, height: a.h }).forEach(([k, v]) => wayRect.setAttribute(k, String(v)));
+  }
   // what a tool would do
   preview.setAttribute("d", "");
   dot.style.display = "none";
@@ -102,7 +107,12 @@ function paint() {
   }
   if (tool === "brush" && stroke && stroke.length > 1) preview.setAttribute("d", `M${stroke.map(q => `${q.x} ${q.y}`).join("L")}`);
   if ((tool === "eraser" || tool === "remove") && last) showDot(last, eraserRadius());
-  if ((s.entrancePick || s.lightPick) && last) showDot(last, 6 / zoom());
+  if (((s.areaPick && !areaFrom) || s.lightPick) && last) showDot(last, 6 / zoom());
+}
+/** Whole cells, as the fog's rectangle; as it is, with Alt. */
+function drawnArea(from: Point, to: Point): Box {
+  const { a, b } = fogRect(cleanGrid(table.getState().grid), from, to, alt);
+  return { x: Math.round(a.x), y: Math.round(a.y), w: Math.round(b.x - a.x), h: Math.round(b.y - a.y) };
 }
 /** The light whose middle is under that point, in the Perception tab. */
 function lightAt(p: Point): MapLight | undefined {
@@ -147,6 +157,7 @@ function eraseAt(p: Point) {
 
 function down(e: MouseEvent) {
   if (!runs()) return;
+  if ((e.target as Element | null)?.closest?.(".passage-head")) { pressed = null; return; }      // an exit's drop-down
   pressed = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
   const s = table.getState(), p = tablePoint(e.clientX, e.clientY);
   last = p;
@@ -154,7 +165,7 @@ function down(e: MouseEvent) {
   const take = () => { e.preventDefault(); e.stopImmediatePropagation(); (document.activeElement as HTMLElement | null)?.blur(); };
   if (e.button === 2 && (s.wallTool === "line" || s.wallTool === "door") && chain) { take(); chain = null; return paint(); }
   if (e.button !== 0) return;
-  if ((e.target as Element | null)?.closest?.(".door-mark") && !s.wallTool && !s.entrancePick) return;   // doors.ts has it
+  if ((e.target as Element | null)?.closest?.(".door-mark") && !s.wallTool && !s.areaPick) return;   // doors.ts has it
 
   if (s.lightPick) {
     take();
@@ -167,12 +178,7 @@ function down(e: MouseEvent) {
     const l = lightAt(p);
     if (l) { take(); lightDrag = l; return; }
   }
-  if (s.entrancePick) {
-    take();
-    pickEntrance(false);
-    setEntrance({ x: Math.round(p.x), y: Math.round(p.y) }).catch(fail);
-    return;
-  }
+  if (s.areaPick) { take(); areaFrom = p; return paint(); }
   if (s.wallTool === "line") {
     take();
     const at = wallAt(p);
@@ -224,7 +230,7 @@ function showDragged(b: Box) {
 function move(e: MouseEvent) {
   if (!runs()) return;
   const s = table.getState();
-  if (!drag && !s.wallTool && !s.entrancePick && !s.lightPick && !lightDrag) return;
+  if (!drag && !s.wallTool && !s.areaPick && !s.lightPick && !lightDrag) return;
   last = tablePoint(e.clientX, e.clientY);
   if (lightDrag) { const id = lightDrag.id, at = last; table.setState(x => ({ lights: x.lights.map(l => (l.id === id ? { ...l, x: Math.round(at.x), y: Math.round(at.y) } : l)) })); return; }
   alt = e.altKey;
@@ -239,6 +245,14 @@ function up(e: MouseEvent) {
   const click = pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < CLICK_PX;
   pressed = null;
   alt = e.altKey;
+  if (areaFrom) {
+    const a = drawnArea(areaFrom, tablePoint(e.clientX, e.clientY)), s = table.getState(), what = s.areaPick;
+    areaFrom = null;
+    if (!what || a.w < 8 || a.h < 8) return paint();                                     // a slip: still drawing
+    pickArea(null);
+    (what === "entrance" ? setEntrance(a) : setExits([...s.exits, { id: crypto.randomUUID(), ...a, to: null }])).catch(fail);
+    return;
+  }
   if (lightDrag) {
     const was = lightDrag, now = table.getState().lights;
     lightDrag = null;
@@ -275,7 +289,7 @@ const blocks = () => { const b = table.getState().wallBlocks; return b === "all"
 
 /** Drops what isn't finished. */
 function forget() {
-  chain = stroke = null;
+  chain = stroke = areaFrom = null;
   erasing = null;
   if (drag) { const { id, box, at } = drag; drag = null; table.setState(s => ({ pictures: s.pictures.map(q => (q.id === id ? { ...q, ...box } : q)), walls: at.walls })); }
   paint();
@@ -302,12 +316,12 @@ function onKey(e: KeyboardEvent) {
     return paint();
   }
   if (e.key !== "Escape") return;
-  if (!s.wallTool && !s.entrancePick && !s.lightPick && !drag && !lightDrag) return;
+  if (!s.wallTool && !s.areaPick && !s.lightPick && !drag && !lightDrag) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  if (drag || chain || stroke) forget();
+  if (drag || chain || stroke || areaFrom) forget();
   else if (lightDrag) { const was = lightDrag; lightDrag = null; table.setState(x => ({ lights: x.lights.map(l => (l.id === was.id ? was : l)) })); }
-  else if (s.entrancePick) pickEntrance(false);
+  else if (s.areaPick) pickArea(null);
   else if (s.lightPick) pickLight(false);
   else pickWallTool(null);
 }
@@ -323,22 +337,16 @@ export function setupSceneTools() {
   preview = document.createElementNS(SVG, "path");
   preview.classList.add("preview");
   dot = document.createElementNS(SVG, "circle");
-  door = document.createElementNS(SVG, "g");
-  door.classList.add("entrance");
-  const ring = document.createElementNS(SVG, "circle"), mark = document.createElementNS(SVG, "path"), title = document.createElementNS(SVG, "title");
-  ring.setAttribute("r", "14");
-  mark.setAttribute("d", "M-6 -2L0 6L6 -2M0 6V-8");
-  title.textContent = tr("scene.entrance");
-  door.append(title, ring, mark);
+  wayRect = document.createElementNS(SVG, "rect");
   lightMarks = document.createElementNS(SVG, "g");
   lightMarks.classList.add("lights");
-  overlay.append(wallLines, lightMarks, frame, ...corners, preview, dot, door);
+  overlay.append(wallLines, lightMarks, frame, ...corners, preview, dot, wayRect);
   document.getElementById("tabletop")!.append(overlay);
 
   const viewport = document.getElementById("viewport")!;
   viewport.addEventListener("mousedown", down, true);
   viewport.addEventListener("contextmenu", e => { if (table.getState().wallTool) e.preventDefault(); });
-  viewport.addEventListener("mouseleave", () => { if (!drag && !stroke) { last = null; paint(); } });
+  viewport.addEventListener("mouseleave", () => { if (!drag && !stroke && !areaFrom) { last = null; paint(); } });
   document.addEventListener("mousemove", move);
   document.addEventListener("mouseup", up);
   document.addEventListener("table:forget", forget);
@@ -346,13 +354,14 @@ export function setupSceneTools() {
   onView(paint);
 
   table.subscribe((s, before) => {
-    if ((s.wallTool || s.entrancePick || s.lightPick) && !runsTable(s.role)) { pickWallTool(null); pickEntrance(false); pickLight(false); return; }
+    if ((s.wallTool || s.areaPick || s.lightPick) && !runsTable(s.role)) { pickWallTool(null); pickArea(null); pickLight(false); return; }
+    if (!s.areaPick) areaFrom = null;
     if (s.mapId !== before.mapId) lightDrag = null;
     if (s.wallTool !== before.wallTool || s.mapId !== before.mapId) { chain = stroke = null; erasing = null; }
     if (s.mapId !== before.mapId && drag) drag = null;
-    document.body.classList.toggle("wall-tool", !!s.wallTool || s.entrancePick || s.lightPick);
+    document.body.classList.toggle("wall-tool", !!s.wallTool || !!s.areaPick || s.lightPick);
     if (s.walls !== before.walls || s.wallColor !== before.wallColor || s.pictures !== before.pictures || s.picked !== before.picked || s.moving !== before.moving || s.side !== before.side
-      || s.sceneTab !== before.sceneTab || s.wallTool !== before.wallTool || s.entrancePick !== before.entrancePick || s.entrance !== before.entrance || s.lightPick !== before.lightPick || s.lights !== before.lights || s.grid !== before.grid
+      || s.sceneTab !== before.sceneTab || s.wallTool !== before.wallTool || s.areaPick !== before.areaPick || s.lightPick !== before.lightPick || s.lights !== before.lights || s.grid !== before.grid
       || s.role !== before.role || s.map !== before.map) paint();
   });
   paint();

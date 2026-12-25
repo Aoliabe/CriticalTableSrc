@@ -276,3 +276,42 @@ describe("walls", () => {
     expect((typeof row.walls === "string" ? JSON.parse(row.walls) : row.walls)[0]).toMatchObject({ a: { x: 240, y: 140 }, picture: map.id });
   });
 });
+
+describe("entrance and exits", () => {
+  const door = { id: "door", x: 0, y: 0, w: 100, h: 100 };
+  it("only those who run the table draw them and hear of them; an exit forgets a scene that's gone", async () => {
+    const { t, gm, master, ann, first, add, look } = await party();
+    const cave = await add("Cave");
+    await look(gm, first);
+    let leaked = 0;
+    for (const e of ["entrance:state", "exits:state"]) ann.socket.on(e as any, () => { leaked++; });
+    const told = master.next("exits:state"), way = master.next("entrance:state");
+    expect(await gm.ack("scene:exits", { exits: [{ ...door, to: cave }, { ...door, id: "other", to: "nowhere" }] })).toEqual({ ok: true });
+    expect(await gm.ack("scene:entrance", { at: { x: 100, y: 100, w: 200, h: 50 } })).toEqual({ ok: true });
+    expect((await told).exits.map((e: any) => e.to)).toEqual([cave, null]);
+    expect((await way).at).toEqual({ x: 100, y: 100, w: 200, h: 50 });
+    for (const [e, d] of [["scene:exits", { exits: [] }], ["scene:entrance", { at: null }]] as const) expect((await ann.ack(e, d)).ok, e).toBe(false);
+    const enter = (p: Person) => p.ask("room:join", { session_id: t }, "map:enter") as Promise<any>;
+    const a = await enter(ann), m = await enter(master);
+    expect([a.entrance, a.exits, m.exits.length, m.entrance.w]).toEqual([null, [], 2, 200]);
+    expect(JSON.stringify(a)).not.toContain(cave);
+    await flushScenes();
+    expect(JSON.stringify(await query("SELECT exits FROM session_maps WHERE session_id = ?", [t]))).toContain("door");
+    const after = master.next("exits:state");
+    expect(await gm.ack("map:remove", { map: cave })).toEqual({ ok: true });
+    expect((await after).exits.map((e: any) => e.to)).toEqual([null, null]);
+    await pause(50);
+    expect(leaked).toBe(0);
+  });
+
+  it("players sent to a scene stand in its entrance", async () => {
+    const { t, gm, ann, first, add, look } = await party();
+    const ids = [await put(ann, t, "Ann"), await put(ann, t, "Bob"), await put(ann, t, "Cid")].map(x => x.id);
+    const cave = await add("Cave", { grid: { width: 50, height: 50 } });
+    expect(await gm.ack("scene:entrance", { at: { x: 1000, y: 1000, w: 150, h: 50 } })).toEqual({ ok: true });
+    await look(gm, first);
+    const entered = ann.next("map:enter");
+    expect(await gm.ack("map:show", { map: cave, tokens: ids, at })).toEqual({ ok: true });
+    expect((await entered).tokens.map((x: any) => [x.x, x.y]).sort()).toEqual([[1000, 1000], [1050, 1000], [1100, 1000]]);
+  });
+});

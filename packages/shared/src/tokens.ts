@@ -12,7 +12,9 @@ export type Resource = { id: number; name: string; color: string; kind: "bar" | 
   /** shown in every token card's head; the others are picked from its drop-down */
   pinned?: boolean;
   /** what effects, damage and costs do to it goes into the character's sheet too (HP); off, only the token changes (Defense) */
-  sheet?: boolean };
+  sheet?: boolean;
+  /** the kinds of token that have it (a troop's size: monsters only); absent: all of them. The others keep its value, unseen and unused */
+  for?: TokenKind[] };
 /** A resource as it's being edited: no id yet when it's new. */
 export type ResourceDraft = Omit<Resource, "id"> & { id?: number };
 export type ResourceValue = { v: number | null; m: number | null };
@@ -21,6 +23,19 @@ export type ResourceValue = { v: number | null; m: number | null };
 export const TOKEN_KINDS = ["pc", "npc", "monster"] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 export const isTokenKind = (v: unknown): v is TokenKind => (TOKEN_KINDS as readonly unknown[]).includes(v);
+/** Some of the kinds, in order; undefined when it's all of them (or none, which would be of no use). */
+export function someKinds(raw: unknown): TokenKind[] | undefined {
+  const kinds = Array.isArray(raw) ? TOKEN_KINDS.filter(k => raw.includes(k)) : [];
+  return kinds.length && kinds.length < TOKEN_KINDS.length ? kinds : undefined;
+}
+/** Those of them that tokens of a kind have. */
+export const forKind = <R extends { for?: TokenKind[] }>(all: R[], kind: TokenKind): R[] => all.filter(r => !r.for || r.for.includes(kind));
+/**
+ * All of them, those that tokens of a kind don't have without a name: no rule or effect (they go by name) finds them, while what
+ * an effect gave through one before (kept by id) is still given back.
+ */
+export const namedFor = <R extends { name: string; for?: TokenKind[] }>(all: R[], kind: TokenKind): R[] =>
+  (all.some(r => r.for && !r.for.includes(kind)) ? all.map(r => (!r.for || r.for.includes(kind) ? r : { ...r, name: "" })) : all);
 
 export type Token = {
   id: string;

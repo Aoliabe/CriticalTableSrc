@@ -4,7 +4,7 @@
 // library (Google Drive / OneDrive / link) to fetch it from.
 import crypto from "crypto";
 import {
-  DEFAULT_GRID, DEFAULT_HP_VIEW, coverOf, measured, noFight, noShades, packFog, packShades, seesHidden, unpackFog, unpackShades, type Shades, type AssetMeta, type Background, type Picture, type Point, type Wall, type Drawing, type Fight, type FogMask, type Grid, type HpView, type Light, type MapLight, type Measures, type Role, type System, type Token,
+  DEFAULT_GRID, DEFAULT_HP_VIEW, cleanGrid, coverOf, entranceFrom, measured, noFight, noShades, packFog, packShades, seesHidden, unpackFog, unpackShades, type Shades, type AssetMeta, type Background, type Picture, type Area, type Exit, type Wall, type Drawing, type Fight, type FogMask, type Grid, type HpView, type Light, type MapLight, type Measures, type Role, type System, type Token,
 } from "@criticaltable/shared";
 import type { SavedMap, SavedTable } from "./scene.repository";
 
@@ -17,7 +17,9 @@ export type Scene = {
   /** never changed, only replaced */
   walls: Wall[];
   /** where players' tokens that come to it are put; null: around where they're sent */
-  entrance: Point | null;
+  entrance: Area | null;
+  /** areas that lead to other scenes */
+  exits: Exit[];
   grid: Grid | null;
   tokens: Map<string, Token>;
   fight: Fight;
@@ -60,7 +62,7 @@ export const pictureOf = (b: Background): Picture => ({
 /** A map's grid, measured as the table does; none, while it would be the usual one. */
 export const gridAs = (g: Grid | null, m: Measures): Grid | null => (g ? measured(g, m) : m.unit === DEFAULT_GRID.unit && m.diagonals === DEFAULT_GRID.diagonals ? null : measured(DEFAULT_GRID, m));
 
-export const emptyMap = (name: string): Scene => ({ id: crypto.randomUUID(), name, pictures: [], walls: [], entrance: null, grid: null, tokens: new Map(), fight: noFight(), fog: null, shades: noShades(), light: "normal", lights: [], drawings: [] });
+export const emptyMap = (name: string): Scene => ({ id: crypto.randomUUID(), name, pictures: [], walls: [], entrance: null, exits: [], grid: null, tokens: new Map(), fight: noFight(), fog: null, shades: noShades(), light: "normal", lights: [], drawings: [] });
 
 export function createSceneStore(storage: Storage, saveDelayMs = 1500) {
   const tables = new Map<string, Table>();
@@ -80,7 +82,10 @@ export function createSceneStore(storage: Storage, saveDelayMs = 1500) {
       const active = maps.find(m => m.id === saved.active) ?? maps[0]!;
       // tables from before it was chosen for all maps: as where the players are
       const system = saved.measures || !active.grid ? saved.system : { ...saved.system, measures: { unit: active.grid.unit, diagonals: active.grid.diagonals } };
-      for (const m of maps) m.grid = gridAs(m.grid, system.measures);
+      for (const m of maps) {
+        m.grid = gridAs(m.grid, system.measures);
+        m.entrance = entranceFrom(m.entrance, cleanGrid(m.grid));
+      }
       const t: Table = { maps, monsterHp: saved.monsterHp ?? DEFAULT_HP_VIEW, sharedSight: saved.sharedSight, spectatorsSeeAll: saved.spectatorsSeeAll, system, active: active.id };
       tables.set(sessionId, t);
       return t;

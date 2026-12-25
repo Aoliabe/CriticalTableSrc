@@ -153,12 +153,46 @@ export function cleanSpot(raw: any): Point | null {
   return x === null || y === null ? null : { x: Math.round(x), y: Math.round(y) };
 }
 
+// ---------------------------------------------------------------- where players come in and go out
+/** An area that leads to another scene of the table; `to: null`: not chosen yet. */
+export type Exit = Area & { id: string; to: string | null };
+
+const SMALLEST_AREA = 8;            // table pixels: anything less is a slip of the mouse
+/** An area drawn on the table, or null. */
+export function cleanArea(raw: any): Area | null {
+  const at = cleanSpot(raw);
+  if (!at) return null;
+  const w = clampNumber(raw.w, SMALLEST_AREA, LIMITS.pictureSide, null), h = clampNumber(raw.h, SMALLEST_AREA, LIMITS.pictureSide, null);
+  return w === null || h === null ? null : { ...at, w: Math.round(w), h: Math.round(h) };
+}
+/** Where players come in, as saved: an area; one from before they were areas, a point, gets the 3 × 3 cells around it. */
+export function entranceFrom(raw: any, g: { width: number; height: number }): Area | null {
+  const at = cleanSpot(raw);
+  if (!at || raw.w !== undefined) return cleanArea(raw);
+  const w = Math.round(g.width * 3), h = Math.round(g.height * 3);
+  return { x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h };
+}
+/** `scenes`: those they may lead to; any other is as if not chosen. */
+export function cleanExits(raw: unknown, scenes: ReadonlySet<string>): Exit[] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : []).flatMap((e): Exit[] => {
+    const area = cleanArea(e), id = typeof e?.id === "string" ? e.id.slice(0, 40) : "";
+    if (!area || !id || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, ...area, to: typeof e.to === "string" && scenes.has(e.to) ? e.to : null }];
+  }).slice(0, LIMITS.exits);
+}
+export const inArea = (p: Point, a: Area) => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h;
+/** The exit all of them stand in (their middles), that leads somewhere; null: none, or nobody's there. */
+export const exitOfAll = (exits: readonly Exit[], middles: readonly Point[]): Exit | null =>
+  (middles.length ? exits.find(e => e.to && middles.every(p => inArea(p, e))) : undefined) ?? null;
+
 // ---------------------------------------------------------------- a scene saved as a file, to bring back to any table
 export const SCENE_FORMAT = "criticaltable-scene";
 /** Everything on a map but the players' tokens and what's going on (fights, effects): the master's own .json. */
 export type SceneFile = {
   format: typeof SCENE_FORMAT; version: 1; name: string;
-  grid: import("./grid").Grid | null; light: import("./vision").Light; lights: import("./vision").MapLight[]; entrance: Point | null;
+  grid: import("./grid").Grid | null; light: import("./vision").Light; lights: import("./vision").MapLight[]; entrance: Area | null; /** where they lead isn't kept: scenes differ from table to table */ exits?: Exit[];
   pictures: Picture[]; walls: Wall[];
   /** without ids, owners or sheets */
   tokens: Partial<import("./tokens").Token>[];

@@ -1351,8 +1351,19 @@ body.fog-tool #viewport { cursor: crosshair; }
 #sceneOverlay .frame { fill: none; stroke: #ffd54f; stroke-width: var(--line, 2px); stroke-dasharray: calc(var(--line, 2px) * 4) calc(var(--line, 2px) * 2); }
 #sceneOverlay.moving .frame { fill: rgba(255, 213, 79, 0.08); }
 #sceneOverlay .corner { fill: #ffd54f; stroke: #7a5900; stroke-width: var(--line, 2px); }
-#sceneOverlay .entrance circle { fill: rgba(102, 187, 106, 0.35); stroke: #66bb6a; stroke-width: 2px; }
-#sceneOverlay .entrance path { fill: none; stroke: #fff; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+#sceneOverlay > rect.way-in, #sceneOverlay > rect.way-out { fill: rgba(102, 187, 106, 0.15); stroke: #66bb6a; stroke-width: var(--line, 2px); }
+#sceneOverlay > rect.way-out { fill: rgba(239, 83, 80, 0.15); stroke: #ef5350; }
+/* a scene's entrance (green) and exits (red), only for those who run the table; --px: a screen pixel */
+#passages { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 83; pointer-events: none; }
+.passage { position: absolute; box-sizing: border-box; border: calc(var(--px, 1) * 3px) solid #66bb6a; }
+.passage.way-out { border-color: #ef5350; }
+.passage-head { position: absolute; top: 0; right: 0; display: flex; gap: 4px; transform: scale(var(--px, 1)); transform-origin: top right; pointer-events: auto; }
+.passage-head select { max-width: 150px; margin: 0; padding: 2px 4px; font-size: 12px; border-color: #ef5350; }
+.passage-head button { flex: none; }
+body:is(.wall-tool, .fog-tool, .table-tool) .passage-head { pointer-events: none; }
+.scene-entrance h5 { margin: 6px 0 0; padding-left: 6px; border-left: 3px solid #66bb6a; }
+.scene-entrance h5.way-out { border-left-color: #ef5350; }
+.scene-exit-to { flex: 1 1 130px; min-width: 0; margin: 0; }
 body.wall-tool #viewport { cursor: crosshair; }
 body.wall-tool #tokenLayer, body.wall-tool #tokenLayer * { pointer-events: none !important; }
 body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !important; }
@@ -1445,6 +1456,7 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
   color: #ccc;
   font-size: 0.9em;
 }
+body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: calc(100vw - 32px - var(--drawer-w)); }
 .elsewhere strong { color: #ffd54f; }
 .elsewhere button { flex: none; }
 

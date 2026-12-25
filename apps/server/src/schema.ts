@@ -578,6 +578,12 @@ export async function ensureSchema() {
   // 048: characters made for a monster's token (or its copies) aren't among their owner's, and go with their last token.
   await addColumnIfMissing("user_characters", "for_token", "TINYINT(1) NOT NULL DEFAULT 0 AFTER public_sheet");
 
+  // 049: the kinds of token that have a resource (NULL: all of them).
+  await addColumnIfMissing("session_resource_types", "for_kinds", "VARCHAR(20) NULL AFTER to_sheet");
+
+  // 050: a scene's exits: areas that lead to other scenes (its entrance is an area too now, in the same column).
+  await addColumnIfMissing("session_maps", "exits", "JSON NULL AFTER entrance");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

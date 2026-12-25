@@ -34,6 +34,7 @@ export const LIMITS = {
   /** in one scene */
   pictures: 30,
   walls: 1500,
+  exits: 20,
   /** of a map's picture, in table pixels */
   pictureSide: 20_000,
   /** of one person in one session */

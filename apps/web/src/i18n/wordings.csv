@@ -1997,6 +1997,16 @@ scene.perception,Perception,Percepção
 scene.newScene,New scene,Nova cena
 scene.newEmpty,New empty scene,Nova cena vazia
 scene.entrance,Entrance,Entrada
+scene.entranceExits,Entrance and exits,Entrada e saídas
+scene.exits,Exits,Saídas
+scene.exitsHint,"When all player characters are in one, you're asked to send them to its scene.","Quando todos os personagens dos jogadores estão em uma, você pode enviá-los à cena dela."
+scene.addExit,Draw an exit,Desenhar uma saída
+scene.leadsTo,Leads to,Leva a
+scene.chooseScene,Choose a scene,Escolha uma cena
+scene.sendPlayers,Send,Enviar
+scene.allAtExit,Everyone is at the exit.,Todos estão na saída.
+scene.sendTo,Send them to {name}?,Enviar para {name}?
+scene.notYet,Not yet,Ainda não
 scene.lights,Lights,Luzes
 scene.light,Light,Luz
 scene.lightsHint,Brighter than the map within its reach; walls stop it.,Mais clara que o mapa ao seu alcance; paredes a barram.
@@ -2007,7 +2017,8 @@ scene.goToLight,Go to it,Ir até ela
 scene.entranceHint,Players' tokens that come to this scene are put here.,Fichas de jogadores que chegam a esta cena são postas aqui.
 scene.noEntrance,None: around where they are sent,Nenhuma: em volta de onde forem enviadas
 scene.goToEntrance,Go to it,Ir até ela
-scene.pickEntrance,Mark it on the table,Marcar na mesa
+scene.pickEntrance,Draw it on the table,Desenhar na mesa
+scene.drawArea,Drag on the table (Esc cancels),Arraste na mesa (Esc cancela)
 scene.clickTable,Click the table (Esc cancels),Clique na mesa (Esc cancela)
 scene.clear,Clear,Limpar
 scene.addMap,Add a map to this scene,Adicionar um mapa a esta cena
@@ -2362,6 +2373,7 @@ srv.initiativeLabel,Initiative: {name},Iniciativa: {name}
 token.otherResources,Other resources,Outros recursos
 drawer.pinned,{name} shows on every token's card (click: only in its drop-down),{name} aparece no card de todo token (clique: só na lista)
 drawer.notPinned,{name} is in the token card's drop-down (click: always show it),{name} fica na lista do card do token (clique: sempre mostrar)
+drawer.whoHas,Which tokens have {name},Quais tokens têm {name}
 drawer.toSheet,"Damage, heals and effects on {name} change the sheet too (click: only the token)","Dano, curas e efeitos em {name} mudam a ficha também (clique: só o token)"
 drawer.notToSheet,"Damage, heals and effects on {name} change only the token (click: the sheet too)","Dano, curas e efeitos em {name} mudam só o token (clique: a ficha também)"
 srv.naturalFor,Natural {n} for {name}!,{n} natural para {name}!

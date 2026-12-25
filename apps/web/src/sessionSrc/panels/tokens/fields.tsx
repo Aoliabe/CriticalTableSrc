@@ -1,13 +1,13 @@
 // fields.tsx — the pieces that a token's card, its details and "Add a token" share.
 import { useEffect, useState } from "react";
-import { LIMITS, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenPatch } from "@criticaltable/shared";
+import { LIMITS, forKind, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
 import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
 import { SavedInput, SavedTextarea } from "../../../ui/SavedField";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { middleOf } from "../../engine/map";
 import { changeToken, sendToken } from "../../store/actions";
-import { isMonsterHere, mayHide, table } from "../../store/tableStore";
+import { isMonsterHere, kindHere, mayHide, table } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { HP_VIEW_NAMES } from "../master/hpViews";
 import { t as tr } from "../../../i18n/i18n";
@@ -30,21 +30,28 @@ export function SizeSelect({ size, name, className, disabled, onPick }: { size: 
 
 // ------------------------------------------------------------------ resources
 type Values = Record<string, ResourceValue>;
-type RowsProps = { values: Values; onSave: (id: number, v: ResourceValue) => void; disabled?: boolean;
-  /** only the pinned ones, the rest one at a time from a drop-down (a token's card) */
+type RowsProps = { values: Values; kind: TokenKind; onSave: (id: number, v: ResourceValue) => void; disabled?: boolean;
+  /** only the pinned ones and those with a value, the rest one at a time from a drop-down (a token's card) */
   pinnedOnly?: boolean };
 
+/** What a token's card shows, and what waits in its drop-down (with the one picked from it, which stays there while it's filled in). */
+export function cardResources(own: Resource[], values: Values | undefined, picked: number | null) {
+  const has = (r: Resource) => { const v = values?.[r.id]; return !!v && (v.v !== null || v.m !== null); };
+  const top = own.filter(r => r.pinned || (r.id !== picked && has(r))), others = own.filter(r => !top.includes(r));
+  return { top, others, shown: others.find(r => r.id === picked) };
+}
+
 /** One row per resource: "● HP [now] / [max]" for bars, "● Defense [value]" for single values. Saved as you leave a field. */
-export function ResourceRows({ values, onSave, disabled, pinnedOnly }: RowsProps) {
-  const resources = useTable(s => s.resources);
+export function ResourceRows({ values, kind, onSave, disabled, pinnedOnly }: RowsProps) {
+  const resources = useTable(s => s.resources), own = forKind(resources, kind);
   const [picked, setPicked] = useState<number | null>(null);
   if (!resources.length) return <p className="drawer-hint">{tr("token.loadingResources")}</p>;
   const row = (r: Resource) => <ResourceRow key={r.id} resource={r} value={values[r.id] ?? { v: null, m: null }} save={v => onSave(r.id, v)} disabled={disabled} />;
-  if (!pinnedOnly) return resources.map(row);
-  const others = resources.filter(r => !r.pinned), shown = others.find(r => r.id === picked);
+  if (!pinnedOnly) return own.map(row);
+  const { top, others, shown } = cardResources(own, values, picked);
   return (
     <>
-      {resources.filter(r => r.pinned).map(row)}
+      {top.map(row)}
       {others.length > 0 && (
         <select className="select-dropdown res-more" aria-label={tr("token.otherResources")} value={shown?.id ?? ""}
                 onChange={e => setPicked(e.target.value ? Number(e.target.value) : null)}>
@@ -150,8 +157,9 @@ function Blurred({ token: { blur, res } }: { token: Token }) {
 }
 
 export function TokenResources({ token: t, editable, change, pinnedOnly }: FieldsProps & { pinnedOnly?: boolean }) {
+  useTable(s => s.members);                                              // whose it is decides its kind
   if (t.blur) return <Blurred token={t} />;
-  return <ResourceRows values={t.res ?? {}} disabled={!editable} pinnedOnly={pinnedOnly} onSave={(rid, v) => {
+  return <ResourceRows values={t.res ?? {}} kind={kindHere(t)} disabled={!editable} pinnedOnly={pinnedOnly} onSave={(rid, v) => {
     // on top of what it holds by now: someone else may just have changed another one
     const res = table.getState().tokens[t.id]?.res ?? {};
     change({ res: { ...res, [rid]: v } });

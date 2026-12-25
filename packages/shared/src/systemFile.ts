@@ -4,7 +4,7 @@
 import { LIMITS } from "./limits";
 import { DEFAULT_SYSTEM, bestOf, cleanConverters, cleanHolds, cleanSystem, cleanTableEffects, holdNamed, type Hold, type SheetConverter, type System, type TableEffect } from "./system";
 import { hasActionRules } from "./actionRules";
-import { TOKEN_KINDS, type Resource, type ResourceDraft, type TokenKind } from "./tokens";
+import { TOKEN_KINDS, someKinds, type Resource, type ResourceDraft, type TokenKind } from "./tokens";
 
 export const SYSTEM_FORMAT = "criticaltable-system";
 /** Bigger than any real one, with its converters and model sheets inside: a file this long isn't one. */
@@ -107,7 +107,9 @@ export function cleanResources(raw: unknown): SystemResource[] {
     const kind = r?.kind === "value" ? "value" : "bar";
     // `sheet` is written only when it isn't the kind's own (bars go into the sheet, values don't)
     const sheet = typeof r?.sheet === "boolean" && r.sheet !== (kind === "bar") ? { sheet: r.sheet as boolean } : {};
-    out.push({ name, color: COLOR.test(r?.color) ? r.color : "#e53935", kind, ...(r?.target === true ? { target: true } : {}), ...(r?.pinned === true ? { pinned: true } : {}), ...sheet });
+    const kinds = someKinds(r?.for);
+    out.push({ name, color: COLOR.test(r?.color) ? r.color : "#e53935", kind, ...(r?.target === true ? { target: true } : {}), ...(r?.pinned === true ? { pinned: true } : {}), ...sheet,
+      ...(kinds ? { for: kinds } : {}) });
   }
   return out;
 }
@@ -153,10 +155,11 @@ export function matchResources(table: Resource[], file: SystemResource[], writte
     const target = typeof w.target === "boolean" ? w.target : was.target === true;
     const pinned = typeof w.pinned === "boolean" ? w.pinned : was.pinned === true;
     const sheet = typeof w.sheet === "boolean" ? w.sheet : was.sheet;
+    const kinds = Array.isArray(w.for) ? r.for : was.for;
     return {
       id: was.id, name: r.name, color: COLOR.test(String(w.color)) ? r.color : was.color,
       kind: w.kind === "bar" || w.kind === "value" ? r.kind : was.kind, ...(target ? { target: true } : {}), ...(pinned ? { pinned: true } : {}),
-      ...(sheet !== undefined ? { sheet } : {}),
+      ...(sheet !== undefined ? { sheet } : {}), ...(kinds ? { for: kinds } : {}),
     };
   });
 }

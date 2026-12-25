@@ -85,11 +85,10 @@ export function createTutorialService({ repo, maps, store, access, log, library,
       const character = ready && "guest" in player ? await repo.copyCharacter(ready.character!, owner) : null;
       if (character && "guest" in player) guest = { key: `g:${player.guest.id}`, token: ready!.id, character };
       const newIds = new Map<string, string>();
-      for (const [i, m] of saved.maps.entries()) {
-        const c = mapFor(m, ids, ownerKey, `u:${owner}`, guest);
-        newIds.set(m.id, c.id);
-        await maps.saveMap(to, i, c);
-      }
+      const copies = saved.maps.map(m => mapFor(m, ids, ownerKey, `u:${owner}`, guest));
+      saved.maps.forEach((m, i) => newIds.set(m.id, copies[i]!.id));
+      for (const [i, c] of copies.entries())                     // their exits lead to the copy's own scenes
+        await maps.saveMap(to, i, { ...c, exits: (c.exits ?? []).map(e => ({ ...e, to: newIds.get(e.to ?? "") ?? null })) });
       const first = saved.maps[0];
       if (first) await maps.saveTable(to, {
         active: newIds.get(saved.active ?? "") ?? newIds.get(first.id)!, monsterHp: saved.monsterHp ?? DEFAULT_HP_VIEW, sharedSight: saved.sharedSight,

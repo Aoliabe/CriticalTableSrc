@@ -5,7 +5,7 @@ import { effectLook } from "../../../shared/effectLook";
 import { applyCrop, createMedia } from "../../../shared/tokenEditor";
 import { repairSource } from "../../files/availability";
 import { kindOf, mediaUrl } from "../../files/mediaUrls";
-import { mayEdit, table } from "../../store/tableStore";
+import { mayEdit, ownResources, table } from "../../store/tableStore";
 import { cellOf, R3 } from "../cells";
 import { tokenLayer } from "./layer";
 import { selectedToken } from "./selection";
@@ -42,9 +42,9 @@ export function drawNode(t: Token, created: (el: HTMLElement, id: string) => voi
     nodes.set(t.id, el);
     created(el, t.id);
   }
-  const { resources, grid } = table.getState();
+  const { grid } = table.getState();
   place(el, t, grid);
-  describe(el, t, resources);
+  describe(el, t, ownResources(t));
   el.classList.toggle("token-locked", !mayEdit(t));
   el.classList.toggle("unseen", !!t.hidden);
   el.classList.toggle("fogged", !!t.fogged);

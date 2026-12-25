@@ -18,7 +18,7 @@ import type { InviteLink, JoinRequest, Member, Role } from "./roles";
 import type { Attack, AttackDamage } from "./sheets";
 import type { System, TableEffect } from "./system";
 import type { RestartAlertEvent } from "./restart";
-import type { ObjectLayer, Picture, PicturePatch, SceneFile } from "./scenes";
+import type { Area, Exit, ObjectLayer, Picture, PicturePatch, SceneFile } from "./scenes";
 import type { DoorLook, Wall } from "./walls";
 import type { NewToken, Point, Resource, ResourceDraft, Token, TokenPatch } from "./tokens";
 import type { Eye, Light, MapLight } from "./vision";
@@ -123,7 +123,8 @@ export interface ClientToServerEvents {
   /** a door opened, closed, locked, broken or given its body (`token: null` takes it away) */
   "wall:door": (d: { id: string; open?: boolean; locked?: boolean; broken?: boolean; token?: string | null; closedLook?: DoorLook | null; openLook?: DoorLook | null }, answer?: Answer) => void;
   /** null: around the middle of what's shown */
-  "scene:entrance": (d: { at: Point | null }, answer?: Answer) => void;
+  "scene:entrance": (d: { at: Area | null }, answer?: Answer) => void;
+  "scene:exits": (d: { exits: Exit[] }, answer?: Answer) => void;
 
   // the grid
   "grid:confirm": (d: Grid) => void;
@@ -297,7 +298,8 @@ export interface ServerToClientEvents {
   /** the maps of the scene one looks at, as one may see them */
   "scene:pictures": (d: { pictures: Picture[] }) => void;
   "scene:walls": (d: { walls: Wall[] }) => void;
-  "entrance:state": (d: { at: Point | null }) => void;
+  "entrance:state": (d: { at: Area | null }) => void;
+  "exits:state": (d: { exits: Exit[] }) => void;
   "grid:update": (d: Grid) => void;
   "grid:confirm:success": (d: { message: string; grid: Grid }) => void;
   "grid:confirm:error": Failed;

@@ -1,6 +1,6 @@
 // resources.service.ts — which resources tokens track in a session (HP, Mana, Ammo…).
 // Everyone at the table reads the list; owner, admin and master edit it.
-import { LIMITS, canEditResources, type Identity, type Resource } from "@criticaltable/shared";
+import { LIMITS, canEditResources, someKinds, type Identity, type Resource } from "@criticaltable/shared";
 import { nameLine } from "../../core/clean";
 import { forbidden, invalid } from "../../core/errors";
 import type { Live } from "../../core/live";
@@ -18,6 +18,7 @@ const cleanEntry = (r: any): ResourceEntry => ({
   target: r?.target === true,
   pinned: r?.pinned === true,
   sheet: typeof r?.sheet === "boolean" ? r.sheet : r?.kind !== "value",      // said nothing: bars go into the sheet, values don't
+  for: someKinds(r?.for),
 });
 
 export type ResourceNeeds = {

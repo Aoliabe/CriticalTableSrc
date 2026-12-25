@@ -1,6 +1,6 @@
 // ResourceEditor.tsx — owner / admin / master choose which resources every token can track (HP, Mana, Ammo…).
 import { useEffect, useRef, useState } from "react";
-import { LIMITS, type ResourceDraft } from "@criticaltable/shared";
+import { LIMITS, TOKEN_KINDS, type ResourceDraft } from "@criticaltable/shared";
 import sheetIcon from "../../../../assets/changeTokenAndSheetIcon.png";
 import noTargetIcon from "../../../../assets/noTargetIcon.png";
 import pinIcon from "../../../../assets/pinIcon.png";
@@ -9,6 +9,7 @@ import { ActionButton } from "../../../ui/ActionButton";
 import { FindBox, nameHas } from "../../../ui/FindBox";
 import { IconButton } from "../../../ui/IconButton";
 import { useSystem } from "../master/systemSource";
+import { KindToggles } from "../tokens/KindToggles";
 import { t } from "../../../i18n/i18n";
 
 const PALETTE = ["#e53935", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#fb8c00", "#00acc1", "#9e9e9e"];
@@ -65,6 +66,8 @@ export function ResourceEditor() {
             {!light && <IconButton className={d.sheet ? "icon-button res-sheet on" : "icon-button res-sheet"} icon={sheetIcon}
                         title={t(d.sheet ? "drawer.toSheet" : "drawer.notToSheet", { name: d.name || t("drawer.thisResource") })}
                         aria-pressed={!!d.sheet} onClick={() => change(d, { sheet: !d.sheet })} />}
+            <KindToggles keepOne on={d.for ?? [...TOKEN_KINDS]} label={t("drawer.whoHas", { name: d.name || t("drawer.thisResource") })}
+                         onChange={k => change(d, { for: k.length < TOKEN_KINDS.length ? k : undefined })} />
             </div>
           </li>
         ))}

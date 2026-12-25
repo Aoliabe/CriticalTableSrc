@@ -8,6 +8,7 @@ import { SessionDrawer } from "./drawer/SessionDrawer";
 import { MasterPanel } from "./master/MasterPanel";
 import { HandoutWindows } from "./handouts/HandoutWindows";
 import { MyVolume } from "./music/MyVolume";
+import { AtExit } from "./master/AtExit";
 import { Elsewhere, ShowMap } from "./master/ShowMap";
 import { ScenePanel } from "./scene/ScenePanel";
 import { MapAssets } from "./scene/MapAssets";
@@ -32,6 +33,7 @@ export function TablePanels() {
       <MyVolume />
       <ToolOn />
       <Elsewhere />
+      <AtExit />
       <ShowMap />
       <TokenCard />
       <QuickResources />

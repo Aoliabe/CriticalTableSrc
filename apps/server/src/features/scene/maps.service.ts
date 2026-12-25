@@ -2,12 +2,13 @@
 // Only those who run the table know there are others.
 import crypto from "crypto";
 import {
-  LIMITS, DOOR_LOOKS, DOOR_REACH, canEditToken, canManageMaps, cleanDoor, cleanLights, cleanWallBlocks, doorMiddle, canManageVision, cleanGrid, cleanPicturePatch, cleanSpot, clampNumber, coverOf, followPicture, pictureUnder, seenWalls, identityOf, isLight, isMonster, measured, packFog, packShades, patched, personKey, seenPictures, seesDrawing, seesHidden,
+  LIMITS, DOOR_LOOKS, DOOR_REACH, canEditToken, canManageMaps, cleanDoor, cleanLights, cleanWallBlocks, doorMiddle, canManageVision, cleanGrid, cleanPicturePatch, cleanSpot, cleanArea, cleanExits, entranceFrom, clampNumber, coverOf, followPicture, pictureUnder, seenWalls, identityOf, isLight, isMonster, measured, packFog, packShades, patched, personKey, seenPictures, seesDrawing, seesHidden,
   SCENE_FORMAT, SHADES, cleanCrop, cleanDrawing, isSceneFile, isTokenKind, sizeBack, unpackFog,
   type AssetMeta, type Door, type DoorLook, type Identity, type MapList, type MapState, type Picture, type Point, type Resource, type Role, type SceneFile, type Token, type Wall,
 } from "@criticaltable/shared";
 import { cleanPatch as cleanTokenPatch, sized } from "../tokens/tokens.rules";
 import { nameLine, textOf } from "../../core/clean";
+import { arriveAt } from "./arrive";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
 import type { Seat } from "../../core/socket";
@@ -76,7 +77,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
   async function stateOf(sessionId: string, m: Scene, player: string | null): Promise<MapState> {
     const what = player === null ? { eyes: await sight.party(sessionId, m), tokens: [...m.tokens.values()], fight: m.fight } : await sight.enter(sessionId, m, player);
     const pictures = seenPictures(m.pictures, player === null);
-    return { id: m.id, background: coverOf(pictures), pictures, walls: seenWalls(m.walls, player === null), entrance: m.entrance, grid: m.grid, fog: packFog(m.fog), shades: packShades(m.shades), light: m.light, lights: m.lights, drawings: player === null ? m.drawings : m.drawings.filter(d => seesDrawing(null, d) && (!d.token || what.tokens.some(t => t.id === d.token))), ...what };
+    return { id: m.id, background: coverOf(pictures), pictures, walls: seenWalls(m.walls, player === null), entrance: player === null ? m.entrance : null, exits: player === null ? m.exits : [], grid: m.grid, fog: packFog(m.fog), shades: packShades(m.shades), light: m.light, lights: m.lights, drawings: player === null ? m.drawings : m.drawings.filter(d => seesDrawing(null, d) && (!d.token || what.tokens.some(t => t.id === d.token))), ...what };
   }
 
   /** The maps of a scene, to everyone looking at it, as each may see them. */
@@ -127,18 +128,16 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
   }
 
   // ---------------------------------------------------------------- tokens from one map to another
-  /** Takes them off, and puts them together around `at` (with players' tokens: around the scene's entrance, if it has one). */
+  /** Takes them off, and puts them together around `at` (with players' tokens: in the scene's entrance, if it has one). */
   async function carry(sessionId: string, from: Scene, to: Scene, tokens: Token[], raw: unknown) {
     const players = await Promise.all(tokens.map(t => isPlayers(sessionId, t)));
-    const p = (to.entrance && players.some(Boolean) ? to.entrance : raw ?? {}) as Partial<Point>, num = (v: unknown) => clampNumber(v, -FAR, FAR, 500);
-    const { width: w, height: h, xOffset, yOffset } = cleanGrid(to.grid), across = Math.ceil(Math.sqrt(tokens.length));
-    const step = Math.max(1, ...tokens.map(t => t.size));
-    const col0 = Math.round((num(p.x) - xOffset) / w - (across * step) / 2), row0 = Math.round((num(p.y) - yOffset) / h - (Math.ceil(tokens.length / across) * step) / 2);
+    const p = (raw ?? {}) as Partial<Point>, num = (v: unknown) => clampNumber(v, -FAR, FAR, 500);
+    const where = to.entrance && players.some(Boolean) ? to.entrance : { x: num(p.x), y: num(p.y), w: 0, h: 0 };
+    const spots = arriveAt(cleanGrid(to.grid), where, tokens.length, Math.max(1, ...tokens.map(t => t.size)));
     for (const [i, t] of tokens.entries()) {
       await fight.forget(sessionId, from, t.id);
       from.tokens.delete(t.id);
-      t.x = xOffset + (col0 + (i % across) * step) * w;
-      t.y = yOffset + (row0 + Math.floor(i / across) * step) * h;
+      Object.assign(t, spots[i]);
       to.tokens.set(t.id, t);
       const along = from.drawings.filter(d => d.token === t.id);
       if (along.length) {
@@ -217,6 +216,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
       c.pictures = m.pictures.map(p => ({ ...structuredClone(p), id: ids.get(p.id)! }));
       c.walls = m.walls.map(w => (w.picture ? { ...w, picture: ids.get(w.picture) ?? "" } : w));      // on the copy's own maps
       c.entrance = m.entrance;
+      c.exits = m.exits.map(e => ({ ...e, id: crypto.randomUUID() }));
       c.grid = structuredClone(m.grid);
       c.light = m.light;
       c.lights = m.lights;
@@ -238,7 +238,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
         tokens.push(sizeGave ? { ...rest, res: sizeBack(rest.res, { sizeGave, sizeTook }, all) } : rest);      // its size lends them again where it's read
       }
       return {
-        format: SCENE_FORMAT, version: 1, name: m.name, grid: m.grid, light: m.light, lights: m.lights, entrance: m.entrance,
+        format: SCENE_FORMAT, version: 1, name: m.name, grid: m.grid, light: m.light, lights: m.lights, entrance: m.entrance, exits: m.exits.map(e => ({ ...e, to: null })),
         pictures: m.pictures, walls: m.walls, tokens,
         drawings: m.drawings.filter(d => !d.token).map(({ id: _id, owner: _o, who: _w, under: _u, effects: _e, aim: _a, inside: _i, ...d }) => d),
         fog: packFog(m.fog), shades: packShades(m.shades),
@@ -254,7 +254,8 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
       if (raw.grid && typeof raw.grid === "object") m.grid = measured(cleanGrid(raw.grid), t.system.measures);
       if (isLight(raw.light)) m.light = raw.light;
       m.lights = cleanLights(raw.lights);
-      m.entrance = cleanSpot(raw.entrance);
+      m.entrance = entranceFrom(raw.entrance, cleanGrid(m.grid));
+      m.exits = cleanExits(raw.exits, new Set()).map(e => ({ ...e, id: crypto.randomUUID() }));
       for (const p of list(raw.pictures, LIMITS.pictures)) { const pic = await pictureFrom(seat.who, p).catch(() => null); if (pic) m.pictures.push(pic); }
       m.walls = (await wallsFrom(seat.who, m, list(raw.walls, LIMITS.walls))).map(w => ({ ...w, id: crypto.randomUUID() }));
       m.fog = unpackFog(raw.fog);
@@ -286,6 +287,11 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
       const { sessionId } = runner(from), m = await mapOf(sessionId, id), t = await scenes.table(sessionId);
       if (m.id === t.active) throw invalid("The players are on this map");
       for (const x of m.tokens.values()) if (await isPlayers(sessionId, x)) throw invalid(`${x.name || "A player's token"} is on this map: drag it to another one first`);
+      for (const x of t.maps) if (x !== m && x.exits.some(e => e.to === m.id)) {        // they lead nowhere now
+        x.exits = x.exits.map(e => (e.to === m.id ? { ...e, to: null } : e));
+        scenes.saveSoon(sessionId, x);
+        live.onMap(sessionId, x.id).toRunners.emit("exits:state", { exits: x.exits });
+      }
       await scenes.removeMap(sessionId, m);
       await fight.release(sessionId);                            // what its monsters kept going
       await live.moveViewers(sessionId, m.id, t.active);
@@ -379,9 +385,16 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
     /** Where players' tokens that come to the scene are put; null: around where they're sent. */
     async entrance(from: Seat | null, at: unknown) {
       const seat = runner(from), m = await scenes.at(seat);
-      m.entrance = cleanSpot(at);
+      m.entrance = cleanArea(at);
       scenes.saveSoon(seat.sessionId, m);
       live.onMap(seat.sessionId, m.id).toRunners.emit("entrance:state", { at: m.entrance });
+    },
+    /** The areas that lead to the table's other scenes, all anew. */
+    async exits(from: Seat | null, raw: unknown) {
+      const seat = runner(from), m = await scenes.at(seat), { maps } = await scenes.table(seat.sessionId);
+      m.exits = cleanExits(raw, new Set(maps.filter(x => x !== m).map(x => x.id)));
+      scenes.saveSoon(seat.sessionId, m);
+      live.onMap(seat.sessionId, m.id).toRunners.emit("exits:state", { exits: m.exits });
     },
 
     /** How much light there is on the map they look at. */

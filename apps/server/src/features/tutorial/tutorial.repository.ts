@@ -3,7 +3,7 @@ import type { Db } from "../../core/db";
 
 /** Who plays a copy: an account, or a guest (no account; known by their cookie). */
 export type TutorialPlayer = { userId: number } | { guest: { id: string; name: string } };
-export type ResourceRow = { resource_id: number; name: string; color: string; kind: string; targetable: number; pinned: number; to_sheet: number; sort_order: number };
+export type ResourceRow = { resource_id: number; name: string; color: string; kind: string; targetable: number; pinned: number; to_sheet: number; for_kinds: string | null; sort_order: number };
 
 export const createTutorialRepository = (db: Db) => ({
   async setting(name: string): Promise<string | null> {
@@ -95,8 +95,8 @@ export const createTutorialRepository = (db: Db) => ({
     const ids = new Map<number, number>();
     for (const r of await db.rows<ResourceRow>("SELECT * FROM session_resource_types WHERE session_id = ? ORDER BY sort_order, resource_id", [from])) {
       const { insertId } = await db.run(
-        "INSERT INTO session_resource_types (session_id, name, color, kind, targetable, pinned, to_sheet, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [to, r.name, r.color, r.kind, r.targetable, r.pinned, r.to_sheet, r.sort_order]);
+        "INSERT INTO session_resource_types (session_id, name, color, kind, targetable, pinned, to_sheet, for_kinds, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [to, r.name, r.color, r.kind, r.targetable, r.pinned, r.to_sheet, r.for_kinds, r.sort_order]);
       ids.set(r.resource_id, insertId);
     }
     await db.run("INSERT INTO session_handouts (session_id, title, body, asset, shown_to) SELECT ?, title, body, asset, shown_to FROM session_handouts WHERE session_id = ? ORDER BY handout_id", [to, from]);

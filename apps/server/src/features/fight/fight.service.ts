@@ -43,7 +43,7 @@ export type FightNeeds = {
   access: Access;
   live: Live;
   roll(expression: string): Roll;
-  views: Pick<TokenViews, "tell">;
+  views: Pick<TokenViews, "tell" | "resourcesOf">;
   sight: Pick<SightService, "fightOf" | "tellFight" | "sees" | "partySees" | "lit">;
   /** says something in the chat that nobody wrote */
   announce(sessionId: string, body: string, more?: Partial<Pick<ChatMessage, "mentions" | "private">>): Promise<void>;
@@ -69,10 +69,11 @@ const nameOf = (t: Token) => t.name.trim() || "Token";
 
 export function createFightService({ scenes, access, live, roll, views, sight, announce, hooks, resources, dropArea, ask, unask }: FightNeeds) {
   const steps = new Map<string, Step[]>();
-  const kinds = async (sessionId: string) => (resources ? await resources(sessionId) : []);
+  /** The table's resources; with `t`, as that token's kind has them. */
+  const kinds = async (sessionId: string, t?: Token) => (!resources ? [] : t ? (await views.resourcesOf(sessionId)).named(t) : resources(sessionId));
   /** A step of `t`'s move to `to`: its length in cells, and how far one move goes by its resource named `speed` (unknown: null). */
   const stepOf = async (sessionId: string, scene: Scene, t: Token, to: Point, speed: string): Promise<MoveStep> => {
-    const r = (await kinds(sessionId)).find(k => k.name.toLowerCase() === speed.toLowerCase()), far = r ? t.res?.[String(r.id)]?.v ?? null : null;
+    const r = (await kinds(sessionId, t)).find(k => k.name.toLowerCase() === speed.toLowerCase()), far = r ? t.res?.[String(r.id)]?.v ?? null : null;
     return { cells: cellsBetween(scene.grid, t, to), speed: far !== null && far > 0 ? far / cleanGrid(scene.grid).perCell : null };
   };
 
@@ -217,7 +218,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     const was = t.effects ?? [];
     const gone = guards.filter(e => e.guard !== undefined).map(e => `${e.name} ended`);
     if (!was.some(e => madeOf(e)?.start || madeOf(e)?.turnRoll || (madeOf(e) ?? book.find(x => x.name.toLowerCase() === e.hold?.toLowerCase()))?.on?.some(x => x.when === "turn"))) return gone.length ? about(sessionId, scene, t, { kind: "event", body: `${nameOf(t)}: ${gone.join(", ")}`, result: null, ...(await playersOwn(sessionId, t) ? {} : { private: true }) }) : null;
-    const all = await kinds(sessionId), turned: Record<string, number> = {}, said: string[] = [];
+    const all = await kinds(sessionId, t), turned: Record<string, number> = {}, said: string[] = [];
     let res = tick(scene, t, was, t.res, book, system.targets, all, true, turned, said);
     // its rolls each turn (its bearer's values in them): one at or over its number ends that effect
     const ends: Effect[] = [];
@@ -295,7 +296,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     const words = withTexts(undefined, [find(name)]);
     if (words) e.texts = words;
     const once: SheetChange = {};
-    const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId), () => crypto.randomUUID(), once, LIMITS.effects);
+    const b = putWith({ res: t.res, effects: t.effects ?? [] }, e, find, await kinds(seat.sessionId, t), () => crypto.randomUUID(), once, LIMITS.effects);
     if (b.by) return event(seat.sessionId, scene, t, `${nameOf(t)}: immune to ${name} (${b.by.name})`);
     await bear(seat.sessionId, scene, t, b, once);
     await dropped(seat.sessionId, scene, b.off);
@@ -420,7 +421,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       if (now) {
         const was = now.effects ?? [], after = afterTurn(was);
         // what its effects do each turn (not one put on during it), then what ended gives back what it gave
-        const { system } = await scenes.table(sessionId), book = playEffects(system), all = await kinds(sessionId);
+        const { system } = await scenes.table(sessionId), book = playEffects(system), all = await kinds(sessionId, now);
         let res = now.res;
         const turned: Record<string, number> = {};
         const said: string[] = [];
@@ -573,7 +574,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       }
       const book = playEffects((await scenes.table(seat.sessionId)).system), made: EffectCounted | undefined = book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
       if (!made?.count) return;
-      const s = stepCount({ res: token.res, effects: token.effects ?? [] }, e, step * (made.step ?? 1), made, await kinds(seat.sessionId));
+      const s = stepCount({ res: token.res, effects: token.effects ?? [] }, e, step * (made.step ?? 1), made, await kinds(seat.sessionId, token));
       await bear(seat.sessionId, scene, token, s);
       await dropped(seat.sessionId, scene, s.off);
     },

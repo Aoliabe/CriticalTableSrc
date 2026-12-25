@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { missingRolls, sizeEffect, working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { missingRolls, sizeEffect, working, type Area, type Exit, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -19,7 +19,7 @@ const { getState: get, setState: set } = table;
 
 type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
   | `map:${"look" | "add" | "rename" | "move" | "copy" | "remove" | "show" | "light" | "lights" | "import"}`
-  | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance"
+  | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance" | "scene:exits"
   | `music:${"add" | "rename" | "move" | "remove" | "play" | "pause" | "stop" | "seek" | "skip" | "set"}`
   | `fight:${"roll" | "set" | "move" | "remove" | "next" | "back" | "end"}`;
 
@@ -151,7 +151,8 @@ export async function removeWalls(ids: string[]) {
 }
 /** Opens, closes, locks or breaks a door; `token: null` lets go of its body. */
 export const doorAction = (id: string, d: { open?: boolean; locked?: boolean; broken?: boolean; token?: string | null; closedLook?: DoorLook | null; openLook?: DoorLook | null; name?: string }) => ask("wall:door", { id, ...d });
-export const setEntrance = (at: Point | null) => ask("scene:entrance", { at });
+export const setEntrance = (at: Area | null) => ask("scene:entrance", { at });
+export const setExits = (exits: Exit[]) => ask("scene:exits", { exits });
 
 // ------------------------------------------------------------------ the fog of war
 /** Drawn here at once; if it's refused, the fog comes back as it is. */

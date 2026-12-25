@@ -182,6 +182,7 @@ export function syncTable() {
   socket.on("scene:pictures", ({ pictures }) => set(s => ({ pictures, picked: pictures.some(p => p.id === s.picked) ? s.picked : null })));
   socket.on("scene:walls", ({ walls }) => set({ walls }));
   socket.on("entrance:state", ({ at }) => set({ entrance: at }));
+  socket.on("exits:state", ({ exits }) => set({ exits }));
   socket.on("fight:state", fight => set({ fight }));
   socket.on("settings:state", ({ monsterHp, sharedSight, spectatorsSeeAll }) => set({ monsterHp, sharedSight, spectatorsSeeAll }));
   socket.on("system:state", ({ system }) => putSystem(system));

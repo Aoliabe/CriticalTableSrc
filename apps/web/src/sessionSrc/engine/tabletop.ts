@@ -11,6 +11,7 @@ import { setupSight } from "./fog/sightCanvas";
 import { setupGrid } from "./grid";
 import { setupMap } from "./map";
 import { setupMusic } from "./music";
+import { setupPassages } from "./passages";
 import { setupSceneTools } from "./sceneTools";
 import { setupTools } from "./tools/tools";
 import { setupTokens } from "./tokens/tokens";
@@ -27,6 +28,7 @@ export function setupTabletop() {
   setupTokens();
   setupFogTools();
   setupSceneTools();
+  setupPassages();
   setupDoors();
   setupTools();
   setupDrop();

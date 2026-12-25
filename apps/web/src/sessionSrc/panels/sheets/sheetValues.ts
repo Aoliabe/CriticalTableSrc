@@ -19,7 +19,7 @@ import { changeToken, liveOf, sheetDice } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
 import { actionOf, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
 import { pickEntry } from "./entryAction";
-import { mayEdit, noteSheetInit, table, tableRules } from "../../store/tableStore";
+import { mayEdit, noteSheetInit, ownResources, table, tableRules } from "../../store/tableStore";
 
 /** A PDF's fields and words; a JSON sheet has none, only `json`. */
 export type Pages = { fields: SheetField[]; words: SheetWord[]; json?: JsonSheet };
@@ -118,9 +118,9 @@ function withSize(x: ResourceValue, t: Token, r: Resource): ResourceValue {
 }
 /** Those that have no value yet; with `all`, every one the sheet knows. Returns what was filled in. */
 async function fill(id: string, pages: Pages[], all: boolean): Promise<Resource[]> {
-  const { tokens, resources } = table.getState(), t = tokens[id];
+  const t = table.getState().tokens[id];
   if (!t || t.blur || !mayEdit(t)) return [];
-  const wanted = resources.filter(r => all || empty(t.res?.[r.id])), found = valuesOn(pages, wanted);
+  const wanted = ownResources(t).filter(r => all || empty(t.res?.[r.id])), found = valuesOn(pages, wanted);
   for (const r of wanted) if (found[r.id]) found[r.id] = withSize(found[r.id]!, t, r);
   if (Object.keys(found).length) await changeToken(id, { res: { ...table.getState().tokens[id]?.res, ...found } }, true);
   return wanted.filter(r => found[r.id]);
@@ -148,7 +148,7 @@ export async function fillFrom(id: string, pages: Pages, file: number, mine = fa
   const t = table.getState().tokens[id];
   if (!mine || !t || t.blur || !mayEdit(t)) return [];
   const res = { ...t.res }, moved: Resource[] = [];
-  for (const r of resources) {
+  for (const r of ownResources(t)) {
     const a = now[r.id] && withSize(now[r.id]!, t, r), b = was[r.id] && withSize(was[r.id]!, t, r), cur = res[r.id] ?? { v: null, m: null };
     if (!a) continue;
     const next = { ...cur };
@@ -162,7 +162,7 @@ export async function fillFrom(id: string, pages: Pages, file: number, mine = fa
 
 export async function fillToken(id: string, all = false): Promise<Resource[]> {
   const t = table.getState().tokens[id];
-  if (!t?.character || !mayEdit(t) || (!all && !table.getState().resources.some(r => empty(t.res?.[r.id])))) return [];
+  if (!t?.character || !mayEdit(t) || (!all && !ownResources(t).some(r => empty(t.res?.[r.id])))) return [];
   return fill(id, await pagesOfCharacter(t.character), all);
 }
 
@@ -216,9 +216,9 @@ export type Reaction = { name: string; does: HitReaction; n?: number; costs: { r
 export type ReactionOption = { name: string; times: number; cost: number; adds: number };
 /** The "when hit" entries on the sheets of the character behind a token (one whose amount can't be worked out is left out). */
 export async function reactionsOfToken(id: string): Promise<Reaction[]> {
-  const c = table.getState().tokens[id]?.character;
+  const t = table.getState().tokens[id], c = t?.character;
   if (!c) return [];
-  const resources = table.getState().resources, out: Reaction[] = [];
+  const resources = ownResources(t!), out: Reaction[] = [];
   for (const p of await pagesOfCharacter(c)) {
     if (!p.json) continue;
     for (const e of liveOf(p.json, id).sheet.sections.flatMap(x => x.entries)) {
@@ -259,9 +259,9 @@ export async function sheetInitiative(id: string): Promise<void> {
  * refused quietly by the server: the token keeps its number either way.
  */
 export async function intoSheet(id: string, before: Token["res"] | undefined, after: Token["res"] | undefined, had?: Token): Promise<void> {
-  const { tokens, resources, sessionId } = table.getState(), t = tokens[id];
+  const { tokens, sessionId } = table.getState(), t = tokens[id];
   if (!t?.character || t.blur) return;
-  const moved = resources.filter(r => { const a = after?.[r.id], b = before?.[r.id]; return !!a && (a.v !== b?.v || (r.kind === "bar" && a.m !== b?.m)); });
+  const moved = ownResources(t).filter(r => { const a = after?.[r.id], b = before?.[r.id]; return !!a && (a.v !== b?.v || (r.kind === "bar" && a.m !== b?.m)); });
   const changed = moved.filter(r => r.kind === "bar" && after![r.id]!.v !== null && after![r.id]!.v !== before?.[r.id]?.v);
   if (!moved.length) return;
   const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
@@ -293,9 +293,9 @@ export async function intoSheet(id: string, before: Token["res"] | undefined, af
  * one connection only. A formula is left as it is; a bar stays between 0 and its max.
  */
 export async function sheetBy(id: string, change: SheetChange): Promise<void> {
-  const { tokens, resources, sessionId } = table.getState(), t = tokens[id];
+  const { tokens, sessionId } = table.getState(), t = tokens[id];
   if (!t?.character) return;
-  const moved = resources.filter(r => change[r.id]);
+  const moved = ownResources(t).filter(r => change[r.id]);
   if (!moved.length) return;
   const base = `/api/session-character/${encodeURIComponent(sessionId)}/${t.character}`;
   const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;

@@ -32,6 +32,7 @@ export function mapSockets({ maps, nameOf }: { maps: MapService; nameOf: NameOf 
     socket.on("wall:door", ({ id, ...door }, ack) => answer(ack, "Could not change the door", () => maps.door(seatOf(socket), id, door)));
     socket.on("wall:remove", ({ ids }, ack) => answer(ack, "Could not save the walls", () => maps.removeWalls(seatOf(socket), ids)));
     socket.on("scene:entrance", ({ at }, ack) => answer(ack, "Could not save it", () => maps.entrance(seatOf(socket), at)));
+    socket.on("scene:exits", ({ exits }, ack) => answer(ack, "Could not save it", () => maps.exits(seatOf(socket), exits)));
     socket.on("token:send", ({ id, map, at }, ack) => answer(ack, "Could not move the token", () => maps.send(seatOf(socket), id, map, at)));
   };
 }

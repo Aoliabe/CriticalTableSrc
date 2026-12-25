@@ -1,9 +1,9 @@
 // lightGuard.ts — what a light table doesn't have, refused here whatever the page shows: sheets on tokens, rolls on
-// targets and effects, walls, doors, fog, lights, entrances, drawings and more than one map (its one map's picture may change).
+// targets and effects, walls, doors, fog, lights, entrances and exits, drawings and more than one map (its one map's picture may change).
 import type { TableMode } from "@criticaltable/shared";
 import type { AppSocket } from "../../core/socket";
 
-const NOT_ON_LIGHT = /^(fog:(draw|undo)|wall:(add|remove|door)|map:(add|copy|import|light|lights)|scene:entrance|chat:(attack|damage|target|apply|armor|saved)|effect:add|draw:add)$/;
+const NOT_ON_LIGHT = /^(fog:(draw|undo)|wall:(add|remove|door)|map:(add|copy|import|light|lights)|scene:(entrance|exits)|chat:(attack|damage|target|apply|armor|saved)|effect:add|draw:add)$/;
 
 /** Would this event bring in something a light table doesn't have? */
 export function refusedOnLight(event: string, data: any): boolean {

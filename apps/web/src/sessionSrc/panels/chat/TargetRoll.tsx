@@ -26,7 +26,7 @@ import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { FormulaError, calc, sumText } from "../../../shared/sheet/formula";
 import { saidInLibrary } from "../../../shared/sheet/action";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
-import { aim, hideAim, limitTargets, openChat, mayEdit, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
+import { aim, hideAim, limitTargets, openChat, mayEdit, ownResources, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t as tr, tEvery } from "../../../i18n/i18n";
 import { costName } from "../../../shared/turnWords";
@@ -144,7 +144,8 @@ export function TargetRoll({ at }: { at: Aim }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the roller's sheet is read
   }, [sheet]);
   // what the roll costs the roller: so much of a resource, once or each of its turns (while the effects or the kept area last)
-  const resources = useTable(s => s.resources);
+  // (`resources`: those its token has, by its kind)
+  const every = useTable(s => s.resources), rolling = roller ? table.getState().tokens[roller] : undefined, resources = rolling ? ownResources(rolling) : every;
   type Cost = { n: number; res: number; each: boolean };
   // a sheet entry's cost comes filled in (its resource by name; one the table hasn't is left out)
   const [costs, setCosts] = useState<Cost[]>(() => (at.costs ?? []).flatMap(c => {
@@ -226,7 +227,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     return o ? { outcome: o.name, ...(o.left ? { left: o.left } : {}), ...(o.effects ? { effects: o.effects } : {}) } : {};
   };
   const targets = useTable(s => s.targets), tokens = useTable(s => s.tokens), drawings = useTable(s => s.drawings);
-  const usable = useMemo(() => resources.filter(r => r.target), [resources]);
+  const usable = useMemo(() => every.filter(r => r.target), [every]);
   // what it damages (or heals): one resource; one the system soaks first (Temp HP before HP) takes those before it along
   const [hit, setHit] = useState<number | null>(() => usable[0]?.id ?? null), soak = from.soak;
   const picked = useMemo(() => {
@@ -792,7 +793,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         {big && roller && resources.length > 0 && (
           <div className="target-roll-effects">
             {costs.length > 0 && <span className="target-roll-caption">{tr("chat.spends")}</span>}
-            {costs.map((c, i) => (
+            {costs.map((c, i) => resources.some(r => r.id === c.res) && (
               <div key={i} className="target-roll-row target-roll-line">
                 <input className="session-input-text target-roll-turns" type="number" min={0} max={999} aria-label={tr("chat.spendAmount")} value={c.n || ""} placeholder="0"
                        onChange={e => cost(i, { n: Math.min(999, Math.max(0, Math.floor(Number(e.target.value) || 0))) })} />

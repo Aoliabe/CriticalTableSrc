@@ -46,7 +46,7 @@
 .res-editor .drawer-row { gap: 6px; flex-direction: column; align-items: stretch; }
 .res-edit-top { display: flex; align-items: center; gap: 6px; }
 .res-kind { margin-left: 0; padding: 4px 6px; font-size: 0.9em; }
-.res-edit-bottom { display: flex; align-items: center; gap: 6px; }
+.res-edit-bottom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .res-target img { width: 20px; height: 20px; }
 .res-target:not(.on) img { opacity: 0.6; }
 .res-pin img { width: 20px; height: 20px; }

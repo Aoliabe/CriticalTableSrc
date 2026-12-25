@@ -4,7 +4,7 @@
 import { DIAGONALS, type Measures } from "./grid";
 import { LIMITS, clampNumber } from "./limits";
 import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
-import { TOKEN_KINDS, type TokenKind } from "./tokens";
+import { TOKEN_KINDS, forKind, someKinds, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
 import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
@@ -300,11 +300,12 @@ export type DownRules = Record<TokenKind, DownRule>;
 const DOWNS: Down[] = ["dead", "faint"];
 /** Whether any kind of token can go down by the table's rules at all. */
 export const downs = (rules: Pick<TargetRules, "soak" | "down">) => !!rules.soak.length && Object.values(rules.down).some(d => d.faint || d.dead);
-/** Whether a token is down by the table's rules: its last `soak` resource at or under what its kind's formula comes to. */
-export function downOf(t: { res: Record<string, { v: number | null; m: number | null } | undefined> }, rules: Pick<TargetRules, "soak" | "down">, kind: TokenKind, all: { id: number; name: string }[]): Down | null {
-  const rule = rules.down[kind], last = rules.soak[rules.soak.length - 1];
+/** Whether a token is down by the table's rules: its last `soak` resource (of those its kind has) at or under what its kind's formula comes to. */
+export function downOf(t: { res: Record<string, { v: number | null; m: number | null } | undefined> }, rules: Pick<TargetRules, "soak" | "down">, kind: TokenKind, all: { id: number; name: string; for?: TokenKind[] }[]): Down | null {
+  const its = forKind(all, kind), find = (name: string) => its.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const rule = rules.down[kind], last = [...rules.soak].reverse().find(find);
   if (!rule || !last) return null;
-  const value = (name: string) => { const r = all.find(x => x.name.toLowerCase() === name.toLowerCase()); return r ? t.res[r.id] : undefined; };
+  const value = (name: string) => { const r = find(name); return r ? t.res[r.id] : undefined; };
   const v = value(last), n = v ? v.v ?? v.m : null;
   if (n === null || n === undefined) return null;
   const look = (name: string, max: boolean) => { const x = value(name); return x ? (max ? x.m : x.v ?? x.m) : null; };
@@ -477,8 +478,8 @@ function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] 
 export function cleanConverter(raw: any): SheetConverter | null {
   const code = typeof raw?.code === "string" ? raw.code : "";
   if (!code.trim() || code.length > CONVERTER_CHARS) return null;
-  const kinds = Array.isArray(raw?.for) ? TOKEN_KINDS.filter(k => raw.for.includes(k)) : [];
-  return { name: line(raw?.name, 80) || "converter.js", code, ...(kinds.length && kinds.length < TOKEN_KINDS.length ? { for: kinds } : {}) };
+  const kinds = someKinds(raw?.for);
+  return { name: line(raw?.name, 80) || "converter.js", code, ...(kinds ? { for: kinds } : {}) };
 }
 /**
  * The converters, in order, within limits: each name once (a later one of the same name is left out), as many as fit. `legacy`

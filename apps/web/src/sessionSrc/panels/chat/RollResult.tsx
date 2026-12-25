@@ -4,7 +4,7 @@ import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { degreeText } from "../../../shared/effectMods";
 import { toast } from "../../../shared/notice";
-import { aim, mayEdit, table } from "../../store/tableStore";
+import { aim, mayEdit, ownResources, table } from "../../store/tableStore";
 import { serverText, t as tr } from "../../../i18n/i18n";
 import { useTable } from "../../store/useTable";
 
@@ -161,9 +161,9 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
     }
   };
   // what a target takes before its resistances and armor: said while the roll waits, and to players
-  const resources = useTable(s => s.resources);
+  useTable(s => s.resources);
   const takes = (h: Targeted["hits"][number]) => hitAmount(t, h, save, name => {
-    const r = resources.find(x => x.name.toLowerCase() === name.toLowerCase()), v = r && tokens[h.token]?.res?.[String(r.id)];
+    const on = tokens[h.token], r = on && ownResources(on).find(x => x.name.toLowerCase() === name.toLowerCase()), v = r && on.res?.[String(r.id)];
     return v ? v.v ?? v.m : null;
   });
   const answerVs = (tk: string) => aim({ way: "save", dice: "", label: vs!.names.join(", "), secret: false, roller: tk, answer: { msg: id, token: tk, vs: vs!.names } });

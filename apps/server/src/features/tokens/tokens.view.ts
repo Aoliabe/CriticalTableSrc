@@ -1,5 +1,5 @@
 // tokens.view.ts — tokens as players get them: without a monster's exact HP and notes. Those who run the table get them whole.
-import { downOf, downs, forSheet, identityOf, kindOf, playersToken, type Resource, type Role, type SheetChange, type Token, type TokenPatch } from "@criticaltable/shared";
+import { downOf, downs, forKind, forSheet, identityOf, kindOf, namedFor, playersToken, TOKEN_KINDS, type Resource, type Role, type SheetChange, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
 import type { Live, Player } from "../../core/live";
 import type { SceneStore } from "../scene/scene.store";
 import type { Access } from "../sessions/access";
@@ -8,8 +8,6 @@ export type ViewNeeds = {
   scenes: SceneStore;
   access: Access;
   live: Live;
-  /** the resources that are bars, in order */
-  bars(sessionId: string): Promise<number[]>;
   /** all the table's resources */
   resources(sessionId: string): Promise<Resource[]>;
   /** the players who have that token on their screen */
@@ -22,12 +20,13 @@ const SENSITIVE: (keyof TokenPatch)[] = ["res", "sizeGave", "sizeTook", "notes",
 /** Whether players may have to get something else. */
 export const sensitive = (patch: TokenPatch) => SENSITIVE.some(k => k in patch);
 
-export function createTokenViews({ scenes, access, live, bars, resources, knowers, fell }: ViewNeeds) {
+export function createTokenViews({ scenes, access, live, resources, knowers, fell }: ViewNeeds) {
   async function forPlayers(sessionId: string, tokens: Token[]): Promise<Token[]> {
     const roles = new Map<string, Role | null>();
     for (const owner of new Set(tokens.map(t => t.owner))) roles.set(owner, await access.roleOf(sessionId, identityOf(owner)));
-    const ids = await bars(sessionId), { monsterHp } = await scenes.table(sessionId);
-    return tokens.map(t => playersToken(t, monsterHp, roles.get(t.owner), ids));
+    const all = (await resources(sessionId)).filter(r => r.kind === "bar"), { monsterHp } = await scenes.table(sessionId);
+    const bars = Object.fromEntries(TOKEN_KINDS.map(k => [k, forKind(all, k).map(r => r.id)])) as Record<TokenKind, number[]>;
+    return tokens.map(t => playersToken(t, monsterHp, roles.get(t.owner), bars[kindOf(t, roles.get(t.owner))]));
   }
 
   /** Fainted or dead by the table's rules (System -> Damage), as its resources are now; null: neither. */
@@ -39,6 +38,16 @@ export function createTokenViews({ scenes, access, live, bars, resources, knower
 
   const views = {
     forPlayers,
+
+    /** The table's resources (`all`), as each token has them by its kind: `of` only its own, `named` all with the others nameless (`namedFor`). */
+    async resourcesOf(sessionId: string) {
+      const all = await resources(sessionId), roles = new Map<string, Role | null>();
+      if (all.some(r => r.for))
+        for (const owner of new Set((await scenes.table(sessionId)).maps.flatMap(m => [...m.tokens.values()].map(t => t.owner))))
+          roles.set(owner, await access.roleOf(sessionId, identityOf(owner)));
+      const kind = (t: Token) => kindOf(t, roles.get(t.owner));
+      return { all, of: (t: Token) => forKind(all, kind(t)), named: (t: Token) => namedFor(all, kind(t)) };
+    },
 
     /** After a change to its resources (or what it is): whether it fainted, died or came back. Put on it and in `patch`; true when it changed. */
     async settle(sessionId: string, t: Token, patch: TokenPatch): Promise<boolean> {

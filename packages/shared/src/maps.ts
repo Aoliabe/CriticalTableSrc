@@ -6,16 +6,18 @@ import type { Grid } from "./grid";
 import type { Background } from "./media";
 import type { Picture } from "./scenes";
 import { runsTable } from "./roles";
-import type { Point, Token } from "./tokens";
+import type { Area, Exit } from "./scenes";
+import type { Token } from "./tokens";
 import type { Eye, Light, MapLight } from "./vision";
 import type { Wall } from "./walls";
 
 /**
  * Everything on a scene, as whoever gets it may know it. `background`: its first map, as its thumbnail; `pictures`: its maps
- * (the players get only those shown to them); `entrance`: where players' tokens that come to it are put.
+ * (the players get only those shown to them); `entrance`: where players' tokens that come to it are put; `exits`: areas that
+ * lead to other scenes (both only for those who run the table).
  */
 export type MapState = {
-  id: string; background: Background | null; pictures: Picture[]; walls: Wall[]; entrance: Point | null;
+  id: string; background: Background | null; pictures: Picture[]; walls: Wall[]; entrance: Area | null; exits: Exit[];
   grid: Grid | null; tokens: Token[]; fight: Fight; fog: Fog | null; /** twilight and darkness painted on it */ shades: PackedShades; light: Light; lights: MapLight[]; drawings: Drawing[]; /** what they see with */ eyes: Eye[] | null;
 };
 

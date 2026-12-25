@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Resource, Token } from "@criticaltable/shared";
 import { InlineNotice } from "../../../ui/InlineNotice";
-import { closeQuick, mayEdit, table } from "../../store/tableStore";
+import { closeQuick, mayEdit, ownResources, table } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { quickChange } from "./quickChange";
 import { usePlace } from "./TokenCard";
-import { useTokenChange } from "./fields";
+import { cardResources, useTokenChange } from "./fields";
 import { t as tr } from "../../../i18n/i18n";
 
 export function QuickResources() {
@@ -19,7 +19,8 @@ export function QuickResources() {
 function Quick({ token: t }: { token: Token }) {
   const resources = useTable(s => s.resources);
   const [picked, setPicked] = useState<number | null>(null);
-  const others = resources.filter(r => !r.pinned), shown = others.find(r => r.id === picked);
+  useTable(s => s.members);                                              // whose it is decides its kind
+  const { top, others, shown } = cardResources(ownResources(t), t.res, picked);
   const box = usePlace(t.id);
   const { change, notice } = useTokenChange(t.id);
   useEffect(() => {
@@ -42,7 +43,7 @@ function Quick({ token: t }: { token: Token }) {
         <button type="button" className="drawer-close" title={tr("common.close")} aria-label={tr("common.close")} onClick={closeQuick}>×</button>
       </div>
       {!resources.length && <p className="drawer-hint">{tr("token.loadingResources")}</p>}
-      {resources.filter(r => r.pinned).map((r, i) => <Row key={r.id} resource={r} token={t} first={i === 0} save={typed => save(r, typed)} />)}
+      {top.map((r, i) => <Row key={r.id} resource={r} token={t} first={i === 0} save={typed => save(r, typed)} />)}
       {others.length > 0 && (
         <select className="select-dropdown res-more" aria-label={tr("token.otherResources")} value={shown?.id ?? ""}
                 onChange={e => setPicked(e.target.value ? Number(e.target.value) : null)}>

@@ -213,7 +213,7 @@ export function createServerApp({
   });
   const resourceRepo = createResourceRepository(db);
   const views = createTokenViews({
-    scenes, access, live, bars: async id => (await resourceRepo.list(id)).filter(r => r.kind === "bar").map(r => r.id), resources: id => resourceRepo.list(id),
+    scenes, access, live, resources: id => resourceRepo.list(id),
     knowers: (...a) => sight.knowers(...a), fell: (...a) => fight.fell(...a),
   });
   const sight: SightService = createSightService({ scenes, access, live, views, order: shown });
@@ -255,7 +255,7 @@ export function createServerApp({
   });
   const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
-  const resources = createResourceService({ repo: resourceRepo, access, live, saved: sight.refresh });
+  const resources = createResourceService({ repo: resourceRepo, access, live, saved: async id => { await sight.refresh(id); await views.resettle(id); } });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
   const skins = createDiceSkins({ db, dir: path.resolve(__dirname, "../../web/assets/Dice"), namesDir: path.resolve(__dirname, "../../web/assets/claimDice"), log: moderationRepo.log });
   const chat = createChatService({

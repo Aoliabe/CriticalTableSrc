@@ -1,14 +1,14 @@
 // TokenList.tsx — who is on the map: the players' characters, the NPCs and the monsters, with their HP; and what players see of it.
 // Or, switched, who is on every map (read-only); a name with a character opens its sheet.
 import { useRef, useState } from "react";
-import { TOKEN_KINDS, handlesOf, type HpView, type MapToken, type Resource, type Token } from "@criticaltable/shared";
+import { TOKEN_KINDS, forKind, handlesOf, type HpView, type MapToken, type Resource, type Token, type TokenKind } from "@criticaltable/shared";
 import { ActionButton } from "../../../ui/ActionButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { SavedInput } from "../../../ui/SavedField";
 import { useAction } from "../../../ui/useAction";
 import { lookAtToken } from "../../engine/tokens/tokens";
 import { changeToken, chooseMonsterHp, removeTokens } from "../../store/actions";
-import { kindHere, openCard, openCharacterSheet, ownSheet, pointAt } from "../../store/tableStore";
+import { kindHere, openCard, openCharacterSheet, ownResources, ownSheet, pointAt } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { HideButton } from "../tokens/HideButton";
 import { TokenPortrait } from "../tokens/TokenPortrait";
@@ -81,7 +81,8 @@ function HereList() {
   const tokens = useTable(s => s.tokens), resources = useTable(s => s.resources), monsterHp = useTable(s => s.monsterHp);
   const members = useTable(s => s.members);                  // whose they are decides
   const { run, notice } = useAction((v: HpView) => chooseMonsterHp(v), err => err.message);
-  const all = Object.values(tokens), bar = resources.find(r => r.kind === "bar");
+  // each kind's first bar
+  const all = Object.values(tokens), barOf = (k: TokenKind) => forKind(resources, k).find(r => r.kind === "bar");
   const called = new Map(handlesOf(all).map(h => [h.id, h.handle]));
   const groups = TOKEN_KINDS.map(kind => ({ kind, these: all.filter(t => kindHere(t) === kind) })).filter(g => g.these.length);
 
@@ -131,7 +132,7 @@ function HereList() {
               : KIND_NAMES[kind].many}</h4>
             <ul className="turn-list">
               {these.map(t => (picked ? (
-                <li key={t.id} className={["turn-row", "picking", ticked?.has(t.id) && "picked", t.hidden && "unseen", isDown(t, bar) && "down"].filter(Boolean).join(" ")}
+                <li key={t.id} className={["turn-row", "picking", ticked?.has(t.id) && "picked", t.hidden && "unseen", isDown(t, barOf(kind)) && "down"].filter(Boolean).join(" ")}
                     onMouseEnter={() => pointAt(t.id)} onMouseLeave={() => pointAt(null)} onClick={e => click(t.id, e.shiftKey)}>
                   <input type="checkbox" checked={!!ticked?.has(t.id)} readOnly aria-label={called.get(t.id) ?? tr("common.token")} />
                   <span className="turn-face"><TokenPortrait token={t} /></span>
@@ -141,7 +142,7 @@ function HereList() {
                   </div>
                 </li>
               ) : (
-                <li key={t.id} className={["turn-row", t.hidden && "unseen", isDown(t, bar) && "down"].filter(Boolean).join(" ")}
+                <li key={t.id} className={["turn-row", t.hidden && "unseen", isDown(t, barOf(kind)) && "down"].filter(Boolean).join(" ")}
                     onMouseEnter={() => pointAt(t.id)} onMouseLeave={() => pointAt(null)}>
                   <button type="button" className="turn-face" title={tr("gm.go")} aria-label={tr("gm.go2", { name: t.name || tr("common.token") })}
                           onClick={() => lookAtToken(t.id)} onDoubleClick={() => openCard(t.id)}><TokenPortrait token={t} /></button>
@@ -149,7 +150,7 @@ function HereList() {
                     <Name token={t} text={called.get(t.id) ?? tr("common.token")} />
                     {kind === "pc" && <span className="token-whose">{members.find(m => m.k === t.owner)?.name ?? tr("gm.nobodyHere")}</span>}
                   </div>
-                  {bar && <Hp token={t} bar={bar} />}
+                  {barOf(kind) && <Hp token={t} bar={barOf(kind)!} />}
                   <HideButton token={t} eye />
                 </li>
               )))}
