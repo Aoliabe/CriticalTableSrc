@@ -63,8 +63,8 @@ Each entry:
 | `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). |
 | `test`, `hurts` | `"test": false`: the attack doesn't roll to hit (*no test*); `"hurts": false`: it rolls no damage (*no damage*). Left out, it does both. |
 | `type` | An attack's damage type or element, by its name in System → Targets: `"Fire"`. |
-| `critType` | The type or element its damage has on a critical, instead of `type`: `"Necrotic"`. Only on the targets it crits; added damage (an enchantment's fire) keeps its own. |
-| `effects` | The effects an attack puts on its targets, by their names in System → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. `"crit": true`: only on the targets it crits (`{ "name": "Bleeding", "turns": "1d4", "crit": true }`). Up to 5. |
+| `critType` | The type or element its damage has on a critical, instead of `type`: `"Necrotic"`. Only on the targets it crits; added damage (an enchantment's fire) keeps its own. Left out, the system's (System → Rolls → Criticals), if it has one. |
+| `effects` | The effects an attack puts on its targets, by their names in System → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. `"crit": true`: only on the targets it crits (`{ "name": "Bleeding", "turns": "1d4", "crit": true }`), in place of those the system puts on every critical. Up to 5. |
 | `turn` | What an attack costs the turn: `"action"`, `"action2"`, `"action3"`, `"bonus"`, `"reaction"` or `"free"`. |
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |

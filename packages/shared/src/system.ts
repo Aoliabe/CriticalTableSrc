@@ -20,6 +20,9 @@ import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, 
 export const CRIT_EFFECTS = ["dice", "all", "total", "most", "none"] as const;
 export type CritEffect = (typeof CRIT_EFFECTS)[number];
 
+/** An effect every critical puts on those it hits; `turns`: how long (a duration), else the effect's own. */
+export type CritPut = { name: string; turns?: string };
+export const MAX_CRIT_PUTS = 3;
 export type Criticals = {
   /** the main dice show this, or better */
   threat: number;
@@ -37,6 +40,9 @@ export type Criticals = {
   hitOnBest: boolean;
   /** it multiplies the extra damage effects give attacks ("+1d6 Fire") too */
   extra: boolean;
+  /** what every critical does besides, unless the attack has its own: its damage's type ("": the attack's), and effects */
+  type: string;
+  puts: CritPut[];
 };
 
 /** How a check is rolled: the higher the better; under a number; or as many dice as the number says, counting those that succeed. */
@@ -363,7 +369,7 @@ const D20: Rolls = { count: 1, die: 20, way: "total", success: 10, advantage: tr
 export const DEFAULT_SYSTEM: System = {
   name: "",
   rolls: D20,
-  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false, extra: false },
+  criticals: { threat: 20, sheetThreat: true, effect: "dice", times: 2, sheetTimes: true, confirm: false, missOn1: false, hitOnBest: false, extra: false, type: "", puts: [] },
   measures: { unit: "ft", diagonals: "one" },
   effects: [],
   holds: [],
@@ -508,6 +514,20 @@ export function cleanSheetModels(raw: unknown, legacy?: unknown): SheetModels {
   return out;
 }
 
+/** The effects every critical puts on, within limits: each name once. */
+export function cleanCritPuts(raw: unknown): CritPut[] {
+  const out: CritPut[] = [];
+  for (const x of (Array.isArray(raw) ? raw : []) as any[]) {
+    const name = line(x?.name, LIMITS.effectName), turns = line(typeof x?.turns === "number" ? String(x.turns) : x?.turns, 12).replace(/\s/g, "").toLowerCase();
+    if (!name || out.length >= MAX_CRIT_PUTS || out.some(y => y.name.toLowerCase() === name.toLowerCase())) continue;
+    out.push({ name, ...(isDuration(turns) && turns !== "0" ? { turns } : {}) });
+  }
+  return out;
+}
+/** Those an attack with these effects gets: none when it has a critical's own, nor one it puts on any it hits. */
+export const critPutsFor = (c: Criticals, own: { name: string; crit?: boolean }[]): CritPut[] =>
+  own.some(e => e.crit) ? [] : c.puts.filter(p => !own.some(e => e.name.toLowerCase() === p.name.toLowerCase()));
+
 /** Within limits, whatever came in. */
 export function cleanSystem(raw: any): System {
   const c = raw?.criticals ?? {}, d = DEFAULT_SYSTEM.criticals, bool = (v: unknown, or: boolean) => (typeof v === "boolean" ? v : or);
@@ -539,6 +559,7 @@ export function cleanSystem(raw: any): System {
       effect: CRIT_EFFECTS.includes(c.effect) ? c.effect : d.effect,
       times: Math.round(clampNumber(c.times, 2, 10, d.times)), sheetTimes: bool(c.sheetTimes, d.sheetTimes),
       confirm: bool(c.confirm, d.confirm), missOn1: bool(c.missOn1, d.missOn1), hitOnBest: bool(c.hitOnBest, d.hitOnBest), extra: bool(c.extra, d.extra),
+      type: line(c.type, RULE_LIMITS.name), puts: cleanCritPuts(c.puts),
     },
   };
 }

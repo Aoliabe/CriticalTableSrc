@@ -97,6 +97,13 @@ describe("files of other versions", () => {
     expect(load({ rolls: { advantage: false } }).criticals.threat).toBe(19);
   });
 
+  it("what every critical does goes with the file; one without it keeps the table's", () => {
+    const does = { type: "fire", puts: [{ name: "Bleeding", turns: "1d4" }] }, ours = { ...table, criticals: { ...table.criticals, ...does } };
+    const file = readSystemFile(JSON.stringify(systemFile("Bloody", ours, [])))!, old = readSystemFile(JSON.stringify({ criticals: { times: 4 } }))!;
+    expect(systemOf(file, table).criticals).toMatchObject(does);
+    expect(systemOf(old, ours).criticals).toMatchObject({ ...does, times: 4 });
+  });
+
   it("a whole file still sets every rule", () => {
     const whole = systemFile("Whole", { ...DEFAULT_SYSTEM, effects: [] }, []);
     expect(systemOf(readSystemFile(JSON.stringify(whole))!, table)).toEqual({ ...DEFAULT_SYSTEM, name: "Whole" });

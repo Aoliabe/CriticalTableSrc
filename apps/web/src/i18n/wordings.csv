@@ -1075,6 +1075,8 @@ gm.damage,Damage,Dano
 gm.damageCritical,Damage of a critical,Dano de um crítico
 gm.times,Times,Vezes
 gm.whatSheetSaysX3,or what the sheet says (x3),ou o que a ficha disser (x3)
+gm.critPuts,Every critical puts,Todo crítico põe
+gm.critOwnFirst,An attack with its own uses its own,Um ataque que tem o seu usa o seu
 gm.criticalExtra,Also multiplies effects' extra damage,Também multiplica o dano extra de efeitos
 gm.rolledAgainConfirm,"Rolled again, to confirm it","Rolado de novo, para confirmar"
 gm.measuring,Measuring,Medidas

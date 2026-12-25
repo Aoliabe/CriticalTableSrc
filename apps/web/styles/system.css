@@ -185,7 +185,8 @@
 .effect-mod input.session-input-text { width: 72px; box-sizing: border-box; }
 .system-degrees { display: flex; flex-direction: column; gap: 6px; }
 .system-degree { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.5em auto; gap: 6px; align-items: center; }
-.system-degree > * { min-width: 0; }
+.system-degree > *, .system-crit-put > * { min-width: 0; }
+.system-crit-put { display: grid; grid-template-columns: minmax(0, 1fr) 6em auto; gap: 6px; align-items: center; }
 .system-degree > select:nth-of-type(2) { grid-row: 2; grid-column: 1; }
 .system-degree > select:nth-of-type(3) { grid-row: 2; grid-column: 2 / 4; }
 .effect-mod-other { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

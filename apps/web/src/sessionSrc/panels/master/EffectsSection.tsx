@@ -20,12 +20,14 @@ import { modText } from "../../../shared/effectMods";
 import { RuleCard } from "./TargetRulesForm";
 
 const same = (a: string, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
-/** An effect's damage rules (System -> Damage) are kept with the table's, by its name: saved, they take the place of those of its old name. */
+/** An effect's damage rules (System -> Damage) are kept with the table's, by its name: saved, they take the place of those of its old name.
+ *  What every critical puts on (System -> Rolls) follows the new name too. */
 function saveRules(source: SystemSource, was: string, now: string, rules: TargetRule[]) {
   const system = source.get().system, tg = system.targets;
   const kept = tg.rules.filter(r => !same(r.name, was)), mine = rules.map(r => ({ ...r, name: now }));
   if (!was && !mine.length) return;
-  source.setSystem(cleanSystem({ ...system, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
+  const criticals = { ...system.criticals, puts: system.criticals.puts.map(p => (same(p.name, was) ? { ...p, name: now } : p)) };
+  source.setSystem(cleanSystem({ ...system, criticals, targets: { ...tg, rules: [...kept, ...mine].slice(0, RULE_LIMITS.rules) } }));
 }
 
 /** An effect's change that adds a number to a roll, ticked in the lists below. */

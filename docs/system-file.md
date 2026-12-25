@@ -77,6 +77,8 @@ What the system is called, up to 60 characters. When there's none, the file's na
 | `missOn1` | the worst the main dice can show (a natural 1) always misses: no critical, no damage, whatever the defense (and with none) | `false` |
 | `hitOnBest` | the best the main dice can show (a natural 20) hits a target whatever its defense | `false` |
 | `extra` | a critical also multiplies the extra damage effects add (an effect's mod with a `type`, see [effects](#effects)) | `false` |
+| `type` | the type or element the damage has on a critical, one of `targets.types` or `targets.elements`; empty, the attack's own. An attack's `critType` counts instead | `""` |
+| `puts` | effects every critical puts on who it hits, up to 3: `[{ "name": "Bleeding", "turns": "1d4" }]`. `turns` is a number, dice, `"fight"` or `"scene"`; left out, the effect's own duration. An attack with an effect of its own on a critical (`"crit": true`) puts only its own | `[]` |
 
 ## measures
 

@@ -48,6 +48,8 @@ disadvantage, and no exploding dice.
   - **Damage of a critical**: roll the dice twice (**Times**: 2)
   - A natural 1 always misses, and a natural 20 always hits.
   - It also multiplies effects' extra damage (Hex, Divine Favor…).
+  - **Every critical puts** and **Damage type on a critical** stay empty: 5e has no such rule. A game where criticals always bleed names its
+    effect here; an attack with its own on a critical uses its own.
 
 ```json
 "rolls": { "way": "total", "count": 1, "die": 20, "advantage": true, "luck": "cancel", "explode": false },

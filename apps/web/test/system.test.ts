@@ -1,6 +1,6 @@
 // What a critical does, by the game's rules.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, criticalDamage, initiativeRoll, mainDice, measured, readRoll, sheetRoll, testOf, skillOf, attackOutcome, type Rolls } from "@criticaltable/shared";
+import { DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, critPutsFor, criticalDamage, initiativeRoll, mainDice, measured, readRoll, sheetRoll, testOf, skillOf, attackOutcome, type Rolls } from "@criticaltable/shared";
 
 describe("the damage of a critical", () => {
   it.each([
@@ -20,6 +20,21 @@ it("what the sheet says counts when the game has it so", () => {
   expect(critOf(c, { threat: 20, times: 2 })).toEqual({ threat: 20, times: 2 });
   expect(critOf({ ...c, sheetThreat: false, sheetTimes: false }, { threat: 18, times: 3 })).toEqual({ threat: 20, times: 2 });
   expect(critOf({ ...c, threat: 19, times: 3 }, { threat: 20, times: 2 })).toEqual({ threat: 19, times: 3 });
+});
+
+describe("what every critical does besides its damage", () => {
+  it("is nothing until the game says so; cleaned: each effect once, three at most, a duration it knows", () => {
+    expect(cleanSystem({}).criticals).toMatchObject({ type: "", puts: [] });
+    const { type, puts } = cleanSystem({ criticals: { type: "  Piercing ", puts: [{ name: "Bleeding", turns: "1D4" }, { name: "bleeding" }, { name: "Prone", turns: "soon" }, {}, "x", { name: "Dazed", turns: 2 }, { name: "Fourth" }] } }).criticals;
+    expect(type).toBe("Piercing");
+    expect(puts).toEqual([{ name: "Bleeding", turns: "1d4" }, { name: "Prone" }, { name: "Dazed", turns: "2" }]);
+  });
+  it("gives way to an attack's own", () => {
+    const c = cleanSystem({ criticals: { puts: [{ name: "Bleeding" }, { name: "Prone" }] } }).criticals, names = (own: { name: string; crit?: boolean }[]) => critPutsFor(c, own).map(p => p.name);
+    expect(names([])).toEqual(["Bleeding", "Prone"]);
+    expect(names([{ name: "Poisoned" }, { name: "prone" }])).toEqual(["Bleeding"]);     // one it puts on any hit stays its own
+    expect(names([{ name: "Blinded", crit: true }])).toEqual([]);
+  });
 });
 
 describe("a check", () => {

@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, costsWithin, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, costsWithin, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critOf, critPutsFor, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -188,8 +188,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     return t ? `t:${t}` : e ? `e:${e}` : "";
   };
   const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => (at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : [])), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
-  // the damage's type on a critical, instead of its own ("": the same)
-  const [critKind, setCritKind] = useState(() => kindOf(at.setup?.critType));
+  // the damage's type on a critical, instead of its own ("": the same): the attack's, else the system's (System -> Criticals)
+  const critKindOf = (name?: string) => kindOf(name) || kindOf(criticals.type);
+  const [critKind, setCritKind] = useState(() => critKindOf(at.setup?.critType));
   const part = (i: number, patch: Partial<Part>) => setMore(all => all.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const kindName = (k: string) => k.slice(2);
   const asksStack = useTable(s => s.system.targets.stacking === "ask"), [stack, setStack] = useState(true);
@@ -404,7 +405,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     setNoTest(!hit.roll || setup.test === false);
     setThreat(c.threat);
     setTimes(c.times);
-    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setCritKind(kindOf(setup.critType)); setAgainst(defenseNamed(setup.defense)); setMore([]); setFxOff([]); setCritTyped(null);
+    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setCritKind(critKindOf(setup.critType)); setAgainst(defenseNamed(setup.defense)); setMore([]); setFxOff([]); setCritTyped(null);
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
     const puts = effectsOf(setup.effects);
@@ -494,7 +495,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
     // the effects keep the action's DC, as it stands here
     const typed = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, keptDc = Number.isFinite(typed) ? Math.round(typed) : at.dc;
-    const put = effects.filter(e => e.name.trim() && (!e.crit || mayCrit)), putNames = put.flatMap(e => [e.name, ...(e.with ?? [])]);
+    const put = effects.filter(e => e.name.trim() && (!e.crit || mayCrit)), putNames = [...put.flatMap(e => [e.name, ...(e.with ?? [])]), ...critPuts.map(e => e.name)];
     const saveFor = !opposing && way !== "heal" && saveName.trim() ? { save: saveName.trim(), ...(resisted ? { onSave: resisted } : {}), ...(degreeEffects.length ? { onDegree: degreeEffects } : {}) } : {};
     if (!sends) await say(`/r ${[dice, ...rest.map(p => p.dice)].join("+")}${said ? ` ${said}` : ""}`, at.secret);
     else {
@@ -504,7 +505,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}), ...(p.once ? { once: p.once } : {}), ...(p.only ? { only: p.only } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
-      effects: put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...(e.crit ? { crit: true } : {}), ...saveFor })), ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
+      effects: [...put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...(e.crit ? { crit: true } : {}), ...saveFor })), ...critPuts.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, crit: true }))], ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
       ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
       ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && lasting && hold ? { hold } : {}), ...(roller && lasting && at.cast ? { cast: at.cast } : {}),
@@ -528,6 +529,11 @@ export function TargetRoll({ at }: { at: Aim }) {
     </select>
   );
   const kinds = pickKind(kind, setKind), mayCrit = way === "hurt" && critical && !noTest && !opposing;
+  // what every critical puts on (System -> Criticals), unless the attack has its own; each with an × to leave it out
+  const critPuts = mayCrit && canAddEffects(role) ? critPutsFor(criticals, effects).flatMap(p => {
+    const k = made(p.name);
+    return k && !fxOff.includes(fxKey({ name: k.name, type: "crit" })) ? [{ name: k.name, turns: p.turns ?? k.duration ?? "" }] : [];
+  }).slice(0, Math.max(0, 5 - effects.length)) : [];
   const filled = !noDamage && (!!base.trim() || (way === "hurt" && more.some(p => p.dice.trim())));
   const alone = way === "effect", mayEffect = canAddEffects(role) && known.length > 0;
 
@@ -747,6 +753,12 @@ export function TargetRoll({ at }: { at: Aim }) {
                 })()}
               </div>
             ))}
+            {big && critPuts.map(e => (
+              <div key={e.name} className="target-roll-row target-roll-line">
+                <span>{tr("chat.onCrit.did", { what: e.name + (e.turns ? ` (${e.turns === "fight" ? tr("effects.untilFight") : e.turns === "scene" ? tr("effects.untilScene") : e.turns})` : "") })}</span>
+                <button type="button" className="grey-button" aria-label={`${tr("chat.removeEffect")}: ${e.name}`} title={tr("chat.removeEffect")} onClick={() => setFxOff(all => [...all, fxKey({ name: e.name, type: "crit" })])}>×</button>
+              </div>
+            ))}
             {big && effects.length < 5 && <button type="button" className="grey-button" onClick={() => { setEffects(all => [...all, { name: known[0]!.name, turns: lasts(known[0]!.name) }]); saidOf(known[0]!.name, at.action === undefined); }}>+ {tr("chat.effect")}</button>}
             {(big || alone || !!at.setup?.remove?.length) && (
               <label className="target-roll-field" title={tr("chat.removes.hint")}>{tr("chat.removes")}
@@ -759,7 +771,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         </>)}
         {!big && way !== "save" && (() => {
           // what compact hides: "+n" each, a tap shows everything
-          const fxHidden = alone ? Math.max(0, effects.length - 1) : effects.length;
+          const fxHidden = (alone ? Math.max(0, effects.length - 1) : effects.length) + critPuts.length;
           const chips = ([[noDamage || alone ? 0 : more.length, "chat.damage"], [mayEffect ? fxHidden : 0, "chat.effect"], [roller ? costs.length : 0, "chat.cost"]] as const).filter(([n]) => n > 0);
           return chips.length > 0 && (
             <button type="button" className="target-roll-more" title={tr("chat.hiddenMore")} onClick={() => setBig(true)}>

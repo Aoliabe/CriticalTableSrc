@@ -3,7 +3,7 @@
 import {
   CHECK_EXAMPLE, MAIN_DICE, MAX_DEFENSES, ROLL_WAYS, bestOf, checkRoll, cleanSystem, criticalDamage, critOf, isD20, threats, worstOf,
   SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, type SaveRule, type Beats, type CritEffect, type PlayerTargets, type TargetRules, type Criticals, type Diagonals, type Measures, type RollWay, type Rolls,
-  DEGREE_DAMAGE, MAX_DEGREES, type DegreeDamage, type SaveDegree, LUCK_WAYS, type LuckWay } from "@criticaltable/shared";
+  DEGREE_DAMAGE, MAX_CRIT_PUTS, MAX_DEGREES, cleanCritPuts, type CritPut, type DegreeDamage, type SaveDegree, LUCK_WAYS, type LuckWay } from "@criticaltable/shared";
 import type { ReactNode } from "react";
 import { SavedInput } from "../../../ui/SavedField";
 import { Section } from "../drawer/Section";
@@ -67,6 +67,40 @@ function DegreesForm({ list, onChange }: { list: SaveDegree[]; onChange: (list: 
       {list.length < MAX_DEGREES && <button type="button" className="grey-button" onClick={() => onChange([...list, { name: fresh(), made: false, by: 5 }])}>{t("gm.degrees.add")}</button>}
     </div>
   );
+}
+
+/** What every critical does besides its damage (Rolls): the damage's type, and effects put on who it hits. An attack's own come first. */
+function CritDoes({ type, puts, onChange }: { type: string; puts: CritPut[]; onChange: (patch: Partial<Criticals>) => void }) {
+  const { system } = useSystem(), { types, elements } = system.targets, names = system.effects.map(e => e.name);
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(), has = (list: string[], name: string) => list.some(x => same(x, name));
+  const put = (i: number, patch: Partial<CritPut>) => onChange({ puts: cleanCritPuts(puts.map((p, j) => (j === i ? { ...p, ...patch } : p))) });
+  const free = (but?: string) => names.filter(n => (but && same(n, but)) || !puts.some(p => same(p.name, n)));
+  return (<>
+    {(types.length + elements.length > 0 || type) && (
+      <label title={t("gm.critOwnFirst")}>{t("chat.critType")} <select className="select-dropdown" aria-label={t("chat.critType")} value={[...types, ...elements].find(x => same(x, type)) ?? type} onChange={e => onChange({ type: e.target.value })}>
+        <option value="">{t("chat.critType.same")}</option>
+        {!!type && !has([...types, ...elements], type) && <option value={type}>{type}</option>}
+        {types.length > 0 && <optgroup label={t("chat.damageType")}>{types.map(x => <option key={x} value={x}>{x}</option>)}</optgroup>}
+        {elements.length > 0 && <optgroup label={t("chat.element")}>{elements.map(x => <option key={x} value={x}>{x}</option>)}</optgroup>}
+      </select></label>
+    )}
+    {(names.length > 0 || puts.length > 0) && (
+      <div className="system-degrees">
+        <span title={t("gm.critOwnFirst")}>{t("gm.critPuts")}</span>
+        {puts.map((p, i) => (
+          <div key={p.name} className="system-crit-put">
+            <select className="select-dropdown" aria-label={t("chat.effectName")} value={names.find(n => same(n, p.name)) ?? p.name} onChange={e => put(i, { name: e.target.value })}>
+              {!has(names, p.name) && <option value={p.name}>{p.name} ({t("gm.ruleGone")})</option>}
+              {free(p.name).map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <SavedInput className="session-input-text" maxLength={12} aria-label={t("effects.duration")} title={t("effects.duration")} placeholder={t("chat.turns")} value={p.turns ?? ""} onSave={v => put(i, { turns: v })} />
+            <button type="button" className="drawer-close" title={t("common.remove")} aria-label={`${t("common.remove")} ${p.name}`} onClick={() => onChange({ puts: puts.filter((_, j) => j !== i) })}>×</button>
+          </div>
+        ))}
+        {puts.length < MAX_CRIT_PUTS && free().length > 0 && <button type="button" className="grey-button" onClick={() => onChange({ puts: [...puts, { name: free()[0]! }] })}>+ {t("chat.effect")}</button>}
+      </div>
+    )}
+  </>);
 }
 
 /** Dice, attacks and saves, criticals. */
@@ -184,6 +218,7 @@ export function RollsPart() {
         <p className="system-example"><span>{EXAMPLE}</span><i aria-hidden="true" /><strong>{example.times > 1 ? `(${example.roll}) × ${example.times}` : example.roll}</strong></p>
         {multiplies && check("extra", t("gm.criticalExtra"))}
         {check("confirm", t("gm.rolledAgainConfirm"))}
+        <CritDoes type={c.type} puts={c.puts} onChange={set} />
       </div>
     </Section>}
   </>);
