@@ -40,6 +40,16 @@ describe("kind steps, roles and game lists", () => {
     expect(stepAim(espada.action!.steps[0]!, espada.action)).toMatchObject({ threat: 19, times: 3, setup: { type: "Corte" } });
   });
 
+  it("puts what a critical does in the roll, from the kind's fields; an empty field: nothing", () => {
+    const own = withGame(cleanActionRules({ kinds: [{ name: "Ataque", fields: [{ name: "Crítico", type: "text" }, { name: "Tipo no crítico", type: "text" }], costs: [],
+      steps: [{ do: "atk", hit: "+5", dice: "1d8", effect: "Caído", critEffect: "%{Crítico}", critType: "%{Tipo no crítico}" }] }] }), gameLists({ types: ["Corte"], elements: ["Fogo"], saveFrom: [], attackFrom: [] }, []));
+    const e = cleanSheet({ name: "Ayla", sections: [{ title: "Ataques", kind: "Ataque", entries: [{ label: "Espada", cells: { "Crítico": "Sangrando", "Tipo no crítico": "Fogo" } }, { label: "Faca" }] }] }, own).sections[0]!.entries;
+    const setup = (i: number) => stepAim(e[i]!.action!.steps[0]!, e[i]!.action)!.setup;
+    expect(setup(0)).toMatchObject({ critType: "Fogo", effects: [{ name: "Caído" }, { name: "Sangrando", crit: true }] });
+    expect(setup(1)).toMatchObject({ effects: [{ name: "Caído" }] });
+    expect(setup(1)!.critType).toBeUndefined();
+  });
+
   it("a choice field counts as its option's number", () => {
     expect(espada.cells?.Metros).toBe(18);
   });

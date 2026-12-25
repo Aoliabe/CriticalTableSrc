@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
+import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, effectsOn, formulasText, runsTable, SAVE_FACTOR, worstOf, type Die, type Goal, type Roll, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
 import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { degreeText } from "../../../shared/effectMods";
@@ -116,13 +116,18 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   const tokens = useTable(s => s.tokens), mine = useTable(s => !!author && s.myKey === author);
   const runs = useTable(s => runsTable(s.role)), save = useTable(s => s.system.targets.save), sign = t.way === "hurt" ? "−" : "+";
   // the saving throw an effect asks its targets for: they roll it, and those who run the table mark who made it
+  // (a critical's own effects only reach those it crits)
+  const landed = (tk: string) => effectsOn(t.effects ?? [], t.hits.some(h => h.token === tk && h.outcome === "crit"));
   const save_ = t.effects?.find(e => e.save)?.save ?? "";
+  const crits = t.attack?.outcome === "crit" || t.hits.some(h => h.outcome === "crit"), usual = (t.effects ?? []).filter(e => !e.crit);
   // an effect's formulas, with the caster's values: "Aura (3): +5+%CHA = +9 HP each turn"
   const book = useTable(s => s.system.effects);
   const effectText = (e: NonNullable<Targeted["effects"]>[number]) => {
     const f = formulasText(book.find(b => b.name.toLowerCase() === e.name.toLowerCase()), e.vars);
     return `${e.turns ? `${e.name} (${e.turns})` : e.name}${e.with ? ` + ${e.with.join(", ")}` : ""}${f ? `: ${f}` : ""}`;
   };
+  // what the critical did besides more damage: its type, and its own effects
+  const onCrit = crits ? [...(t.attack?.crit?.type && !t.noDamage ? [t.attack.crit.type] : []), ...(t.effects ?? []).filter(e => e.crit).map(effectText)] : [];
   // effects alone: no resource moved, so no "HP 0" under each name
   const bare = t.noDamage && !t.attack && !!(t.effects?.length || t.remove?.length || t.act);
   // a saving throw an effect asked for by itself: what comes of it
@@ -170,7 +175,8 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       ))}
       {!t.applied && !!t.reacting?.ask.length && <p className="chat-hits-attack">{tr("chat.reactWaiting", { names: t.reacting.ask.map(nameOf).join(", ") })}</p>}
       {act && <p className="chat-hits-effects">{tr(t.act!.made ? "chat.act.made" : "chat.act.failed", { what: act })}</p>}
-      {!act && t.effects?.length ? <p className="chat-hits-effects">{t.effects.map(effectText).join("; ")}</p> : null}
+      {!act && usual.length > 0 && <p className="chat-hits-effects">{usual.map(effectText).join("; ")}</p>}
+      {onCrit.length > 0 && <p className="chat-hits-effects">{tr("chat.onCrit.did", { what: onCrit.join("; ") })}</p>}
       {t.remove?.length ? <p className="chat-hits-effects">{tr("chat.removes")}: {t.remove.join(", ")}</p> : null}
       {t.did?.map((d, i) => <p key={i} className="chat-hits-attack">{t.hits.find(h => h.token === d.token)?.name ?? (tokens[d.token]?.name || "Token")}: {[
         d.off?.length && tr("chat.effectsEnded", { names: d.off.join(", ") }), ...(d.kept ?? []).map(k => tr("chat.effectImmune", { name: k.name, by: k.by })),
@@ -187,7 +193,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {asked && runs && asked.ask.length > 1 && <button type="button" className="grey-button chat-hits-apply" onClick={() => void rollAll()}>{tr("chat.rollAllSaves")}</button>}
       {(asked || save_) && !t.void && [...new Set(t.hits.filter(h => h.outcome !== "miss").map(h => h.token))].map(tk => {
         const h = t.hits.find(x => x.token === tk)!, own = !!tokens[tk] && mayEdit(tokens[tk]!);
-        if (!own && !runs) return null;
+        if ((!own && !runs) || (!asked && !landed(tk).some(e => e.save))) return null;
         return (
           <div key={tk} className="chat-hits-save">
             {own && !asked && <button type="button" className="grey-button" onClick={() => aim({ way: "save", dice: "", label: save_, secret: false, roller: tk })}>{tr("chat.rollSave", { name: h.name, save: save_ })}</button>}

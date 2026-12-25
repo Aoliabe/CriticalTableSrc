@@ -74,14 +74,15 @@ export type Rollable = {
   setup?: AttackSetup;
 };
 
-/** An effect a sheet's attack puts on its targets: its name in System → Effects, and its turns (a number or dice; none: the effect's own). */
-export type SheetEffect = { name: string; turns?: string };
+/** An effect a sheet's attack puts on its targets: its name in System → Effects, and its turns (a number or dice; none: the effect's own);
+ *  `crit`: only on those a critical hits. */
+export type SheetEffect = { name: string; turns?: string; crit?: true };
 /**
  * How a sheet's attack fills the roll pop-up, besides its dice: no roll to hit (`test: false`), no damage (`hurts: false`), the
  * damage's type or element (by its name in System → Damage), effects, and what it costs the turn. Names the table hasn't are left out there.
  */
 /** `defense`: the table's defense it's compared to ("CA toque"); none: the first. */
-export type AttackSetup = { test?: false; hurts?: false; type?: string; defense?: string; effects?: SheetEffect[]; /** effects it ends on its targets, by name or tag */ remove?: string[]; turn?: TurnCost };
+export type AttackSetup = { test?: false; hurts?: false; type?: string; /** the damage's type on a critical, instead of its own */ critType?: string; defense?: string; effects?: SheetEffect[]; /** effects it ends on its targets, by name or tag */ remove?: string[]; turn?: TurnCost };
 
 /** A game, as far as a sheet needs it. */
 export type GameSystem = {

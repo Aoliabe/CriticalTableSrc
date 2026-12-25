@@ -40,6 +40,9 @@ export type ActionStep = {
   vs?: string;
   /** an effect put on the targets it hits ("Caído"; may name a field) */
   effect?: string;
+  /** an attack's, only on those it crits: an effect put on them, and the type its damage has instead of its own (may name fields) */
+  critEffect?: string;
+  critType?: string;
   /** as cast: the effects its action's options put on along with it (`withOptions`), which end with it */
   with?: string[];
   /** effects it ends on the targets it lands on, by name or tag ("Envenenado, Doença"; may name fields) */
@@ -288,6 +291,9 @@ export function cleanAction(raw: unknown): Action | undefined {
     const vs = str(s.vs, LIMIT.label), effect = str(s.effect, LIMIT.label);
     if (vs && s.do === "atk") step.vs = vs;
     if (effect && (s.do === "atk" || s.do === "effect")) step.effect = effect;
+    const critEffect = str(s.critEffect, LIMIT.label), critType = str(s.critType, LIMIT.label);
+    if (critEffect && s.do === "atk") step.critEffect = critEffect;
+    if (critType && s.do === "atk") step.critType = critType;
     const remove = str(s.remove, LIMIT.label);
     if (remove && (s.do === "atk" || s.do === "heal" || s.do === "effect")) step.remove = remove;
     if (s.save === false && s.do !== "say" && s.do !== "save") step.save = false;
@@ -655,16 +661,17 @@ export function stepDice(s: ActionStep): string {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; defense?: string; effects?: { name: string }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
-  const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", onHit = s.effect && !s.effect.includes("%") ? s.effect : "";
+  const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", said = (x?: string) => (x && !x.includes("%") ? x : ""), onHit = said(s.effect), onCrit = atk ? said(s.critEffect) : "", critType = atk ? said(s.critType) : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
   // what its options put on: along with its own effect, else as effects of the roll's
-  const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || s.do === "effect" || s.with);
+  const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || onCrit || s.do === "effect" || s.with);
   // an attack with nothing to roll to hit, only its action's save, asks no test; an opposed test with no dice hurts nobody
   const untested = atk && !s.hit && !s.vs && !s.defense && s.save !== false && !!a?.resist?.save, harmless = atk && !!s.vs && !dice && !s.extra;
-  const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
-    ...(puts ? { effects: [{ name: onHit }] } : s.with && !along ? { effects: s.with.map(name => ({ name })) } : {}), ...(ends.length ? { remove: ends } : {}) };
+  const effects = [...(puts ? [{ name: onHit }] : s.with && !along ? s.with.map(name => ({ name })) : []), ...(onCrit ? [{ name: onCrit, crit: true as const }] : [])];
+  const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(critType ? { critType } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
+    ...(effects.length ? { effects } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
   return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}),
     ...(atk && s.extra ? { extra: s.extra } : {}), ...(s.save === false ? { save: false as const } : {}),
@@ -799,12 +806,13 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
     // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute)
     const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
-    // opposed by and the effect on hit, with the fields' values; a field left empty: none
+    // opposed by, the effect on hit and what a critical does, with the fields' values; a field left empty: none
     const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
     // (what it ends: a list, its empty fields are only left out of it)
     const remove = cleanWords(fill(t.remove) ?? "", LIMIT.label).join(", ");
-    const { vs: _v, effect: _e, remove: _r, ...u } = t, vs = empty(t.vs) ? "" : fill(t.vs), effect = empty(t.effect) ? "" : fill(t.effect);
-    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(remove ? { remove } : {}) };
+    const { vs: _v, effect: _e, critEffect: _c, critType: _t, remove: _r, ...u } = t, has = (text?: string) => (empty(text) ? "" : fill(text));
+    const vs = has(t.vs), effect = has(t.effect), critEffect = has(t.critEffect), critType = has(t.critType);
+    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(critEffect ? { critEffect } : {}), ...(critType ? { critType } : {}), ...(remove ? { remove } : {}) };
     return w.label?.includes("%") ? [{ ...w, label: w.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [w];
   });
   // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)

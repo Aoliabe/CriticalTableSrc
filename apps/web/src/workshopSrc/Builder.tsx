@@ -222,10 +222,10 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
   const t = useT();
   // an attack that doesn't roll to hit asks for no roll or critical; one that doesn't roll damage, for no damage or its type
   const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
-  const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : true);
+  const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : f === "critType" ? tests && hurts : true);
   const name = (f: Field) => (isLabeled(f) && labels[f]?.trim()) || t(`workshop.field.${f}`);
   const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn" | "changes">, size = 10): ReactNode => asked(f) && (
-    <label key={f} title={f === "dtype" ? t("workshop.dtypeHint") : undefined}>{name(f)}
+    <label key={f} title={f === "dtype" || f === "critType" ? t(`workshop.${f}Hint`) : undefined}>{name(f)}
       <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
              onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
     </label>
@@ -247,7 +247,7 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
         </div>
       )}
       <div className="workshop-fields">
-        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("use", 24)}
+        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("critType", 12)}{field("use", 24)}
         {!attack && asked("roll") && (
           <label title={t("workshop.clickHint")}>{t("workshop.click")}
             <select className="select-dropdown" value={e.say ? "say" : "roll"} onChange={ev => set(x => ({ ...x, say: ev.target.value === "say" }))}>
@@ -444,6 +444,7 @@ function Effects({ effects, set }: { effects: DraftEffect[]; set: (e: DraftEffec
                  value={e.name} onChange={ev => put(i, { name: ev.target.value })} />
           <input className="session-input-text" size={5} maxLength={12} placeholder={t("workshop.effectTurns")} aria-label={t("workshop.effectTurns")}
                  value={e.turns} onChange={ev => put(i, { turns: ev.target.value })} />
+          <label className="workshop-small"><input type="checkbox" checked={!!e.crit} onChange={ev => put(i, { crit: ev.target.checked })} /> {t("workshop.effectCrit")}</label>
           <button type="button" className="red-button" aria-label={t("workshop.remove", { what: e.name || t("workshop.effect") })}
                   onClick={() => set(effects.filter((_, k) => k !== i))}>✕</button>
         </div>

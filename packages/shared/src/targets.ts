@@ -154,6 +154,11 @@ export function effectsLeft(effects: RollEffect[], h: { saved?: boolean; degree?
   });
   return left.filter((e, i) => left.findIndex(x => same(x, e)) === i);      // "if resisted" is one for all the action puts
 }
+/** A roll's effects for one target: those of a critical only when the attack crit it, and there they stand for the same effect of any hit. */
+export function effectsOn(effects: RollEffect[], crit: boolean): RollEffect[] {
+  const own = crit ? effects.filter(e => e.crit) : [];
+  return effects.filter(e => (e.crit ? crit : !own.some(x => x.name.toLowerCase() === e.name.toLowerCase())));
+}
 /** What the roller may multiply a target's share by. */
 export const FACTORS = [0, 0.5, 1, 2] as const;
 export type Outcome = "hit" | "miss" | "crit";
@@ -169,7 +174,8 @@ export type RollEffect = { name: string; turns: number | null; save?: string; on
   /** until the fight ends or the token leaves (the action's duration, else the effect's own) */ until?: EffectUntil;
   /** the words its parameters of words were told ("Elemento": fogo) */ texts?: Texts;
   /** the DC of the action that put it on: its triggers' saves use it */ dc?: number;
-  /** effects the action's options put on along with it: they end with it */ with?: string[] };
+  /** effects the action's options put on along with it: they end with it */ with?: string[];
+  /** only on the targets the attack crits */ crit?: true };
 /** What a roll did to its targets. `applied`: false while the master hasn't approved it, or after it was undone. */
 export type Targeted = {
   way: TargetWay; amount: number; hits: Hit[]; applied: boolean; effects?: RollEffect[];
@@ -192,7 +198,7 @@ export type Targeted = {
   attack?: { defense?: string; expression: string; total: number; /** its dice, as rolled */ parts?: RollPart[]; /** what the main dice showed, when that made it a critical */ natural?: number;
     /** better or worse: the attack as it's written, what of the roller's makes it so, and the levels of this roll */ base?: string; luck?: { better: number; worse: number }; net?: number;
     /** the same dice, better or worse, for the targets whose own effects change it */ others?: AttackRoll[];
-    /** its own critical (threat, multiplier, dice): kept so it can be rolled again */ crit?: { threat: number; times: number; dice?: string };
+    /** its own critical (threat, multiplier, dice): kept so it can be rolled again; `type`: see `TargetRoll` */ crit?: { threat: number; times: number; dice?: string; type?: string };
     /** with no targets: what its dice alone made of it (a critical and its multiplier, a natural miss) */ outcome?: Outcome; times?: number };
   /** how many times its roller (or the master) rolled it again while it waited */
   again?: number;
@@ -239,7 +245,8 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** what of the roller's makes the attack (as written, neither) better, and worse: the server adds what's on each target */ luck?: Lucks;
   /** which of the table's defenses (System -> Rolls "Attacks against") it's compared to; none: the first */ defense?: string;
   /** the attack's own critical: the main dice showing `threat` or better (or less, rolling under) is one, if it hits; it multiplies by `times` */
-  crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string };
+  crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string;
+    /** on the targets it crits, the first part's damage is of this type or element, instead of its own */ type?: string };
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
@@ -257,7 +264,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** an opposed roll: the targets roll one of these against `attack` (higher wins); no defense, no critical */ vs?: string[];
   /** a saving throw its targets roll before it's put on them (when the table has them roll it) */ save?: { name: string; dc: number; onSuccess?: (typeof SAVE_OUTCOMES)[number] } & SaveOutcomeSaid; label?: string; targets: string[]; resources: number[];
   /** `turns`: a number, or dice rolled now ("1d4") */ effects?: { name: string; turns: number | string | null; /** the saving throw against it, and the effect left on who makes it */ save?: string; onSave?: string;
-    /** effects the action's options put on along with it: they end with it */ with?: string[] }[]; /** the action's DC: the effects keep it for their triggers' saves */ dc?: number; secret?: boolean;
+    /** effects the action's options put on along with it: they end with it */ with?: string[]; /** only on the targets the attack crits */ crit?: boolean }[]; /** the action's DC: the effects keep it for their triggers' saves */ dc?: number; secret?: boolean;
   /** effects it ends on its targets, by name or tag ("Poisoned", "Magic") */ remove?: string[];
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
@@ -495,11 +502,12 @@ export const MAX_DAMAGE_PARTS = 6;
 /** One damage part of a roll on targets: what it rolled, the most it could, and the types or elements its rules go by. */
 export type DamagePart = { amount: number; max?: number; kinds: string[]; /** a critical doesn't multiply it */ once?: true };
 /** A roll's damage parts: the first (`amount`), an older roll's element part (`second`), and the parts added (`more`); each has the roll's tags.
- *  For one target (`token`), without the parts only others take; for none, without any such part. */
-export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags">, token?: string): DamagePart[] {
-  const tags = t.tags ?? [];
+ *  For one target (`token`), without the parts only others take; for none, without any such part. `crit`: the attack crit it, and the
+ *  critical may have a type of its own (`attack.crit.type`). */
+export function damageParts(t: Pick<Targeted, "amount" | "max" | "type" | "element" | "second" | "more" | "tags" | "attack">, token?: string, crit = false): DamagePart[] {
+  const tags = t.tags ?? [], critType = crit ? t.attack?.crit?.type : undefined;
   const part = (amount: number, max: number | undefined, kinds: string[]): DamagePart => ({ amount: Math.max(0, amount), ...(max === undefined ? {} : { max }), kinds: [...kinds, ...tags] });
-  return [part(t.amount, t.max, t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
+  return [part(t.amount, t.max, critType ? [critType] : t.second ? [t.type ?? ""] : [t.type ?? "", t.element ?? ""]),
     ...(t.second ? [part(t.second.total, t.second.max, [t.element ?? ""])] : []),
     ...(t.more ?? []).filter(m => !m.only || (!!token && m.only.includes(token))).map(m => ({ ...part(m.total, m.max, [m.kind ?? ""]), ...(m.once ? { once: true as const } : {}) }))];
 }

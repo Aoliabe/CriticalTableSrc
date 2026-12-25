@@ -355,6 +355,12 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.onHit")} title={t("gm.actions.onHit.hint")}
                                                placeholder={`${t("gm.actions.onHit")}: %{Efeito}`} value={x.effect ?? ""}
                                                onSave={v => putStep(j, { effect: v || undefined })} />}
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.onCrit")} title={t("gm.actions.onCrit.hint")}
+                                               placeholder={`${t("gm.actions.onCrit")}: %{Efeito}`} value={x.critEffect ?? ""}
+                                               onSave={v => putStep(j, { critEffect: v || undefined })} />}
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.critType")} title={t("gm.actions.critType.hint")}
+                                               placeholder={t("gm.actions.critType")} value={x.critType ?? ""}
+                                               onSave={v => putStep(j, { critType: v || undefined })} />}
                 {(x.do === "atk" || x.do === "heal" || x.do === "effect") && <SavedInput className="session-input-text" aria-label={t("gm.actions.removes")} title={t("gm.actions.removes.hint")}
                                                placeholder={`${t("gm.actions.removes")}: %{Remove}`} value={x.remove ?? ""}
                                                onSave={v => putStep(j, { remove: v || undefined })} />}

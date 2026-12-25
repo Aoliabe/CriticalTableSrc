@@ -168,7 +168,7 @@ describe("rolls on targets", () => {
     expect(await ann.ack("chat:target", { way: "hurt", dice: "1", attack: "1d20+5", crit: { threat: 1, times: 3, dice: "7" }, targets: [], resources: [] })).toEqual({ ok: true });
     const m = await said, attack = m.result.targeted.attack;
     expect(m.result.targeted).toMatchObject({ hits: [], amount: 1 });
-    if (attack.total === 6) expect(attack).toMatchObject({ outcome: "miss" });            // a natural 1
+    if (attack.total === 6) expect(attack.outcome).toBeUndefined();            // a natural 1: under the threat, and with no defense nothing says it misses
     else {
       expect(attack).toMatchObject({ outcome: "crit", times: 3, natural: attack.total - 5 });
       expect(m.result.targeted.critical).toMatchObject({ total: 7 });
@@ -192,6 +192,34 @@ describe("rolls on targets", () => {
     expect(m.result.targeted.critical).toMatchObject({ total: 5 });
     expect(await hp(gm, t, orc.id, res)).toBe(19);
     expect(await hp(gm, t, ghost.id, res)).toBe(5);                                     // 5, not 1 × 3
+  });
+
+  it("a critical's own effect and damage type reach only those it crits; taken back with the rest", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    const rules = [{ name: "", kind: "resist", types: ["necrotic"], value: 50 }];
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 10, types: ["slashing", "necrotic"], rules } } })).toEqual({ ok: true });
+    const on = async (id: string) => (await tokens(gm, t)).find((x: any) => x.id === id).effects.map((e: any) => e.name);
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "4", type: "slashing", attack: "1d2+20", crit: { threat: 20, times: 2, dice: "6", type: "Necrotic" }, targets: [orc.id, ghost.id], resources: [res],
+      effects: [{ name: "Prone", turns: null }, { name: "Bleeding", turns: null, crit: true }] })).toEqual({ ok: true });
+    const m = await said;
+    expect(m.result.targeted.hits.map((h: any) => h.outcome)).toEqual(["hit", "crit"]);
+    expect([await hp(gm, t, orc.id, res), await hp(gm, t, ghost.id, res)]).toEqual([16, 7]);    // 4 slashing; 6 necrotic, halved
+    expect([await on(orc.id), await on(ghost.id)]).toEqual([["Prone"], ["Prone", "Bleeding"]]);
+    expect(await gm.ack("chat:apply", { id: m.id, on: false })).toEqual({ ok: true });
+    expect([await hp(gm, t, orc.id, res), await hp(gm, t, ghost.id, res)]).toEqual([20, 10]);
+    expect([await on(orc.id), await on(ghost.id)]).toEqual([[], []]);
+  });
+
+  it("a roll that can't crit puts no critical's effect, and an unknown type on a critical is dropped", async () => {
+    const { gm, t, res, orc, ghost } = await party();
+    expect(await gm.ack("settings:set", { system: { targets: { defense: "HP", beats: "ge", margin: 10, types: ["slashing"] } } })).toEqual({ ok: true });
+    const names = async (id: string) => (await tokens(gm, t)).find((x: any) => x.id === id).effects.map((e: any) => e.name);
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", targets: [orc.id], resources: [res], effects: [{ name: "Prone", turns: null }, { name: "Bleeding", turns: null, crit: true }] })).toEqual({ ok: true });
+    expect(await names(orc.id)).toEqual(["Prone"]);
+    const said = gm.next("chat:message");
+    expect(await gm.ack("chat:target", { way: "hurt", dice: "1", type: "slashing", attack: "1d2+20", crit: { threat: 20, times: 2, type: "gibberish" }, targets: [ghost.id], resources: [res] })).toEqual({ ok: true });
+    expect((await said).result.targeted.attack.crit.type).toBeUndefined();
   });
 
   it("tokens follow the rules of the effects they have; the roller may multiply a target's share", async () => {

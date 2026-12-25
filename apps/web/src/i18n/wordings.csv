@@ -206,7 +206,10 @@ workshop.example.threat,20,20
 workshop.example.times,2,2
 workshop.example.use,/r 2d6,/r 2d6
 workshop.field.dtype,Damage type,Tipo de dano
+workshop.field.critType,Type on a critical,Tipo no crítico
+workshop.critTypeHint,"On a critical, the damage has this type instead of its own; empty: the same.","No crítico, o dano tem este tipo no lugar do seu; vazio: o mesmo."
 workshop.example.dtype,Fire,Fogo
+workshop.example.critType,Necrotic,Necrótico
 workshop.dtypeHint,"A damage type or element, as the table's System → Damage names it.","Um tipo de dano ou elemento, como o Sistema → Dano da mesa o chama."
 workshop.field.turn,Turn cost,Custo no turno
 workshop.turnHint,"What it spends of the turn; — : asked at the table.","O que gasta do turno; — : escolhido na mesa."
@@ -219,6 +222,7 @@ workshop.groupHint,"A bonus type ('enhancement'): of those sharing it, only the 
 workshop.effect,Effect,Efeito
 workshop.effectName,Effect name,Nome do efeito
 workshop.effectTurns,Turns,Turnos
+workshop.effectCrit,only on a critical,só no crítico
 workshop.effectsHint,"Names as in the table's System → Effects. Turns: a number or dice; empty, the effect's own.","Nomes como no Sistema → Efeitos da mesa. Turnos: número ou dados; vazio, os do efeito."
 workshop.switch,On/off box,Caixa liga/desliga
 workshop.switchHint,"Ticked, it counts; unticked, it's greyed out.","Marcada, conta; desmarcada, fica apagada."
@@ -1245,6 +1249,10 @@ gm.actions.removes,"Removes","Remove"
 gm.actions.removes.hint,"Effects it ends on those it lands on, by name or tag (Poisoned, Disease)","Efeitos que acaba em quem é afetado, por nome ou etiqueta (Envenenado, Doença)"
 gm.actions.onHit,Effect on hit,Efeito ao acertar
 gm.actions.onHit.hint,"An effect put on the targets it hits (Caído)","Efeito posto nos alvos atingidos (Caído)"
+gm.actions.onCrit,Effect on a critical,Efeito no crítico
+gm.actions.onCrit.hint,"An effect put only on the targets it crits (Sangrando)","Efeito posto só em quem sofrer um crítico (Sangrando)"
+gm.actions.critType,Type on a critical,Tipo no crítico
+gm.actions.critType.hint,"On a critical, the damage has this type instead of its own","No crítico, o dano tem este tipo no lugar do seu"
 gm.actions.label,Label,Rótulo
 gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais
@@ -2264,6 +2272,11 @@ chat.criticalTimes,What a critical multiplies the damage by,Por quanto um críti
 chat.criticalDamage,Critical damage,Dano crítico
 chat.criticalDamageHint,"Rolled instead of the damage on a critical; empty: the damage × the multiplier","Rolado no lugar do dano num crítico; vazio: o dano × o multiplicador"
 chat.criticalDamageAuto,As the system says,Como o sistema diz
+chat.critType,Damage type on a critical,Tipo do dano no crítico
+chat.critType.same,Same type,Mesmo tipo
+chat.onCrit,crit,crítico
+chat.onCrit.hint,Only on those a critical hits,Só em quem sofrer um crítico
+chat.onCrit.did,On a critical: {what},No crítico: {what}
 chat.naturalCritical,"natural {n}: critical","natural {n}: crítico"
 chat.keepArea,Keep area,Manter área
 chat.sameArea,Same area,Mesma área

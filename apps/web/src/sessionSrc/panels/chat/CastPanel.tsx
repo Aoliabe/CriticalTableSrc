@@ -44,7 +44,7 @@ export function CastPanel({ at }: { at: Cast }) {
   const holds = useTable(s => s.system.holds), hold = holdOf(tableRules(), holds, applied.action);
   // what keeps it going goes with every step that puts an effect on (there it can last), all of them kept by the same effect of
   // the caster's (its id is the cast's key); what it takes each turn, with the first of them
-  const lasting = (s: ActionStep) => s.do === "effect" || !!s.effect || !!s.with, lasts = steps.some(lasting);
+  const lasting = (s: ActionStep) => s.do === "effect" || !!s.effect || !!s.critEffect || !!s.with, lasts = steps.some(lasting);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
   const next = steps.findIndex((_, i) => !done.includes(i));

@@ -1,6 +1,6 @@
 // Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
 import { describe, expect, it } from "vitest";
-import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, effectsOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
 
 describe("rolls on targets", () => {
   it("open for signed dice, not for checks", () => {
@@ -165,6 +165,18 @@ describe("rules about attack tags, rules let past, amounts on the token, groups"
   it("gives every part of the damage the roll's tags", () => {
     const parts = damageParts({ amount: 8, type: "slashing", tags: ["magic"], more: [{ expression: "1d6", total: 3, kind: "fire" }] } as Parameters<typeof damageParts>[0]);
     expect(parts.map(p => p.kinds.filter(Boolean))).toEqual([["slashing", "magic"], ["fire", "magic"]]);
+  });
+  it("a critical's type takes the place of the damage's own, its other parts keep theirs", () => {
+    const t = { amount: 8, type: "slashing", element: "fire", tags: ["magic"], attack: { crit: { threat: 20, times: 2, type: "necrotic" } }, more: [{ expression: "1d6", total: 3, kind: "cold" }] } as unknown as Parameters<typeof damageParts>[0];
+    const first = (crit: boolean) => damageParts(t, undefined, crit)[0]!.kinds.filter(Boolean), last = (crit: boolean) => damageParts(t, undefined, crit).at(-1)!.kinds.filter(Boolean);
+    expect(first(true)).toEqual(["necrotic", "magic"]);
+    expect(first(false)).not.toContain("necrotic");
+    expect([last(true), last(false)]).toEqual([["cold", "magic"], ["cold", "magic"]]);
+  });
+  it("a critical's effects go only on a critical, in place of a usual one of the same name", () => {
+    const all = [{ name: "Prone", turns: null }, { name: "Bleeding", turns: "1" }, { name: "bleeding", turns: "1d4", crit: true }] as Parameters<typeof effectsOn>[0];
+    expect(effectsOn(all, false).map(e => [e.name, e.turns])).toEqual([["Prone", null], ["Bleeding", "1"]]);
+    expect(effectsOn(all, true).map(e => [e.name, e.turns])).toEqual([["Prone", null], ["bleeding", "1d4"]]);
   });
   it("cleans tags and exceptions, and loads an older system unchanged", () => {
     const old = cleanSystem({ targets: { types: ["slashing"], elements: ["fire"], rules: [{ name: "", kind: "resist", type: "fire", value: 50 }, { name: "Armor", kind: "reduce", types: [], by: "DR", value: 0 }] } }).targets;

@@ -6,7 +6,7 @@ import {
   FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, SAVE_FACTOR, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   aimsOf, awaits, working, type AreaAim, isUntil, putWith, takeOff, takeSpent, missOf, damageParts, MAX_DAMAGE_PARTS, MAX_COSTS, costsWithin, isArea, sheetChange, type SheetChange,
-  bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, saveShare, effectsLeft, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
+  bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, saveShare, effectsLeft, effectsOn, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, outcomeShare, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
   act, escapes, triggerDc, type TriggerAsk, attackFor, bonusOf, luckAt, lucky, netLuck, readRoll, type AttackRoll, type Lucks,
 } from "@criticaltable/shared";
@@ -353,7 +353,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           ({ amount: Math.floor(amount * k), ...(max === undefined ? {} : { max: Math.floor(max * k) }), rules: kindsOf(kinds) });
         // damage in parts (types and elements rolled apart): attacks of their own (each its own reductions, armor and marks),
         // or one whose flat reductions count once
-        const parts = damageParts(critical ? { ...t, amount: critical.total, max: critical.max } : t, id), kOf = (i: number) => ((critical && i === 0) || parts[i]!.once ? rest : by);
+        const parts = damageParts(critical ? { ...t, amount: critical.total, max: critical.max } : t, id, h.outcome === "crit"), kOf = (i: number) => ((critical && i === 0) || parts[i]!.once ? rest : by);
         const pieces = parts.length === 1 ? [part(parts[0]!.amount, parts[0]!.max, parts[0]!.kinds, kOf(0))]
           : t.apart ? parts.map((p, i) => part(p.amount, p.max, p.kinds, kOf(i)))
           : [ruledStack(parts.map((p, i) => scaled(p.amount, p.max, p.kinds, kOf(i))), t.way, rules.order)];
@@ -437,12 +437,12 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (f.off.length) did.push({ token: bearer.id, off: [...new Set(f.off.map(e => (e.id === does.id ? does.name : e.name)))] });
       }
       for (const id of new Set(t.hits.filter(h => lands(t, h)).map(h => h.token))) {
-        const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && escapes(t, h));
+        const token = scene.tokens.get(id), saved = t.hits.some(h => h.token === id && escapes(t, h)), crit = t.hits.some(h => h.token === id && h.outcome === "crit");
         if (!token) continue;
         // a target that saved gets the effect's own "on a save" effect, or the effect as the table says (System -> Rolls)
-        // (or what the degree of its save leaves)
+        // (or what the degree of its save leaves); a critical's own effects go only on those it crits
         const degree = t.hits.find(h => h.token === id && h.degree)?.degree;
-        const put = effectsLeft(over ? [] : t.effects ?? [], { saved, ...(degree ? { degree } : {}) }, t.save?.onSuccess === "none" ? "none" : t.save?.effects, rules.saveEffects);
+        const put = effectsLeft(over ? [] : effectsOn(t.effects ?? [], crit), { saved, ...(degree ? { degree } : {}) }, t.save?.onSuccess === "none" ? "none" : t.save?.effects, rules.saveEffects);
         const ends = !over && !saved ? t.remove : undefined;
         if (!put.length && !ends) continue;
         const d = draft(token), once = sheets.get(id) ?? {}, off: Effect[] = [], blocked: { name: string; by: string }[] = [];
@@ -620,7 +620,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
       const res = [...new Set((Array.isArray(raw.resources) ? raw.resources : []).map(Number))].filter(id => usable.has(id));
       if (!res.length && !alone) throw invalid("Pick a resource it changes");
-      const effects: RollEffect[] = [], selves: TableEffect[] = [];
+      const effects: RollEffect[] = [], selves: TableEffect[] = [], critSelves: TableEffect[] = [];
+      // a critical's own effects need a test that can come to one
+      const mayCrit = way === "hurt" && !!textOf(raw.attack).trim() && !vsAsked(raw.vs).length;
       if (Array.isArray(raw.effects) && raw.effects.length) {
         if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
         const { system } = await scenes.table(seat.sessionId);
@@ -629,6 +631,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         // the action's DC: the effects keep it, for their triggers' saves
         const dc = typeof raw.dc === "number" && Number.isFinite(raw.dc) ? Math.round(clampNumber(raw.dc, -999, 999, 0)) : undefined;
         for (const e of raw.effects.slice(0, MAX_EFFECTS)) {
+          const onCrit = e?.crit === true;
+          if (onCrit && !mayCrit) continue;
           const name = nameLine(e?.name, LIMITS.effectName), made = name ? master(name) : undefined;
           // the action's save against it, and what's left on a save: an effect of the table's (lasting its own duration)
           const save = nameLine(e?.save, TABLE_EFFECTS.rollable) ?? "", leftMade = save && typeof e?.onSave === "string" ? master(e.onSave.trim()) : undefined;
@@ -649,10 +653,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
           if (name) effects.push({ name, turns: until ? null : turnsFor(e?.turns), ...(until ? { until } : {}), ...(save ? { save } : {}),
             ...(leftMade ? { onSave: { name: leftMade.name, ...lastsAs(leftMade) } } : {}),
             ...(degreed.length ? { onDegree: degreed.map((x: { degree: string; made: TableEffect }) => ({ degree: x.degree, name: x.made.name, ...lastsAs(x.made) })) } : {}),
-            ...(vars ? { vars } : {}), ...(texts ? { texts } : {}), ...(dc !== undefined ? { dc } : {}), ...(more.length ? { with: more.map(m => m.name) } : {}) });
+            ...(vars ? { vars } : {}), ...(texts ? { texts } : {}), ...(dc !== undefined ? { dc } : {}), ...(more.length ? { with: more.map(m => m.name) } : {}), ...(onCrit ? { crit: true as const } : {}) });
           // what it puts on the caster too (a trade-off)
-          const self = made?.self ? master(made.self) : undefined;
-          if (name && self && !selves.includes(self)) selves.push(self);
+          const self = made?.self ? master(made.self) : undefined, those = onCrit ? critSelves : selves;
+          if (name && self && !those.includes(self)) those.push(self);
         }
       }
       // the effects it ends on its targets, by name or tag
@@ -688,7 +692,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (attack?.goal && !(system.rolls.way === "pool" ? attack.goal.each : system.rolls.way === "under" && attack.goal.op === "<=")) throw invalid("An attack is dice and numbers, without a target number");
       const under = attack?.goal?.op === "<=";
       // the attack's own critical (the pop-up fills it from the system, or the sheet's attack): its main dice, and how much it multiplies
-      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls) : null, threat = (r: Roll) => threatOf(r, crit, system.rolls, !!defense || under || alone);
+      const crit = attack && !vs.length ? critAsked(raw.crit, system.rolls, noDamage ? [] : [...rules.types, ...rules.elements]) : null, threat = (r: Roll) => threatOf(r, crit, system.rolls, !!defense || under || alone);
       const { shown, threatened } = attack ? threat(attack) : { shown: null, threatened: false };
       const times = crit?.times ?? system.criticals.times;
       // with no targets: a critical (or a natural miss) by its dice alone
@@ -731,7 +735,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const outcomes = new Map(tokens.map(t => [t.id, outcome(t)]));
       // the critical's own damage (the pop-up fills it by the system's rule): rolled once, only when some target took a critical;
       // it stands for the first part on those targets, not multiplied
-      const critRoll = crit?.dice && !noDamage && [own, ...outcomes.values()].some(o => o.outcome === "crit") ? roll(crit.dice, true) : null;
+      const crits = [own, ...outcomes.values()].some(o => o.outcome === "crit");
+      const critRoll = crit?.dice && !noDamage && crits ? roll(crit.dice, true) : null;
       if (critRoll?.goal) throw invalid("That's not damage or healing");
       const hits: Hit[] = tokens.flatMap(t => res.map(r => ({ token: t.id, name: nameOfToken(t), res: r, resName: usable.get(r)!.name, ...outcomes.get(t.id), ...factorOf(t), ...(saved.has(t.id) ? { saved: true as const } : {}), ...(unseen(t) ? { hidden: true as const } : {}) })));
       // "only inside the area": its effects work only on the turns their bearer stands in it
@@ -757,7 +762,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const reacts = mayReact(targeted, tokens, rules);
       if (reacts.length) targeted = { ...targeted, reacting: { ask: reacts, ...(!waits ? { auto: true as const } : {}) } };
       const label = nameLine(raw.label, 90);
-      const held = mayPay && (costs.length || selves.length || hold || joins) ? await pay(seat.sessionId, scene, roller!, key, costs, selves, effects, label || effects[0]?.name || "", area?.id, hold, cast, joins) : undefined;
+      // a critical's own effects cost the roller nothing when it crits nobody
+      if (crits) selves.push(...critSelves.filter(x => !selves.includes(x)));
+      const held = mayPay && (costs.length || selves.length || hold || joins) ? await pay(seat.sessionId, scene, roller!, key, costs, selves, crits ? effects : effects.filter(e => !e.crit), label || effects[0]?.name || "", area?.id, hold, cast, joins) : undefined;
       if (held && effects.length) targeted = { ...targeted, held };
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const body = noDamage ? label || "—"
@@ -767,7 +774,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const m = await board.post(seat.sessionId, { author: key, name, kind: "roll", body: body + paid, result: { ...result, label, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
       await inTurn(seat.sessionId, m.id, () => followUp(seat.sessionId, m));
       await acted?.();
-      if (area && effects.length) drawings?.hold(seat.sessionId, scene, area.id, effects.map(e => e.name), within ? tokens.map(t => t.id) : undefined);
+      if (area && effects.length) drawings?.hold(seat.sessionId, scene, area.id, effects.filter(e => !e.crit).map(e => e.name), within ? tokens.map(t => t.id) : undefined);
       if (area && (later.length || raw.anyone === true)) drawings?.aim(seat.sessionId, scene, area.id, [...aimsOf(scene.drawings.find(d => d.id === area.id) ?? {}), { msg: m.id, wait: later.map(t => t.id), res, ...(crit ? { times } : {}),
         // anyone who comes in: not those it reached now, its roller, nor those in it that weren't picked
         ...(raw.anyone === true ? { but: [...new Set([...tokens.map(t => t.id), ...(roller ? [roller.id] : []), ...(Array.isArray(raw.spare) ? raw.spare.map((x: unknown) => textOf(x)).filter((x: string) => scene.tokens.has(x)) : [])])].filter(x => !laterIds.has(x)) } : {}) }]);
@@ -1075,9 +1082,10 @@ export function natural20(o: Outcome, shown: number | null, { rolls, criticals: 
   return c.hitOnBest && o === "miss" && shown === bestOf(rolls) ? "hit" : o;
 }
 /** The critical a roll asks for, kept within what the main dice can show; null: none asked. */
-function critAsked(raw: unknown, rolls: Rolls): { threat: number; times: number; dice?: string } | null {
+function critAsked(raw: unknown, rolls: Rolls, kinds: string[]): { threat: number; times: number; dice?: string; type?: string } | null {
   const c = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
   if (!c || rolls.way === "pool") return null;
   const [low, high] = threats(rolls), dice = textOf(c.dice).trim().replace(/^[+-]\s*/, "").slice(0, LIMITS.chatText);
-  return { threat: Math.round(clampNumber(c.threat, low, high, high)), times: Math.round(clampNumber(c.times, 1, 10, 2)), ...(dice ? { dice } : {}) };
+  const type = kinds.find(x => x.toLowerCase() === textOf(c.type).trim().toLowerCase());
+  return { threat: Math.round(clampNumber(c.threat, low, high, high)), times: Math.round(clampNumber(c.times, 1, 10, 2)), ...(dice ? { dice } : {}), ...(type ? { type } : {}) };
 }
