@@ -267,7 +267,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 
 | Field | What it is |
 |---|---|
-| `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit) |
+| `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
 | `sizes` | The name of the list that is the game's token sizes (below); left out, the standard squares |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps" }` |
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive" }` (a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 1,500). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
@@ -283,6 +283,21 @@ An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`,
 A kind's `fields` (up to 16) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own), or `"save"` (text or a choice like *Vontade anula*, *Fortitude metade*: the resistance, its first word the save and *metade/anula/parcial* what a success does; *nenhuma* or *-* removes it), `"defense"` (a choice from `"@defenses"`: what an attack is compared to), `"threat"` and `"times"` (a number or formula: an attack's critical range and multiplier, 19 and 3 for *19/x3*) or `"type"` (text or a choice: an attack's damage type, *Corte*, *Fogo*), `"react"` (text or a choice: what the entry does when its bearer is hit, in the maker's own words, *metade*, *reduz o dano em*, *aumenta a defesa em*, *teste*) and `"reactBy"` (a number or formula: how much, for all but *metade*), `"duration"` (text or a choice: how long the effects it puts on last, *Cena*, *3 rodadas*, *1d4 rodadas*, *1 minuto* (10 rounds), *1 dia* (until taken off); *Instantânea*, *Sustentada* and others leave each effect its own). One of each per kind.
 
 `"list"` may also name one of the game's own lists, kept elsewhere in the file: `"@resources"` (PV, PM…), `"@damage"` (`targets.types` and `elements`), `"@saves"` (`targets.saveFrom`), `"@attacks"` (`targets.attackFrom`), `"@defenses"` (`targets.defense`) and `"@effects"` (the names of `effects`).
+
+**Not on the sheet** (a list's `missing`, in the workshop under the list's columns): how to roll an option a JSON sheet doesn't list, so a sheet needs only the skills that differ. It is a formula (up to 120 characters). A name in it that is one of the list's columns becomes the option's cell: a number, or the sheet entry the cell names. Other names are the sheet's own entries.
+
+```json
+"lists": [{ "name": "Perícias", "missing": "floor(%Nível/2)+%Atributo",
+  "columns": [{ "name": "Atributo", "kind": "list", "list": "Atributo" }],
+  "options": [{ "name": "Atletismo", "cells": { "Atributo": "Força" } }, { "name": "Misticismo" }] }]
+```
+
+At level 7 with Força 4, a sheet without Atletismo rolls it at +7. D&D 5e: `"floor((%Ability-10)/2)"`, with an `Ability` column.
+
+- An option with that cell empty (Misticismo above) gets no such roll: leave it empty for trained-only skills. A save or an opposed test asked with it still rolls the dice alone.
+- What the sheet lists wins. A skill with training or a bonus of its own goes on the sheet.
+- Effects on the skill or on the whole list, and passives that name the skill (an armor's penalty), count.
+- The sheet shown doesn't change and nothing is written to it. PDF sheets don't use it.
 
 **Token sizes** (`sizes`, picked in the system's **Tokens** tab): each option of the list it names is a size, its `value` how many squares wide it is (1 to 6). The list's columns of kind `"mod"` (*Modifies*, with `to`) say what a size changes: `to` is a sheet roll (`"Furtividade"`), a resource (`"Defesa"`) or a list (`"Perícias"`: each of its options), and an option's `cells` hold the numbers. A name on its own wins over the same one from a list.
 

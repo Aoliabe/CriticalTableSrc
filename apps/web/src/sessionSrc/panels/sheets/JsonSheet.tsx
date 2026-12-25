@@ -114,7 +114,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
     fillFrom(token, { fields: [], words: [], json: sheet }, asset, mine).catch(err => console.warn("The sheet's values:", err));
   }, [sheet, token, asset]);
   useEffect(() => {
-    const init = rollables.find(r => r.kind === "initiative" && r.roll);
+    const init = rollables.find(r => r.kind === "initiative" && r.roll && !r.missing);
     if (init) noteSheetInit(token, sheetDice(init, token).dice);
   }, [rollables, system, effects, sizeName, token]);
 

@@ -256,8 +256,8 @@ function convertDoc(doc, fileName) {
         label: clip(label), roll: sign(total),
         parts: [
           ...(attr ? [{ label: attr[0].toUpperCase(), of: attr[1] }] : []),
-          { label: '½ nível', value: part.half },
-          { label: 'treino', value: fixed.bonus_treino, check: true, on: trained },
+          { label: '½ nível', value: '=floor(%Nível/2)' },
+          { label: 'treino', value: '=2+2*min(1,floor(%Nível/7))+2*min(1,floor(%Nível/15))+2*min(1,floor(%Nível/22))', check: true, on: trained },
           { label: 'outros', value: part.other },
           ...(rest ? [{ label: rest < 0 ? 'penalidade' : 'ajuste', value: rest }] : []),
         ],

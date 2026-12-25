@@ -55,8 +55,9 @@ export function changeText(c: PassiveChange) {
 }
 export const changesText = (all: readonly PassiveChange[] | undefined) => (all ?? []).map(changeText).join("\n");
 
-/** The entries a change goes to. `own` is a field of the power, by name; none is an unknown name. */
-export function targetsOf(to: string, from: JsonEntry, at: { find: (ref: string) => JsonEntry | undefined; section: (title: string) => JsonEntry[] | undefined; own: (name: string) => string }): JsonEntry[] {
+/** The entries a change goes to. `own` is a field of the power, by name; none is an unknown name. `missed` gets the names of a list ("A, B") that aren't there. */
+export function targetsOf(to: string, from: JsonEntry, at: { find: (ref: string) => JsonEntry | undefined; section: (title: string) => JsonEntry[] | undefined; own: (name: string) => string },
+  missed: string[] = []): JsonEntry[] {
   const mine = /^%(?:\{([^}]*)\}|"([^"]*)"|([^]+))$/.exec(to.trim());
   const name = mine ? at.own((mine[1] ?? mine[2] ?? mine[3]!).trim()).replace(/^%/, "") : to;
   if (!name.trim()) return [];
@@ -67,8 +68,7 @@ export function targetsOf(to: string, from: JsonEntry, at: { find: (ref: string)
   const many = name.split(",").map(x => x.trim()).filter(Boolean);
   if (many.length < 2) return [];
   const each = many.map(n => targetsOf(n, from, at));
-  const missing = each.findIndex(x => !x.length);
-  if (missing >= 0) throw new FormulaError("name", many[missing]!);
+  each.forEach((x, i) => { if (!x.length) missed.push(many[i]!); });
   return [...new Set(each.flat())];
 }
 

@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { sizeEffect, working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { missingRolls, sizeEffect, working, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -13,7 +13,7 @@ import { socket } from "../network/sockets";
 import { dropHandout, mayEdit, patchToken, putHandout, putSystem, table } from "./tableStore";
 import { getLang, t as tr, tEvery } from "../../i18n/i18n";
 import { asAttack, bonusText, effectBonus, effectDamage, effectLuck, everyFx, luckText, markDamage, sheetFx, withEffectsRoll, type Bonus, type RollLuck } from "../../shared/effectMods";
-import { liveSheet, type JsonSheet, type SheetFx } from "../../shared/sheet/json";
+import { liveSheet, withMissing, type JsonSheet, type SheetFx } from "../../shared/sheet/json";
 
 const { getState: get, setState: set } = table;
 
@@ -351,7 +351,7 @@ export function marksOn(targets: string[], roller: string, tags: string[]) {
 export function liveOf<S extends JsonSheet>(sheet: S, token: string | undefined) {
   const { resources } = get(), { on, book, took } = token ? changing(token) : { on: [], book: [], took: [] };
   const attacks = tEvery("effects.attackRolls"), damages = tEvery("effects.damageRolls");
-  return liveSheet(sheet, on.length ? [...sheetFx(on, book, resources, [...attacks, ...damages]), ...everyFx(on, book, attacks, damages), ...took] : []);
+  return liveSheet(withMissing(sheet, missingRolls(get().system.actions)), on.length ? [...sheetFx(on, book, resources, [...attacks, ...damages]), ...everyFx(on, book, attacks, damages), ...took] : []);
 }
 /** Something on a character's sheet was clicked. Initiative puts its token in the turn order; an attack and its damage are rolled apart. */
 export function rollFromSheet(character: string, sheet: Rollable, token: string, luck: Luck = null) {

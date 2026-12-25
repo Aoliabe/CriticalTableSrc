@@ -6,7 +6,7 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useId, useState } from "react";
 import {
-  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, renamedInMissing, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
   USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
@@ -108,12 +108,16 @@ const renamed = (options: ActionOption[], j: number, name: string): ActionOption
     : { ...o, turn: { ...o.turn, ...(o.turn.or ? { or: to(o.turn.or) } : {}), ...(o.turn.takes ? { takes: o.turn.takes.map(x => ({ ...x, name: to(x.name) })) } : {}) } }));
 };
 
+/** Whether a formula is one, whatever its names come to. */
+const reads = (formula: string) => { try { calc(formula, () => 1); return true; } catch { return false; } };
+
 /** `turnList`: the list System -> Turn economy counts the turn by; renaming it renames that too (`set`'s second argument). */
 /** A list's columns: each named, of a kind; renaming one moves its cells, removing one drops them. */
 function Columns({ list, all, targets, set }: { list: ActionList; all: ActionList[]; targets: string; set: (patch: Partial<ActionList>) => void }) {
   const cols = list.columns ?? [];
   const put = (j: number, c: ListColumn) => set({
     columns: at(cols, j, c),
+    ...(list.missing && c.name !== cols[j]!.name ? { missing: renamedInMissing(list.missing, cols[j]!.name, c.name) } : {}),
     options: list.options.map(o => {
       const was = cols[j]!.name, v = o.cells?.[was];
       if (v === undefined || (c.name === was && c.kind === cols[j]!.kind)) return o;
@@ -206,6 +210,14 @@ function Lists({ lists, turnList, sizes, set }: { lists: ActionList[]; turnList:
           </div>
           {turns && <span className="actions-label">{t("gm.actions.turnList")}</span>}
           <Columns list={l} all={all} targets={targets} set={patch => set(at(lists, i, patch))} />
+          {(!!l.missing || !!l.columns?.length && !turns && !same(l.name, sizes ?? "")) && (
+            <div className="actions-row actions-sub" title={t("gm.actions.missing.hint")}>
+              <span className="actions-label">{t("gm.actions.missing")}</span>
+              <SavedInput className="session-input-text" aria-label={t("gm.actions.missing")} placeholder={`floor(%${t("gm.actions.missing.level")}/2)+%${/\s/.test(l.columns?.[0]?.name ?? "") ? `{${l.columns![0]!.name}}` : l.columns?.[0]?.name ?? ""}`}
+                          maxLength={ACTION_RULES.formula} value={l.missing ?? ""} onSave={v => set(at(lists, i, { missing: v.trim() || undefined }))} />
+              {!!l.missing && !reads(l.missing) && <small className="je-calc wrong">{t("gm.actions.missing.wrong")}</small>}
+            </div>
+          )}
           {l.options.map((o, j) => (
             <div key={j} className={turns ? "actions-turn-option" : undefined}>
             <div className={l.columns?.length ? "actions-row actions-sub actions-cells" : "actions-row actions-sub"}>

@@ -82,8 +82,28 @@ export function saveOutcomeOf(r: Pick<ActionRules, "lists">, name: string | unde
   }
   return undefined;
 }
-/** `pin`: shown in the roll pop-up, to pick one of its options for the roll (they go with it as tags the targets' rules may name). */
-export type ActionList = { name: string; options: ActionOption[]; pin?: boolean; columns?: ListColumn[] };
+/** `pin`: shown in the roll pop-up, to pick one of its options for the roll (they go with it as tags the targets' rules may name).
+ *  `missing`: the roll of an option a sheet doesn't have ("floor(%Nível/2)+%Atributo"): a name that is one of the list's columns is
+ *  the option's cell there, a number or the sheet entry it names; an option with that cell empty has none (`missingRolls`). */
+export type ActionList = { name: string; options: ActionOption[]; pin?: boolean; columns?: ListColumn[]; missing?: string };
+const REF = /%(?:[{"“]\s*([^{}"“”%]{1,80}?)\s*[}"”]|([\p{L}\p{N}_]{1,80}))/gu;
+const sameName = (a: string, b: string) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
+/** What a sheet rolls for the options it doesn't have: each option of the lists with a `missing` formula, the cells put in it. */
+export function missingRolls(r: Pick<ActionRules, "lists">): { name: string; formula: string }[] {
+  return r.lists.flatMap(l => !l.missing ? [] : l.options.flatMap(o => {
+    let lacks = false;
+    const formula = l.missing!.replace(REF, (all, braced?: string, bare?: string) => {
+      const c = l.columns?.find(x => sameName(x.name, braced ?? bare ?? "")), v = c && o.cells?.[c.name];
+      if (!c) return all;
+      if (v === undefined || v === "") { lacks = true; return all; }
+      return typeof v === "number" ? `(${v})` : `%{${v}}`;
+    });
+    return lacks ? [] : [{ name: o.name, formula }];
+  }));
+}
+/** A list's `missing` formula after a column is renamed. */
+export const renamedInMissing = (formula: string, was: string, now: string) =>
+  formula.replace(REF, (all, braced?: string, bare?: string) => (sameName(braced ?? bare ?? "", was) ? `%{${now}}` : all));
 export type ActionFieldDef = {
   name: string;
   type: FieldType;
@@ -189,7 +209,9 @@ export function cleanActionRules(raw: unknown): ActionRules {
       return kind === "list" ? { name: cname, kind, ...(list ? { list } : {}) } : { name: cname, kind };
     })
       .filter(c => !c.name.includes(":"));
-    return { name, options: named(x.options, ACTION_RULES.options, optionOf(columns)), ...(x.pin === true ? { pin: true } : {}), ...(columns.length ? { columns } : {}) };
+    const missing = word(x.missing, ACTION_RULES.formula);
+    return { name, options: named(x.options, ACTION_RULES.options, optionOf(columns)), ...(x.pin === true ? { pin: true } : {}), ...(columns.length ? { columns } : {}),
+      ...(missing ? { missing } : {}) };
   });
   const kinds = named<ActionKind>(r.kinds, ACTION_RULES.kinds, (k, name) => {
     const roles = new Set<FieldRole>(), was = isOldKind(k);

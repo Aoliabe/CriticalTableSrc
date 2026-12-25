@@ -117,7 +117,8 @@ export type SheetRules = Pick<ActionRules, "lists" | "kinds">;
 /** Whether players may add and remove entries in this section: the sheet's marked sections only, or all when none is marked. */
 export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addable?: boolean }) =>
   sheet.sections.some(x => x.addable) ? !!s.addable : true;
-export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[] };
+export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[];
+  /** only while it's in play, never written: what it doesn't list and the system says how to roll (`withMissing`) */ missing?: JsonEntry[] };
 
 const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
@@ -373,9 +374,17 @@ function namesOf(sheet: JsonSheet): Map<string, JsonEntry> {
     const to = p.of && p.label ? out.get(nameKey(p.of)) : undefined;
     if (to) { put(nameKey(p.label), to); put(nameKey(p.label, true), to); }
   }
+  for (const bare of [false, true]) for (const e of sheet.missing ?? []) { const k = nameKey(e.label, bare); if (!out.has(k)) out.set(k, e); }
   return out;
 }
 const find = (names: Map<string, JsonEntry>, ref: string) => names.get(nameKey(ref)) ?? names.get(nameKey(ref, true));
+/** The sheet with the rolls the system gives for what it doesn't list (`missingRolls`), for `liveSheet` to work out: what it lists wins. */
+export function withMissing<S extends JsonSheet>(sheet: S, rolls: { name: string; formula: string }[]): S {
+  if (!rolls.length) return sheet;
+  const names = namesOf({ ...sheet, missing: undefined });
+  const missing = rolls.filter(r => !find(names, r.name)).map((r): JsonEntry => ({ label: r.name, formulas: { roll: r.formula } }));
+  return missing.length ? { ...sheet, missing } : sheet;
+}
 /** An entry's number: its value, or its roll's modifier ("+12"; "1d20+12" too). */
 const numberIn = (e: JsonEntry) => num(e.value) ?? num(e.roll) ?? (e.roll ? fixedOf(e.roll) : undefined);
 /**
@@ -430,8 +439,9 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       section: (title: string) => sheet.sections.find(s => nameKey(s.title) === nameKey(title) || nameKey(s.title, true) === nameKey(title, true))?.entries };
     for (const c of from.passive!.changes ?? []) {
       try {
-        const to = targetsOf(c.to, from, at);
-        if (!to.length) throw new FormulaError("name", c.to);
+        const missed: string[] = [], to = targetsOf(c.to, from, at, missed);
+        if (!to.length) throw new FormulaError("name", missed[0] ?? c.to);
+        for (const n of missed) failed(from, c, new FormulaError("name", n));     // the others of the list change all the same
         for (const e of to) changes.set(e, [...(changes.get(e) ?? []), { from, c }]);
       } catch (err) { failed(from, c, err); }
     }
@@ -479,6 +489,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       return 0;
     }
     work(e);
+    if (!e.roll && sheet.missing?.includes(e)) throw new FormulaError("name", ref);
     const came = reached.get(e);
     if (at && came?.size) { const s = reached.get(at) ?? new Set<string>(); came.forEach(n => s.add(n)); reached.set(at, s); }
     const n = numberIn(e) ?? (blank(e) ? 0 : undefined);
@@ -616,6 +627,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     if (felt && (mine || reached.get(e)?.size)) felt.set(e, { own: mine ?? [], through: [...(reached.get(e) ?? [])].filter(n => !mine?.some(f => f.name === n)) });
   };
   for (const s of sheet.sections) for (const e of s.entries) work(e);
+  if (sheet.missing) { sheet.missing.forEach(work); sheet.missing = sheet.missing.filter(e => e.roll); }      // one that can't be worked out isn't there
   for (const s of sheet.sections) {
     const sums: Record<string, number> = {};
     for (const f of s.fields ?? []) if (f.total) { try { sums[f.name] = total(s, f); } catch { sums[f.name] = 0; } }
@@ -680,7 +692,7 @@ const baseOf = new WeakMap<JsonSheet, JsonSheet>();
  * with its base (the same entry of `sheet`) and what changed it.
  */
 export function liveSheet<S extends JsonSheet>(sheet: S, fx: SheetFx[]): { sheet: S; fx: SheetFx[]; felt: Map<S["sections"][number]["entries"][number], Felt & { base: JsonEntry }> } {
-  if (!fx.length && !changesNow(sheet)) return { sheet, fx, felt: new Map() };
+  if (!fx.length && !changesNow(sheet) && !sheet.missing?.length) return { sheet, fx, felt: new Map() };
   const copy = structuredClone(sheet) as S, felt = new Map<JsonEntry, Felt>();
   // formulas are worked out again from what they say (and may go wrong again); the rest stays as it's written
   for (const s of copy.sections) for (const e of s.entries) { delete e.wrong; delete e.offs; delete e.cellWrong; }
@@ -707,6 +719,7 @@ export function reworkAction(sheet: JsonSheet, fx: SheetFx[], entry: JsonEntry, 
 /** Rollables point at a field; a JSON sheet has none on a page. */
 const field = (label: string): SheetField => ({ name: label, page: 0, rect: [0, 0, 0, 0], text: "", uses: [] });
 
+const INITIATIVE = /^(init|initiative?|iniciativa)\b/i;
 /** What can be clicked. `main`: the table's main dice ("1d20"), put in front of a bare modifier. */
 export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
   const full = (r: string) => (/^[+-]/.test(r) ? `${main}${r}` : r);
@@ -724,7 +737,7 @@ export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
   const out: Rollable[] = [];
   for (const s of sheet.sections)
     for (const e of s.entries) {
-      const initiative = e.kind === "initiative" || (!e.kind && /^(init|initiative?|iniciativa)\b/i.test(e.label));
+      const initiative = e.kind === "initiative" || (!e.kind && INITIATIVE.test(e.label));
       if (e.kind === "attack") {
         const setup = cleanSetup(e), damage = setup.hurts === false ? undefined : e.damage;
         out.push({ field: field(e.label), label: e.label, kind: "attack", roll: e.roll && setup.test !== false ? full(e.roll) : "", ...(damage ? { damage } : {}),
@@ -732,6 +745,7 @@ export function jsonRollables(sheet: JsonSheet, main = "1d20"): Rollable[] {
         if (damage) out.push({ field: field(e.label), label: e.label, kind: "damage", roll: damage, of: e.label });
       } else if (e.roll && !e.say) out.push({ field: field(e.label), label: e.label, ...akaOf(e.label), kind: initiative ? "initiative" : "roll", roll: full(e.roll) });
     }
+  for (const e of sheet.missing ?? []) if (e.roll) out.push({ field: field(e.label), label: e.label, kind: INITIATIVE.test(e.label) ? "initiative" : "roll", roll: full(e.roll), missing: true });
   return out;
 }
 

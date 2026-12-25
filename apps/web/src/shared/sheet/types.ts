@@ -50,6 +50,8 @@ export type SheetWord = { page: number; text: string; x: number; y: number; w: n
 
 /** Something to click: */
 export type Rollable = {
+  /** the sheet doesn't list it: the system's list says how it's rolled (`ActionList.missing`) */
+  missing?: true;
   /** the field it's in */
   field: SheetField;
   label: string;

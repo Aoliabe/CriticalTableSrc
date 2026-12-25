@@ -81,7 +81,7 @@ Each entry:
 { "label": "Wild shape: bear", "check": true, "passive": { "one": "Shape", "changes": [
   { "to": "Strength", "set": 19 }, { "to": "HP", "part": "max", "add": "+10" }, { "to": "Attacks", "part": "damage", "add": "1d6" }] } }
 ```
-- `changes` (up to 40): `to` names an entry, several by commas, a whole section, or a field of the power itself (`"%Attribute"`). `add` adds a number, a formula or, to a roll or damage, dice; `set` puts another number in its place (`"=max(%Strength,19)"`: never lower).
+- `changes` (up to 40): `to` names an entry, several by commas, a whole section, or a field of the power itself (`"%Attribute"`). `add` adds a number, a formula or, to a roll or damage, dice; `set` puts another number in its place (`"=max(%Strength,19)"`: never lower). A name the sheet doesn't have is skipped, and the others still change.
 - `part` is `"value"`, `"max"`, `"roll"` or `"damage"`; left out, the one that holds the entry's number.
 - They may be typed as lines too, as in the workshop: `"changes": "Strength = 19\nHP (max) +10"`.
 - `check` is its switch: off, it changes nothing. `group`: of several passives of the same group only the biggest bonus counts. `one`: of those with the same word only one is on at a time; turning one on turns the others off.

@@ -1108,6 +1108,10 @@ gm.turnTakes,"Takes, e.g. Action + Move","Gasta, ex.: Padrão + Movimento"
 gm.turnTakes.hint,"Filled: this option is a combination that spends these parts, not a part of its own. E.g. Padrão + Movimento, or Ação x2","Preenchida: esta opção é uma combinação que gasta estas partes, não uma parte. Ex.: Padrão + Movimento, ou Ação x2"
 gm.actions.pin,Pop-up,Pop-up
 gm.actions.pin.hint,"Pick one of its options in the roll pop-up; the targets' rules can name them","Escolher uma opção no pop-up de rolagem; as regras dos alvos podem citá-las"
+gm.actions.missing,Not on the sheet,Fora da ficha
+gm.actions.missing.level,Level,Nível
+gm.actions.missing.hint,"How an option the sheet doesn't list is rolled. Name a column to use the option's cell (an attribute). An empty cell: no roll.","Como rolar uma opção que a ficha não tem. Cite uma coluna para usar a célula da opção (um atributo). Célula vazia: sem rolagem."
+gm.actions.missing.wrong,Can't read this formula,Não entendi esta fórmula
 gm.actions.turnList,Turn list,Lista de turno
 turn.left,"{moves} movement, {actions} action, {bonus} bonus, {reactions} reaction left","Restam {moves} movimento, {actions} ação, {bonus} bônus, {reactions} reação"
 gm.effects,Effects,Efeitos

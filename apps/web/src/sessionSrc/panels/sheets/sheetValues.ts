@@ -201,12 +201,14 @@ export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[];
   const c = table.getState().tokens[id]?.character;
   if (!c) return { rollables: [], numberOf: () => undefined };
   const pages = await pagesOfCharacter(c), seen = new Set<string>(), rollables: Rollable[] = [];
-  for (const r of pages.flatMap(p => rollablesOf(p, id))) {
+  const all = pages.flatMap(p => rollablesOf(p, id));
+  for (const r of [...all.filter(r => !r.missing), ...all.filter(r => r.missing)]) {      // what one of the sheets lists wins
     const k = `${r.kind}:${r.label.trim().toLowerCase()}`;
     if (!seen.has(k)) { seen.add(k); rollables.push(r); }
   }
   const sheets = pages.flatMap(p => (p.json ? [liveOf(p.json, id).sheet] : []));
-  return { rollables, numberOf: name => { for (const s of sheets) { const n = numberOnSheet(s, name); if (n !== undefined) return n; } return undefined; } };
+  const listed = sheets.map(s => ({ ...s, missing: undefined }));
+  return { rollables, numberOf: name => { for (const s of [...listed, ...sheets]) { const n = numberOnSheet(s, name); if (n !== undefined) return n; } return undefined; } };
 }
 
 /** A sheet entry its bearer may use when hit (Durão): what it does, how much, and its cost in the table's resources. */
@@ -244,10 +246,9 @@ export async function sheetInitiative(id: string): Promise<void> {
   if (!t?.character || !mayEdit(t) || initAsked.has(id)) return;
   initAsked.add(id);
   try {
-    for (const p of await pagesOfCharacter(t.character)) {
-      const init = rollablesOf(p, id).find(r => r.kind === "initiative" && r.roll);
-      if (init) return noteSheetInit(id, sheetDice(init, id).dice);
-    }
+    const inits = (await pagesOfCharacter(t.character)).flatMap(p => rollablesOf(p, id)).filter(r => r.kind === "initiative" && r.roll);
+    const init = inits.find(r => !r.missing) ?? inits[0];
+    if (init) noteSheetInit(id, sheetDice(init, id).dice);
   } catch (err) { initAsked.delete(id); throw err; }
 }
 
