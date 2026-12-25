@@ -575,6 +575,9 @@ export async function ensureSchema() {
   // 047: what a JSON file is made as ("sheet": saved by the sheet workshop; its shelf lists the public ones)
   await addColumnIfMissing("user_assets", "json_kind", "VARCHAR(16) NULL AFTER file_type");
 
+  // 048: characters made for a monster's token (or its copies) aren't among their owner's, and go with their last token.
+  await addColumnIfMissing("user_characters", "for_token", "TINYINT(1) NOT NULL DEFAULT 0 AFTER public_sheet");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

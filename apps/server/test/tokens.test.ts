@@ -182,6 +182,17 @@ describe("removing", () => {
     await ann.ack("token:remove", { id });
     expect(await ann.ack("token:remove", { id })).toEqual({ ok: true });
   });
+
+  it("many at once: all or none, told once", async () => {
+    const { t, ann, bob, master } = await party();
+    const [one, two, three] = [await addToken(ann, t), await addToken(ann, t), await addToken(bob, t)];
+    expect((await ann.ack("token:removeMany", { ids: [one.id, three.id] })).ok).toBe(false);
+    expect(await list(ann, t)).toHaveLength(3);
+    const seen = master.next("token:removedMany");
+    expect(await master.ack("token:removeMany", { ids: [one.id, two.id, two.id, "nobody", 7] })).toEqual({ ok: true });
+    expect((await seen).ids.sort()).toEqual([one.id, two.id].sort());
+    expect((await list(bob, t)).map(x => x.id)).toEqual([three.id]);
+  });
 });
 
 describe("the live ruler", () => {

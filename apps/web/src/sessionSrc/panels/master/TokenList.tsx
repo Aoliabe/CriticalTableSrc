@@ -1,20 +1,21 @@
 // TokenList.tsx — who is on the map: the players' characters, the NPCs and the monsters, with their HP; and what players see of it.
 // Or, switched, who is on every map (read-only); a name with a character opens its sheet.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TOKEN_KINDS, handlesOf, type HpView, type MapToken, type Resource, type Token } from "@criticaltable/shared";
+import { ActionButton } from "../../../ui/ActionButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { SavedInput } from "../../../ui/SavedField";
 import { useAction } from "../../../ui/useAction";
 import { lookAtToken } from "../../engine/tokens/tokens";
-import { changeToken, chooseMonsterHp } from "../../store/actions";
-import { kindHere, openCard, openCharacterSheet, pointAt } from "../../store/tableStore";
+import { changeToken, chooseMonsterHp, removeTokens } from "../../store/actions";
+import { kindHere, openCard, openCharacterSheet, ownSheet, pointAt } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { HideButton } from "../tokens/HideButton";
 import { TokenPortrait } from "../tokens/TokenPortrait";
 import { KIND_NAMES } from "../tokens/kinds";
 import { changedBy } from "./changedBy";
 import { HP_VIEW_NAMES } from "./hpViews";
-import { t as tr } from "../../../i18n/i18n";
+import { t as tr, tn } from "../../../i18n/i18n";
 
 type Where = "here" | "all";
 let lastWhere: Where = "here";
@@ -82,6 +83,23 @@ function HereList() {
   const { run, notice } = useAction((v: HpView) => chooseMonsterHp(v), err => err.message);
   const all = Object.values(tokens), bar = resources.find(r => r.kind === "bar");
   const called = new Map(handlesOf(all).map(h => [h.id, h.handle]));
+  const groups = TOKEN_KINDS.map(kind => ({ kind, these: all.filter(t => kindHere(t) === kind) })).filter(g => g.these.length);
+
+  // selecting: those ticked (one that left the table meanwhile doesn't count)
+  const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null), last = useRef<string | null>(null);
+  const picked = ticked && all.filter(t => ticked.has(t.id));
+  const pick = (ids: string[], on: boolean) => setTicked(was => {
+    const next = new Set(was);
+    for (const id of ids) if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+  /** With Shift, all from the last one clicked to this one. */
+  const click = (id: string, shift: boolean) => {
+    const order = groups.flatMap(g => g.these.map(t => t.id)), from = shift && last.current ? order.indexOf(last.current) : -1, to = order.indexOf(id);
+    pick(from < 0 ? [id] : order.slice(Math.min(from, to), Math.max(from, to) + 1), !ticked?.has(id));
+    last.current = id;
+  };
+  const stop = () => { setTicked(null); last.current = null; };
 
   return (
     <div className="monsters">
@@ -92,13 +110,37 @@ function HereList() {
         </select>
       </label>
       <InlineNotice notice={notice} />
-      {TOKEN_KINDS.map(kind => {
-        const these = all.filter(t => kindHere(t) === kind);
-        return these.length > 0 && (
+      {!!all.length && (picked
+        ? <div className="token-select on">
+            <span title={tr("gm.selectHint")}>{tn("characters.selected", picked.length)}</span>
+            <ActionButton className="red-button btn-compact" disabled={!picked.length}
+                          confirm={{ question: [tn("gm.removeManyAsk", picked.length), picked.some(ownSheet) && tr("gm.removeManySheets")].filter(Boolean).join(" "), yes: tr("common.remove") }}
+                          act={async () => { await removeTokens(picked.map(t => t.id)); stop(); }}>{tr("common.remove")}</ActionButton>
+            <button type="button" className="grey-button btn-compact" onClick={stop}>{tr("common.cancel")}</button>
+          </div>
+        : <div className="token-select"><button type="button" className="grey-button btn-compact" onClick={() => setTicked(new Set())}>{tr("characters.select")}</button></div>)}
+      {groups.map(({ kind, these }) => {
+        const on = these.filter(t => ticked?.has(t.id)).length;
+        return (
           <section key={kind} aria-label={KIND_NAMES[kind].many}>
-            <h4 className="drawer-sub">{KIND_NAMES[kind].many}</h4>
+            <h4 className="drawer-sub">{picked
+              ? <label className="token-pick-all">
+                  <input type="checkbox" checked={on === these.length} ref={el => { if (el) el.indeterminate = on > 0 && on < these.length; }}
+                         onChange={() => pick(these.map(t => t.id), on < these.length)} /> {KIND_NAMES[kind].many} ({these.length})
+                </label>
+              : KIND_NAMES[kind].many}</h4>
             <ul className="turn-list">
-              {these.map(t => (
+              {these.map(t => (picked ? (
+                <li key={t.id} className={["turn-row", "picking", ticked?.has(t.id) && "picked", t.hidden && "unseen", isDown(t, bar) && "down"].filter(Boolean).join(" ")}
+                    onMouseEnter={() => pointAt(t.id)} onMouseLeave={() => pointAt(null)} onClick={e => click(t.id, e.shiftKey)}>
+                  <input type="checkbox" checked={!!ticked?.has(t.id)} readOnly aria-label={called.get(t.id) ?? tr("common.token")} />
+                  <span className="turn-face"><TokenPortrait token={t} /></span>
+                  <div className="turn-what">
+                    <strong>{called.get(t.id) ?? tr("common.token")}</strong>
+                    {kind === "pc" && <span className="token-whose">{members.find(m => m.k === t.owner)?.name ?? tr("gm.nobodyHere")}</span>}
+                  </div>
+                </li>
+              ) : (
                 <li key={t.id} className={["turn-row", t.hidden && "unseen", isDown(t, bar) && "down"].filter(Boolean).join(" ")}
                     onMouseEnter={() => pointAt(t.id)} onMouseLeave={() => pointAt(null)}>
                   <button type="button" className="turn-face" title={tr("gm.go")} aria-label={tr("gm.go2", { name: t.name || tr("common.token") })}
@@ -110,7 +152,7 @@ function HereList() {
                   {bar && <Hp token={t} bar={bar} />}
                   <HideButton token={t} eye />
                 </li>
-              ))}
+              )))}
             </ul>
           </section>
         );

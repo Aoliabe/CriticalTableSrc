@@ -20,6 +20,8 @@ export type CharacterNeeds = {
     allTokensOf(sessionId: string): Promise<Token[]>;
     /** the tables where a token stands for each of these characters */
     tablesWith(characterIds: number[]): Promise<Map<number, Character["sessions"]>>;
+    /** those of them with a token on any map right now, saved yet or not */
+    standing(characterIds: number[]): Promise<Set<number>>;
     /** the table's rules (its model sheet) */
     system(sessionId: string): Promise<System>;
   };
@@ -172,9 +174,10 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
 
     async create(userId: number, data: Record<string, unknown>): Promise<Character> {
       const name = cleanName(data.name);
-      if (await repo.count(userId) >= LIMITS.characters) throw invalid(`You can keep up to ${LIMITS.characters} characters`);
+      const forToken = data.forToken === true, most = forToken ? LIMITS.tokenCharacters : LIMITS.characters;
+      if (await repo.count(userId, forToken) >= most) throw invalid(forToken ? `Your monsters can have up to ${most} sheets` : `You can keep up to ${most} characters`);
       const portrait = data.portrait ? await ownItem(userId, data.portrait, PICTURES) : null;
-      return whole(await repo.create(userId, { name, portrait, publicSheet: !!data.publicSheet }));
+      return whole(await repo.create(userId, { name, portrait, publicSheet: !!data.publicSheet, forToken }));
     },
 
     async update(userId: number, characterId: unknown, data: Record<string, unknown>): Promise<Character> {
@@ -193,6 +196,21 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     },
 
     async remove(userId: number, characterId: unknown) { await repo.remove((await mine(userId, characterId)).id); },
+
+    /**
+     * Tokens standing for these characters left a table: those made for tokens go, once no token anywhere stands for them. `null`:
+     * all of them, as the server starts (a page closed halfway, an older failure). Never fails what the tokens left for.
+     */
+    async tidy(ids: (number | null | undefined)[] | null) {
+      try {
+        const made = ids ? await repo.madeForTokens([...new Set(ids.filter((id): id is number => !!id))]) : await repo.oldForTokens();
+        if (!made.length) return;
+        const standing = await scenes.standing(made), free = made.filter(id => !standing.has(id));
+        if (free.length) await repo.removeForTokens(free);
+      } catch (err) { console.error("Tokens' characters:", err); }
+    },
+    /** One made for a token becomes its owner's like any other. */
+    keep: (id: number) => repo.keep(id),
 
     /** Adds a file of your library to the sheet: a PDF, or an image of it. */
     /** One of `userId`'s own files, or the model sheet of the table `sessionId` (when given) they're at. */

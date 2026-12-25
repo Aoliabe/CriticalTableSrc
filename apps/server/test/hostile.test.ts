@@ -13,7 +13,7 @@ const events = [
   "invite:revoke", "members:list", "members:setRole", "members:ban", "resources:list", "resources:save", "room:join",
   "session:create", "session:list", "session:get_details", "session:delete", "session:answerInvite", "session:schedule",
   "session:invite", "session:changeRole", "session:removeMember", "token:list", "token:add", "token:update",
-  "token:measure", "token:remove",
+  "token:measure", "token:remove", "token:removeMany",
   "draw:add", "draw:move", "draw:get", "draw:remove", "draw:clear", "tool:ruler", "tool:ping",
   "music:get", "music:add", "music:rename", "music:move", "music:remove", "music:play", "music:pause", "music:stop", "music:seek", "music:skip", "music:set",
 ];

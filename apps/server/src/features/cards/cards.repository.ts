@@ -38,7 +38,7 @@ export const createCardRepository = (db: Db) => ({
     const rows = await db.rows(
       `SELECT c.character_id, c.name, c.on_card, c.card_note, c.portrait_scale, c.portrait_x, c.portrait_y, a.file_type
          FROM user_characters c LEFT JOIN user_assets a ON a.asset_id = c.portrait_asset AND a.taken_down_at IS NULL
-        WHERE c.user_id = ? ${onlyShown ? "AND c.on_card = 1" : ""} ORDER BY c.name`, [userId]);
+        WHERE c.user_id = ? AND c.for_token = 0 ${onlyShown ? "AND c.on_card = 1" : ""} ORDER BY c.name`, [userId]);
     return rows.map((r: any) => ({
       id: r.character_id, name: r.name, onCard: !!r.on_card, note: r.card_note ?? "", portraitType: r.file_type ?? null,
       crop: { scale: Number(r.portrait_scale) || 1, x: Number(r.portrait_x) || 0, y: Number(r.portrait_y) || 0 },

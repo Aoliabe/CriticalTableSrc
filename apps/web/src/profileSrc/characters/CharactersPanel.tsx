@@ -34,6 +34,7 @@ export function CharactersPanel() {
                      removed={() => { setData(list => list!.filter(x => x.id !== c.id)); go(null); }} />
     </Panel>
   );
+  const own = data.filter(x => !x.forToken);                  // a monster's goes with its token
   return (
     <Panel>
       <div className="char-head">
@@ -41,10 +42,10 @@ export function CharactersPanel() {
       </div>
       {/* straight to its page, to add a picture and a sheet */}
       <NewCharacter created={n => { setData(list => [...list!, n]); go(n.id); }} />
-      {!!data.length && <Selecting characters={data} picked={picked} pick={setPicked} removed={id => setData(list => list!.filter(x => x.id !== id))} />}
+      {!!own.length && <Selecting characters={own} picked={picked} pick={setPicked} removed={id => setData(list => list!.filter(x => x.id !== id))} />}
       <div className="char-grid">
-        {!data.length && <p className="empty-tab-msg">{t("characters.none")}</p>}
-        {[...data].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(x =>
+        {!own.length && <p className="empty-tab-msg">{t("characters.none")}</p>}
+        {[...own].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(x =>
           <Tile key={x.id} character={x} picked={picked ? picked.has(x.id) : undefined}
                 onClick={() => {
                   if (!picked) { at.current = document.body.scrollTop; return go(x.id); }

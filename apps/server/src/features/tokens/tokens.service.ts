@@ -21,6 +21,8 @@ export type TokenNeeds = {
     isOwn(who: Identity, characterId: unknown): Promise<boolean>;
     /** the token's picture, for a character that has none */
     takePicture(characterId: unknown, lib: unknown, crop: unknown): Promise<void>;
+    /** one made for a monster's token becomes its owner's like any other */
+    keep(id: number): Promise<void>;
   };
   sight: Pick<SightService, "enter" | "sees" | "know" | "isCharacter">;
   /** the table's resources: its sizes may change them */
@@ -88,6 +90,7 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       await fog.cover(seat.sessionId, scene, t);
       tokens.set(t.id, t);
       scenes.saveSoon(seat.sessionId, scene);
+      if (t.character && t.kind === "pc") await characters.keep(t.character);
       if (t.character && t.asset?.lib) await characters.takePicture(t.character, t.asset.lib, t.crop);
       return { scene, token: t };
     },
@@ -148,7 +151,10 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       }
       if (changes.sizeName !== undefined || (t.sizeName && (changes.res || changes.size !== undefined)))
         resized(t, changes, (await scenes.table(seat.sessionId)).system.actions, await resources(seat.sessionId));
+      // a monster's own character isn't lost when it's unlinked, or when the token becomes a player character's
+      const stood = t.character;
       Object.assign(t, changes);
+      if (stood && ((changes.character !== undefined && changes.character !== stood) || changes.kind === "pc")) await characters.keep(stood);
       await paid?.();
       if (await fog.cover(seat.sessionId, scene, t)) changes.fogged = !!t.fogged;
       scenes.saveSoon(seat.sessionId, scene);
@@ -156,17 +162,22 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       return { changes, scene, token: t };
     },
 
-    /** Null when it was gone already. */
-    async remove(seat: Seat | null, id: string): Promise<Scene | null> {
-      const found = await find(seat, id);
-      if (!seat || !found) return null;
-      const { scene, t } = found;
-      if (!mayEdit(seat, t)) throw forbidden("You can only remove your own tokens");
-      await gone(seat.sessionId, scene, id);                    // while it's still known whether it was hidden
-      scene.tokens.delete(id);
+    /** Those of them still there, all or none; null when they were gone already. */
+    async remove(seat: Seat | null, ids: string[]): Promise<{ scene: Scene; removed: Token[] } | null> {
+      if (!seat) return null;
+      const scene = await scenes.at(seat);
+      const removed = [...new Set(ids)].map(id => scene.tokens.get(id)).filter((t): t is Token => !!t && sight.sees(seat, scene, t));
+      if (!removed.length) return null;
+      if (!removed.every(t => mayEdit(seat, t))) throw forbidden("You can only remove your own tokens");
+      // whose turn it is goes last: the turn passes on once, to someone who stays
+      const turnLast = [...removed].sort((a, b) => Number(a.id === scene.fight.turn) - Number(b.id === scene.fight.turn));
+      for (const t of turnLast) {
+        await gone(seat.sessionId, scene, t.id);                // while it's still known whether it was hidden
+        scene.tokens.delete(t.id);
+      }
       scenes.saveSoon(seat.sessionId, scene);
-      await left?.(seat.sessionId, scene, t);
-      return scene;
+      for (const t of removed) await left?.(seat.sessionId, scene, t);
+      return { scene, removed };
     },
 
     /** The ruler while someone moves a token: shown to the others, never stored. No points = hide it. */

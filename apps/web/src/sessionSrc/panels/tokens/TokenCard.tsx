@@ -15,7 +15,7 @@ import { onView } from "../../engine/camera";
 import { screenBox } from "../../engine/tokens/nodes";
 import { linkCharacter, removeToken, rollInitiative, say } from "../../store/actions";
 import { socket } from "../../network/sockets";
-import { aim, closeCard, mayEdit, openChat, openDetails, openSheet, table, toggleTarget } from "../../store/tableStore";
+import { aim, closeCard, kindHere, mayEdit, openChat, openDetails, openSheet, ownSheet, table, toggleTarget } from "../../store/tableStore";
 import { useLight, useTable } from "../../store/useTable";
 import { Effects } from "../adventure/Effects";
 import { HideButton } from "./HideButton";
@@ -87,7 +87,7 @@ function Card({ token: t }: { token: Token }) {
         {!light && <SheetButton token={t} editable={editable} />}
         <button type="button" className="grey-button btn-compact tc-more" title={tr("token.imageFramingAllDetails")}
                 onClick={() => openDetails(t.id)}>{tr("token.more")}</button>
-        <ActionButton className="red-button btn-compact tc-remove" disabled={!editable} confirm={{ question: tr("token.removeFromTable"), yes: tr("common.remove") }}
+        <ActionButton className="red-button btn-compact tc-remove" disabled={!editable} confirm={{ question: tr(ownSheet(t) ? "token.removeFromTableSheet" : "token.removeFromTable"), yes: tr("common.remove") }}
                       act={() => removeToken(t.id)}>{tr("common.remove")}</ActionButton>
       </div>
     </div>
@@ -191,7 +191,7 @@ export function LinkCharacter({ token: t, done, opens = true }: { token: Token; 
     if (!picked) return { kind: "info", text: tr("token.pickCharacterFirst") } as const;
     let id = Number(picked);
     if (picked === "new") {
-      const made = await api.post<{ character: Character }>("/api/characters", { name: t.name || tr("token.newCharacter"), portrait: t.asset.lib ?? null });
+      const made = await api.post<{ character: Character }>("/api/characters", { name: t.name || tr("token.newCharacter"), portrait: t.asset.lib ?? null, forToken: kindHere(t) === "monster" });
       id = made.character.id;
       void myCharacters(true);
     }
@@ -204,7 +204,7 @@ export function LinkCharacter({ token: t, done, opens = true }: { token: Token; 
     <span className="inline-confirm">
       <select className="select-dropdown" aria-label={tr("token.characterToken")} autoFocus value={picked} onChange={e => setPicked(e.target.value)}>
         <option value="">{tr("token.choose")}</option>
-        {data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        {data?.filter(c => !c.forToken).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         <option value="new">{tr("token.newCharacterFromToken")}</option>
       </select>
       <ActionButton className="gold-button btn-compact" act={link}>{tr("token.link")}</ActionButton>

@@ -17,7 +17,7 @@ import { liveSheet, withMissing, type JsonSheet, type SheetFx } from "../../shar
 
 const { getState: get, setState: set } = table;
 
-type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
+type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
   | `map:${"look" | "add" | "rename" | "move" | "copy" | "remove" | "show" | "light" | "lights" | "import"}`
   | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance"
   | `music:${"add" | "rename" | "move" | "remove" | "play" | "pause" | "stop" | "seek" | "skip" | "set"}`
@@ -72,6 +72,8 @@ export async function addToken(file: File, lib: number | undefined, token: Omit<
 }
 
 export const removeToken = (id: string) => ask("token:remove", { id });
+/** Several at once, on this map: one request. */
+export const removeTokens = (ids: string[]) => ask("token:removeMany", { ids });
 
 export const saveResources = (resources: ResourceDraft[]) =>
   ask("resources:save", { session_id: get().sessionId, resources });

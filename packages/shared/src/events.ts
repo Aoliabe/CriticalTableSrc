@@ -133,6 +133,8 @@ export interface ClientToServerEvents {
   "token:add": (d: NewToken, answer?: Answer) => void;
   "token:update": (d: { id: string; patch: TokenPatch }, answer?: Answer) => void;
   "token:remove": (d: { id: string }, answer?: Answer) => void;
+  /** several at once, on the map they look at */
+  "token:removeMany": (d: { ids: string[] }, answer?: Answer) => void;
   /** an empty list of points hides the ruler */
   "token:measure": (d: { id: string; points: Point[] }) => void;
   "resources:list": (d: OfSession) => void;
@@ -306,6 +308,7 @@ export interface ServerToClientEvents {
   /** to one connection only: write this into the token's character sheet (what effects, damage and costs changed) */
   "token:sheet": (d: { id: string; change: SheetChange }) => void;
   "token:removed": (d: { id: string }) => void;
+  "token:removedMany": (d: { ids: string[] }) => void;
   "token:measured": (d: { id: string; points: Point[]; who: string }) => void;
   "resources:data": (d: OfSession & { resources: Resource[] }) => void;
 

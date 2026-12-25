@@ -1413,6 +1413,10 @@ gm.whatPlayersSeeMonsters,What players see of monsters' HP,O que os jogadores ve
 gm.hpMonstersNpcs,Of the HP of monsters and NPCs,Dos PV de monstros e PdMs
 gm.go,Go to it,Ir até ele
 gm.nobodyHere,Nobody here,Ninguém aqui
+gm.removeManyAsk.one,Remove {n} token?,Remover {n} token?
+gm.removeManyAsk.other,Remove {n} tokens?,Remover {n} tokens?
+gm.removeManySheets,Sheets made just for them go too.,Fichas feitas só para eles vão junto.
+gm.selectHint,Shift+click: all in between,Shift+clique: todos entre os dois
 gm.noTokensYet,No tokens yet.,Nenhum token ainda.
 gm.barHint,"{name}: 12, or -7, or +3","{name}: 12, ou -7, ou +3"
 gm.barOf,{name} of {name2},{name} de {name2}
@@ -1617,6 +1621,7 @@ token.tokenDetails,Token details,Detalhes do token
 token.imageFramingAllDetails,Image framing and all details,Enquadramento da imagem e todos os detalhes
 token.more,More…,Mais…
 token.removeFromTable,Remove from the table?,Remover da mesa?
+token.removeFromTableSheet,Remove from the table? A sheet made just for it goes too.,Remover da mesa? Uma ficha feita só para ele vai junto.
 token.openCharacterSSheet,Open this character's sheet next to the map,Abrir a ficha deste personagem ao lado do mapa
 token.giveTokenCharacterSheet,Give this token a character sheet (your characters live in your profile),Dar uma ficha de personagem a este token (seus personagens ficam no seu perfil)
 token.linkCharacter,Link a character,Vincular um personagem

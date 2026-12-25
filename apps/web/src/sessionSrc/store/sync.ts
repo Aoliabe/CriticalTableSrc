@@ -10,7 +10,7 @@ import { restoreGrid } from "./actions";
 import { throw3d } from "../dice3d";
 import { chosenSkin } from "../dice3d/skins";
 import { dicePrefs } from "../dice3d/prefs";
-import { aim, dropDrawings, dropHandout, dropToken, enterMap, openHandout, patchToken, putDrawing, putHandout, putMusic, putSystem, putToken, setTokens, table } from "./tableStore";
+import { aim, dropDrawings, dropHandout, dropTokens, enterMap, openHandout, patchToken, putDrawing, putHandout, putMusic, putSystem, putToken, setTokens, table } from "./tableStore";
 
 const { getState: get, setState: set } = table;
 
@@ -193,7 +193,8 @@ export function syncTable() {
   socket.on("token:updated", ({ id, patch }) => patchToken(id, patch));
   // what the table did to a token goes into its character's sheet (this connection was picked to write it)
   socket.on("token:sheet", ({ id, change }) => void import("../panels/sheets/sheetValues").then(m => m.sheetBy(id, change)).catch(() => { /* the token keeps its number */ }));
-  socket.on("token:removed", ({ id }) => dropToken(id));
+  socket.on("token:removed", ({ id }) => dropTokens([id]));
+  socket.on("token:removedMany", ({ ids }) => dropTokens(ids));
   socket.on("resources:data", ({ session_id, resources }) => { if (here(session_id)) set({ resources }); });
   socket.on("grid:update", raw => {
     if (!get().gridWaiting) set({ grid: cleanGrid(raw) });               // don't undo what you're changing

@@ -1,6 +1,7 @@
 // Characters belong to their user; at a table, some people may open their sheet.
 import { describe, expect, it, vi } from "vitest";
-import { flushScenes, Person, guest, libraryItem, member, query, table, useServer, user } from "./support/server";
+import { LIMITS } from "@criticaltable/shared";
+import { flushScenes, Person, guest, libraryItem, member, pause, query, table, useServer, user } from "./support/server";
 
 useServer();
 
@@ -13,7 +14,7 @@ describe("your own characters", () => {
     const p = await user();
     const c = await create(p, "  Aria <b>  ");
     expect(c).toEqual({ id: expect.any(Number), name: "Aria b", portrait: null, portraitCrop: { scale: 1, x: 0, y: 0 },
-      publicSheet: false, files: [], sessions: [] });
+      publicSheet: false, forToken: false, files: [], sessions: [] });
     expect(await mine(p)).toEqual([c]);
     expect((await patch(p, c.id, { name: "Bela" })).body.character.name).toBe("Bela");
     expect((await p.http("DELETE", `/api/characters/${c.id}`)).status).toBe(200);
@@ -33,12 +34,13 @@ describe("your own characters", () => {
     expect((await nobody.http("POST", "/api/characters", { name: "X" })).status).toBe(401);
   });
 
-  it("stop at 50", async () => {
+  it("stop at the limit", async () => {
     const p = await user();
-    await query("INSERT INTO user_characters (user_id, name) VALUES ?", [Array.from({ length: 50 }, (_, i) => [p.id, `c${i}`])]);
+    await query("INSERT INTO user_characters (user_id, name) VALUES ?", [Array.from({ length: LIMITS.characters }, (_, i) => [p.id, `c${i}`])]);
     const r = await p.http("POST", "/api/characters", { name: "One too many" });
     expect(r.status).toBe(400);
-    expect(r.body.error).toMatch(/up to 50/);
+    expect(r.body.error).toContain(`up to ${LIMITS.characters}`);
+    expect((await p.http("POST", "/api/characters", { name: "Orc 1", forToken: true })).status).toBe(200);      // a monster's isn't among them
   });
 
   it("can't be touched by anyone else", async () => {
@@ -205,5 +207,57 @@ describe("a character's picture, from its token", () => {
     expect(await portrait(ann, c.id)).toBe(null);
     ann.socket.emit("asset:source", { assetId: "e".repeat(64), lib: own });
     await vi.waitFor(async () => expect(await portrait(ann, c.id)).toBe(own));
+  });
+});
+
+describe("a monster's character", () => {
+  const asset = { assetId: "1".repeat(64), name: "orc.png", mime: "image/png", size: 1234 };
+  const orc = async (p: Person) => (await p.http("POST", "/api/characters", { name: "Orc", forToken: true })).body.character.id as number;
+  const tokens = async (p: Person, t: string) => (await p.ask("token:list", { session_id: t }, "token:all")).tokens as any[];
+  const ids = async (p: Person) => (await mine(p)).map(c => c.id);
+  async function lair(count = 1) {
+    const gm = await user(), t = await table(gm);
+    await gm.enter(t);
+    const characters: number[] = [];
+    for (let i = 0; i < count; i++) {
+      characters.push(await orc(gm));
+      expect(await gm.ack("token:add", { asset, name: `Orc ${i}`, x: 0, y: 0, kind: "monster", character: characters[i] })).toEqual({ ok: true });
+    }
+    return { gm, t, characters, all: await tokens(gm, t) };
+  }
+
+  it("goes with its token, and an ordinary one stays", async () => {
+    const { gm, t } = await lair();
+    const aria = await create(gm);
+    await gm.ack("token:add", { asset, name: "Aria", x: 0, y: 0, kind: "monster", character: aria.id });
+    expect(await gm.ack("token:removeMany", { ids: (await tokens(gm, t)).map(x => x.id) })).toEqual({ ok: true });
+    await vi.waitFor(async () => expect(await ids(gm)).toEqual([aria.id]));
+  });
+
+  it("stays while a copied map still has it, and goes with that map", async () => {
+    const { gm, t, all, characters } = await lair();
+    const maps = async () => (await gm.ask("room:join", { session_id: t }, "map:list")).maps as any[];
+    const [first] = await maps();
+    await gm.ack("map:copy", { map: first.id });
+    await gm.ack("token:remove", { id: all[0].id });
+    await pause(100);
+    expect(await ids(gm)).toEqual(characters);
+    expect(await gm.ack("map:remove", { map: (await maps()).find(m => m.id !== first.id).id })).toEqual({ ok: true });
+    await vi.waitFor(async () => expect(await ids(gm)).toEqual([]));
+  });
+
+  it("goes with its table", async () => {
+    const { gm, t } = await lair(2);
+    await gm.ask("session:delete", { session_id: t }, "session:delete:success");
+    expect(await ids(gm)).toEqual([]);
+  });
+
+  it("is kept once it's unlinked, or its token becomes a player character's", async () => {
+    const { gm, all, characters } = await lair(2);
+    await gm.ack("token:update", { id: all[0].id, patch: { character: null } });
+    await gm.ack("token:update", { id: all[1].id, patch: { kind: "pc" } });
+    await gm.ack("token:removeMany", { ids: all.map(x => x.id) });
+    await pause(100);
+    expect((await mine(gm)).map(c => [c.id, c.forToken]).sort()).toEqual(characters.map(c => [c, false]).sort());
   });
 });

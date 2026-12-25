@@ -14,6 +14,8 @@ export const LIMITS = {
   resources: 50,
   resourceName: 20,
   characters: 300,
+  /** made for a monster's token or its copies: they go with it, and aren't among those */
+  tokenCharacters: 2000,
   characterName: 60,
   characterFiles: 10,
   guestName: 30,

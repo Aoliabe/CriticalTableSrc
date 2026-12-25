@@ -14,11 +14,13 @@ export type SessionNeeds = {
   scheduled?(sessionId: string, at: Date | null): void;
   /** it's about to be deleted */
   leaving?(sessionId: string): Promise<void>;
+  /** the same; what it returns is called once it's gone */
+  clearing?(sessionId: string): Promise<() => Promise<void>>;
   /** a new light table: its one resource, named in the creator's language */
   lightStart?(sessionId: string, lang: string): Promise<void>;
 };
 
-export function createSessionService({ repo, access, live, scheduled, leaving, lightStart }: SessionNeeds) {
+export function createSessionService({ repo, access, live, scheduled, leaving, clearing, lightStart }: SessionNeeds) {
   const modes = new Map<string, TableMode>();
   return {
     async create(userId: number, rawName: unknown, rawMode?: unknown, rawLang?: unknown) {
@@ -80,7 +82,9 @@ export function createSessionService({ repo, access, live, scheduled, leaving, l
       const id = textOf(sessionId);
       if (await repo.ownerOf(id) !== userId) return;
       await leaving?.(id).catch(err => console.error("leaving", id, err));
+      const cleared = await clearing?.(id);
       await repo.remove(id, userId);
+      await cleared?.();
     },
   };
 }

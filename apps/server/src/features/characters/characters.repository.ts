@@ -5,18 +5,18 @@ import type { StoredFile } from "../../core/files";
 
 /** A character by itself, without its files. */
 export type CharacterRow = {
-  id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean;
+  id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean; forToken: boolean;
 };
 export type SheetVersion = { id: number; asset: number; draft: boolean; created: string; updated: string };
 export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet">>;
 
-const SELECT = `SELECT character_id, user_id, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet
+const SELECT = `SELECT character_id, user_id, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet, for_token
   FROM user_characters`;
 
 const toCharacter = (r: any): CharacterRow => ({
   id: r.character_id, owner: r.user_id, name: r.name, portrait: r.portrait_asset,
   portraitCrop: { scale: Number(r.portrait_scale) || 1, x: Number(r.portrait_x) || 0, y: Number(r.portrait_y) || 0 },
-  publicSheet: !!r.public_sheet,
+  publicSheet: !!r.public_sheet, forToken: !!r.for_token,
 });
 
 /** The columns each change is written to. */
@@ -37,13 +37,14 @@ export const createCharacterRepository = (db: Db) => ({
     return r ? toCharacter(r) : null;
   },
 
-  async count(userId: number): Promise<number> {
-    return (await db.row("SELECT COUNT(*) AS n FROM user_characters WHERE user_id = ?", [userId])).n;
+  /** Their own, or those made for tokens. */
+  async count(userId: number, forToken: boolean): Promise<number> {
+    return (await db.row("SELECT COUNT(*) AS n FROM user_characters WHERE user_id = ? AND for_token = ?", [userId, forToken ? 1 : 0])).n;
   },
 
-  async create(userId: number, c: { name: string; portrait: number | null; publicSheet: boolean }): Promise<number> {
-    const r = await db.run("INSERT INTO user_characters (user_id, name, portrait_asset, public_sheet) VALUES (?, ?, ?, ?)",
-      [userId, c.name, c.portrait, c.publicSheet ? 1 : 0]);
+  async create(userId: number, c: { name: string; portrait: number | null; publicSheet: boolean; forToken: boolean }): Promise<number> {
+    const r = await db.run("INSERT INTO user_characters (user_id, name, portrait_asset, public_sheet, for_token) VALUES (?, ?, ?, ?, ?)",
+      [userId, c.name, c.portrait, c.publicSheet ? 1 : 0, c.forToken ? 1 : 0]);
     return r.insertId;
   },
 
@@ -57,6 +58,19 @@ export const createCharacterRepository = (db: Db) => ({
   },
 
   async remove(id: number) { await db.run("DELETE FROM user_characters WHERE character_id = ?", [id]); },
+
+  /** Of these characters, those made for tokens. */
+  async madeForTokens(ids: number[]): Promise<number[]> {
+    if (!ids.length) return [];
+    return (await db.rows("SELECT character_id FROM user_characters WHERE for_token = 1 AND character_id IN (?)", [ids])).map((r: any) => r.character_id);
+  },
+  /** Every one made for a token over a day ago. */
+  async oldForTokens(): Promise<number[]> {
+    return (await db.rows("SELECT character_id FROM user_characters WHERE for_token = 1 AND created_at < NOW() - INTERVAL 1 DAY")).map((r: any) => r.character_id);
+  },
+  async removeForTokens(ids: number[]) { await db.run("DELETE FROM user_characters WHERE for_token = 1 AND character_id IN (?)", [ids]); },
+  /** An ordinary character from now on. */
+  async keep(id: number) { await db.run("UPDATE user_characters SET for_token = 0 WHERE character_id = ? AND for_token = 1", [id]); },
 
   /** The files of several characters, by character. */
   async files(ids: number[]): Promise<Map<number, CharacterFile[]>> {

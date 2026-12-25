@@ -192,6 +192,10 @@ export function createServerApp({
   });
   const tutorial = createTutorialService({ repo: createTutorialRepository(db), maps: sceneRepo, store: scenes, access, log: moderationRepo.log, library: libraryRepo, dir: tutorialFiles });
   const sessions = createSessionService({ repo: sessionRepo, access, live, scheduled: channel.scheduled, leaving: channel.leaving,
+    clearing: async id => {
+      const stood = (await scenes.allTokensOf(id)).map(t => t.character);
+      return async () => { scenes.forget(id); await characters.tidy(stood); };
+    },
     lightStart: (id, lang) => resourceRepo.addLight(id, lang === "pt" ? "PV" : "HP") });
   const members = createMemberService({ repo: memberRepo, sessions: sessionRepo, people: accountRepo, access, live });
   const joining = createJoiningService({
@@ -201,7 +205,11 @@ export function createServerApp({
   });
   const characters = createCharacterService({
     repo: createCharacterRepository(db), library: libraryRepo, access, live,
-    scenes: { tokensOf: scenes.tokensOf, allTokensOf: scenes.allTokensOf, tablesWith: sceneRepo.tablesWith, system: async id => (await scenes.table(id)).system },
+    scenes: { tokensOf: scenes.tokensOf, allTokensOf: scenes.allTokensOf, tablesWith: sceneRepo.tablesWith, system: async id => (await scenes.table(id)).system,
+      standing: async ids => {
+        const now = scenes.inMemory(), saved = await sceneRepo.tablesWith(ids);
+        return new Set(ids.filter(id => now.characters.has(id) || saved.get(id)?.some(s => !now.tables.has(s.id))));
+      } },
   });
   const resourceRepo = createResourceRepository(db);
   const views = createTokenViews({
@@ -231,14 +239,14 @@ export function createServerApp({
   const fight: FightService = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
     dropArea: (...a) => drawings.drop(...a), ask: (...a) => targets.ask(...a), unask: (...a) => targets.unask(...a) });
   const fog: FogService = createFogService({ scenes, access, live, sight });
-  const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset, resources: id => resourceRepo.list(id) });
+  const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset, resources: id => resourceRepo.list(id), tidy: characters.tidy });
   scenes.onChange(maps.touched);
   const drawings = createDrawingService({ scenes, live, knowers: sight.knowers, sees: sight.sees, gone: (...a) => fight.areaGone(...a),
     zoned: (id, scene) => sight.check(id, scene).finish() });
   const tokens = createTokenService({
     scenes, access, cleanAsset: scene.cleanAsset, sight, fog, resources: id => resourceRepo.list(id),
     characters: {
-      takePicture: characters.takePicture,
+      takePicture: characters.takePicture, keep: characters.keep,
       isOwn: async (who, id) => (who.guest ? tutorial.granted(`g:${who.guest.id}`, id) : characters.isOwn(who.userId, id)),
     },
     gone: async (...a) => { await drawings.forget(...a); await fight.forget(...a); },
@@ -287,7 +295,7 @@ export function createServerApp({
     sceneSockets({ scene, maps, sight, access, sessions }),
     mapSockets({ maps, nameOf }),
     fogSockets({ fog }),
-    tokenSockets({ tokens, views, sight, live, nameOf }),
+    tokenSockets({ tokens, views, sight, live, nameOf, tidy: characters.tidy }),
     resourceSockets({ resources }),
     fightSockets({ fight, nameOf, post: board.post }),
     drawingSockets({ drawings, nameOf }),
@@ -307,7 +315,7 @@ export function createServerApp({
   return {
     app, httpServer, io,
     /** Work that goes on by itself; the database must be up to date. */
-    startJobs() { startChatCleanup(chatRepo); tutorial.startCleanup(); },
+    startJobs() { startChatCleanup(chatRepo); tutorial.startCleanup(); void characters.tidy(null); },
     /** Which logins don't count anymore; call before anyone comes, once the database is up to date. */
     async loadLogins() { for (const { id, times } of await accountRepo.loginsEnded()) endLogins(id, times); },
     /** Saves what's still waiting, before the process ends. */

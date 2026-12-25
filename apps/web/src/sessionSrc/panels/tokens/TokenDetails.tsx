@@ -14,7 +14,7 @@ import type { Notice } from "../../../ui/useAction";
 import { useLoad } from "../../../ui/useLoad";
 import { kindOf, mediaUrl } from "../../files/mediaUrls";
 import { changeToken, changeTokenImage, removeToken } from "../../store/actions";
-import { closeDetails, kindHere, mayEdit } from "../../store/tableStore";
+import { closeDetails, kindHere, mayEdit, ownSheet } from "../../store/tableStore";
 import { useLight, useTable } from "../../store/useTable";
 import { NameField, HpViewField, MapField, NotesField, SizeField, TokenResources, isBlurred, useTokenChange } from "./fields";
 import { fillToken } from "../sheets/sheetValues";
@@ -66,7 +66,7 @@ export function TokenDetails({ id }: { id: string }) {
           <InlineNotice notice={notice} />
           <div className="tc-actions">
             <HideButton token={t} />
-            <ActionButton className="red-button tv-remove" disabled={!editable} confirm={{ question: tr("token.removeFromTable"), yes: tr("common.remove") }}
+            <ActionButton className="red-button tv-remove" disabled={!editable} confirm={{ question: tr(ownSheet(t) ? "token.removeFromTableSheet" : "token.removeFromTable"), yes: tr("common.remove") }}
                           act={() => removeToken(id)}>{tr("token.removeFromTable2")}</ActionButton>
           </div>
         </div>

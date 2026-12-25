@@ -1563,6 +1563,13 @@ body.chat-open .chat-open-button:hover { transform: translateX(-3px); }
 .token-sheet-name:hover { color: #ffd54f; }
 .token-map + .token-map { margin-top: 10px; }
 .monsters section + section, .monsters section { margin-top: 4px; }
+/* removing several at once (TokenList.tsx) */
+.token-select { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.token-select.on { position: sticky; top: 0; z-index: 2; padding: 8px 0; background: #101010; }      /* in reach down a long list */
+.token-pick-all { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.turn-row.picking { cursor: pointer; user-select: none; }
+.turn-row.picking .turn-face { cursor: inherit; }
+.turn-row.picked { border-color: #d4a017; }
 /* Saved systems (SystemFiles.tsx): a name and Save, a drop box, the library row, the "load it?" box */
 .system-files-save { display: flex; gap: 8px; }
 .system-files-save .session-input-text { flex: 1; min-width: 0; padding: 6px 8px; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; }

@@ -26,12 +26,14 @@ export type MapNeeds = {
   fog: Pick<FogService, "cover">;
   resources(sessionId: string): Promise<Resource[]>;
   cleanAsset(who: Identity, raw: unknown): Promise<AssetMeta>;
+  /** the characters of tokens that went with their map */
+  tidy(characters: Token["character"][]): Promise<void>;
 };
 
 const LIST_MS = 250;
 const FAR = 100_000;
 
-export function createMapService({ scenes, access, live, sight, fight, fog, resources, cleanAsset }: MapNeeds) {
+export function createMapService({ scenes, access, live, sight, fight, fog, resources, cleanAsset, tidy }: MapNeeds) {
   // ---------------------------------------------------------------- the list
   async function list(sessionId: string): Promise<MapList> {
     const t = await scenes.table(sessionId);
@@ -288,6 +290,7 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
       await fight.release(sessionId);                            // what its monsters kept going
       await live.moveViewers(sessionId, m.id, t.active);
       live.onMap(sessionId, t.active).toRunners.emit("map:enter", await stateOf(sessionId, await scenes.of(sessionId), null));
+      await tidy([...m.tokens.values()].map(x => x.character));
     },
 
     // -------------------------------------------------------------- the maps in the scene they look at

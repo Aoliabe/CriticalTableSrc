@@ -1,6 +1,7 @@
 // tokens.sockets.ts — the events about tokens.
 import { otherRunners, type Live } from "../../core/live";
 import { answer, mapAt, quietly, seatOf, whoIs, type AppSocket } from "../../core/socket";
+import { LIMITS, type Token } from "@criticaltable/shared";
 import type { NameOf } from "../accounts/names";
 import type { SightService } from "../scene/sight.service";
 import type { TokenService } from "./tokens.service";
@@ -12,9 +13,11 @@ export type TokenEvents = {
   sight: Pick<SightService, "check" | "knowers">;
   live: Live;
   nameOf: NameOf;
+  /** the characters of tokens that left */
+  tidy(characters: Token["character"][]): Promise<void>;
 };
 
-export function tokenSockets({ tokens, views, sight, live, nameOf }: TokenEvents) {
+export function tokenSockets({ tokens, views, sight, live, nameOf, tidy }: TokenEvents) {
   return (socket: AppSocket) => {
     socket.on("token:list", ({ session_id }) => quietly(async () => {
       socket.emit("token:all", { tokens: await tokens.list(session_id, whoIs(socket), mapAt(socket, session_id)) });
@@ -43,10 +46,20 @@ export function tokenSockets({ tokens, views, sight, live, nameOf }: TokenEvents
 
     socket.on("token:remove", ({ id }, ack) => answer(ack, "Could not remove the token", async () => {
       const seat = seatOf(socket);
-      const scene = await tokens.remove(seat, id);
-      if (!scene) return;
-      live.onMap(seat!.sessionId, scene.id).toRunners.emit("token:removed", { id });
-      await sight.check(seat!.sessionId, scene).finish();
+      const done = await tokens.remove(seat, [id]);
+      if (!done) return;
+      live.onMap(seat!.sessionId, done.scene.id).toRunners.emit("token:removed", { id });
+      await sight.check(seat!.sessionId, done.scene).finish();
+      await tidy(done.removed.map(t => t.character));
+    }));
+
+    socket.on("token:removeMany", ({ ids }, ack) => answer(ack, "Could not remove the tokens", async () => {
+      const seat = seatOf(socket);
+      const done = await tokens.remove(seat, Array.isArray(ids) ? ids.slice(0, LIMITS.tokens) : []);
+      if (!done) return;
+      live.onMap(seat!.sessionId, done.scene.id).toRunners.emit("token:removedMany", { ids: done.removed.map(t => t.id) });
+      await sight.check(seat!.sessionId, done.scene).finish();      // once for all: each player gets what they saw go
+      await tidy(done.removed.map(t => t.character));
     }));
 
     socket.on("token:measure", ({ id, points }) => quietly(async () => {

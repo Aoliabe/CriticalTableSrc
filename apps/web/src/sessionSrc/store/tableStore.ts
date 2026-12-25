@@ -220,6 +220,8 @@ const ownerRole = (t: Pick<Token, "owner">) => get().members.find(m => m.k === t
 export const kindHere = (t: Pick<Token, "owner" | "character" | "kind">): TokenKind => kindOf(t, ownerRole(t));
 /** A monster, or an NPC. */
 export const isMonsterHere = (t: Token) => kindHere(t) !== "pc";
+/** It may have a sheet made just for it, which goes with it. */
+export const ownSheet = (t: Token) => !!t.character && isMonsterHere(t);
 /** Hides or reveals it: not a player's; what's hidden can always be revealed. */
 export const mayHide = (t: Token) =>
   t.hidden ? seesHidden(get().role) : canHide(get().role, ownerRole(t));
@@ -249,8 +251,9 @@ export function patchToken(id: string, patch: TokenPatch) {
   const t = get().tokens[id];
   if (t) putToken({ ...t, ...patch });
 }
-export function dropToken(id: string) {
-  const { [id]: _, ...rest } = get().tokens;
+export function dropTokens(ids: string[]) {
+  const rest = { ...get().tokens };
+  for (const id of ids) delete rest[id];
   setTokens(rest);
 }
 

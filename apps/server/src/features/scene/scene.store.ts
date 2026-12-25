@@ -139,6 +139,13 @@ export function createSceneStore(storage: Storage, saveDelayMs = 1500) {
     /** The tokens of all maps. */
     async allTokensOf(sessionId: string): Promise<Token[]> { return (await store.table(sessionId)).maps.flatMap(m => [...m.tokens.values()]); },
 
+    /** The tables in memory, and the characters with a token on them (their saved maps may be a moment behind). */
+    inMemory(): { tables: Set<string>; characters: Set<number> } {
+      const characters = new Set<number>();
+      for (const t of tables.values()) for (const m of t.maps) for (const x of m.tokens.values()) if (x.character) characters.add(x.character);
+      return { tables: new Set(tables.keys()), characters };
+    },
+
     /** Saves the table, and that map, shortly (changes during a drag are batched into one write). */
     saveSoon(sessionId: string, scene?: Scene) {
       if (scene) {

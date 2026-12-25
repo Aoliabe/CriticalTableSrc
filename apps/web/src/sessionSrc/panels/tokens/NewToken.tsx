@@ -42,7 +42,7 @@ async function aChicken(): Promise<File> {
 }
 
 /** How many tokens the master may place at once. */
-export const MAX_COPIES = 30;
+export const MAX_COPIES = 50;
 
 /** Where copy `i` of `n` goes: in a square-ish block from the first one's corner, a token's size apart. */
 export function blockSpot(i: number, n: number, size: number): [number, number] {
@@ -69,7 +69,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const [copies, setCopies] = useState(1);
   const [kind, setKind] = useState<TokenKind | null>(null), [owner, setOwner] = useState("");
   const [picked, setPicked] = useState<TokenKind | null>(null);   // the kind the master chose: stays for the next one too
-  const myKey = useTable(s => s.myKey), is: TokenKind = kind ?? (sheet || form.character ? "pc" : "monster"), theirs = is === "pc" && !!owner && owner !== myKey;
+  const myKey = useTable(s => s.myKey), is: TokenKind = kind ?? ((sheet || form.character) && copies <= 1 ? "pc" : "monster"), theirs = is === "pc" && !!owner && owner !== myKey;
   // the model sheet for the kind shown (none chosen yet: a monster, unless it's someone's character); else the first there is
   const model = models[kind ?? (form.character ? "pc" : "monster")] ?? TOKEN_KINDS.map(x => models[x]).find(Boolean) ?? null;
   /** Another kind: an empty model sheet picked becomes that kind's (if it has one). */
@@ -163,7 +163,8 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       let mine = i === 0 ? character : null;
       if (sheet) {
         if (!mine) {
-          const made = await api.post<{ character: Character }>("/api/characters", { name: each || t("token.newCharacter"), portrait: pic.lib ?? null });
+          const made = await api.post<{ character: Character }>("/api/characters", { name: each || t("token.newCharacter"), portrait: pic.lib ?? null,
+            forToken: is === "monster" || (n > 1 && is === "npc") });      // goes with its token
           mine = made.character.id;
           if (n === 1) { set({ character: mine }); setWho(made.character); }   // if what follows fails, it isn't made again
         }
@@ -255,13 +256,13 @@ function CharacterSelect({ picked, onPick }: { picked: number | null; onPick: (c
   const [characters, setCharacters] = useState<Character[]>([]);
   useEffect(() => { void myCharacters().then(setCharacters); }, []);
   useEffect(() => { if (picked && !characters.some(c => c.id === picked)) void myCharacters(true).then(setCharacters); }, [picked]);
-  if (!characters.length) return null;
+  if (!characters.some(c => !c.forToken || c.id === picked)) return null;
   return (
     <label className="td-character-wrap">{t("token.character")} <select className="select-dropdown td-character" aria-label={t("token.characterOptional")} value={picked ?? ""}
            onFocus={() => { void myCharacters(true).then(setCharacters); }}
            onChange={e => onPick(characters.find(c => String(c.id) === e.target.value))}>
       <option value="">{t("token.none")}</option>
-      {characters.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      {characters.filter(c => !c.forToken || c.id === picked).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select></label>
   );
 }

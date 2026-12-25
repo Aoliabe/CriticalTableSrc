@@ -11,6 +11,8 @@ export type Character = {
   portrait: number | null;
   portraitCrop: Crop;
   publicSheet: boolean;
+  /** made for a monster's token (or its copies): not among their characters, and gone with its last token */
+  forToken: boolean;
   files: CharacterFile[];
   /** the tables where a token stands for it */
   sessions: { id: string; name: string }[];
