@@ -120,6 +120,8 @@ export type Action = {
   roles?: { threat?: string; times?: string };
   /** its critical worked out on the sheet (filled by `settle`) */
   crit?: { threat?: number; times?: number };
+  /** worked out: its mods' changes are in its fields already (mods.ts), so that working it out again doesn't add them twice */
+  modded?: true;
 };
 
 /**
@@ -160,11 +162,13 @@ export type Passive = {
   changes?: PassiveChange[];
   /** its changes don't add up with those of the same group (powers and effects): only the biggest bonus and the biggest penalty */
   group?: string;
+  /** on a mod only (mods.ts): what it changes in the fields of the entry it's on, "+1" added, "2" set: numbers and dice */
+  fields?: Record<string, string>;
   /** one at a time: of the powers with the same word here ("Form"), turning one on turns the others off */
   one?: string;
 };
 
-const LIMIT = { steps: 12, word: 40, label: 120, fields: 16, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 6 };
+const LIMIT = { steps: 12, word: 40, label: 120, fields: 20, field: 120, formula: 300, roll: 60, costs: 4, options: 12, optionFields: 6 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
 const isFormula = (v: string) => formulaLike(v);
@@ -188,7 +192,12 @@ export function cleanPassive(raw: unknown): Passive | undefined {
   }
   const one = str(r.one, LIMIT.word);
   if (one) out.one = one;
-  return out.dice || out.dc || out.cost || out.say || out.changes || out.one ? out : undefined;
+  const fields = r.fields && typeof r.fields === "object" && !Array.isArray(r.fields) ? Object.entries(r.fields).flatMap(([k, v]) => {
+    const name = str(k, LIMIT.word), n = typeof v === "number" ? str(v, 20) : str(v, LIMIT.formula);
+    return name && /^\s*=|^[\d\s+\-*/().d]+$/i.test(n.replace(/\[[^[\]\n]{0,80}\]/g, "")) ? [[name, n] as const] : [];
+  }).slice(0, LIMIT.fields) : [];
+  if (fields.length) out.fields = Object.fromEntries(fields);
+  return out.dice || out.dc || out.cost || out.say || out.changes || out.one || out.fields ? out : undefined;
 }
 
 const same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.trim().toLowerCase();
@@ -203,9 +212,9 @@ export function passiveFits(p: Passive, a: Action, label: string): boolean {
 }
 
 const signedDice = (d: string) => (/^[+-]/.test(d) ? d : `+${d}`);
-/** The sheet's passives (those that count) on an action: its DC, its costs' values and its steps' `boost` changed, what changed it
+/** The sheet's passives (those that count; `own`: its mods, which need no fitting) on an action: its DC, its costs' values and its steps' `boost` changed, what changed it
  *  kept in `passives`. Worked out after its fields and costs; a passive whose formula can't be worked out is left out. */
-export function workPassives(a: Action, label: string, all: { label: string; passive: Passive }[], look: (ref: string) => number) {
+export function workPassives(a: Action, label: string, all: { label: string; passive: Passive; own?: boolean }[], look: (ref: string) => number) {
   delete a.passives;
   for (const s of a.steps) delete s.boost;
   const used: NonNullable<Action["passives"]> = [], boosts = new Map<ActionStep, string[]>();
@@ -215,8 +224,8 @@ export function workPassives(a: Action, label: string, all: { label: string; pas
     if (sumHasDice(s)) throw new FormulaError("dice");
     return Math.round(s.k);
   };
-  for (const { label: from, passive: p } of all) {
-    if (!passiveFits(p, a, label)) continue;
+  for (const { label: from, passive: p, own } of all) {
+    if (!own && !passiveFits(p, a, label)) continue;
     let dc: number, cost: number, dice: string;
     try { dc = n(p.dc); cost = n(p.cost); dice = p.dice ? sumText(calc(p.dice.replace(/^\s*=/, ""), look)) : ""; }
     catch { continue; }

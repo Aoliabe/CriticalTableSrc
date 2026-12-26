@@ -8,6 +8,7 @@ import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, note
 import { changesText } from "../../shared/sheet/changes";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import type { SheetTabs } from "./SheetTabs";
+import { ModsEdit, type ModRules } from "./Mods";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
 
@@ -85,8 +86,8 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
   );
 }
 
-/** `library`: the system's saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown. */
-export function SheetForm({ sheet, name, save, library, tabs }: { sheet: EditedSheet; name: string; save: Save; library?: LibraryAction[]; tabs: SheetTabs }) {
+/** `rules`: the system's kinds and saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown. */
+export function SheetForm({ sheet, name, save, rules, tabs }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs }) {
   const drag = useEntryDrag(save);
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
@@ -102,10 +103,10 @@ export function SheetForm({ sheet, name, save, library, tabs }: { sheet: EditedS
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
             <ul className="json-edit-list">
-              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
+              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} mods={<ModsEdit e={e} kind={s.kind} rules={rules} save={save} />} />)}
             </ul>
             {grow && !tabs.looking && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
-                                 saved={libraryOfKind(library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
+                                 saved={libraryOfKind(rules?.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
           </section>
         );
       })}
@@ -141,7 +142,7 @@ export function SectionAdd({ title, kind, attacks, add, saved, addFrom }: {
 
 /** A table cell written where it's asked: a box, one of a choice's options, or text (a number, "=…" a formula). */
 export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField; save: Save; plain?: (v: string, put: (v: string) => void) => ReactNode }) {
-  const key = cellKey(e.id, f.name), v = e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
+  const key = cellKey(e.id, f.name), v = e.written?.[f.name] ?? e.cellFormulas?.[f.name] ?? e.cells?.[f.name];
   if (f.type === "check") return (
     <button type="button" className={v === true ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={v === true} aria-label={f.name}
             onClick={() => void save({ [key]: v !== true })}>{v === true ? "●" : "○"}</button>
@@ -160,7 +161,7 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
  *  for every entry of a section, so their fields stay lined up. */
 const wideField = (f: JsonField) => f.type === "text" || (f.type === "choice" && !!f.options?.some(o => o.length > 14));
 
-function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[] }) {
+function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mods }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[]; mods: ReactNode }) {
   const [about, setAbout] = useState(false), [using, setUsing] = useState(false), [giving, setGiving] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
   const now = (v: unknown) => (v === undefined ? "" : String(v));
@@ -211,6 +212,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
           })}
         </div>
       )}
+      {mods}
       {(using || e.use || e.formulas?.use) && (
         <div className="json-edit-row je-use-row">
           <Field className="je-use" value={shown("use")} placeholder="/r heal 2d8+%Sabedoria" title={tr("sheets.fieldUse")} commit={v => set("use", v)} />{came("use")}

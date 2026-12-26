@@ -5,6 +5,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { LABELED, type JsonEntry, type JsonField, type JsonSection, type Labeled } from "../../shared/sheet/json";
 import { t as tr } from "../../i18n/i18n";
 import { wrongText } from "./JsonSheetForm";
+import { ModList, ModNames } from "./Mods";
 
 /** How many columns fit in a row; the rest open under it. */
 export const INLINE = 4;
@@ -20,7 +21,7 @@ export function cellText(e: JsonEntry, f: JsonField): string {
 export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
   (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
 /** Whether there's more of it to open: its description, where it comes from, the columns past INLINE. */
-export const opens = (s: Pick<JsonSection, "fields">, e: JsonEntry) => !!e.text || !!e.source || moreCells(s, e).length > 0;
+export const opens = (s: Pick<JsonSection, "fields">, e: JsonEntry) => !!e.text || !!e.source || !!e.mods?.length || moreCells(s, e).length > 0;
 const SourceLine = ({ e }: { e: JsonEntry }) => (e.source ? <small className="json-source">{e.source}</small> : null);
 /** The section's entries show a value or rolls besides their columns. */
 const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || (e.action && !s.kind) || e.formulas);
@@ -34,8 +35,8 @@ export function fieldTag(s: Pick<JsonSection, "labels" | "fields">, k: Labeled):
 const mainHead = (s: JsonSection) => LABELED.map(k => s.labels?.[k]).filter(Boolean).join(" · ");
 
 type Attrs = HTMLAttributes<HTMLTableCellElement>;
-/** `about`: what shows for the description when open, in place of its text (the sheet's own editor for it). */
-export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean; about?: ReactNode };
+/** `mods`: what's on it, where it's written (what it's opened for, when there's nothing else). `about`: what shows for the description when open, in place of its text (the sheet's own editor for it). */
+export type TableRow = { key: string; e: JsonEntry; head: ReactNode; headProps?: Attrs; body: ReactNode; bodyProps?: Attrs; open: boolean; about?: ReactNode; mods?: ReactNode };
 
 /** A section without columns: label and value side by side, up to `columns` pairs a row; fewer when the section is narrow
  *  (a small float window: jsonSheet.css asks the section's own width, not the screen's). */
@@ -76,14 +77,15 @@ export function SheetTable({ section: s, rows, cell: edit, after }: { section: J
             const more = moreCells(s, r.e);
             return [
               <tr key={r.key}>
-                <td {...r.headProps} className={["json-row-head", r.headProps?.className].filter(Boolean).join(" ")}>{r.head}</td>
+                <td {...r.headProps} className={["json-row-head", r.headProps?.className].filter(Boolean).join(" ")}>{r.head}{!r.open && <ModNames e={r.e} />}</td>
                 {main && <td {...r.bodyProps}>{r.body}</td>}
                 {inline.map(f => cell(r.e, f))}
               </tr>,
-              r.open && opens(s, r.e) ? (
+              r.open && (opens(s, r.e) || r.mods) ? (
                 <tr key={`${r.key}+`} className="json-about-row">
                   <td colSpan={width}>
                     {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {edit?.(r.e, f) ?? cellText(r.e, f)}</span>)}</div>}
+                    {r.mods ?? <ModList e={r.e} />}
                     {(r.e.text || r.e.source) && <div className="json-about">{r.about ?? r.e.text}<SourceLine e={r.e} /></div>}
                   </td>
                 </tr>

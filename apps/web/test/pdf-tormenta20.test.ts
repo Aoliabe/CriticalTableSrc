@@ -45,6 +45,12 @@ describe("Tormenta20's PDF sheet", () => {
     expect(s.notes).toContain("Luta: 3 (no PDF, 9)");
     expect(s.notes).not.toContain("Acrobacia");
   });
+  it("armour goes by its name, with its numbers added up, and the load is worked out", () => {
+    const s = liveSheet(withEdits(made(FILLED), {}), []).sheet, [couro, ...others] = s.sections.find(x => x.title === "Armadura e Escudo")!.entries;
+    expect(others).toEqual([]);
+    expect(couro).toMatchObject({ label: "Couro", check: true, on: true, action: { kind: "Armadura", fields: { Tipo: "Armadura leve", Defesa: 2, Penalidade: 1 } } });
+    expect(s.sections.flatMap(x => x.entries).find(e => e.label === "Carga")).toMatchObject({ value: 0, max: 12 });
+  });
   it("attacks follow their skill, dice and bonus apart", () => {
     const [dagger, bow] = entries(made(FILLED), "Ataques");
     expect(dagger!.cells).toMatchObject({ "Perícia utilizada": "Luta", "Bônus Ataque": 0, Dano: "1d4", "Dano Extra": 1, Crítico: 19, Multiplicador: 2, "Tipo de Dano": "Perfuração", Alcance: "Curto" });

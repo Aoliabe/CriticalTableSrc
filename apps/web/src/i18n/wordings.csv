@@ -176,7 +176,9 @@ workshop.fieldFormula,Row formula,Fórmula da linha
 workshop.fieldFormula.hint,"Worked out on each row from its own columns (%Quantidade), else from the sheet","Calculada em cada linha pelas suas colunas (%Quantidade), senão pela ficha"
 workshop.fieldBlank,Empty counts as,Vazio conta como
 workshop.fieldBlank.hint,"What an empty cell counts as in row formulas (1 for a quantity)","Quanto uma célula vazia vale nas fórmulas da linha (1 para uma quantidade)"
-workshop.fieldTotalHint,"Adds the column up, leaving out entries turned off. Formulas name it as %{Section.Column}.","Soma a coluna, sem as entradas desligadas. Fórmulas a chamam de %{Seção.Coluna}."
+workshop.fieldTotal.none,No total,Sem total
+workshop.fieldTotal.all,Total with those off,Total com as desligadas
+workshop.fieldTotalHint,"Adds the column up (a box: how many are ticked), with or without entries turned off. Formulas name it as %{Section.Column}.","Soma a coluna (uma caixa: quantas marcadas), com ou sem as entradas desligadas. Fórmulas a chamam de %{Seção.Coluna}."
 workshop.entryType,Kind,Tipo
 workshop.type.text,Text,Texto
 workshop.type.number,Number,Número
@@ -1246,6 +1248,13 @@ gm.actions.extra,Extra damage,Dano extra
 gm.actions.extra.hint,"Added apart; System → Criticals says if a critical multiplies it","Somado à parte; Sistema → Críticos diz se o crítico o multiplica"
 gm.actions.vs,Opposed by,Oposto por
 gm.actions.vs.hint,"An opposed test: what the targets roll against it (Luta, Atletismo)","Teste oposto: o que os alvos rolam contra ele (Luta, Atletismo)"
+gm.actions.kindCheck,Has a box,Tem caixa
+gm.actions.kindCheck.hint,"On a sheet, its entries count only while ticked (worn)","Na ficha, suas entradas só contam marcadas (vestido)"
+gm.actions.mods,Takes modifications,Aceita modificações
+gm.actions.mods.hint,"Saved actions that can be put on its entries on a sheet: those of a kind whose field has one of these words (%Field: the entry's own)","Ações salvas que podem ser postas em suas entradas na ficha: as de um tipo cujo campo tem uma destas palavras (%Campo: o da própria entrada)"
+gm.actions.mods.field,Field,Campo
+gm.actions.mods.is,"has: Weapon, %Type","tem: Arma, %Tipo"
+gm.actions.mod,Modification,Modificação
 gm.actions.noSave,No save,Sem resistência
 gm.actions.noSave.hint,"The action's save isn't asked against this step","A resistência da ação não vale contra este passo"
 gm.actions.removes,"Removes","Remove"
@@ -1514,6 +1523,8 @@ sheets.formulaDice,"Here dice can only be added, or multiplied by a number","Aqu
 sheets.addEntry,Add,Adicionar
 sheets.dragEntry,Drag to move,Arraste para mover
 sheets.addAttack,Attack,Ataque
+sheets.addMod,Modification…,Modificação…
+sheets.takeMod,Take {name} off,Tirar {name}
 sheets.addFromSystem,From the system…,Do sistema…
 sheets.addFromSystem.hint,"A saved action of this kind (System → Actions). It follows changes made there; what you type here wins.","Uma ação salva deste tipo (Sistema → Ações). Segue as mudanças feitas lá; o que você digitar aqui vale mais."
 sheets.newEntry,New,Novo

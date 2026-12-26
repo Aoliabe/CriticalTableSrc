@@ -24,7 +24,7 @@ export type DraftCost = { key: string; resource: string; value: string;
   /** paid again for each target, as the file says (the workshop has no field for it) */
   each?: boolean };
 /** What a file's entry says that the workshop doesn't ask for: written back as it was, so opening a sheet here loses nothing. */
-export type KeptEntry = Pick<JsonEntry, "action" | "from" | "passive" | "pin" | "defense" | "remove">;
+export type KeptEntry = Pick<JsonEntry, "action" | "from" | "passive" | "pin" | "defense" | "remove" | "mods">;
 /** An effect an attack puts on: its name in the table's System → Effects, and turns (a number or dice; empty: the effect's own); `crit`: only on a critical. */
 export type DraftEffect = { key: string; name: string; turns: string; crit?: boolean };
 export type DraftEntry = {
@@ -42,7 +42,7 @@ export type DraftEntry = {
   kept?: KeptEntry;
 };
 /** A section's column, as every entry of it fills it; a choice's options as typed, split by commas. */
-export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean;
+export type DraftField = { key: string; name: string; type: FieldType; options: string; total: boolean | "all";
   /** a choice's options from a list of the system's actions (System → Actions); `options` are the fallback */
   list?: string;
   /** a number column worked out on each row ("=%Quantidade*%Espaços"); `blank`: what an empty cell of a number column counts as in them */
@@ -165,7 +165,7 @@ function labelsOf(s: DraftSection): { labels?: Partial<Record<Labeled, string>> 
 
 function fieldOf(f: DraftField): JsonField {
   return { name: f.name.trim(), type: f.type, ...(f.type === "choice" ? { options: optionsOf(f), ...(f.list?.trim() ? { list: f.list.trim() } : {}) } : {}),
-    ...(f.type === "number" && f.total ? { total: true } : {}),
+    ...((f.type === "number" || f.type === "check") && f.total ? { total: f.total } : {}),
     ...(f.type === "number" && f.formula?.trim() ? { formula: f.formula.trim() } : {}),
     ...(f.type === "number" && !f.formula?.trim() && Number(f.blank) ? { blank: Number(f.blank) } : {}) };
 }
@@ -227,7 +227,7 @@ export function fromSheet(sheet: JsonSheet): Draft {
   return {
     name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "", ...(sheet.look ? { look: sheet.look } : {}),
     sections: sheet.sections.map(s => {
-      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: !!f.total, ...(f.list ? { list: f.list } : {}),
+      const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: f.total ?? false, ...(f.list ? { list: f.list } : {}),
         ...(f.formula ? { formula: f.formula } : {}), ...(f.blank ? { blank: String(f.blank) } : {}) }));
       const entries = s.entries.map(e => ({
         ...draftOf(e, s.kind ? fields.filter(f => f.type !== "check").map(f => f.name) : []),
@@ -258,6 +258,7 @@ function keptOf(e: JsonEntry, columns: string[]): KeptEntry | undefined {
     if (Object.keys(rest).length) out.passive = rest;
   }
   if (e.pin) out.pin = true;
+  if (e.mods) out.mods = e.mods;
   if (e.defense) out.defense = e.defense;
   if (e.remove?.length) out.remove = e.remove;
   return Object.keys(out).length ? out : undefined;

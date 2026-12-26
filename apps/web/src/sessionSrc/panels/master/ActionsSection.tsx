@@ -7,7 +7,7 @@
 import { useEffect, useId, useState } from "react";
 import {
   COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, renamedInMissing, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
-  type ActionList, type ActionOption, type ActionRules, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
+  type ActionList, type ActionOption, type ActionRules, type KindMods, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
   USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
 import {
@@ -270,10 +270,12 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
         const putField = (j: number, f: Partial<ActionFieldDef>) => set(at(kinds, i, { fields: at(k.fields, j, f) }));
         const putCost = (j: number, c: Partial<ActionCostRule>) => set(at(kinds, i, { costs: at(k.costs, j, c) }));
         const steps = k.steps ?? [], putStep = (j: number, x: Partial<KindStep>) => set(at(kinds, i, { steps: at(steps, j, x) }));
+        const mods = k.mods ?? [], putMod = (j: number, m: Partial<KindMods>) => set(at(kinds, i, { mods: at(mods, j, m) }));
         return (
           <div key={i} className="actions-kind">
             <div className="actions-row">
               <SavedInput className="session-input-text actions-kind-name" aria-label={t("gm.actions.name")} value={k.name} onSave={v => set(at(kinds, i, { name: v }))} />
+              <label className="gp-check" title={t("gm.actions.kindCheck.hint")}><input type="checkbox" checked={!!k.check} onChange={e => set(at(kinds, i, { check: e.target.checked || undefined }))} /> {t("gm.actions.kindCheck")}</label>
               <Remove onClick={() => set(without(kinds, i))} />
             </div>
             <span className="actions-label">{t("gm.actions.fields")}</span>
@@ -374,6 +376,27 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             {steps.length < ACTION_RULES.steps && (
               <div className="actions-sub">
                 <Add label={t("gm.actions.step")} onClick={() => set(at(kinds, i, { steps: [...steps, { do: "atk" }] }))} />
+              </div>
+            )}
+            <span className="actions-label" title={t("gm.actions.mods.hint")}>{t("gm.actions.mods")}</span>
+            {mods.map((m, j) => (
+              <div key={j} className="actions-row actions-sub">
+                <span className="actions-cells">
+                <select className="select-dropdown" aria-label={t("gm.actions.kind")} value={m.kind} onChange={e => putMod(j, { kind: e.target.value })}>
+                  {!kinds.some(x => x.name === m.kind) && <option value={m.kind}>{m.kind}</option>}
+                  {kinds.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
+                </select>
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.mods.field")} placeholder={t("gm.actions.mods.field")} value={m.field ?? ""}
+                            onSave={v => putMod(j, { field: v || undefined })} />
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.mods.is")} placeholder={t("gm.actions.mods.is")} value={m.is ?? ""}
+                            onSave={v => putMod(j, { is: v || undefined })} />
+                </span>
+                <Remove onClick={() => set(at(kinds, i, { mods: without(mods, j) }))} />
+              </div>
+            ))}
+            {mods.length < ACTION_RULES.mods && (
+              <div className="actions-sub">
+                <Add label={t("gm.actions.mod")} onClick={() => set(at(kinds, i, { mods: [...mods, { kind: kinds.find(x => x !== k)?.name ?? k.name }] }))} />
               </div>
             )}
           </div>

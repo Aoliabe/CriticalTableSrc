@@ -7,6 +7,7 @@ import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sumText, type FormulaWhy } from "./formula";
 import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
 import { cleanSectionLook, cleanSheetLook, type SectionLook, type SheetLook } from "./look";
+import { applyMods, cleanMods, modPowers, type EntryMod } from "./mods";
 import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type ActionStep, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
@@ -67,10 +68,15 @@ export type JsonEntry = AttackSetup & {
   cellFormulas?: Record<string, string>;
   /** cells whose formula can't be worked out: why */
   cellWrong?: Record<string, { why: FormulaWhy; ref?: string }>;
+  /** what was put on it (an enchantment, an improvement), each changing its own fields (mods.ts) */
+  mods?: EntryMod[];
+  /** worked out: the cells its mods changed, as they're written */
+  written?: Record<string, string | number>;
 };
 export type CellValue = string | number | boolean;
 /**
- * A section's column: every entry of the section may fill it. A `total` adds the column up (entries turned off left out).
+ * A section's column: every entry of the section may fill it. A `total` adds the column up (a box's counts the ticked): entries
+ * turned off left out, or, "all", counted too (what an armor weighs, worn or not).
  * A choice's `list` names one of the system's lists (System -> Actions): at a table whose system has it, its options are that
  * list's; `options` are what it offers elsewhere (and a value not among them is kept as written).
  */
@@ -78,7 +84,7 @@ export type CellValue = string | number | boolean;
  * A number column's `formula` works it out for each row ("=%Quantidade*%Espaços"): a name of the section's columns is that row's
  * cell (an empty one counts as its column's `blank`, 0 when not given), any other the sheet's entry.
  */
-export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean; list?: string; formula?: string; blank?: number };
+export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean | "all"; list?: string; formula?: string; blank?: number };
 export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
@@ -124,7 +130,7 @@ export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addab
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[];
   /** only while it's in play, never written: what it doesn't list and the system says how to roll (`withMissing`) */ missing?: JsonEntry[] };
 
-const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 12, field: 24, options: 20, option: 40, cell: 200 };
+const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 20, field: 24, options: 20, option: 40, cell: 200 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
@@ -158,7 +164,7 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   for (const s of Array.isArray(raw.sections) ? raw.sections.slice(0, LIMIT.sections) : []) {
     if (!s || typeof s !== "object") continue;
     const kind = str(s.kind, LIMIT.label);
-    const fields = sectionFields(cleanFields(s.fields), kind, rules);
+    const fields = sectionFields(cleanFields(s.fields), kind, rules), boxed = !!kind && !!rules && !!actionKind(rules, kind)?.check;
     const list: JsonEntry[] = [];
     for (const e of Array.isArray(s.entries) ? s.entries : []) {
       if (!e || typeof e !== "object" || entries >= LIMIT.entries) continue;
@@ -210,6 +216,9 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       if (cost.length) out.cost = cost;
       if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
+      else if (boxed && e.check !== false) { out.check = true; out.on = e.on !== false; }
+      const mods = cleanMods(e.mods);
+      if (mods.length) out.mods = mods;
       if (e.pin === true) out.pin = true;
       if (e.say === true && out.kind !== "attack") out.say = true;
       Object.assign(out, cleanCells(e, fields));
@@ -246,7 +255,7 @@ export function cleanFields(raw: unknown): JsonField[] {
       field.options = options;
       if (list) field.list = list;
     }
-    if (type === "number" && f.total === true) field.total = true;
+    if ((type === "number" || type === "check") && (f.total === true || f.total === "all")) field.total = f.total;
     const formula = type === "number" ? str(f.formula, LIMIT.formula) : "";
     if (formula) field.formula = formula;
     if (type === "number" && num(f.blank) !== undefined && num(f.blank) !== 0) field.blank = num(f.blank)!;
@@ -290,7 +299,7 @@ export function sectionFields(own: JsonField[], kind?: string, rules?: SheetRule
     if (!d || f.type === "check") return f;
     const col: JsonField = { ...kindColumn(d), name: f.name };
     if (col.type === "choice") col.options = f.options ?? [];           // its own, until the list's take their place
-    if (col.type === "number" && f.total) col.total = true;
+    if (col.type === "number" && f.total) col.total = f.total;
     if (col.type === "number" && f.formula) col.formula = f.formula;
     if (col.type === "number" && f.blank !== undefined) col.blank = f.blank;
     return col;
@@ -436,6 +445,13 @@ export function numberOnSheet(sheet: JsonSheet, ref: string, listed = false): nu
 function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt>, live = false) {
   const names = namesOf(sheet), state = new Map<JsonEntry, "busy" | "done">();
   const passives = sheet.sections.flatMap(s => s.entries.filter(e => e.passive));
+  // what's on an entry changes its fields before anything is worked out from them; what it gives the sheet, it gives as a power
+  // that counts while the entry does
+  const mods = new Map<JsonEntry, JsonEntry>();
+  if (live) for (const s of sheet.sections) for (const e of s.entries) {
+    applyMods(e, s);
+    for (const p of modPowers(e)) mods.set(p, e);
+  }
   const ofKind = new Map<JsonEntry, JsonField[]>();
   for (const s of sheet.sections) if (s.kind) for (const e of s.entries) ofKind.set(e, s.fields ?? []);
   const ofRow = new Map<JsonEntry, JsonField[]>();
@@ -447,11 +463,12 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
   const sum = (e: JsonEntry, part: SheetFx["part"]) => (own.get(e) ?? []).filter(f => f.part === part && !f.set).reduce((n, f) => n + f.n, 0);
   // the changes of the powers that count, by the entry they go to
   const changes = new Map<JsonEntry, { from: JsonEntry; c: PassiveChange }[]>();
-  const failed = (from: JsonEntry, c: PassiveChange, err: unknown) => {
+  const failed = (power: JsonEntry, c: PassiveChange, err: unknown) => {
+    const from = mods.get(power) ?? power;
     from.changeWrong = [...(from.changeWrong ?? []), { to: c.to, why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) }];
   };
-  if (live) for (const from of passives) {
-    delete from.changeWrong;
+  if (live) for (const from of [...passives, ...mods.values()]) delete from.changeWrong;
+  if (live) for (const from of [...passives, ...mods.keys()]) {
     if (isOff(from)) continue;
     const at = { find: (ref: string) => find(names, ref), own: (name: string) => ownText(from, name),
       section: (title: string) => sheet.sections.find(s => nameKey(s.title) === nameKey(title) || nameKey(s.title, true) === nameKey(title, true))?.entries };
@@ -487,10 +504,10 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     try {
       let n = 0;
       for (const e of s.entries) {
-        if (isOff(e)) continue;
+        if (isOff(e) && f.total !== "all") continue;
         if (state.get(e) === "busy") throw new FormulaError("loop", k);
         work(e);
-        n += num(e.cells?.[f.name]) ?? 0;
+        n += f.type === "check" ? (e.cells?.[f.name] === true ? 1 : 0) : num(e.cells?.[f.name]) ?? 0;
       }
       return Math.round(n * 100) / 100;
     } finally { adding.delete(k); }
@@ -591,7 +608,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
       if (e.action.cost || e.action.upkeep) workCosts(e.action, look);
       if (e.action.options) workOptions(e.action, look);
       // the passives that count now (a box unticked turns one off)
-      workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map(p => ({ label: p.label, passive: p.passive! })), look);
+      workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map((p): { label: string; passive: Passive; own?: boolean } => ({ label: p.label, passive: p.passive! }))
+        .concat(live ? (e.mods ?? []).flatMap(m => (m.passive ? [{ label: m.label, passive: m.passive, own: true }] : [])) : []), look);
       if (e.action.cost?.every(c => c.value !== undefined)) e.cost = e.action.cost.map(c => ({ resource: costResource(c), value: c.value! }));
     }
     for (const p of e.parts ?? []) {
@@ -702,7 +720,7 @@ export type SheetFx = {
 export type Felt = { own: SheetFx[]; through: string[] };
 
 /** Whether a power of the sheet changes its numbers now. */
-const changesNow = (sheet: JsonSheet) => sheet.sections.some(s => s.entries.some(e => e.passive?.changes && !isOff(e)));
+const changesNow = (sheet: JsonSheet) => sheet.sections.some(s => s.entries.some(e => (e.passive?.changes && !isOff(e)) || e.mods?.some(m => m.passive)));
 /** A live sheet's base: what an action is worked out again from, so that nothing counts twice. */
 const baseOf = new WeakMap<JsonSheet, JsonSheet>();
 /**

@@ -10,7 +10,10 @@ import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues }
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
 import { fromLibraryChange, libraryOfKind, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, allAttacks, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../../ui/sheets/SheetTable";
+import { ModsEdit } from "../../../ui/sheets/Mods";
+import { formulaLike } from "../../../shared/sheet/formula";
+import { takesMods } from "../../../shared/sheet/mods";
+import { SheetList, SheetTable, cellText, fieldTag, opens as hasMore, type TableRow } from "../../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../../ui/sheets/Looked";
 import { useSheetTabs } from "../../../ui/sheets/SheetTabs";
 import type { Rollable } from "../../../shared/sheet/types";
@@ -156,7 +159,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
-  if (editing) return <SheetForm sheet={sheet} name={name} save={save} library={actionRules.library} tabs={tabs} />;
+  if (editing) return <SheetForm sheet={sheet} name={name} save={save} rules={actionRules} tabs={tabs} />;
   return (
     <div {...sheetDrawn(view)}>
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
@@ -169,13 +172,16 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
         /** a cell written in place: not a formula's */
         const cell = may ? (x: JsonEntry, f: JsonField) => {
           const e = x as EditedEntry;
-          if (f.formula || e.cellFormulas?.[f.name] ) return undefined;
-          return <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
+          const was = e.written?.[f.name];                                // as it's written; its mods made it another
+          if (f.formula || (was === undefined ? e.cellFormulas?.[f.name] : formulaLike(was))) return undefined;
+          const input = <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
+          return was === undefined ? input : <>{input}<strong className="json-now"> → {cellText(e, f)}</strong></>;
         } : undefined;
+        const mods = may && takesMods(actionRules, s.kind), opens = (x: typeof s, e: EditedEntry) => mods || hasMore(x, e);
         const rows: TableRow[] = shownNow.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
-              return { key: k, e, open: shown,
+              return { key: k, e, open: shown, mods: mods ? <ModsEdit e={e} kind={s.kind} rules={actionRules} save={save} /> : undefined,
                 about: e.text && may ? <InPlaceText value={e.text} label={e.label} put={v => void save({ [`${e.id}|text`]: v || null })} /> : undefined,
                 headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
                 head: <>

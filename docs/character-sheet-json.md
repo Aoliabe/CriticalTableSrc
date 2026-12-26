@@ -73,6 +73,7 @@ Each entry:
 | `passive` | What it changes just by being on the sheet (below). |
 | `cost` | What using it costs whoever rolls: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
 | `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
+| `mods` | What was put on it, by the names of the system's saved actions: `["Flamejante", "Certeira"]` (up to 12). Which fit is said by its kind ([system file](system-file.md), **Mods**); at the table, open the entry and pick from **+ Modification**. One the system doesn't have may be written whole: `{ "label", "text", "passive": { "fields": { "Defesa": "+1" } } }`. |
 | `cells` | In a section with `fields`, what the entry has in each: `{ "Peso": 2, "Equipado": true }`. |
 | `parts` | What a total is made of, e.g. a skill: `[{ "label": "DEX", "of": "Dexterity" }, { "label": "½ level", "value": 8 }, { "label": "trained", "value": 6, "check": true, "on": true }]`. Each part has a `label` and either `of` (another entry's label: its `value`, or its `roll`) or a number `value`, which may be a formula (`"=floor(%Nível/2)"`, `"+%{Forma Selvagem}"`); `check` makes it a box, counted only when `on`. The entry's `roll` is the sum, worked out again whenever a part changes. Up to 12 parts. |
 
@@ -106,12 +107,13 @@ columns in its `cells`, by name:
 - `type` is `"text"`, `"number"` (may be a formula, `"=%Nível*2"`), `"check"` (a box) or `"choice"` (one of its `options`); `"list": "Alcance"` takes the options from that list in the system file's `actions`, and a value not among them is kept).
 - `"kind": "Magia"` makes a section of actions of that system kind (spells): its columns are the entries' `action.fields`, so a cell typed at the table changes what the action does (its cost, its DC). The kind's other fields are added as columns, entries get its defaults, and a new entry is a Magia. A field with role `save` (`"Vontade anula"`) sets the resistance.
 - `"from": "Bola de Fogo"` on an entry of such a section names the system's saved action it is (System → Actions). At a table whose system has it, its fields, steps and text take the place of the entry's (a converter's guesses); cells typed at the table still win. It's found as written, else without accents, without a class note ("Eclético (Bardo)" → Eclético; "Conhecimento Mágico (Clérigo)" picks that one of several), past the saved action's prefix ("Zelo" → "Julgamento Divino: Zelo") or loosely ("Tentáculo de Trevas"), and only of the section's kind. A table without it keeps the entry as written.
-- `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`). Formulas name
-  it as `%{Section.Column}`: `"=%{Equipamento.Peso}"`.
+- `"total": true` on a number column adds it up at the bottom, leaving out entries turned off (`check`); `"total": "all"` counts those too (the
+  weight of an armor carried but not worn). On a `check` column it counts the ticked ones. Formulas name it as `%{Section.Column}`:
+  `"=%{Equipamento.Peso}"`.
 - `"formula"` on a number column works it out on each row: `{ "name": "Total", "type": "number", "formula": "=%Quantidade*%Espaços", "total": true }`. A name of the section's columns is that row's cell, any other a sheet entry; `"blank": 1` on a number column makes an empty cell of it count as 1 in these formulas (a quantity left out). The cell can't be typed.
 - A choice cell gives its option's number in formulas (*Curto* is 9 when the list says so).
 - The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.
-- Up to 12 columns; names up to 24 characters. At the table, with ✎ on, cells are typed in place (a box ticks, a choice picks); a cell with a formula is changed in the ✎ form.
+- Up to 20 columns; names up to 24 characters. At the table, with ✎ on, cells are typed in place (a box ticks, a choice picks); a cell with a formula is changed in the ✎ form.
 
 **Formulas:** an entry can work its numbers out from other entries. A `value` that starts with `=` is a formula
 (`"=10+floor(%Nível/2)+%Destreza+4"`); `roll`, `damage` and `max` are formulas whenever they name an entry

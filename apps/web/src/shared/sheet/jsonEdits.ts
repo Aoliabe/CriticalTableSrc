@@ -17,11 +17,13 @@
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
 //   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
 //                  in a section of an action kind, the action's field of that name
+//   <entry>|mods   what's put on it (mods.ts): the system's saved actions, by name, a line each; "" is none
 //   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
 import type { LibraryAction, SheetValue, SheetValues } from "@criticaltable/shared";
 import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
 import { formulaLike, nameKey } from "./formula";
+import { cleanMods, resolveMods } from "./mods";
 
 export const NOTES_PIECE = 4000;
 export const NOTES_PIECES = 10;
@@ -160,10 +162,13 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
       else out[f] = v;
     }
     for (const k of ["changes", "one"] as const) { const v = text(`${id}|${k}`); if (v !== undefined) out.passive = { ...out.passive, [k]: v }; }
+    const mods = text(`${id}|mods`), onIt = cleanMods(mods?.split("\n") ?? out.mods);
+    if (onIt.length) out.mods = resolveMods(onIt.map(m => e.mods?.find(x => x.label === m.label) ?? m), rules, kind);
+    else delete out.mods;
     const check = values[`${id}|check`], on = values[`${id}|on`];
     if (check === true) out.check = true;
-    if (check === false) { delete out.check; delete out.on; }
-    if (out.check && typeof on === "boolean") out.on = on;
+    if (check === false) { out.check = false; delete out.on; }        // said, for a kind whose entries have one (cleanSheet)
+    if (out.check !== false && typeof on === "boolean") out.on = on;
     if (values[`${id}|pin`] === true) out.pin = true;
     for (const [name, v] of cellEdits.get(id) ?? []) {
       out.cells = { ...out.cells }; out.cellFormulas = { ...out.cellFormulas };

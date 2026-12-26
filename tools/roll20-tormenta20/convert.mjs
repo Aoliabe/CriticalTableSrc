@@ -206,6 +206,10 @@ function convertDoc(doc, fileName) {
   const { useAttr, attr: defenseOf } = defenseAttr(stored, defaults);
   const defenseAttrName = useAttr ? ATTRS.find(([a]) => defenseOf.startsWith(a))?.[1] : undefined;
   const defenseRest = defense - 10 - num(stored.armaduradefesa1) - num(stored.armaduradefesa2) - (defenseAttrName ? value(defenseOf) : 0);
+  const ARMADURA = [{"name": "Defesa", "type": "number", "total": true}, {"name": "Penalidade", "type": "number", "total": true}, {"name": "Espaços", "type": "number", "total": "all"}];
+  const EQUIPAMENTO = [{"name": "Vestido", "type": "check", "total": true}, {"name": "Quantidade", "type": "number", "blank": 1}, {"name": "Espaços", "type": "number"}, {"name": "TOTAL", "type": "number", "total": "all", "formula": "=%Quantidade*%Espaços"}];
+  const LOAD = {"label": "Carga", "value": "=%{Equipamento.TOTAL}+%{Ataques.Espaços}+%{Armadura e Escudo.Espaços}+floor((%{T$}+%{TO$})/1000)", "max": "=10+2*max(0,%Força)+min(0,%Força)", "text": "Espaços do que você leva; 1.000 moedas ocupam 1.\nAcima do limite: sobrecarregado, penalidade de armadura –5 e deslocamento –3m. Nunca mais que o dobro do limite."};
+  const WORN = {"label": "Itens vestidos", "value": "=%{Equipamento.Vestido}", "max": 4, "text": "Marque Vestido só nos itens com benefício em regras: no máximo quatro contam. A caixa do item liga ou desliga os bônus dele."};
   sections.push({
     title: 'Personagem',
     entries: [
@@ -216,22 +220,24 @@ function convertDoc(doc, fileName) {
         { label: 'Experiência', ...(text(stored.xp) ? { value: num(stored.xp) } : {}), say: true },
         { label: 'PV', value: num(stored.vida), max: hpMax },
         { label: 'PM', value: num(stored.mana), max: mpMax },
-        { label: 'Defesa', value: `=10${defenseAttrName ? `+%${defenseAttrName}` : ''}+%Armadura+%Escudo${defenseRest ? sign(defenseRest) : ''}`, say: true,
+        { label: 'Defesa', value: `=10${defenseAttrName ? `+%${defenseAttrName}` : ''}+%{Armadura e Escudo.Defesa}${defenseRest ? sign(defenseRest) : ''}`, say: true,
           text: defenseParts(value, stored, defaults, num, sign) },
         ...(oldSheet ? [] : [{ label: 'CD de magia', value: value('cdtotal') }]),
         ...(keyAttr ? [{ label: 'Atributo-chave', value: `=%${keyAttr}` }] : []),
+        LOAD, WORN,
       ]),
   });
   sections.push({
     title: 'Atributos', columns: 3,
     entries: ATTRS.map(([a, label]) => ({ label, value: fixed[a + '_mod'], roll: sign(fixed[a + '_mod']) })),
   });
-  // Armor and shield: each a box (worn or not) with its Defesa and penalty, named as Defesa's formula names them; what it is
-  // goes in its text.
+  // Armor and shield, by their own names: each a box (worn or not) with its Defesa and penalty, which the section adds up
   sections.push({
-    title: 'Armadura e Escudo', labels: { value: 'Defesa' }, fields: [{ name: 'Penalidade', type: 'number', total: true }],
+    title: 'Armadura e Escudo', kind: 'Armadura', addable: true, labels: { value: 'Armadura ou escudo' }, fields: ARMADURA,
     entries: [['Armadura', stored.armadura1, stored.armaduradefesa1, stored.armadurapenalidade1], ['Escudo', stored.armadura2, stored.armaduradefesa2, stored.armadurapenalidade2]]
-      .map(([label, n, d, p]) => ({ label, value: num(d), check: true, on: true, ...(text(n) ? { text: clip(text(n), 2000) } : {}), cells: { Penalidade: Math.abs(num(p)) } })),
+      .filter(([, n, d, p]) => text(n) || num(d) || num(p))
+      .map(([label, n, d, p]) => ({ label: clip(text(n)) || label, check: true, on: true, ...(text(n).length > 80 ? { text: clip(text(n), 2000) } : {}),
+        action: { kind: 'Armadura', fields: { Tipo: label === 'Escudo' ? 'Escudo' : defenseAttrName ? 'Armadura leve' : 'Armadura pesada', Defesa: num(d), Penalidade: Math.abs(num(p)) } } })),
   });
   const skillTotals = {};
   sections.push({
@@ -262,7 +268,7 @@ function convertDoc(doc, fileName) {
           { label: '½ nível', value: '=floor(%Nível/2)' },
           { label: 'treino', value: '=2+2*min(1,floor(%Nível/7))+2*min(1,floor(%Nível/15))+2*min(1,floor(%Nível/22))', check: true, on: trained },
           { label: 'outros', value: part.other },
-          ...(worn ? [{ label: 'penalidade', value: '=-%{Armadura e Escudo.Penalidade}' }] : []),
+          ...(worn ? [{ label: 'penalidade', value: '=-max(0,%{Armadura e Escudo.Penalidade})' }] : []),
           ...(rest ? [{ label: load ? 'carga' : rest < 0 && !worn ? 'penalidade' : 'ajuste', value: rest }] : []),
         ],
       };
@@ -340,7 +346,7 @@ function convertDoc(doc, fileName) {
 
   const ATAQUE = columns([['Bônus Ataque', 'number'], ['Dano', 'number'], ['Dano Extra', 'formula'], ['Crítico', 'number'],
     ['Multiplicador', 'number'], ['Tipo de Dano', 'choice', '@damage'], ['Perícia utilizada', 'choice', '@attacks'],
-    ['Alcance', 'choice', 'Alcance'], ['Atributo no dano', 'choice', 'Atributo'], ['Efeito', 'choice', '@effects'], ['Custo', 'number']]);
+    ['Alcance', 'choice', 'Alcance'], ['Atributo no dano', 'choice', 'Atributo'], ['Efeito', 'choice', '@effects'], ['Custo', 'number']]).concat([{ name: 'Espaços', type: 'number', total: 'all' }]);
   const attacks = [];
   for (const r of rows('attacks')) {
     const name = text(r.nomeataque);
@@ -466,8 +472,8 @@ function convertDoc(doc, fileName) {
   // Equipment, its spaces added up; money apart, as the Tormenta20 model sheet has them (T$ and TO$ always, jewels when there are)
   const items = rows('equipment').filter((r) => text(r.equipname));
   sections.push({
-    title: 'Equipamento', labels: { value: 'Equipamento' }, addable: true,
-    fields: [{ name: 'Quantidade', type: 'number' }, { name: 'Espaços', type: 'number', total: true }],
+    title: 'Equipamento', kind: 'Item', labels: { value: 'Equipamento' }, addable: true,
+    fields: EQUIPAMENTO,
     entries: items.map((r) => {
       const cells = {};
       if (text(r.equipquantity)) cells.Quantidade = num(r.equipquantity);

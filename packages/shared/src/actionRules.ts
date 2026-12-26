@@ -124,7 +124,13 @@ export type KindStep = { do: "atk" | "heal" | "save" | "effect" | "say"; dice?: 
   /** an attack's, only on those it crits: an effect put on them, and the type its damage has instead of its own; may name fields */ critEffect?: string; critType?: string;
   /** false: the action's save isn't asked against this step */ save?: false };
 export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
-export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[] };
+/**
+ * `mods`: what may be put on this kind's entries of a sheet (an enchantment on a sword): the library's entries of `kind`, those
+ * whose `field` has one of the words of `is` (both lists with commas; "%Type" in `is` is the entry's own field), or all of them.
+ * `check`: its entries on a sheet have a box, ticked until someone unticks it (an armor worn or not).
+ */
+export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[]; mods?: KindMods[]; check?: true };
+export type KindMods = { kind: string; field?: string; is?: string };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
   /** what having it gives (action.ts `Passive`), kept as plain JSON too */
@@ -148,7 +154,7 @@ export function gameLists(targets: { types: string[]; elements: string[]; saveFr
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
 export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
-export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 16, costs: 4, word: 30, text: 80, formula: 120, value: 9999, columns: 6,
+export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 20, mods: 4, costs: 4, word: 30, text: 80, formula: 120, value: 9999, columns: 6,
   library: 5000, label: 80, ruleText: 1500, action: 4000, steps: 6 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -246,7 +252,12 @@ export function cleanActionRules(raw: unknown): ActionRules {
       if (x.save === false && x.do !== "say" && x.do !== "save") step.save = false;
       if (step.do !== "say" || step.label) steps.push(step);
     }
-    return { name, fields, costs, ...(steps.length ? { steps } : {}) };
+    const mods: KindMods[] = [];
+    for (const m of Array.isArray(k.mods) ? k.mods : []) {
+      const kind = word(m?.kind), field = word(m?.field), is = word(m?.is, ACTION_RULES.formula);
+      if (kind && mods.length < ACTION_RULES.mods) mods.push({ kind, ...(field ? { field, ...(is ? { is } : {}) } : {}) });
+    }
+    return { name, fields, costs, ...(steps.length ? { steps } : {}), ...(mods.length ? { mods } : {}), ...(k.check === true ? { check: true as const } : {}) };
   });
   const sizes = actionList({ lists }, word(r.sizes))?.name;
   return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}) };

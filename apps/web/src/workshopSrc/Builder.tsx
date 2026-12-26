@@ -346,7 +346,14 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
           )}
           {f.type === "choice" && <input className="session-input-text" size={18} maxLength={400} placeholder={t(f.list ? "workshop.fieldOptions.else" : "workshop.fieldOptions")} aria-label={t("workshop.fieldOptions")}
                                          value={f.options} onChange={e => put(i, { options: e.target.value })} />}
-          {f.type === "number" && <label title={t("workshop.fieldTotalHint")}><input type="checkbox" checked={f.total} onChange={e => put(i, { total: e.target.checked })} /> {t("workshop.fieldTotal")}</label>}
+          {(f.type === "number" || f.type === "check") && (
+            <select className="select-dropdown" title={t("workshop.fieldTotalHint")} aria-label={t("workshop.fieldTotal")} value={f.total === "all" ? "all" : f.total ? "on" : ""}
+                    onChange={e => put(i, { total: e.target.value === "all" ? "all" : e.target.value === "on" })}>
+              <option value="">{t("workshop.fieldTotal.none")}</option>
+              <option value="on">{t("workshop.fieldTotal")}</option>
+              <option value="all">{t("workshop.fieldTotal.all")}</option>
+            </select>
+          )}
           {f.type === "number" && <input className="session-input-text" size={16} maxLength={200} placeholder="=%Quantidade*%Espaços" title={t("workshop.fieldFormula.hint")}
                                          aria-label={t("workshop.fieldFormula")} value={f.formula ?? ""} onChange={e => put(i, { formula: e.target.value || undefined })} />}
           {f.type === "number" && !f.formula && <input className="session-input-text" size={3} maxLength={6} placeholder="0" title={t("workshop.fieldBlank.hint")}
@@ -355,7 +362,7 @@ function Fields({ section: sec, set: setSection }: { section: DraftSection; set:
                    what={f.name || t("workshop.field")} />
         </div>
       ))}
-      {fields.length < 12 && <button type="button" className="grey-button" onClick={() => set([...fields, newField()])}>+ {t("workshop.field")}</button>}
+      {fields.length < 20 && <button type="button" className="grey-button" onClick={() => set([...fields, newField()])}>+ {t("workshop.field")}</button>}
     </details>
   );
 }

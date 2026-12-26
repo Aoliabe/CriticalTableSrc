@@ -58,7 +58,7 @@ dd.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-table td:not(.json-row-head) { white-space: nowrap; }
 .json-table td:not(.json-row-head) > span + span { margin-left: 6px; }
 .json-table .json-row-head { color: #bbb; }
-.json-table .json-num { text-align: right; }
+.json-table .json-num, .json-table .json-num .json-in-place { text-align: right; }
 .json-table tbody tr + tr td { border-top: 1px solid #2c2c2c; }
 .json-table tfoot td { border-top: 1px solid #444; color: #e0b84c; }
 .json-more-total { color: #bbb; }
@@ -66,6 +66,13 @@ dd.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-more { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 4px 14px; font-size: 0.92em; color: #ddd; }
 .json-more b { color: #aaa; font-weight: normal; }
 .json-about-row .json-about { white-space: pre-wrap; margin: 0 0 6px 14px; padding: 6px 8px; border-left: 2px solid #e0b84c55; color: #ddd; font-size: 0.92em; }
+/* what's put on an entry (Mods.tsx) */
+.json-mods { display: block; margin-left: 14px; color: #bbb; font-size: 0.85em; white-space: normal; }
+.json-mods-edit { margin: 0 0 6px 14px; }
+.json-mod-list { list-style: none; margin: 0 0 4px 14px; padding: 0; color: #ddd; font-size: 0.92em; }
+.json-mods-edit .json-mod-list { margin-left: 0; }
+.json-mod-list span { white-space: pre-wrap; color: #bbb; }
+.json-looked :is(.json-mods, .json-mod-list, .json-mod-list span) { color: inherit; }
 td.json-off { color: #777; }
 td.json-off > span { opacity: .5; text-decoration: line-through; }
 /* the form (✎) */
