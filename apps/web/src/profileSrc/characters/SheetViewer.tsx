@@ -1,5 +1,5 @@
 // SheetViewer.tsx — a character's PDF sheet, opened from the profile: the same viewer as at the tables, without rolling. ✎ writes
-// in it (the same values the tables see), and Save keeps the filled PDF in your cloud: as a new sheet, or over this file.
+// in it (the same values the tables see), ⇄ makes a CriticalTable sheet of it with a table's converter, and Save keeps the filled PDF in your cloud: as a new sheet, or over this file.
 import { useEffect, useState } from "react";
 import type { Character, CharacterFile } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
@@ -7,9 +7,12 @@ import { api } from "../../shared/api";
 import { overwriteInCloud, saveToCloud, type Provider } from "../../shared/cloudSave";
 import { libPreview } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
+import { addMadeSheet } from "../../shared/sheet/madeSheet";
+import { pdfForm } from "../../shared/sheet/pdfForm";
 import { useZoom } from "../../ui/files/FilePage";
 import { PdfPages, useSheetPdf } from "../../ui/files/PdfPages";
 import { Modal } from "../../ui/Modal";
+import { ConvertFile } from "./ConvertFile";
 
 type Props = { character: Character; file: CharacterFile; changed: (c: Character) => void; show: (fileId: number) => void; onClose: () => void };
 type Answer = { character: Character };
@@ -21,9 +24,9 @@ export function SheetViewer({ character: c, file, changed, show, onClose }: Prop
   // a new number after the file is written over, so the new one is read
   const [version, setVersion] = useState(0);
   const url = `${libPreview(file.id)}?v=${version}`;
-  const sheet = useSheetPdf(url, `/api/characters/${c.id}/values/${file.id}`);
+  const sheet = useSheetPdf(url, file.id, `/api/characters/${c.id}/values/${file.id}`);
   const { zoom, setZoom, tools: zoomTools } = useZoom();
-  const [writing, setWriting] = useState(false), [saving, setSaving] = useState(false);
+  const [writing, setWriting] = useState(false), [saving, setSaving] = useState(false), [converting, setConverting] = useState(false);
   const title = `${c.name} — ${file.title}`;
 
   const filled = async () => new File([(await sheet.save!()) as BlobPart], fileName(c, file), { type: "application/pdf" });
@@ -51,11 +54,19 @@ export function SheetViewer({ character: c, file, changed, show, onClose }: Prop
           )}
           {zoomTools}
           {sheet.save && <button type="button" className="fw-btn" title={t("sheets.downloadFilledPdf")} aria-label={t("sheets.downloadFilledPdf")} onClick={() => void download()}>⤓</button>}
+          {sheet.save && <button type="button" className="fw-btn" title={t("convert.makeSheet")} aria-label={t("convert.makeSheet")} onClick={() => setConverting(true)}>⇄</button>}
           {sheet.save && <button type="button" className="fw-btn sheet-viewer-save" title={t("sheets.saveFilledInCloud")} onClick={() => setSaving(true)}>{t("sheets.save")}</button>}
           <button type="button" className="fw-btn" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}>×</button>
         </div>
       </div>
       <PdfPages sheet={sheet} url={url} title={title} zoom={zoom} setZoom={setZoom} editing={writing} />
+      {converting && (
+        <Modal label={t("convert.makeSheet")} onClose={() => setConverting(false)} className="modal-content sheet-save-dialog">
+          <h3 className="modal-title">{t("convert.makeSheet")}</h3>
+          <ConvertFile character={c} from="pdf" text={pdfForm(file.title, sheet.now)}
+                       converted={async made => { const { character, id } = await addMadeSheet(c.id, made.sheet.name || c.name, made); changed(character); setConverting(false); show(id); }} />
+        </Modal>
+      )}
       {saving && (
         <SaveDialog character={c} file={file} filled={filled} onClose={() => setSaving(false)}
                     added={(next, id) => { changed(next); setSaving(false); show(id); }}

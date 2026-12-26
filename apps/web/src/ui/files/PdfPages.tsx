@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SheetValue, SheetValues } from "@criticaltable/shared";
 import { api } from "../../shared/api";
+import { openLib } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
 import { drawPage, openPdf, type PDFDocumentProxy, type PDFPageProxy } from "../../shared/pdf";
 import { modelOf } from "../../shared/sheet/detect";
@@ -15,8 +16,8 @@ import { FilePage, useWheelZoom } from "./FilePage";
 import { t as tr } from "../../i18n/i18n";
 
 export type SheetRead = { doc: PDFDocumentProxy; pages: PDFPageProxy[]; fields: SheetField[]; words: SheetWord[]; inputs: SheetInput[]; printed: Printed; /** every place that could be clicked */ spots: SheetField[]; model: string | null };
-async function read(url: string): Promise<SheetRead> {
-  const doc = await openPdf(url), pages: PDFPageProxy[] = [];
+async function read(url: string, asset: number): Promise<SheetRead> {
+  const doc = await openLib(asset, url, openPdf), pages: PDFPageProxy[] = [];
   for (let i = 1; i <= doc.numPages; i++) pages.push(await doc.getPage(i));
   const { fields, words, inputs } = await readSheet(doc), printed = detectPrinted(words);
   // without fields, what's written on it: the same sheet, whoever looks at it
@@ -32,17 +33,17 @@ const over = (values: SheetValues, change: Record<string, SheetValue | null>) =>
 };
 
 /**
- * A PDF sheet and what's written in it (`valuesUrl`, GET and PATCH). `listen` is told how to fetch what's written again, when
+ * A PDF sheet (library file `asset`, at `url`) and what's written in it (`valuesUrl`, GET and PATCH). `listen` is told how to fetch what's written again, when
  * someone else wrote; it returns how to stop.
  */
-export function useSheetPdf(url: string, valuesUrl: string, listen?: (reload: () => void) => () => void) {
+export function useSheetPdf(url: string, asset: number, valuesUrl: string, listen?: (reload: () => void) => () => void) {
   const [data, setData] = useState<SheetRead | null>(null), [error, setError] = useState<Error | null>(null);
   useEffect(() => {
     let gone = false, got: SheetRead | null = null;
     setData(null); setError(null);
-    read(url).then(d => { got = d; if (gone) void d.doc.loadingTask.destroy(); else setData(d); }, err => { if (!gone) setError(err); });
+    read(url, asset).then(d => { got = d; if (gone) void d.doc.loadingTask.destroy(); else setData(d); }, err => { if (!gone) setError(err); });
     return () => { gone = true; if (got) void got.doc.loadingTask.destroy(); };
-  }, [url]);
+  }, [url, asset]);
 
   const [typed, setTyped] = useState<SheetValues | null>(null);
   const pending = useRef<Record<string, SheetValue | null>>({}), timer = useRef<ReturnType<typeof setTimeout>>(undefined);

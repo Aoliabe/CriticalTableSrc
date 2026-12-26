@@ -304,7 +304,7 @@
         },
         {
           "label": "AC",
-          "value": 12
+          "value": "=10+%DEX"
         },
         {
           "label": "Speed",
@@ -619,6 +619,73 @@
             "Attack": "Spell attack",
             "Hit damage": "2d6",
             "Damage type": "fire"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Equipment",
+      "tab": "Equipment",
+      "columns": 1,
+      "addable": true,
+      "kind": "Item",
+      "fields": [
+        {
+          "name": "Quantity",
+          "type": "number",
+          "blank": 1
+        },
+        {
+          "name": "Weight",
+          "type": "number"
+        },
+        {
+          "name": "Total",
+          "type": "number",
+          "total": true,
+          "formula": "=%Quantity*%Weight"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Potion of Healing",
+          "from": "Potion of Healing",
+          "text": "An action to drink it, or give it to someone.",
+          "cells": {
+            "Quantity": 1,
+            "Type": "Potion",
+            "Cost": "50 gp",
+            "Weight": 0.5,
+            "Rarity": "Common",
+            "Healing": "2d4+2"
+          }
+        },
+        {
+          "label": "Backpack",
+          "from": "Backpack",
+          "cells": {
+            "Type": "Gear",
+            "Cost": "2 gp",
+            "Weight": 5
+          }
+        },
+        {
+          "label": "Bedroll",
+          "from": "Bedroll",
+          "cells": {
+            "Type": "Gear",
+            "Cost": "1 gp",
+            "Weight": 7
+          }
+        },
+        {
+          "label": "Rations (1 day)",
+          "from": "Rations (1 day)",
+          "cells": {
+            "Quantity": 5,
+            "Type": "Gear",
+            "Cost": "5 sp",
+            "Weight": 2
           }
         }
       ]

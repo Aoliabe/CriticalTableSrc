@@ -19,7 +19,7 @@ import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
 import { ConvertFile } from "./ConvertFile";
 
-type Foreign = { text: string; roll20: boolean };
+type Foreign = { text: string; from: "roll20" | "other" };
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
 /** `from`: the file's own text, when it isn't one of ours. */
 type Read = { sheet: JsonSheet; from?: Foreign } | { convert: Foreign } | { text: true } | { failed: true };
@@ -44,7 +44,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
         let now: Read = { text: true };
         if (raw?.format === SHEET_FORMAT) now = { sheet: parseSheetJson(text) };
         else if (raw && typeof raw === "object") {
-          const from = { text, roll20: Array.isArray((raw.character ?? raw).attribs) }, made = await shadowOf(c.id, file.id);
+          const from = { text, from: Array.isArray((raw.character ?? raw).attribs) ? "roll20" as const : "other" as const }, made = await shadowOf(c.id, file.id);
           now = made ? { sheet: parseSheetJson(made.sheet), from } : { convert: from };
         }
         if (live) setRead(now);

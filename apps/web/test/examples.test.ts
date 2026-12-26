@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSystemFile } from "@criticaltable/shared";
 import { actionsInJson } from "../src/shared/sheet/actionLibrary";
-import { parseSheetJson } from "../src/shared/sheet/json";
+import { liveSheet, parseSheetJson, type JsonSheet } from "../src/shared/sheet/json";
+import { withEdits } from "../src/shared/sheet/jsonEdits";
 
 const at = (name: string) => readFileSync(new URL(`../../../docs/examples/${name}`, import.meta.url), "utf8");
 const PARTS: Record<string, string> = { moves: "move", actions: "action", reactions: "reaction" };
@@ -39,4 +40,17 @@ it("the example sheets are read", () => {
     const raw = JSON.parse(at(f));
     if (raw.format === "criticaltable-sheet") expect(parseSheetJson(at(f))?.sections.length, f).toBe(raw.sections.length);
   }
+});
+
+it("what's worn in the example sheets' Equipment changes their AC, and what it names is in the library", () => {
+  const system = readSystemFile(at("dnd5e-system.json"), "dnd5e-system.json")!, names = new Set(system.actions!.library!.map(x => x.label));
+  const ac = (sheet: JsonSheet) => liveSheet(sheet, []).sheet.sections.flatMap(s => s.entries).find(e => e.label === "AC")!.value;
+  const read = (name: string) => withEdits(parseSheetJson(at(name)), {}, system.actions);
+  const fighter = read("dnd5e-fighter.json"), wizard = read("dnd5e-wizard.json");
+  const gear = (s: JsonSheet) => s.sections.find(x => x.title === "Equipment")!;
+  for (const e of [...gear(fighter).entries, ...gear(wizard).entries]) expect(names).toContain(e.label);
+  expect([ac(fighter), ac(wizard)]).toEqual([18, 12]);
+  for (const e of gear(fighter).entries) if (e.check) e.on = false;
+  expect(ac(fighter)).toBe(12);
+  expect([gear(fighter).totals?.Total, gear(wizard).totals?.Total]).toEqual([78.5, 22.5]);
 });

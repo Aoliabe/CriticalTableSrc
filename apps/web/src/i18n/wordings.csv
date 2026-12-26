@@ -2777,6 +2777,9 @@ integrations.stepApply,"Press Apply beside that list, and allow it when the brow
 convert.roll20,This is a Roll20 export. Convert it once and it shows as a sheet here.,Esta é uma exportação do Roll20. Converta uma vez e ela aparece aqui como ficha.
 convert.other,This file isn't a CriticalTable sheet. A table's rules may be able to convert it.,Este arquivo não é uma ficha do CriticalTable. As regras de uma mesa talvez consigam convertê-lo.
 convert.rulesOf,Convert with the rules of:,Converter com as regras de:
+convert.pdf,"Its fields become a sheet that rolls, in a file of its own. The PDF stays as it is.","Os campos viram uma ficha que rola, em um arquivo próprio. O PDF fica como está."
+convert.makeSheet,Make a rolling sheet of it,Fazer dela uma ficha que rola
+convert.made,Sheet made and added to the character.,Ficha feita e adicionada ao personagem.
 convert.convert,Convert,Converter
 convert.again,Convert again,Converter de novo
 convert.noTables,"Join a table first: its rules do the converting.",Entre em uma mesa primeiro: são as regras dela que convertem.

@@ -26,7 +26,7 @@ export async function convertWith(converters: SheetConverter[], text: string, ki
   if (raw?.format === SHEET_FORMAT) return { sheet: parseSheetJson(text) };
   const other = OTHER_FILES[String(raw?.format)];
   if (other) throw new Error(tr(other));
-  if (!converters.length) throw new Error(tr(Array.isArray(raw?.attribs) ? "sheets.isRoll20" : "sheets.noConverter"));
+  if (!converters.length) throw new Error(tr(Array.isArray(raw?.attribs) ? "sheets.isRoll20" : raw?.format === "pdf-form" ? "sheets.noConverterTook" : "sheets.noConverter"));
   const failed: string[] = [];
   for (const c of convertersFor(converters, kind)) {            // those meant for this kind of token first
     let out: string;

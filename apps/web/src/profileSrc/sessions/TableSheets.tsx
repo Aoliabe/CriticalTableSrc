@@ -118,7 +118,7 @@ function AuditFile({ sessionId, audit, file, zoom, setZoom, title, chosen }: Fil
   return (
     <>
       {file.type === "pdf"
-        ? <AuditPdf key={picked ?? "now"} url={url} values={`${where}/values/${file.id}${picked ? `?version=${picked}` : ""}`} title={title} zoom={zoom} setZoom={setZoom} />
+        ? <AuditPdf key={picked ?? "now"} asset={file.id} url={url} values={`${where}/values/${file.id}${picked ? `?version=${picked}` : ""}`} title={title} zoom={zoom} setZoom={setZoom} />
         : <FilePage url={url} type={file.type} title={title} zoom={zoom} setZoom={setZoom} />}
       <div className="sw-settings audit-versions">
         {file.type === "pdf" ? (
@@ -156,7 +156,7 @@ function Version({ v, n, shown, used, show, use }: { v: SheetVersion; n: number;
 }
 
 /** Read-only: nothing is written here. */
-function AuditPdf({ url, values, title, zoom, setZoom }: { url: string; values: string; title: string; zoom: number; setZoom: (z: number) => void }) {
-  const sheet = useSheetPdf(url, values);
+function AuditPdf({ asset, url, values, title, zoom, setZoom }: { asset: number; url: string; values: string; title: string; zoom: number; setZoom: (z: number) => void }) {
+  const sheet = useSheetPdf(url, asset, values);
   return <PdfPages sheet={sheet} url={url} title={title} zoom={zoom} setZoom={setZoom} editing={false} />;
 }

@@ -41,6 +41,16 @@ export async function libText(id: number, url: string = libPreview(id)): Promise
   return b.text();
 }
 
+/** What `open` makes of the file at `url`; when the server can't give it, as in libText, of the copy in this browser. */
+export async function openLib<T>(id: number, url: string, open: (url: string) => Promise<T>): Promise<T> {
+  try { return await open(url); } catch (err) {
+    const b = await getAsset(key(id)).catch(() => undefined);
+    if (!b) throw err;
+    const here = URL.createObjectURL(b);
+    try { return await open(here); } finally { URL.revokeObjectURL(here); }
+  }
+}
+
 /** A URL to show it with (one per picture, reused). */
 export function libUrl(id: number): Promise<string> {
   let p = urls.get(id);

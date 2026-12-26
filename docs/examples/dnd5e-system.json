@@ -799,6 +799,87 @@
             "name": "Persuasion"
           }
         ]
+      },
+      {
+        "name": "Item type",
+        "options": [
+          {
+            "name": "Gear"
+          },
+          {
+            "name": "Light armor"
+          },
+          {
+            "name": "Medium armor"
+          },
+          {
+            "name": "Heavy armor"
+          },
+          {
+            "name": "Shield"
+          },
+          {
+            "name": "Ammunition"
+          },
+          {
+            "name": "Tool"
+          },
+          {
+            "name": "Potion"
+          },
+          {
+            "name": "Consumable"
+          },
+          {
+            "name": "Wondrous item"
+          },
+          {
+            "name": "Ring"
+          },
+          {
+            "name": "Rod, staff or wand"
+          },
+          {
+            "name": "Scroll"
+          }
+        ]
+      },
+      {
+        "name": "Rarity",
+        "options": [
+          {
+            "name": "Common"
+          },
+          {
+            "name": "Uncommon"
+          },
+          {
+            "name": "Rare"
+          },
+          {
+            "name": "Very rare"
+          },
+          {
+            "name": "Legendary"
+          },
+          {
+            "name": "Artifact"
+          }
+        ]
+      },
+      {
+        "name": "Attunement",
+        "options": [
+          {
+            "name": "Not needed"
+          },
+          {
+            "name": "Required"
+          },
+          {
+            "name": "Attuned"
+          }
+        ]
       }
     ],
     "kinds": [
@@ -1006,6 +1087,83 @@
           {
             "do": "say",
             "label": "%Says"
+          }
+        ]
+      },
+      {
+        "name": "Item",
+        "fields": [
+          {
+            "name": "Type",
+            "type": "choice",
+            "list": "Item type"
+          },
+          {
+            "name": "Rarity",
+            "type": "choice",
+            "list": "Rarity"
+          },
+          {
+            "name": "Cost",
+            "type": "text"
+          },
+          {
+            "name": "Weight",
+            "type": "number"
+          },
+          {
+            "name": "Attunement",
+            "type": "choice",
+            "list": "Attunement"
+          },
+          {
+            "name": "Uses",
+            "type": "text"
+          },
+          {
+            "name": "Healing",
+            "type": "formula"
+          },
+          {
+            "name": "Damage",
+            "type": "formula"
+          },
+          {
+            "name": "Damage type",
+            "type": "choice",
+            "list": "@damage",
+            "role": "type"
+          },
+          {
+            "name": "Save",
+            "type": "choice",
+            "list": "Save",
+            "role": "save"
+          },
+          {
+            "name": "DC",
+            "type": "formula",
+            "role": "dc"
+          },
+          {
+            "name": "Effect",
+            "type": "choice",
+            "list": "@effects"
+          }
+        ],
+        "costs": [],
+        "steps": [
+          {
+            "do": "heal",
+            "dice": "%Healing"
+          },
+          {
+            "do": "atk",
+            "dice": "%Damage"
+          },
+          {
+            "do": "effect",
+            "label": "%Effect"
           }
         ]
       }
@@ -1330,6 +1488,15 @@
       {
         "label": "Cloak of Protection",
         "text": "+1 to AC and saving throws while worn.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Wondrous item",
+            "Rarity": "Uncommon",
+            "Attunement": "Required"
+          },
+          "steps": []
+        },
         "passive": {
           "changes": [
             {
@@ -1342,6 +1509,15 @@
       {
         "label": "Gauntlets of Ogre Power",
         "text": "Your Strength is 19 while you wear them, unless it is already higher.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Wondrous item",
+            "Rarity": "Uncommon",
+            "Attunement": "Required"
+          },
+          "steps": []
+        },
         "passive": {
           "changes": [
             {
@@ -1349,6 +1525,326 @@
               "set": "=max(%Strength,19)"
             }
           ]
+        }
+      },
+      {
+        "label": "Leather armor",
+        "text": "AC 11 + DEX.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Light armor",
+            "Cost": "10 gp",
+            "Weight": 10
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=11+%DEX"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Studded leather",
+        "text": "AC 12 + DEX.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Light armor",
+            "Cost": "45 gp",
+            "Weight": 13
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=12+%DEX"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Scale mail",
+        "text": "AC 14 + DEX (at most 2). Disadvantage on Stealth checks.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Medium armor",
+            "Cost": "50 gp",
+            "Weight": 45
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=14+min(%DEX,2)"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Half plate",
+        "text": "AC 15 + DEX (at most 2). Disadvantage on Stealth checks.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Medium armor",
+            "Cost": "750 gp",
+            "Weight": 40
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=15+min(%DEX,2)"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Chain mail",
+        "text": "AC 16. Needs Strength 13. Disadvantage on Stealth checks.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Heavy armor",
+            "Cost": "75 gp",
+            "Weight": 55
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": 16
+            }
+          ]
+        }
+      },
+      {
+        "label": "Plate",
+        "text": "AC 18. Needs Strength 15. Disadvantage on Stealth checks.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Heavy armor",
+            "Cost": "1,500 gp",
+            "Weight": 65
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": 18
+            }
+          ]
+        }
+      },
+      {
+        "label": "Shield (item)",
+        "text": "+2 to AC while held.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Shield",
+            "Cost": "10 gp",
+            "Weight": 6
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+2"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Potion of Healing",
+        "text": "An action to drink it, or give it to someone.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Potion",
+            "Cost": "50 gp",
+            "Weight": 0.5,
+            "Rarity": "Common",
+            "Healing": "2d4+2"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Potion of Greater Healing",
+        "text": "An action to drink it, or give it to someone.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Potion",
+            "Weight": 0.5,
+            "Rarity": "Uncommon",
+            "Healing": "4d4+4"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Healer's kit",
+        "text": "An action: stabilizes a creature at 0 HP, with no check.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "5 gp",
+            "Weight": 3,
+            "Uses": "10"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Acid (vial)",
+        "text": "An action: thrown up to 20 feet. Make a ranged attack first; on a hit, the damage.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Consumable",
+            "Cost": "25 gp",
+            "Weight": 1,
+            "Damage": "2d6",
+            "Damage type": "acid"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Alchemist's fire",
+        "text": "An action: thrown up to 20 feet. Make a ranged attack first; on a hit, the damage at the start of each of the target's turns, until it uses an action to put it out (DC 10 Dexterity check).",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Consumable",
+            "Cost": "50 gp",
+            "Weight": 1,
+            "Damage": "1d4",
+            "Damage type": "fire"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Holy water",
+        "text": "An action: thrown up to 20 feet at a fiend or undead. Make a ranged attack first; on a hit, the damage.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Consumable",
+            "Cost": "25 gp",
+            "Weight": 1,
+            "Damage": "2d6",
+            "Damage type": "radiant"
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Backpack",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "2 gp",
+            "Weight": 5
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Bedroll",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "1 gp",
+            "Weight": 7
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Rope, hempen (50 feet)",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "1 gp",
+            "Weight": 10
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Torch",
+        "text": "Bright light for 20 feet and dim light for 20 more, for 1 hour.",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "1 cp",
+            "Weight": 1
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Rations (1 day)",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Gear",
+            "Cost": "5 sp",
+            "Weight": 2
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Bolts (20)",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Ammunition",
+            "Cost": "1 gp",
+            "Weight": 1.5
+          },
+          "steps": []
+        }
+      },
+      {
+        "label": "Thieves' tools",
+        "action": {
+          "kind": "Item",
+          "fields": {
+            "Type": "Tool",
+            "Cost": "25 gp",
+            "Weight": 1
+          },
+          "steps": []
         }
       }
     ]
@@ -1660,7 +2156,7 @@
               },
               {
                 "label": "AC",
-                "value": 0
+                "value": "=10+%DEX"
               },
               {
                 "label": "Speed",
@@ -1759,6 +2255,31 @@
               {
                 "name": "Says",
                 "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Equipment",
+            "tab": "Equipment",
+            "columns": 1,
+            "addable": true,
+            "kind": "Item",
+            "fields": [
+              {
+                "name": "Quantity",
+                "type": "number",
+                "blank": 1
+              },
+              {
+                "name": "Weight",
+                "type": "number"
+              },
+              {
+                "name": "Total",
+                "type": "number",
+                "total": true,
+                "formula": "=%Quantity*%Weight"
               }
             ],
             "entries": []

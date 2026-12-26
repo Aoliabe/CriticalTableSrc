@@ -1,19 +1,22 @@
 // Sheets.tsx — the sheets of characters linked to tokens, in windows floating over the table. A sheet's settings (picture,
 // files, who can see it) are at the bottom, folded away.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import editIcon from "../../../../assets/editIcon.png";
-import type { CharacterFile, Luck, SheetCharacter } from "@criticaltable/shared";
+import type { CharacterFile, Luck, SheetCharacter, SheetValue } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
+import { addMadeSheet } from "../../../shared/sheet/madeSheet";
+import { pdfForm } from "../../../shared/sheet/pdfForm";
 import { FilePage, useZoom } from "../../../ui/files/FilePage";
 import { useLoad } from "../../../ui/useLoad";
-import { closeSheet, raiseSheet, type OpenSheet } from "../../store/tableStore";
+import { closeSheet, raiseSheet, table, type OpenSheet } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { myCharacters } from "../tokens/myCharacters";
 import { FloatWindow } from "./FloatWindow";
 import { currentSheet, showSheet } from "./currentSheet";
 import { JsonSheet } from "./JsonSheet";
 import { PdfSheet } from "./PdfSheet";
+import { convertJsonSheet } from "./sheetValues";
 import { SheetSettings } from "./SheetSettings";
 import { t } from "../../../i18n/i18n";
 
@@ -55,6 +58,23 @@ function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
     }
   };
 
+  // a PDF's fields, through the table's converters, as a JSON sheet beside it
+  const hasConverters = useTable(s => s.system.converters.length > 0);
+  const form = useRef<Record<string, SheetValue>>({}), [converting, setConverting] = useState(false);
+  const makeSheet = async () => {
+    if (!c || !file) return;
+    setConverting(true);
+    try {
+      const made = await convertJsonSheet(pdfForm(file.title, form.current), table.getState().tokens[token]?.kind ?? "pc");
+      const { id: added } = await addMadeSheet(id, made.sheet.name || c.name, made);
+      await reload();
+      void myCharacters(true);
+      setShown(added);
+      showSheet(id, added);
+    } catch (err) { toast((err as Error).message, "err"); }
+    finally { setConverting(false); }
+  };
+
   const tools = c && file && (
     <>
       {(file.type === "pdf" || file.type === "json") && advantage && (c.mine || c.manager || c.controls) && LUCK.map(([l, sign, name]) => (
@@ -67,6 +87,9 @@ function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
       {file.type === "pdf" && (c.mine || c.manager) && (
         <button type="button" className={correcting ? "fw-btn fw-edit on" : "fw-btn fw-edit"} title={t("sheets.correctWhatCanBe")} aria-label={t("sheets.correctWhatCanBe")} aria-pressed={correcting}
                 onClick={() => { setCorrecting(!correcting); setWriting(false); }}><img src={editIcon} alt="" /></button>
+      )}
+      {file.type === "pdf" && save && c.mine && hasConverters && (
+        <button type="button" className="fw-btn" title={t("convert.makeSheet")} aria-label={t("convert.makeSheet")} disabled={converting} onClick={() => void makeSheet()}>⇄</button>
       )}
       {zoomTools}
       {file.type === "pdf" && save && <button type="button" className="fw-btn" title={t("sheets.downloadFilledPdf")} aria-label={t("sheets.downloadFilledPdf")} onClick={() => void download()}>⤓</button>}
@@ -88,7 +111,7 @@ function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
             </div>
           )}
           {file?.type === "pdf"
-            ? <PdfSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} character={c} token={token} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} correcting={correcting} writing={writing} saver={saver} luck={luck} rolled={() => setLuck(null)} />
+            ? <PdfSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} character={c} token={token} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} correcting={correcting} writing={writing} saver={saver} form={form} luck={luck} rolled={() => setLuck(null)} />
             : file?.type === "json"
             ? <JsonSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} writing={writing} character={c} token={token} luck={luck} rolled={() => setLuck(null)} />
             : file ? <FilePage key={file.id} url={fileUrl(file)} type={file.type} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} />

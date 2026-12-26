@@ -25,6 +25,9 @@ characters → the character shows it like any other sheet, ✎ included. Openin
 table has opened yet asks which of your tables' scripts to use; ↻ in the sheet's window converts it again. One converted
 sheet is kept per file: with two tables that convert differently, the last one stays.
 
+**Filled PDFs** are converted when you ask: open the PDF in My characters or at the table and press ⇄. The sheet it makes is a
+new file on the character, beside the PDF; from then on the two are separate, and a change in one doesn't reach the other.
+
 Someone else's script works the same way: you don't need to write one to use one.
 
 ## Writing one
@@ -42,7 +45,9 @@ function convert(data) {
 }
 ```
 
-- `data` is the player's file, already parsed from JSON.
+- `data` is the player's file, already parsed from JSON. For a PDF it's what is written in its form fields, by field name
+  (tick boxes are `true`/`false`): `{ format: "pdf-form", title: "Sheet.pdf", fields: { "Name": "Ana", "Trained": true } }`.
+  Have `accepts` check `data.format` and a few field names only that PDF has.
 - Return the sheet as an object (or its JSON text). It may be `async`.
 - Throw an `Error` to refuse a file: its message is shown to the player (when no other script reads it).
 - Optionally, define `accepts(data)` returning `true` for the files that are this script's own (it may be `async`). Do,
@@ -90,3 +95,5 @@ another table.
   `tormenta20-jogo-do-ano-Roll20-converter.js` for "Tormenta20 - Jogo do Ano" (attributes as modifiers). Each `accepts`
   only its own sheet's exports, so a table can have both. Warnings about stale Roll20 totals go at the top of the sheet's
   notes.
+- **Tormenta20 Ficha Básica (PDF)**: `tools/pdf-tormenta20/tormenta20-ficha-basica-PDF-converter.js`, for the fillable PDF 1.2
+  (see its README).

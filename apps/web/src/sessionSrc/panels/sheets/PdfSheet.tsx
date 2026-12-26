@@ -43,10 +43,12 @@ type Props = {
   writing: boolean;
   /** how to get the PDF with what's written in it, once it's open */
   saver?: (save: (() => Promise<Uint8Array>) | null) => void;
+  /** kept with what's in its fields now, for a converter */
+  form?: { current: Record<string, SheetValue> };
 };
 
-export function PdfSheet({ base, url, asset, character: c, token, title, luck, rolled, zoom, setZoom, correcting, writing, saver }: Props) {
-  const sheet = useSheetPdf(url, `${base}/values/${asset}`, reload => {
+export function PdfSheet({ base, url, asset, character: c, token, title, luck, rolled, zoom, setZoom, correcting, writing, saver, form }: Props) {
+  const sheet = useSheetPdf(url, asset, `${base}/values/${asset}`, reload => {
     const changed = (d: { character: number; asset: number }) => { if (d.character === c.id && d.asset === asset) reload(); };
     socket.on("sheet:values", changed);
     return () => { socket.off("sheet:values", changed); };
@@ -54,6 +56,7 @@ export function PdfSheet({ base, url, asset, character: c, token, title, luck, r
   const { data, typed, fields, save } = sheet;
   const typedHere = useRef(false);                                        // the next change shown is one made here
   const here = { ...sheet, write: (name: string, value: SheetValue) => { typedHere.current = true; sheet.write(name, value); } };
+  useEffect(() => { if (form) form.current = sheet.now; }, [form, sheet.now]);
   useEffect(() => {
     saver?.(save);
     return () => saver?.(null);

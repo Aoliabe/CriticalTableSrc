@@ -299,6 +299,32 @@ Class features: Second Wind, Action Surge, a rest.
 **Steps**: **Heal** `%Healing` · **Attack** `%Damage` · **Effect** `%Effect` · **Say** `%Says`. No kind costs: each feature
 pays its own (Second Wind costs 1 *Second Wind*).
 
+#### Kind 4 · Item
+
+Gear, armor, potions, magic items. It needs three more lists: **Item type** (Gear, Light armor, Potion, Wondrous item…),
+**Rarity** and **Attunement**.
+
+| Field | Type | From | Role |
+| --- | --- | --- | --- |
+| Type | From a list | Item type | |
+| Rarity | From a list | Rarity | |
+| Cost | Text | | |
+| Weight | Number | | |
+| Attunement | From a list | Attunement | |
+| Uses | Text | | |
+| Healing | Formula | | |
+| Damage | Formula | | |
+| Damage type | From a list | The game's *Damage types* | Damage type |
+| Save | From a list | Save | Save |
+| DC | Formula | | DC |
+| Effect | From a list | The game's *Effects* | |
+
+**Steps**: **Heal** `%Healing` · **Attack** `%Damage` · **Effect** `%Effect`. A step whose field is empty is left out, so a
+backpack rolls nothing and a potion heals.
+
+Armor and magic items are library entries with a *passive* that changes the sheet: *Chain mail* is `AC = 16`, *Leather armor*
+`AC = 11+%DEX`, *Shield (item)* `AC +2`.
+
 > **Action builder** at the bottom of the tab tries an action out with the sheet you pick: what it rolls, its DC, its
 > cost. **Copy as sheet entry** gives the JSON of one entry.
 
@@ -369,8 +395,8 @@ for the class's saves (Fighter: Strength and Constitution).
 | Ranged attack | `+%DEX+%Proficiency` |
 | Spell attack | `+%Spellcasting+%Proficiency` |
 
-**Health and defense**: entries named after the resources, so the token takes them: HP 28 / 28, Temp HP 0, AC 18 (chain mail
-and shield), Speed 30, Hit Dice 3 / 3, Second Wind 1 / 1, and Spellcasting 0. A fighter casts nothing, but the Spell attack
+**Health and defense**: entries named after the resources, so the token takes them: HP 28 / 28, Temp HP 0, AC `=10+%DEX` (unarmored: the
+armor in *Equipment* changes it), Speed 30, Hit Dice 3 / 3, Second Wind 1 / 1, and Spellcasting 0. A fighter casts nothing, but the Spell attack
 formula names it.
 
 **Weapons**: a section with **Actions of** *Weapon*, and **Players add/remove** on. Its columns are the kind's fields:
@@ -393,6 +419,16 @@ formula names it.
   "passive": { "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" } }
 ```
 
+**Equipment**: a section with **Actions of** *Item*, and **Players add/remove** on. Give it three columns of its own: **Quantity**
+(a number; empty counts as 1), **Weight**, and **Total**, `=%Quantity*%Weight`, added up. Pick the entries from the library: Chain
+mail and Shield (item), each with its box on, two Potions of Healing, bolts, a backpack and rations.
+
+```json
+{ "label": "Chain mail", "from": "Chain mail", "check": true, "on": true }
+```
+
+With both boxes on, AC is 18; with both off, 12.
+
 A passive may also change the sheet's own numbers: *Cloak of Protection* in the library is `AC, Saving throws +1`, and *Gauntlets of
 Ogre Power* `Strength = max(%Strength,19)`. Make the entry a box to take the item off.
 
@@ -401,7 +437,7 @@ Check it in **Preview**: the Longsword hits at +5 for `1d8+3` plus Dueling's 2, 
 ### 11. A level 3 Wizard
 
 Copy the Fighter's top sections and change the numbers: Strength 8, Dexterity 14, Constitution 14, Intelligence 16,
-Wisdom 12, Charisma 10. Proficient saves are Intelligence and Wisdom. HP 20, AC 12.
+Wisdom 12, Charisma 10. Proficient saves are Intelligence and Wisdom. HP 20. AC is 12, with no armor.
 
 - **Spellcasting**: `=%INT` (3). The kind's DC becomes 8 + 2 + 3 = **13**, and *Spell attack* is **+5**.
 - **Slot 1** 4 / 4, **Slot 2** 2 / 2.
@@ -442,7 +478,8 @@ save. Scorching Ray costs 1 *Slot 2*.
 5. **Ilyra casts Burning Hands.** Click it: the cast panel shows the DC 13 Dexterity save and the cost of 1 Slot 1. Pick the
    targets. Each one rolls its Dexterity save, and takes `3d6` fire, or half on a success. Slot 1 goes from 4 to 3.
 6. **The ogre hits Ilyra.** She casts **Shield** as a reaction: AC 12 becomes 17 until her next turn.
-7. **Bruna is hurt.** *Second Wind* heals `1d10+3` as her bonus action and spends her one use.
+7. **Bruna is hurt.** *Second Wind* heals `1d10+3` as her bonus action and spends her one use. A *Potion of Healing* from her
+   Equipment heals `2d4+2`; lower its Quantity by hand.
 8. At 0 HP, a character gets *Dying*: each turn it rolls its `1d20` death save. Heal them to bring them back.
 
 Turns count moves, actions, bonus actions and reactions, and warn you when a token takes one more than it has.
