@@ -208,8 +208,10 @@ function convertDoc(doc, fileName) {
   const defenseRest = defense - 10 - num(stored.armaduradefesa1) - num(stored.armaduradefesa2) - (defenseAttrName ? value(defenseOf) : 0);
   const ARMADURA = [{"name": "Defesa", "type": "number", "total": true}, {"name": "Penalidade", "type": "number", "total": true}, {"name": "Espaços", "type": "number", "total": "all"}];
   const EQUIPAMENTO = [{"name": "Vestido", "type": "check", "total": true}, {"name": "Quantidade", "type": "number", "blank": 1}, {"name": "Espaços", "type": "number"}, {"name": "TOTAL", "type": "number", "total": "all", "formula": "=%Quantidade*%Espaços"}];
-  const LOAD = {"label": "Carga", "value": "=%{Equipamento.TOTAL}+%{Ataques.Espaços}+%{Armadura e Escudo.Espaços}+floor((%{T$}+%{TO$})/1000)", "max": "=10+2*max(0,%Força)+min(0,%Força)", "text": "Espaços do que você leva; 1.000 moedas ocupam 1.\nAcima do limite: sobrecarregado, penalidade de armadura –5 e deslocamento –3m. Nunca mais que o dobro do limite."};
+  const LOAD = {"label": "Carga", "value": "=%{Equipamento.TOTAL}+%{Ataques.Espaços}+%{Armadura e Escudo.Espaços}+floor(%{Dinheiro.Peso})", "max": "=10+2*max(0,%Força)+min(0,%Força)", "text": "Espaços do que você leva; moedas, pela coluna Por espaço em Dinheiro (1.000 ocupam 1).\nAcima do limite: sobrecarregado, penalidade de armadura –5 e deslocamento –3m. Nunca mais que o dobro do limite."};
   const WORN = {"label": "Itens vestidos", "value": "=%{Equipamento.Vestido}", "max": 4, "text": "Marque Vestido só nos itens com benefício em regras: no máximo quatro contam. A caixa do item liga ou desliga os bônus dele."};
+  const DINHEIRO = [{"name": "Quantidade", "type": "number"}, {"name": "Por espaço", "type": "number", "blank": 1000}, {"name": "Peso", "type": "number", "total": "all", "formula": "=%Quantidade/%{Por espaço}"}];
+  const TABS = {"Personagem": "Personagem", "Atributos": "Personagem", "Armadura e Escudo": "Personagem", "Deslocamento": "Personagem", "Proficiências": "Personagem", "Perícias": "Perícias", "Ataques": "Ataques", "Habilidades": "Poderes", "Poderes": "Poderes", "Equipamento": "Itens", "Dinheiro": "Itens"};
   sections.push({
     title: 'Personagem',
     entries: [
@@ -481,10 +483,10 @@ function convertDoc(doc, fileName) {
       return { label: clip(text(r.equipname)), ...(Object.keys(cells).length ? { cells } : {}) };
     }),
   });
-  const coins = (v) => (!text(v) ? {} : /^\s*-?\d+([.,]\d+)?\s*$/.test(text(v)) ? { value: num(v) } : { cells: { Moeda: clip(text(v), 200) } });
+  const coins = (v) => (!text(v) ? {} : /^\s*-?\d+([.,]\d+)?\s*$/.test(text(v)) ? { cells: { Quantidade: num(v) } } : { text: clip(text(v), 2000) });
   sections.push({
-    title: 'Dinheiro', fields: [{ name: 'Moeda', type: 'text' }],
-    entries: [{ label: 'T$', ...coins(stored.ts) }, { label: 'TO$', ...coins(stored.to) }, ...(text(stored.joia) ? [{ label: 'Joias', ...coins(stored.joia) }] : [])],
+    title: 'Dinheiro', labels: { value: 'Moeda' }, addable: true, fields: DINHEIRO,
+    entries: [{ label: 'T$', ...coins(stored.ts) }, { label: 'TO$', ...coins(stored.to) }, ...(text(stored.joia) ? [{ label: 'Joias', text: clip(text(stored.joia), 2000) }] : [])],
   });
   if (text(stored.proficiencias)) notes.unshift(`Proficiências: ${text(stored.proficiencias)}`);
   if (text(stored.charnotes)) notes.push(`\nAnotações\n${text(stored.charnotes)}`);
@@ -502,7 +504,7 @@ function convertDoc(doc, fileName) {
     format: 'criticaltable-sheet',
     name: text(ch.name) || fileName,
     system: 'Tormenta20',
-    sections: sections.filter((s) => s.entries.length || s.addable),
+    sections: sections.filter((s) => s.entries.length || s.addable).map((s) => ({ ...s, tab: TABS[s.title] ?? (s.kind === 'Magia' ? 'Magias' : 'Personagem') })),
     notes: notes.join('\n').trim() || undefined,
   };
   return { sheet, warnings, skillTotals, defense, hp: [num(stored.vida), hpMax], mp: [num(stored.mana), mpMax] };

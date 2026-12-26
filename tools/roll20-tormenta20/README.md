@@ -48,9 +48,12 @@ average around 10 and modifiers around 2. Converting from the command line warns
 | Habilidades, Poderes | `kind: Poder`: Tipo from the name ("(Bardo 2)" → Classe, "Origem - …" → Origem, "Raça - …" → Raça, a god or Devoção → Concedido); Custo PM and Execução from Jogo do Ano's `skillpm`/`skillexecucao`, else from the text ("pode gastar uma ação de movimento e 2 PM"); Pré-requisito from "Pré-requisito: …" in the text; with a Custo PM, Dano or Cura from "N pontos de dano/vida". Rows with no letters and "--- dividers ---" get no cells. Each names its saved action (`from`, below) |
 | Magias 1–5 | sections "Magias de Nº círculo" of `kind: Magia`: cells Círculo, Escola, Execução, Alcance, Duração (the system's list names: "padrão" → Padrão, "(Necromancia)" → Necromancia), Alvo or Área (linha, cone, esfera…), Resistência ("Fortitude reduz à metade" → Fortitude Metade), Dano or Cura (dice in the text before the "+N PM:" improvements). The PM cost and the save come from the kind. CD: left to the kind's (10 + ½ nível + Atributo-chave) when it's that; otherwise the older sheet's `spellcd` as a formula (`[[12+@{metade_do_nivel}+@{int_mod}]]` → `=12+floor(%Nível/2)+%Inteligência`), Jogo do Ano's `=%{CD de magia}+spellcd`. "-" counts as none. All five sections are there, empty ones too, to add spells to. Each names its saved action (`from`) |
 | Armadura e Escudo | `kind: Armadura`: one entry each for `armadura1` and `armadura2`, when there are, by the item's own name, ticked (its bonuses count): Tipo, Defesa, Penalidade; Espaços to fill in |
-| Equipamento | `repeating_equipment` (addable): cells Quantidade (`equipquantity`) and Espaços (`equipweight` on the older sheet, `equipslot` on Jogo do Ano; totaled), Vestido unticked. Personagem has Carga (all the Espaços and the coins, out of 10 + 2 × Força) and Itens vestidos (out of 4) |
-| Dinheiro | T$ `ts`, TO$ `to`, Joias `joia` when there are; a value that isn't a number goes in the Moeda cell |
+| Equipamento | `repeating_equipment` (addable): cells Quantidade (`equipquantity`) and Espaços (`equipweight` on the older sheet, `equipslot` on Jogo do Ano; totaled), Vestido unticked. Personagem has Carga (all the Espaços and the coins' Peso rounded down, out of 10 + 2 × Força) and Itens vestidos (out of 4) |
+| Dinheiro | one entry a coin (addable, for a campaign's own): T$ `ts`, TO$ `to` in Quantidade, one that isn't a number in the entry's text. Por espaço: how many take one space, blank is 1000. Peso = Quantidade / Por espaço, totaled. Joias `joia`, when there are, as text (no weight) |
 | Notes | proficiencies, `charnotes`, the Roll20 macros (not imported as rolls) |
+
+Tabs: Personagem (with Atributos, Armadura e Escudo, Deslocamento, Proficiências), Perícias, Ataques, Poderes (with
+Habilidades), Magias (by círculo), Itens (Equipamento, Dinheiro); the notes get their own, the last.
 
 ### Powers and spells from the system
 

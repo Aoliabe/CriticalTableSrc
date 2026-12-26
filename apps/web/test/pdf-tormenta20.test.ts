@@ -66,4 +66,14 @@ describe("Tormenta20's PDF sheet", () => {
     expect(entries(s, "Habilidades").map(e => [e.label, e.from, e.text])).toEqual([["Caminho do Arcanista (Mago)", "Caminho do Arcanista", undefined], ["Vontade forte", "Vontade forte", "+2 em Vontade"]]);
     expect(entries(s, "Equipamento").map(e => [e.label, e.cells?.Quantidade])).toEqual([["Bálsamo restaurador", 2], ["Mochila", undefined], ["Tochas", 3]]);
   });
+
+  it("weighs any coin by how many take a space, and puts each section on a tab", () => {
+    const raw = made({ ...FILLED, Tibares: "2120" }), money = raw.sections.find(x => x.title === "Dinheiro")!;
+    expect(money.entries.map(e => [e.label, e.cells?.Quantidade])).toEqual([["T$", 2120], ["TO$", undefined]]);
+    const ryo = "Dinheiro/+ryo", added = { [`${ryo}|new`]: "", [`${ryo}|label`]: "Ryō", [`${ryo}|c:Quantidade`]: "250", [`${ryo}|c:Por espaço`]: "100" };
+    const s = liveSheet(withEdits(raw, added), []).sheet;
+    expect(entries(s, "Dinheiro").map(e => e.cells?.Peso)).toEqual([2.12, 0, 2.5]);
+    expect(entries(s, "Personagem").find(e => e.label === "Carga")).toMatchObject({ value: 4 });
+    expect([...new Set(s.sections.map(x => x.tab))]).toEqual(["Personagem", "Perícias", "Ataques", "Poderes", "Magias", "Itens"]);
+  });
 });

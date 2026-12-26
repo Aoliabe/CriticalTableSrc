@@ -46,8 +46,10 @@ const CIRCLE = new Map(Object.entries(SPELLS).flatMap(([c, names]) => names.spli
 const column = (name, type, list) => ({ name, type, ...(list ? { options: [], list } : {}) });
 const ARMOUR = [{"name": "Defesa", "type": "number", "total": true}, {"name": "Penalidade", "type": "number", "total": true}, {"name": "Espaços", "type": "number", "total": "all"}];
 const GEAR = [{"name": "Vestido", "type": "check", "total": true}, {"name": "Quantidade", "type": "number", "blank": 1}, {"name": "Espaços", "type": "number"}, {"name": "TOTAL", "type": "number", "total": "all", "formula": "=%Quantidade*%Espaços"}];
-const LOAD = {"label": "Carga", "value": "=%{Equipamento.TOTAL}+%{Ataques.Espaços}+%{Armadura e Escudo.Espaços}+floor((%{T$}+%{TO$})/1000)", "max": "=10+2*max(0,%Força)+min(0,%Força)", "text": "Espaços do que você leva; 1.000 moedas ocupam 1.\nAcima do limite: sobrecarregado, penalidade de armadura –5 e deslocamento –3m. Nunca mais que o dobro do limite."};
+const LOAD = {"label": "Carga", "value": "=%{Equipamento.TOTAL}+%{Ataques.Espaços}+%{Armadura e Escudo.Espaços}+floor(%{Dinheiro.Peso})", "max": "=10+2*max(0,%Força)+min(0,%Força)", "text": "Espaços do que você leva; moedas, pela coluna Por espaço em Dinheiro (1.000 ocupam 1).\nAcima do limite: sobrecarregado, penalidade de armadura –5 e deslocamento –3m. Nunca mais que o dobro do limite."};
 const WORN = {"label": "Itens vestidos", "value": "=%{Equipamento.Vestido}", "max": 4, "text": "Marque Vestido só nos itens com benefício em regras: no máximo quatro contam. A caixa do item liga ou desliga os bônus dele."};
+const MONEY = [{"name": "Quantidade", "type": "number"}, {"name": "Por espaço", "type": "number", "blank": 1000}, {"name": "Peso", "type": "number", "total": "all", "formula": "=%Quantidade/%{Por espaço}"}];
+const TABS = {"Personagem": "Personagem", "Atributos": "Personagem", "Armadura e Escudo": "Personagem", "Deslocamento": "Personagem", "Proficiências": "Personagem", "Perícias": "Perícias", "Ataques": "Ataques", "Habilidades": "Poderes", "Poderes": "Poderes", "Equipamento": "Itens", "Dinheiro": "Itens"};
 const ATTACK = [column("Bônus Ataque", "number"), column("Dano", "number"), column("Dano Extra", "number"), column("Crítico", "number"), column("Multiplicador", "number"),
   column("Tipo de Dano", "choice", "@damage"), column("Perícia utilizada", "choice", "@attacks"), column("Alcance", "choice", "Alcance"),
   column("Atributo no dano", "choice", "Atributo"), column("Efeito", "choice", "@effects"), column("Custo", "number"), { name: "Espaços", type: "number", total: "all" }];
@@ -184,7 +186,7 @@ function convert(data) {
   for (const [title, field] of [["Descrição", "Descricao"], ["Anotações", "Anotacoes"]]) if (text(field)) notes.push("\n" + title + "\n" + text(field));
 
   const line = (label, field) => ({ label, ...(text(field) ? { value: cut(text(field), 200) } : {}) });
-  const power = { columns: 1, fields: POWER, addable: true, kind: "Poder", look: { width: 3 } };
+  const power = { columns: 1, fields: POWER, addable: true, kind: "Poder", look: { width: 6 } };
   const circle = c => ({ title: "Magias de " + c + "º círculo", columns: 1, fields: SPELL, addable: true, kind: "Magia", look: { width: 6 }, entries: spells[c - 1] });
   return {
     format: "criticaltable-sheet", name: cut(text("Personagem") || data.title || "Personagem", 80), system: "Tormenta20",
@@ -197,19 +199,18 @@ function convert(data) {
         ...(key ? [{ label: "Atributo-chave", value: "=%" + nameOf[key] }] : []), LOAD, WORN] },
       { title: "Atributos", columns: 3, look: { width: 6 }, entries: ATTRS.map(([a, label]) => ({ label, value: mod[a], roll: sign(mod[a]) })) },
       { title: "Armadura e Escudo", fields: ARMOUR, labels: { value: "Armadura ou escudo" }, look: { width: 6 }, addable: true, kind: "Armadura", entries: armour },
-      { title: "Perícias", look: { width: 6, rows: 5 }, entries: skills },
+      { title: "Perícias", look: { width: 12 }, entries: skills },
       { title: "Deslocamento", fields: [column("Terrestre", "number"), column("Aquático", "number")], look: { width: 3 }, addable: true, entries: [] },
       { title: "Proficiências", columns: 1, fields: [column("Proficiência", "text")], addable: true, look: { width: 3 },
         entries: [1, 2, 3, 4, 5].map(n => text("PROFICIÊNCIAS  OUTRAS CARACTERÍSTICAS " + n)).filter(Boolean).map(l => ({ label: cut(l, 80), ...(l.length > 80 ? { text: l } : {}) })) },
-      { title: "Ataques", columns: 1, fields: ATTACK, addable: true, kind: "Ataque", look: { width: 6 }, entries: attacks },
+      { title: "Ataques", columns: 1, fields: ATTACK, addable: true, kind: "Ataque", look: { width: 12 }, entries: attacks },
       { title: "Habilidades", ...power, entries: abilities },
       { title: "Poderes", ...power, entries: [] },
-      circle(1), circle(2),
+      circle(1), circle(2), circle(3), circle(4), circle(5),
       { title: "Equipamento", fields: GEAR,
         labels: { value: "Equipamento" }, addable: true, look: { width: 6, rows: 3 }, kind: "Item", entries: items },
-      circle(3), circle(4), circle(5),
-      { title: "Dinheiro", fields: [column("Moeda", "text")], look: { width: 6 }, entries: [{ label: "T$", ...(text("Tibares") ? { value: num(f.Tibares) } : {}) }, { label: "TO$" }] },
-    ],
+      { title: "Dinheiro", fields: MONEY, labels: { value: "Moeda" }, addable: true, look: { width: 6 }, entries: [{ label: "T$", ...(text("Tibares") ? { cells: { Quantidade: num(f.Tibares) } } : {}) }, { label: "TO$" }] },
+    ].map(s => ({ ...s, tab: TABS[s.title] ?? "Magias" })),
     ...(notes.length ? { notes: notes.join("\n").trim() } : {}),
   };
 }
