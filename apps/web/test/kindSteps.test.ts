@@ -178,6 +178,13 @@ describe("an attack's extra damage", () => {
     expect(tridente!.action?.steps[0]).toMatchObject({ dice: "1d8", extra: "8" });
     expect(stepAim(parceiro!.action!.steps[0]!, parceiro!.action)).toMatchObject({ dice: "1d8", extra: "2d8+15" });
   });
+  it("made only of empty fields is no extra at all", () => {
+    const only = { ...r, kinds: r.kinds.map(k => ({ ...k, steps: [{ do: "atk", hit: "+2", dice: "%{Dano}", extra: "%{Dano Extra}" }] })) } as typeof r;
+    const step = cleanSheet(sheet, only).sections[1]!.entries[1]!.action!.steps[0]!;
+    expect(step).toMatchObject({ dice: "1d8" });
+    expect(step).not.toHaveProperty("extra");
+    expect(step).not.toHaveProperty("extraFormula");
+  });
 });
 
 describe("a kind's defense field", () => {

@@ -680,8 +680,8 @@ export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string;
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
   // what its options put on: along with its own effect, else as effects of the roll's
   const puts = (atk || s.do === "effect") && !!onHit, along = puts || s.do === "effect", told = a && (onHit || onCrit || s.do === "effect" || s.with);
-  // an attack with nothing to roll to hit, only its action's save, asks no test; an opposed test with no dice hurts nobody
-  const untested = atk && !s.hit && !s.vs && !s.defense && s.save !== false && !!a?.resist?.save, harmless = atk && !!s.vs && !dice && !s.extra;
+  // an attack with nothing to roll to hit, only its action's save, asks no test; with no dice, an opposed test or a hit that only puts an effect on hurts nobody
+  const untested = atk && !s.hit && !s.vs && !s.defense && s.save !== false && !!a?.resist?.save, harmless = atk && (!!s.vs || (!!s.hit && !!onHit)) && !dice && !s.extra;
   const effects = [...(puts ? [{ name: onHit }] : s.with && !along ? s.with.map(name => ({ name })) : []), ...(onCrit ? [{ name: onCrit, crit: true as const }] : [])];
   const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(critType ? { critType } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
     ...(effects.length ? { effects } : {}), ...(ends.length ? { remove: ends } : {}) };
@@ -819,8 +819,10 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     const s1 = s0.do === "atk" && !s0.type && typed ? { ...s0, type: typed } : s0;
     const s = s1.do === "atk" && !s1.defense && against ? { ...s1, defense: against } : s1;
     if ([s.formula, s.hitFormula, s.label].some(empty)) return [];
-    // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute)
-    const t = empty(s.extraFormula) ? { ...s, extraFormula: s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) } : s;
+    // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute); nothing but empty fields: no extra
+    const filledExtra = empty(s.extraFormula) ? s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) : undefined;
+    const { extraFormula: _f, ...plain } = s;
+    const t: ActionStep = filledExtra === undefined ? s : /^[\s0+-]*$/.test(filledExtra) ? plain : { ...s, extraFormula: filledExtra };
     // opposed by, the effect on hit and what a critical does, with the fields' values; a field left empty: none
     const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
     // (what it ends: a list, its empty fields are only left out of it)

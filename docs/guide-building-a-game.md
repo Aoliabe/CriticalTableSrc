@@ -111,7 +111,7 @@ This tab says how an attack lands.
   thunder. Leave the elements empty: 5e has one list.
 - **Damage after a save**: *half*. Dexterity half on a Burning Hands. **Effects after a save**: *none*.
 - **Each target rolls its own save** (`saveBy`): the roll's pop-up has *Roll all saves*.
-- **Attack rolls from**: `Melee attack`, `Ranged attack`, `Spell attack`. These are the sheet entries an attack can roll with,
+- **Attack rolls from**: `Melee attack`, `Ranged attack`, `Finesse attack`, `Spell attack`. These are the sheet entries an attack can roll with,
   so the pop-up offers them.
 - **Damage adds from**: `STR` … `CHA`. **Saving throws with**: `Strength save` … `Charisma save`.
 - **Damage goes through (in order)**: *Temp HP*, then *HP*.
@@ -124,7 +124,7 @@ This tab says how an attack lands.
   "types": ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing",
             "poison", "psychic", "radiant", "slashing", "thunder"],
   "elements": [], "save": "half", "saveEffects": "none", "saveBy": "targets",
-  "attackFrom": ["Melee attack", "Ranged attack", "Spell attack"],
+  "attackFrom": ["Melee attack", "Ranged attack", "Finesse attack", "Spell attack"],
   "damageFrom": ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   "saveFrom": ["Strength save", "Dexterity save", "Constitution save",
                "Intelligence save", "Wisdom save", "Charisma save"],
@@ -275,6 +275,10 @@ A step that names a field the weapon left empty is skipped. A sword with no *Eff
             { "do": "effect", "label": "%Effect" }] }
 ```
 
+The library holds the SRD's weapons. A versatile weapon used with two hands and a weapon that can be thrown have an entry of
+their own: *Longsword (two hands)*, *Dagger (thrown)*. Finesse weapons roll with *Finesse attack*, a line the sheet needs.
+The *Net* only puts an effect on: its pop-up starts with **No damage** ticked.
+
 #### Kind 2 · Spell
 
 A spell may roll to hit (Fire Bolt), call for a save (Burning Hands), simply hit (Magic Missile), heal, or put an effect on.
@@ -368,6 +372,9 @@ backpack rolls nothing and a potion heals.
 
 A magic item that changes the sheet is a library entry with a *passive*: *Cloak of Protection*, *Gauntlets of Ogre Power*.
 
+The library holds the SRD's equipment and magic items, with their text. Only simple things are automated: healing, damage, saves,
+one effect, fixed bonuses. Charges and the rest are in the text.
+
 #### Kinds 5 and 6 · Armor, Magic bonus
 
 **Armor** has a box (worn or not) and no steps. Fields: Type (a list: Light, Medium, Heavy armor, Shield), Armor Class (text),
@@ -375,6 +382,7 @@ Needs STR, Stealth, Weight, Cost. In the library each one has a *passive*: *Chai
 `AC = 11+%DEX`, *Shield (item)* `AC +2`.
 
 **Magic bonus** is what goes *on* a weapon, an armor or a shield: *+1 weapon*, *+2 armor*. Its **Fits** field says on which.
+Open the weapon's row and pick it under **+ Modification…**.
 
 #### Kind 7 · Monster action
 
@@ -474,6 +482,7 @@ for the class's saves (Fighter: Strength and Constitution).
 | Name | Roll |
 | --- | --- |
 | Melee attack | `+%STR+%Proficiency` |
+| Finesse attack | `+max(%STR,%DEX)+%Proficiency` |
 | Ranged attack | `+%DEX+%Proficiency` |
 
 **Health and defense**: entries named after the resources, so the token takes them: HP 28 / 28, Temp HP 0, AC `=10+%DEX` (unarmored: the
@@ -595,6 +604,7 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 - Conditions that depend on what's in sight or how near it is: set advantage or disadvantage in the roll pop-up.
 - **Several rolls in one spell** (Scorching Ray's rays): the spell rolls one; roll the others by hand.
 - **A slot the character doesn't have at all** (a level 3 wizard casting with *Slot 3*) isn't refused: the spell goes through and costs nothing.
+- **A magic weapon's extra dice** (Flame Tongue, Frost Brand) take the weapon's damage type; the chat shows *[fire]* or *[cold]* as a note.
 - **Long spell texts** are cut in the chat; the sheet has them whole.
 - **Rests**: refill slots, Hit Dice, Second Wind and Legendary actions by hand on the token, or with a Feature that heals.
 

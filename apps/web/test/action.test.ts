@@ -250,4 +250,8 @@ describe("what the pop-up starts without", () => {
     expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", vs: "Luta" }] })!.setup).toEqual({ hurts: false });
     expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", vs: "Luta", dice: "1d6" }] })!.setup).toBeUndefined();
   });
+  it("no damage for a hit that only puts an effect on", () => {
+    expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", effect: "Restrained" }] })!.setup).toEqual({ hurts: false, effects: [{ name: "Restrained" }] });
+    expect(aimed({ steps: [{ do: "atk", hit: "1d20+5", dice: "1d6", effect: "Restrained" }] })!.setup).toEqual({ effects: [{ name: "Restrained" }] });
+  });
 });

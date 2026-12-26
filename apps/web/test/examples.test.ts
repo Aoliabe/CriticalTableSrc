@@ -77,6 +77,55 @@ describe("the D&D 5e example sheets with their system", () => {
     expect(get(magic, "AC").value).toBe(19);
     expect(get(magic, "Longsword").action!.steps[0]).toMatchObject({ hit: "+7" });
   });
+  it("every piece of equipment and magic item works on the sheet", () => {
+    const raw = JSON.parse(at("dnd5e-system.json")).actions.library.filter((x: any) => ["Weapon", "Armor", "Item", "Magic bonus"].includes(x.action?.kind));
+    const lists = (k: string) => rules.kinds.find(x => x.name === k)!.fields.filter(f => rules.lists.some(l => l.name === f.list)).map(f => [f.name, new Set(rules.lists.find(l => l.name === f.list)!.options.map(o => o.name))] as const);
+    expect(raw.length).toBeGreaterThan(600);
+    // no label twice: a dropped entry, and a bonus on a weapon, are found by it
+    expect(new Set(system.actions!.library!.map(x => x.label)).size).toBe(system.actions!.library!.length);
+    const wear = (n: string, title: string, edit = (_: any) => {}) => read(at("dnd5e-fighter.json"), o => {
+      const sec = o.sections.find((s: any) => s.title === title);
+      if (title === "Armor") sec.entries = [];
+      sec.entries.push({ label: n, from: n, check: true, on: true });
+      edit(o);
+    });
+    // fifty at a time, each kind where it goes, on the wizard, who has the spell numbers some change
+    const where: Record<string, string> = { Weapon: "Weapons", Armor: "Armor", Item: "Equipment" }, worn = new Map<string, any>();
+    for (const [kind, title] of Object.entries(where)) {
+      const all = raw.filter((x: any) => x.action.kind === kind).map((x: any) => ({ label: x.label, from: x.label, check: true, on: true }));
+      for (let i = 0; i < all.length; i += 50) {
+        const s = read(at("dnd5e-wizard.json"), o => { o.sections.find((s: any) => s.title === title).entries = all.slice(i, i + 50); });
+        for (const e of liveSheet(s, []).sheet.sections.find(x => x.title === title)!.entries) worn.set(e.label, e);
+      }
+    }
+    for (const x of raw) {
+      const f = x.action.fields;
+      for (const [n, all] of lists(x.action.kind)) for (const v of f[n] === undefined ? [] : [f[n]].flat()) for (const w of n === "Fits" ? v.split(", ") : [v]) expect(all, `${x.label}: ${n}`).toContain(w);
+      if (x.action.kind === "Magic bonus") continue;
+      const e = worn.get(x.label);
+      expect([x.label, e.changeWrong]).toEqual([x.label, undefined]);
+      const steps = e.action?.steps ?? [], said = `${x.label}: ${JSON.stringify(steps)}`;
+      if (["Damage", "Healing", "Effect"].some(n => f[n])) expect(steps.length, said).toBeGreaterThan(0);
+      for (const t of steps) {
+        if (x.action.kind === "Weapon" && t.do === "atk") expect(t.hit, said).toMatch(/^[+-]\d+$/);
+        expect([t.dice, t.hit, t.extra, t.label, t.effect].join(" "), said).not.toMatch(/NaN|%|\?/);
+      }
+      if (f.DC && f.Save) expect(e.action.resist, x.label).toMatchObject({ n: +f.DC });
+    }
+    // the fighter: STR 16, DEX 12, level 3, chain mail and shield
+    const step = (s: JsonSheet, n: string) => get(s, n, "Weapons").action!.steps[0]!;
+    expect(step(wear("Rapier", "Weapons"), "Rapier")).toMatchObject({ hit: "+5", dice: "1d8+3" });
+    const nimble = wear("Rapier", "Weapons", o => { o.sections.find((s: any) => s.title === "Ability scores").entries.find((e: any) => /^Dex/i.test(e.label)).value = 18; });
+    expect(step(nimble, "Rapier")).toMatchObject({ hit: "+6", dice: "1d8+4" });
+    const mods = (n: string) => read(at("dnd5e-fighter.json"), o => { o.sections.find((x: any) => x.title === "Weapons").entries[0].mods = [n]; });
+    expect(step(mods("Flame Tongue (ablaze)"), "Longsword")).toMatchObject({ dice: "1d8+2d6+3", notes: ["fire"] });
+    expect(step(mods("Holy Avenger"), "Longsword")).toMatchObject({ hit: "+8" });
+    expect(get(mods("Berserker Axe"), "HP").max).toBe(get(fighter, "HP").max! + 3);
+    expect(get(wear("Belt of Fire Giant Strength", "Equipment"), "STR").value).toBe(7);
+    expect(get(wear("Ring of Protection", "Equipment"), "AC").value).toBe(19);
+    expect(get(wear("Staff of Power", "Weapons"), "AC").value).toBe(20);
+    expect(get(wear("Dwarven Plate", "Armor"), "AC").value).toBe(20);
+  });
   it("no formula, change or name is wrong, on the sheets and on the models", () => {
     const models = system.models.map(m => read(JSON.stringify(m.sheet)));
     expect(models).toHaveLength(2);

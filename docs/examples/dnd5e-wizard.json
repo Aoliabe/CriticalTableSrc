@@ -745,6 +745,10 @@
         {
           "label": "Ranged attack",
           "roll": "+%DEX+%Proficiency"
+        },
+        {
+          "label": "Finesse attack",
+          "roll": "+max(%STR,%DEX)+%Proficiency"
         }
       ]
     },
@@ -843,7 +847,7 @@
         {
           "label": "Quarterstaff",
           "from": "Quarterstaff",
-          "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
+          "text": "Simple melee weapon.\nVersatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
           "cells": {
             "Attack with": "Melee attack",
             "Damage": "1d6+%STR",
@@ -1483,7 +1487,7 @@
         {
           "label": "Potion of Healing",
           "from": "Potion of Healing",
-          "text": "You regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.",
+          "text": "Potion, rarity varies\nYou regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.\nPotions of Healing\nPotion of … / Rarity / HP Regained\nHealing: Common / 2d4 + 2\nGreater healing: Uncommon / 4d4 + 4\nSuperior healing: Rare / 8d4 + 8\nSupreme healing: Very rare / 10d4 + 20",
           "cells": {
             "Type": "Potion",
             "Cost": "50 gp",
@@ -1500,7 +1504,8 @@
             "Type": "Gear",
             "Cost": "2 gp",
             "Weight": 5
-          }
+          },
+          "text": "Capacity: 1 cubic foot/30 pounds of gear. You can also strap items, such as a bedroll or a coil of rope, to the outside of a backpack."
         },
         {
           "label": "Bedroll",
