@@ -2,11 +2,15 @@
   "format": "criticaltable-sheet",
   "name": "Bruna Ironhand",
   "system": "D&D 5e (SRD 5.1)",
+  "notes": "Human fighter, level 3. Chain mail and shield (AC 18).",
   "sections": [
     {
       "title": "Character",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
         {
           "label": "Class",
@@ -17,20 +21,68 @@
           "value": 3
         },
         {
-          "label": "Proficiency",
-          "value": "=2+floor((%Level-1)/4)"
+          "label": "Race",
+          "value": "Human"
         },
         {
-          "label": "Initiative",
-          "roll": "+%DEX",
-          "kind": "initiative"
+          "label": "Background",
+          "value": ""
+        },
+        {
+          "label": "Alignment",
+          "value": ""
+        },
+        {
+          "label": "Experience",
+          "value": 900
+        },
+        {
+          "label": "Proficiency",
+          "value": "=2+floor((%Level-1)/4)"
+        }
+      ]
+    },
+    {
+      "title": "Senses and proficiencies",
+      "tab": "Main",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Passive Perception",
+          "value": "=10+%Perception"
+        },
+        {
+          "label": "Senses",
+          "value": ""
+        },
+        {
+          "label": "Languages",
+          "value": "Common"
+        },
+        {
+          "label": "Armor training",
+          "value": "All armor, shields"
+        },
+        {
+          "label": "Weapon training",
+          "value": "Simple weapons, martial weapons"
+        },
+        {
+          "label": "Tools",
+          "value": ""
         }
       ]
     },
     {
       "title": "Ability scores",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 3,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "Strength",
@@ -60,8 +112,11 @@
     },
     {
       "title": "Modifiers",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 3,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "STR",
@@ -97,8 +152,11 @@
     },
     {
       "title": "Saving throws",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
         {
           "label": "Strength save",
@@ -190,24 +248,12 @@
     },
     {
       "title": "Skills",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
-        {
-          "label": "Athletics",
-          "parts": [
-            {
-              "label": "STR",
-              "of": "STR"
-            },
-            {
-              "label": "proficient",
-              "value": "=%Proficiency",
-              "check": true,
-              "on": true
-            }
-          ]
-        },
         {
           "label": "Acrobatics",
           "parts": [
@@ -216,7 +262,259 @@
               "of": "DEX"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Animal Handling",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Arcana",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Athletics",
+          "parts": [
+            {
+              "label": "STR",
+              "of": "STR"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true,
+              "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Deception",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "History",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Insight",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Intimidation",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true,
+              "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Investigation",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Medicine",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Nature",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
               "value": "=%Proficiency",
               "check": true
             }
@@ -230,25 +528,116 @@
               "of": "WIS"
             },
             {
-              "label": "proficient",
-              "value": "=%Proficiency",
-              "check": true,
-              "on": true
-            }
-          ]
-        },
-        {
-          "label": "Intimidation",
-          "parts": [
-            {
-              "label": "CHA",
-              "of": "CHA"
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
             },
             {
               "label": "proficient",
               "value": "=%Proficiency",
               "check": true,
               "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Performance",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Persuasion",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Religion",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Sleight of Hand",
+          "parts": [
+            {
+              "label": "DEX",
+              "of": "DEX"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
             }
           ]
         },
@@ -260,7 +649,41 @@
               "of": "DEX"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Survival",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
               "value": "=%Proficiency",
               "check": true
             }
@@ -269,28 +692,12 @@
       ]
     },
     {
-      "title": "Attacks",
-      "tab": "Combat",
-      "columns": 3,
-      "entries": [
-        {
-          "label": "Melee attack",
-          "roll": "+%STR+%Proficiency"
-        },
-        {
-          "label": "Ranged attack",
-          "roll": "+%DEX+%Proficiency"
-        },
-        {
-          "label": "Spell attack",
-          "roll": "+%Spellcasting+%Proficiency"
-        }
-      ]
-    },
-    {
       "title": "Health and defense",
       "tab": "Combat",
       "columns": 2,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "HP",
@@ -316,13 +723,57 @@
           "max": 3
         },
         {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        },
+        {
           "label": "Second Wind",
           "value": 1,
           "max": 1
+        }
+      ]
+    },
+    {
+      "title": "Attacks",
+      "tab": "Combat",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Melee attack",
+          "roll": "+%STR+%Proficiency"
         },
         {
-          "label": "Spellcasting",
-          "value": 0
+          "label": "Ranged attack",
+          "roll": "+%DEX+%Proficiency"
+        }
+      ]
+    },
+    {
+      "title": "Death saves",
+      "tab": "Combat",
+      "columns": 3,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Death save",
+          "roll": "+0",
+          "text": "Whenever you start your turn with 0 hit points, you must make a special saving throw, called a death saving throw, to determine whether you creep closer to death or hang onto life. Unlike other saving throws, this one isn't tied to any ability score. You are in the hands of fate now, aided only by spells and features that improve your chances of succeeding on a saving throw. Roll a d20. If the roll is 10 or higher, you succeed. Otherwise, you fail. A success or failure has no effect by itself. On your third success, you become stable (see below). On your third failure, you die. The successes and failures don't need to be consecutive; keep track of both until you collect three of a kind. The number of both is reset to zero when you regain any hit points or become stable. Rolling 1 or 20. When you make a death saving throw and roll a 1 on the d20, it counts as two failures. If you roll a 20 on the d20, you regain 1 hit point."
+        },
+        {
+          "label": "Successes",
+          "value": 0,
+          "max": 3
+        },
+        {
+          "label": "Failures",
+          "value": 0,
+          "max": 3
         }
       ]
     },
@@ -330,6 +781,9 @@
       "title": "Weapons",
       "tab": "Combat",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
       "kind": "Weapon",
       "fields": [
@@ -338,6 +792,10 @@
           "type": "choice",
           "list": "@attacks",
           "options": []
+        },
+        {
+          "name": "Bonus",
+          "type": "number"
         },
         {
           "name": "Damage",
@@ -350,10 +808,24 @@
           "options": []
         },
         {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
           "name": "Hands",
           "type": "choice",
           "list": "Hands",
           "options": []
+        },
+        {
+          "name": "Properties",
+          "type": "text"
         },
         {
           "name": "Range",
@@ -366,54 +838,147 @@
           "type": "number"
         },
         {
-          "name": "Effect",
-          "type": "choice",
-          "list": "@effects",
-          "options": []
+          "name": "Weight",
+          "type": "number",
+          "total": "all"
         }
       ],
       "entries": [
         {
           "label": "Longsword",
-          "text": "Versatile (1d10). With a shield, one hand: Dueling adds 2.",
+          "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
           "cells": {
             "Attack with": "Melee attack",
             "Damage": "1d8+%STR",
             "Damage type": "slashing",
             "Hands": "One hand",
             "Range": "Melee",
-            "Crit": 19
+            "Crit": 19,
+            "Properties": "Versatile (1d10)",
+            "Weight": 3,
+            "Cost": "15 gp"
           }
         },
         {
           "label": "Longsword (two hands)",
+          "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
           "cells": {
             "Attack with": "Melee attack",
             "Damage": "1d10+%STR",
             "Damage type": "slashing",
             "Hands": "Two hands",
             "Range": "Melee",
-            "Crit": 19
+            "Crit": 19,
+            "Properties": "Versatile (1d10)",
+            "Weight": 0,
+            "Cost": "15 gp"
           }
         },
         {
           "label": "Light crossbow",
-          "text": "Loading, two-handed. Range 80/320 ft.",
+          "text": "Loading. Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.",
           "cells": {
             "Attack with": "Ranged attack",
             "Damage": "1d8+%DEX",
             "Damage type": "piercing",
             "Hands": "Two hands",
             "Range": "80/320 ft",
-            "Crit": 19
+            "Crit": 19,
+            "Properties": "Ammunition, loading, two-handed",
+            "Weight": 5,
+            "Cost": "25 gp"
           }
         }
       ]
     },
     {
-      "title": "Features",
+      "title": "Armor",
+      "tab": "Combat",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Armor",
+      "fields": [
+        {
+          "name": "Type",
+          "type": "choice",
+          "list": "Armor type",
+          "options": []
+        },
+        {
+          "name": "Armor Class",
+          "type": "text"
+        },
+        {
+          "name": "Needs STR",
+          "type": "number"
+        },
+        {
+          "name": "Stealth",
+          "type": "text"
+        },
+        {
+          "name": "Weight",
+          "type": "number",
+          "total": "all"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Chain mail",
+          "from": "Chain mail",
+          "text": "Made of interlocking metal rings, chain mail includes a layer of quilted fabric worn underneath the mail to prevent chafing and to cushion the impact of blows. The suit includes gauntlets.",
+          "check": true,
+          "on": true,
+          "cells": {
+            "Type": "Heavy armor",
+            "Armor Class": "16",
+            "Needs STR": 13,
+            "Stealth": "Disadvantage",
+            "Weight": 55,
+            "Cost": "75 gp"
+          },
+          "passive": {
+            "changes": [
+              {
+                "to": "AC",
+                "set": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shield (item)",
+          "from": "Shield (item)",
+          "text": "A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.",
+          "check": true,
+          "on": true,
+          "cells": {
+            "Type": "Shield",
+            "Armor Class": "+2",
+            "Weight": 6,
+            "Cost": "10 gp"
+          },
+          "passive": {
+            "changes": [
+              {
+                "to": "AC",
+                "add": "+2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Class features",
       "tab": "Features",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
       "kind": "Feature",
       "fields": [
@@ -449,7 +1014,7 @@
       "entries": [
         {
           "label": "Fighting Style: Dueling",
-          "text": "+2 damage with a melee weapon in one hand and no other weapon.",
+          "text": "When you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
           "passive": {
             "kind": "Weapon",
             "field": "Hands",
@@ -460,7 +1025,8 @@
         },
         {
           "label": "Second Wind",
-          "text": "Bonus action, once per short or long rest: regain 1d10 + fighter level HP.",
+          "from": "Second Wind",
+          "text": "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to 1d10 + your fighter level. Once you use this feature, you must finish a short or long rest before you can use it again.",
           "cells": {
             "Activation": "Bonus action",
             "Uses": "1 per rest",
@@ -477,7 +1043,8 @@
         },
         {
           "label": "Action Surge",
-          "text": "Once per short or long rest: one more action on this turn.",
+          "from": "Action Surge",
+          "text": "Starting at 2nd level, you can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action on top of your regular action and a possible bonus action. Once you use this feature, you must finish a short or long rest before you can use it again. Starting at 17th level, you can use it twice before a rest, but only once on the same turn.",
           "cells": {
             "Activation": "No action",
             "Uses": "1 per rest",
@@ -486,11 +1053,12 @@
         },
         {
           "label": "Improved Critical",
-          "text": "Champion: weapon attacks score a critical hit on 19 or 20 (the Crit column of each weapon)."
+          "text": "Beginning when you choose this archetype at 3rd level, your weapon attacks score a critical hit on a roll of 19 or 20."
         },
         {
           "label": "Short rest: spend a Hit Die",
-          "text": "During a short rest, roll one of your Hit Dice and add your Constitution modifier: you regain that many HP.",
+          "from": "Short rest: spend a Hit Die",
+          "text": "A character can spend one or more Hit Dice at the end of a short rest, up to the character's maximum number of Hit Dice, which is equal to the character's level. For each Hit Die spent in this way, the player rolls the die and adds the character's Constitution modifier to it. The character regains hit points equal to the total. The player can decide to spend an additional Hit Die after each roll.",
           "cells": {
             "Activation": "1 hour",
             "Healing": "1d10+%CON"
@@ -507,9 +1075,94 @@
       ]
     },
     {
-      "title": "Equipment",
-      "tab": "Equipment",
+      "title": "Racial traits",
+      "tab": "Features",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Feature",
+      "fields": [
+        {
+          "name": "Activation",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Uses",
+          "type": "text"
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Says",
+          "type": "text"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "title": "Feats",
+      "tab": "Features",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Feature",
+      "fields": [
+        {
+          "name": "Activation",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Uses",
+          "type": "text"
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Says",
+          "type": "text"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "title": "Equipment",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
       "kind": "Item",
       "fields": [
@@ -525,72 +1178,32 @@
         {
           "name": "Total",
           "type": "number",
-          "total": true,
+          "total": "all",
           "formula": "=%Quantity*%Weight"
         }
       ],
       "entries": [
         {
-          "label": "Chain mail",
-          "from": "Chain mail",
-          "text": "AC 16. Needs Strength 13. Disadvantage on Stealth checks.",
-          "check": true,
-          "on": true,
-          "cells": {
-            "Type": "Heavy armor",
-            "Cost": "75 gp",
-            "Weight": 55
-          },
-          "passive": {
-            "changes": [
-              {
-                "to": "AC",
-                "set": 16
-              }
-            ]
-          }
-        },
-        {
-          "label": "Shield (item)",
-          "from": "Shield (item)",
-          "text": "+2 to AC while held.",
-          "check": true,
-          "on": true,
-          "cells": {
-            "Type": "Shield",
-            "Cost": "10 gp",
-            "Weight": 6
-          },
-          "passive": {
-            "changes": [
-              {
-                "to": "AC",
-                "add": "+2"
-              }
-            ]
-          }
-        },
-        {
           "label": "Potion of Healing",
           "from": "Potion of Healing",
-          "text": "An action to drink it, or give it to someone.",
+          "text": "You regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.",
           "cells": {
-            "Quantity": 2,
             "Type": "Potion",
             "Cost": "50 gp",
             "Weight": 0.5,
             "Rarity": "Common",
-            "Healing": "2d4+2"
+            "Healing": "2d4+2",
+            "Quantity": 2
           }
         },
         {
           "label": "Bolts (20)",
           "from": "Bolts (20)",
           "cells": {
-            "Quantity": 1,
             "Type": "Ammunition",
             "Cost": "1 gp",
-            "Weight": 1.5
+            "Weight": 1.5,
+            "Quantity": 1
           }
         },
         {
@@ -605,15 +1218,112 @@
         {
           "label": "Rations (1 day)",
           "from": "Rations (1 day)",
+          "text": "Rations consist of dry foods suitable for extended travel, including jerky, dried fruit, hardtack, and nuts.",
           "cells": {
-            "Quantity": 5,
             "Type": "Gear",
             "Cost": "5 sp",
-            "Weight": 2
+            "Weight": 2,
+            "Quantity": 5
           }
         }
       ]
+    },
+    {
+      "title": "Coins",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "fields": [
+        {
+          "name": "Quantity",
+          "type": "number"
+        },
+        {
+          "name": "Weight",
+          "type": "number",
+          "total": "all",
+          "formula": "=%Quantity/50"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Copper (cp)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Silver (sp)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Electrum (ep)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Gold (gp)",
+          "cells": {
+            "Quantity": 25
+          }
+        },
+        {
+          "label": "Platinum (pp)",
+          "cells": {
+            "Quantity": 0
+          }
+        }
+      ]
+    },
+    {
+      "title": "Carrying",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Weight carried",
+          "value": "=%{Equipment.Total}+%{Weapons.Weight}+%{Armor.Weight}+%{Coins.Weight}"
+        },
+        {
+          "label": "Carrying capacity",
+          "value": "=15*%Strength",
+          "text": "Your carrying capacity is your Strength score multiplied by 15. This is the weight (in pounds) that you can carry, which is high enough that most characters don't usually have to worry about it."
+        }
+      ]
+    },
+    {
+      "title": "Personality",
+      "tab": "Background",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Personality traits",
+          "value": ""
+        },
+        {
+          "label": "Ideals",
+          "value": ""
+        },
+        {
+          "label": "Bonds",
+          "value": ""
+        },
+        {
+          "label": "Flaws",
+          "value": ""
+        }
+      ]
     }
-  ],
-  "notes": "Human fighter, level 3. Chain mail and shield (AC 18)."
+  ]
 }

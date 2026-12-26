@@ -32,6 +32,8 @@ export type ActionStep = {
    *  `extraFormula` ("%{Dano Extra}") */
   extra?: string;
   extraFormula?: string;
+  /** the damage type of `extra`, when it isn't the attack's (a bite's fire); may name a field */
+  extraType?: string;
   /** an attack's damage type or element (System -> Targets), for the roll pop-up */
   type?: string;
   /** the defense an attack is compared to, one of the table's (System -> Rolls "Attacks against"); none: the first */
@@ -293,6 +295,8 @@ export function cleanAction(raw: unknown): Action | undefined {
     if (hit && s.do === "atk") { if (isFormula(hit)) step.hitFormula = hit; else if (DICE.test(hit)) step.hit = hit; }
     const extra = str(s.extraFormula ?? s.extra, LIMIT.formula).replace(TIGHT, tight);
     if (extra && s.do === "atk") { if (isFormula(extra)) step.extraFormula = extra; else if (DICE.test(extra)) step.extra = extra; }
+    const extraType = str(s.extraType, LIMIT.label);
+    if (extraType && extra && s.do === "atk") step.extraType = extraType;
     const type = str(s.type, LIMIT.word);
     if (type && s.do === "atk") step.type = type;
     const defense = str(s.defense, LIMIT.word);
@@ -670,7 +674,7 @@ export function stepDice(s: ActionStep): string {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; extraType?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", said = (x?: string) => (x && !x.includes("%") ? x : ""), onHit = said(s.effect), onCrit = atk ? said(s.critEffect) : "", critType = atk ? said(s.critType) : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
@@ -683,7 +687,7 @@ export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string;
     ...(effects.length ? { effects } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
   return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}),
-    ...(atk && s.extra ? { extra: s.extra } : {}), ...(s.save === false ? { save: false as const } : {}),
+    ...(atk && s.extra ? { extra: s.extra, ...(said(s.extraType) ? { extraType: said(s.extraType) } : {}) } : {}), ...(s.save === false ? { save: false as const } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
     ...(Object.keys(setup).length ? { setup } : {}) };
@@ -821,9 +825,9 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
     // (what it ends: a list, its empty fields are only left out of it)
     const remove = cleanWords(fill(t.remove) ?? "", LIMIT.label).join(", ");
-    const { vs: _v, effect: _e, critEffect: _c, critType: _t, remove: _r, ...u } = t, has = (text?: string) => (empty(text) ? "" : fill(text));
-    const vs = has(t.vs), effect = has(t.effect), critEffect = has(t.critEffect), critType = has(t.critType);
-    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(critEffect ? { critEffect } : {}), ...(critType ? { critType } : {}), ...(remove ? { remove } : {}) };
+    const { vs: _v, effect: _e, critEffect: _c, critType: _t, extraType: _x, remove: _r, ...u } = t, has = (text?: string) => (empty(text) ? "" : fill(text));
+    const vs = has(t.vs), effect = has(t.effect), critEffect = has(t.critEffect), critType = has(t.critType), extraType = has(t.extraType);
+    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(critEffect ? { critEffect } : {}), ...(critType ? { critType } : {}), ...(extraType ? { extraType } : {}), ...(remove ? { remove } : {}) };
     return w.label?.includes("%") ? [{ ...w, label: w.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [w];
   });
   // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)

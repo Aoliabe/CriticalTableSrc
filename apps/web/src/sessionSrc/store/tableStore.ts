@@ -298,6 +298,8 @@ export type Aim = {
   way: AimWay; dice: string; label: string; secret: boolean; roller?: string; hit?: string; threat?: number; times?: number;
   /** an attack's extra damage: a damage part of its own, which a critical multiplies or not, as System -> Criticals says */
   extra?: string;
+  /** its type, when it isn't the attack's: a critical then takes it as it does what effects add */
+  extraType?: string;
   /** more damage parts, each with the name of its type or element */
   parts?: { dice: string; kind: string }[];
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */

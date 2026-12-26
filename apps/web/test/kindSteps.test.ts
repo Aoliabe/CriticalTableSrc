@@ -36,6 +36,15 @@ describe("kind steps, roles and game lists", () => {
     expect(espada.action?.steps[0]).toMatchObject({ do: "atk", hit: "+7", dice: "1d8+3", type: "Corte" });
   });
 
+  it("gives the extra damage a type of its own", () => {
+    const r = withGame(cleanActionRules({ kinds: [{ name: "Bite", fields: [{ name: "Type", type: "choice", list: "@damage", role: "type" }, { name: "Extra", type: "formula" }, { name: "Extra type", type: "choice", list: "@damage" }],
+      costs: [], steps: [{ do: "atk", hit: "+3", dice: "1d6", extra: "%Extra", extraType: "%{Extra type}" }] }] }), gameLists({ types: ["Corte"], elements: ["Fogo"], saveFrom: [], attackFrom: [] }, []));
+    const [hot, plain] = cleanSheet({ name: "T", sections: [{ title: "Bites", kind: "Bite", entries: [
+      { label: "Hot", cells: { Type: "Corte", Extra: "2d6", "Extra type": "Fogo" } }, { label: "Plain", cells: { Type: "Corte", Extra: "2d6" } }] }] }, r).sections[0]!.entries;
+    expect(stepAim(hot!.action!.steps[0]!, hot!.action)).toMatchObject({ setup: { type: "Corte" }, extraType: "Fogo" });
+    expect(stepAim(plain!.action!.steps[0]!, plain!.action)?.extraType).toBeUndefined();
+  });
+
   it("gives the threat and multiplier to the roll, and its damage type", () => {
     expect(stepAim(espada.action!.steps[0]!, espada.action)).toMatchObject({ threat: 19, times: 3, setup: { type: "Corte" } });
   });

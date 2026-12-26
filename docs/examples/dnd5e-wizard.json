@@ -2,35 +2,87 @@
   "format": "criticaltable-sheet",
   "name": "Ilyra Vance",
   "system": "D&D 5e (SRD 5.1)",
+  "notes": "Human wizard, level 3. Spell save DC 13, spell attack +5.",
   "sections": [
     {
       "title": "Character",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
         {
           "label": "Class",
-          "value": "Wizard (Evocation)"
+          "value": "Wizard (School of Evocation)"
         },
         {
           "label": "Level",
           "value": 3
         },
         {
-          "label": "Proficiency",
-          "value": "=2+floor((%Level-1)/4)"
+          "label": "Race",
+          "value": "Human"
         },
         {
-          "label": "Initiative",
-          "roll": "+%DEX",
-          "kind": "initiative"
+          "label": "Background",
+          "value": "Acolyte"
+        },
+        {
+          "label": "Alignment",
+          "value": ""
+        },
+        {
+          "label": "Experience",
+          "value": 900
+        },
+        {
+          "label": "Proficiency",
+          "value": "=2+floor((%Level-1)/4)"
+        }
+      ]
+    },
+    {
+      "title": "Senses and proficiencies",
+      "tab": "Main",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Passive Perception",
+          "value": "=10+%Perception"
+        },
+        {
+          "label": "Senses",
+          "value": ""
+        },
+        {
+          "label": "Languages",
+          "value": "Common"
+        },
+        {
+          "label": "Armor training",
+          "value": ""
+        },
+        {
+          "label": "Weapon training",
+          "value": "Daggers, darts, slings, quarterstaffs, light crossbows"
+        },
+        {
+          "label": "Tools",
+          "value": ""
         }
       ]
     },
     {
       "title": "Ability scores",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 3,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "Strength",
@@ -60,8 +112,11 @@
     },
     {
       "title": "Modifiers",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 3,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "STR",
@@ -97,8 +152,11 @@
     },
     {
       "title": "Saving throws",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
         {
           "label": "Strength save",
@@ -190,9 +248,60 @@
     },
     {
       "title": "Skills",
-      "tab": "Character",
+      "tab": "Main",
       "columns": 2,
+      "look": {
+        "width": 12
+      },
       "entries": [
+        {
+          "label": "Acrobatics",
+          "parts": [
+            {
+              "label": "DEX",
+              "of": "DEX"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Animal Handling",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
         {
           "label": "Arcana",
           "parts": [
@@ -201,10 +310,68 @@
               "of": "INT"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
               "value": "=%Proficiency",
               "check": true,
               "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Athletics",
+          "parts": [
+            {
+              "label": "STR",
+              "of": "STR"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Deception",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
             }
           ]
         },
@@ -216,22 +383,18 @@
               "of": "INT"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
               "value": "=%Proficiency",
               "check": true,
               "on": true
-            }
-          ]
-        },
-        {
-          "label": "Investigation",
-          "parts": [
-            {
-              "label": "INT",
-              "of": "INT"
             },
             {
-              "label": "proficient",
+              "label": "expertise",
               "value": "=%Proficiency",
               "check": true
             }
@@ -245,10 +408,116 @@
               "of": "WIS"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
               "value": "=%Proficiency",
               "check": true,
               "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Intimidation",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Investigation",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Medicine",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Nature",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
             }
           ]
         },
@@ -260,7 +529,162 @@
               "of": "WIS"
             },
             {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
               "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Performance",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Persuasion",
+          "parts": [
+            {
+              "label": "CHA",
+              "of": "CHA"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Religion",
+          "parts": [
+            {
+              "label": "INT",
+              "of": "INT"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true,
+              "on": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Sleight of Hand",
+          "parts": [
+            {
+              "label": "DEX",
+              "of": "DEX"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Stealth",
+          "parts": [
+            {
+              "label": "DEX",
+              "of": "DEX"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
+              "value": "=%Proficiency",
+              "check": true
+            }
+          ]
+        },
+        {
+          "label": "Survival",
+          "parts": [
+            {
+              "label": "WIS",
+              "of": "WIS"
+            },
+            {
+              "label": "half",
+              "value": "=floor(%Proficiency/2)",
+              "check": true
+            },
+            {
+              "label": "proficient",
+              "value": "=%Proficiency",
+              "check": true
+            },
+            {
+              "label": "expertise",
               "value": "=%Proficiency",
               "check": true
             }
@@ -269,28 +693,12 @@
       ]
     },
     {
-      "title": "Attacks",
-      "tab": "Combat",
-      "columns": 3,
-      "entries": [
-        {
-          "label": "Melee attack",
-          "roll": "+%STR+%Proficiency"
-        },
-        {
-          "label": "Ranged attack",
-          "roll": "+%DEX+%Proficiency"
-        },
-        {
-          "label": "Spell attack",
-          "roll": "+%Spellcasting+%Proficiency"
-        }
-      ]
-    },
-    {
       "title": "Health and defense",
       "tab": "Combat",
       "columns": 2,
+      "look": {
+        "width": 6
+      },
       "entries": [
         {
           "label": "HP",
@@ -316,18 +724,52 @@
           "max": 3
         },
         {
-          "label": "Slot 1",
-          "value": 4,
-          "max": 4
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Attacks",
+      "tab": "Combat",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Melee attack",
+          "roll": "+%STR+%Proficiency"
         },
         {
-          "label": "Slot 2",
-          "value": 2,
-          "max": 2
+          "label": "Ranged attack",
+          "roll": "+%DEX+%Proficiency"
+        }
+      ]
+    },
+    {
+      "title": "Death saves",
+      "tab": "Combat",
+      "columns": 3,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Death save",
+          "roll": "+0",
+          "text": "Whenever you start your turn with 0 hit points, you must make a special saving throw, called a death saving throw, to determine whether you creep closer to death or hang onto life. Unlike other saving throws, this one isn't tied to any ability score. You are in the hands of fate now, aided only by spells and features that improve your chances of succeeding on a saving throw. Roll a d20. If the roll is 10 or higher, you succeed. Otherwise, you fail. A success or failure has no effect by itself. On your third success, you become stable (see below). On your third failure, you die. The successes and failures don't need to be consecutive; keep track of both until you collect three of a kind. The number of both is reset to zero when you regain any hit points or become stable. Rolling 1 or 20. When you make a death saving throw and roll a 1 on the d20, it counts as two failures. If you roll a 20 on the d20, you regain 1 hit point."
         },
         {
-          "label": "Spellcasting",
-          "value": "=%INT"
+          "label": "Successes",
+          "value": 0,
+          "max": 3
+        },
+        {
+          "label": "Failures",
+          "value": 0,
+          "max": 3
         }
       ]
     },
@@ -335,6 +777,9 @@
       "title": "Weapons",
       "tab": "Combat",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
       "kind": "Weapon",
       "fields": [
@@ -343,6 +788,10 @@
           "type": "choice",
           "list": "@attacks",
           "options": []
+        },
+        {
+          "name": "Bonus",
+          "type": "number"
         },
         {
           "name": "Damage",
@@ -355,10 +804,24 @@
           "options": []
         },
         {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
           "name": "Hands",
           "type": "choice",
           "list": "Hands",
           "options": []
+        },
+        {
+          "name": "Properties",
+          "type": "text"
         },
         {
           "name": "Range",
@@ -371,100 +834,120 @@
           "type": "number"
         },
         {
-          "name": "Effect",
-          "type": "choice",
-          "list": "@effects",
-          "options": []
+          "name": "Weight",
+          "type": "number",
+          "total": "all"
         }
       ],
       "entries": [
         {
           "label": "Quarterstaff",
+          "from": "Quarterstaff",
+          "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
           "cells": {
             "Attack with": "Melee attack",
             "Damage": "1d6+%STR",
             "Damage type": "bludgeoning",
-            "Range": "Melee"
+            "Range": "Melee",
+            "Properties": "Versatile (1d8)",
+            "Weight": 4,
+            "Cost": "2 sp"
           }
         }
       ]
     },
     {
-      "title": "Features",
-      "tab": "Features",
+      "title": "Armor",
+      "tab": "Combat",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
-      "kind": "Feature",
+      "kind": "Armor",
       "fields": [
         {
-          "name": "Activation",
+          "name": "Type",
           "type": "choice",
-          "list": "Activation",
+          "list": "Armor type",
           "options": []
         },
         {
-          "name": "Uses",
+          "name": "Armor Class",
           "type": "text"
         },
         {
-          "name": "Healing",
-          "type": "text"
-        },
-        {
-          "name": "Damage",
-          "type": "text"
-        },
-        {
-          "name": "Effect",
-          "type": "choice",
-          "list": "@effects",
-          "options": []
-        },
-        {
-          "name": "Says",
-          "type": "text"
-        }
-      ],
-      "entries": [
-        {
-          "label": "Arcane Recovery",
-          "text": "Once a day, after a short rest: recover spell slots adding up to half your wizard level (rounded up)."
-        },
-        {
-          "label": "Short rest: spend a Hit Die",
-          "text": "During a short rest, roll one of your Hit Dice and add your Constitution modifier: you regain that many HP.",
-          "cells": {
-            "Activation": "1 hour",
-            "Healing": "1d6+%CON"
-          },
-          "action": {
-            "cost": [
-              {
-                "resource": "Hit Dice",
-                "formula": "1"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "title": "Spells",
-      "tab": "Spells",
-      "columns": 1,
-      "addable": true,
-      "kind": "Spell",
-      "fields": [
-        {
-          "name": "Level",
+          "name": "Needs STR",
           "type": "number"
         },
         {
-          "name": "School",
-          "type": "choice",
-          "list": "School",
-          "options": []
+          "name": "Stealth",
+          "type": "text"
         },
+        {
+          "name": "Weight",
+          "type": "number",
+          "total": "all"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "title": "Spellcasting",
+      "tab": "Spells",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": "=%INT"
+        },
+        {
+          "label": "Spell save DC",
+          "value": "=8+%Proficiency+%Spellcasting"
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+%Spellcasting+%Proficiency"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": "=1+floor((%Level+1)/6)"
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "tab": "Spells",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 2,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "title": "Cantrips",
+      "tab": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
         {
           "name": "Casting time",
           "type": "choice",
@@ -478,6 +961,10 @@
           "options": []
         },
         {
+          "name": "Components",
+          "type": "text"
+        },
+        {
           "name": "Duration",
           "type": "text"
         },
@@ -486,10 +973,6 @@
           "type": "choice",
           "list": "Save",
           "options": []
-        },
-        {
-          "name": "DC",
-          "type": "text"
         },
         {
           "name": "Attack",
@@ -525,108 +1008,458 @@
       "entries": [
         {
           "label": "Fire Bolt",
-          "text": "Cantrip. A mote of fire at a creature or object; an unattended flammable object catches fire.",
+          "from": "Fire Bolt",
+          "text": "You hurl a mote of fire at a creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 fire damage. A flammable object hit by this spell ignites if it isn't being worn or carried. This spell's damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10).",
           "cells": {
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "120 ft",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Attack": "Spell attack",
-            "Hit damage": "1d10",
-            "Damage type": "fire"
+            "Hit damage": "1d10*%{Cantrip dice}",
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
           }
+        }
+      ]
+    },
+    {
+      "title": "Level 1",
+      "tab": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
         },
         {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
           "label": "Magic Missile",
-          "text": "Three glowing darts that always hit, 1d4+1 force each. One more dart per slot level above 1st.",
+          "from": "Magic Missile",
+          "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
           "cells": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "120 ft",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Damage": "3d4+3",
-            "Damage type": "force"
+            "Damage type": "force",
+            "Classes": "Sorcerer, Wizard"
           },
           "action": {
             "options": [
               {
-                "name": "One more dart",
-                "dice": "1d4+1",
-                "max": 1,
-                "text": "2nd-level slot: pick Slot 2 in the roll"
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d4+1"
               }
             ]
           }
         },
         {
           "label": "Burning Hands",
-          "text": "A 15-foot cone of flame. Dexterity save for half. +1d6 per slot level above 1st.",
+          "from": "Burning Hands",
+          "text": "As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips. Each creature in a 15-foot cone must make a Dexterity saving throw. A creature takes 3d6 fire damage on a failed save, or half as much damage on a successful one. The fire ignites any flammable objects in the area that aren't being worn or carried. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for each slot level above 1st.",
           "cells": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "Self",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Save": "Dexterity half",
             "Damage": "3d6",
-            "Damage type": "fire"
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
           },
           "action": {
             "options": [
               {
-                "name": "Upcast",
-                "dice": "1d6",
-                "max": 1,
-                "text": "2nd-level slot: pick Slot 2 in the roll"
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d6"
               }
             ]
           }
         },
         {
           "label": "Shield",
-          "text": "Reaction when hit: +5 AC until the start of your next turn.",
+          "from": "Shield",
+          "text": "An invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
           "cells": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Abjuration",
             "Casting time": "Reaction",
             "Range": "Self",
+            "Components": "V, S",
             "Duration": "1 round",
-            "Effect": "Shield"
+            "Effect": "Shield",
+            "Classes": "Sorcerer, Wizard"
           }
         },
         {
           "label": "Mage Armor",
-          "text": "A willing creature not in armor: AC becomes 13 + Dex modifier for 8 hours.",
+          "from": "Mage Armor",
+          "text": "You touch a willing creature who isn't wearing armor, and a protective magical force surrounds it until the spell ends. The target's base AC becomes 13 + its Dexterity modifier. The spell ends if the target dons armor or if you dismiss the spell as an action.",
           "cells": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Abjuration",
             "Casting time": "Action",
             "Range": "Touch",
+            "Components": "V, S, M",
             "Duration": "8 hours",
-            "Effect": "Mage Armor"
-          }
-        },
-        {
-          "label": "Scorching Ray",
-          "text": "Three rays, a ranged spell attack each, 2d6 fire on a hit. One more ray per slot level above 2nd.",
-          "cells": {
-            "Level": 2,
-            "School": "Evocation",
-            "Casting time": "Action",
-            "Range": "120 ft",
-            "Duration": "Instantaneous",
-            "Attack": "Spell attack",
-            "Hit damage": "2d6",
-            "Damage type": "fire"
+            "Effect": "Mage Armor",
+            "Classes": "Sorcerer, Wizard"
           }
         }
       ]
     },
     {
-      "title": "Equipment",
-      "tab": "Equipment",
+      "title": "Level 2",
+      "tab": "Spells",
       "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Scorching Ray",
+          "from": "Scorching Ray",
+          "text": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage. At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "2d6",
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "text": "one more ray"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Class features",
+      "tab": "Features",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Feature",
+      "fields": [
+        {
+          "name": "Activation",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Uses",
+          "type": "text"
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Says",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Arcane Recovery",
+          "text": "You have learned to regain some of your magical energy by studying your spellbook. Once per day when you finish a short rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your wizard level (rounded up), and none of the slots can be 6th level or higher. For example, if you're a 4th-level wizard, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level spell slot or two 1st-level spell slots.",
+          "cells": {
+            "Activation": "No action",
+            "Uses": "1 per day"
+          }
+        },
+        {
+          "label": "Evocation Savant",
+          "text": "Beginning when you select this school at 2nd level, the gold and time you must spend to copy an evocation spell into your spellbook is halved."
+        },
+        {
+          "label": "Sculpt Spells",
+          "text": "Beginning at 2nd level, you can create pockets of relative safety within the effects of your evocation spells. When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell's level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
+        },
+        {
+          "label": "Short rest: spend a Hit Die",
+          "text": "A character can spend one or more Hit Dice at the end of a short rest, up to the character's maximum number of Hit Dice, which is equal to the character's level. For each Hit Die spent in this way, the player rolls the die and adds the character's Constitution modifier to it. The character regains hit points equal to the total. The player can decide to spend an additional Hit Die after each roll.",
+          "cells": {
+            "Activation": "1 hour",
+            "Healing": "1d6+%CON"
+          },
+          "action": {
+            "cost": [
+              {
+                "resource": "Hit Dice",
+                "formula": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Racial traits",
+      "tab": "Features",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Feature",
+      "fields": [
+        {
+          "name": "Activation",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Uses",
+          "type": "text"
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Says",
+          "type": "text"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "title": "Feats",
+      "tab": "Features",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Feature",
+      "fields": [
+        {
+          "name": "Activation",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Uses",
+          "type": "text"
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Says",
+          "type": "text"
+        }
+      ],
+      "entries": []
+    },
+    {
+      "title": "Equipment",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
       "addable": true,
       "kind": "Item",
       "fields": [
@@ -642,7 +1475,7 @@
         {
           "name": "Total",
           "type": "number",
-          "total": true,
+          "total": "all",
           "formula": "=%Quantity*%Weight"
         }
       ],
@@ -650,14 +1483,14 @@
         {
           "label": "Potion of Healing",
           "from": "Potion of Healing",
-          "text": "An action to drink it, or give it to someone.",
+          "text": "You regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.",
           "cells": {
-            "Quantity": 1,
             "Type": "Potion",
             "Cost": "50 gp",
             "Weight": 0.5,
             "Rarity": "Common",
-            "Healing": "2d4+2"
+            "Healing": "2d4+2",
+            "Quantity": 1
           }
         },
         {
@@ -681,15 +1514,112 @@
         {
           "label": "Rations (1 day)",
           "from": "Rations (1 day)",
+          "text": "Rations consist of dry foods suitable for extended travel, including jerky, dried fruit, hardtack, and nuts.",
           "cells": {
-            "Quantity": 5,
             "Type": "Gear",
             "Cost": "5 sp",
-            "Weight": 2
+            "Weight": 2,
+            "Quantity": 5
           }
         }
       ]
+    },
+    {
+      "title": "Coins",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "fields": [
+        {
+          "name": "Quantity",
+          "type": "number"
+        },
+        {
+          "name": "Weight",
+          "type": "number",
+          "total": "all",
+          "formula": "=%Quantity/50"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Copper (cp)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Silver (sp)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Electrum (ep)",
+          "cells": {
+            "Quantity": 0
+          }
+        },
+        {
+          "label": "Gold (gp)",
+          "cells": {
+            "Quantity": 10
+          }
+        },
+        {
+          "label": "Platinum (pp)",
+          "cells": {
+            "Quantity": 0
+          }
+        }
+      ]
+    },
+    {
+      "title": "Carrying",
+      "tab": "Items",
+      "columns": 1,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Weight carried",
+          "value": "=%{Equipment.Total}+%{Weapons.Weight}+%{Armor.Weight}+%{Coins.Weight}"
+        },
+        {
+          "label": "Carrying capacity",
+          "value": "=15*%Strength",
+          "text": "Your carrying capacity is your Strength score multiplied by 15. This is the weight (in pounds) that you can carry, which is high enough that most characters don't usually have to worry about it."
+        }
+      ]
+    },
+    {
+      "title": "Personality",
+      "tab": "Background",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Personality traits",
+          "value": ""
+        },
+        {
+          "label": "Ideals",
+          "value": ""
+        },
+        {
+          "label": "Bonds",
+          "value": ""
+        },
+        {
+          "label": "Flaws",
+          "value": ""
+        }
+      ]
     }
-  ],
-  "notes": "Human wizard, level 3. Spell save DC 13, spell attack +5."
+  ]
 }

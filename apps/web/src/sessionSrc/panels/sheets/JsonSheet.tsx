@@ -5,7 +5,7 @@
 // rename, add and take out entries there. With ✎ on it's a form for the rest: every entry's label, value, roll, description; parts of a total (a
 // skill's attribute, its training box…); entries added and taken out; the notes. Changes are the character's, kept apart from
 // the file (shared/sheet/jsonEdits.ts).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
 import { fromLibraryChange, libraryOfKind, notesChange, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
@@ -212,7 +212,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                     title: [e.parts && partsText(view, e.parts), felt ? feltLine(e, felt) : Object.values(e.formulas ?? {}), e.offs?.length && tr("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong), changesNote(e)].flat().filter(Boolean).join("\n") || undefined },
                 body: <>
                   {!e.parts && e.value !== undefined && (typed(e)
-                    ? <span>{fieldTag(s, "value")}<InPlace value={String(own(e).value ?? "")} label={e.label} put={v => void save({ [`${e.id}|value`]: v })} />{nowText(own(e)) !== nowText(e) ? <strong className="json-now"> → {nowText(e)}</strong> : e.max !== undefined && ` / ${e.max}`}</span>
+                    ? <span>{fieldTag(s, "value")}<InPlace value={String(own(e).value ?? "")} label={e.label} wraps put={v => void save({ [`${e.id}|value`]: v })} />{nowText(own(e)) !== nowText(e) ? <strong className="json-now"> → {nowText(e)}</strong> : e.max !== undefined && ` / ${e.max}`}</span>
                     : <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>)}
                   {e.say && e.roll && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
                   {may && rolls.filter(r => r.roll).map(r => (
@@ -242,14 +242,23 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   );
 }
 
-/** A value changed where it's shown: kept on Enter or leaving it, put back on Escape. */
-function InPlace({ value, label, put }: { value: string; label: string; put: (v: string) => void }) {
+/** A value changed where it's shown: kept on Enter or leaving it, put back on Escape. `wraps`: a long one takes as many lines as it needs. */
+function InPlace({ value, label, wraps, put }: { value: string; label: string; wraps?: boolean; put: (v: string) => void }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const keep = () => { if (text.trim() !== value) put(text.trim()); };
-  return <input className="json-in-place" aria-label={label} value={text} size={Math.max(2, Math.min(text.length, 24))} maxLength={LIMITS.chatText}
-                onChange={e => setText(e.target.value)} onBlur={keep}
-                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setText(value); requestAnimationFrame(() => (e.target as HTMLInputElement).blur()); } }} />;
+  const box = {
+    "aria-label": label, value: text, maxLength: LIMITS.chatText, onBlur: keep,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setText(e.target.value),
+    onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const el = e.currentTarget;
+      if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+      if (e.key === "Escape") { setText(value); requestAnimationFrame(() => el.blur()); }
+    },
+  };
+  // by the value kept, not the one being typed: another element would lose the focus
+  return wraps && value.length > 14 ? <textarea className="json-in-place json-in-place-long" rows={2} {...box} />
+    : <input className="json-in-place" size={Math.max(2, Math.min(text.length, 24))} {...box} />;
 }
 
 /** A description changed where it's shown: grows with its lines, kept on leaving it or Ctrl+Enter, put back on Escape. */

@@ -1261,6 +1261,8 @@ gm.actions.removes,"Removes","Remove"
 gm.actions.removes.hint,"Effects it ends on those it lands on, by name or tag (Poisoned, Disease)","Efeitos que acaba em quem é afetado, por nome ou etiqueta (Envenenado, Doença)"
 gm.actions.onHit,Effect on hit,Efeito ao acertar
 gm.actions.onHit.hint,"An effect put on the targets it hits (Caído)","Efeito posto nos alvos atingidos (Caído)"
+gm.actions.extraType,Type of the extra damage,Tipo do dano extra
+gm.actions.extraType.hint,"Empty: the attack's own type","Vazio: o tipo do próprio ataque"
 gm.actions.onCrit,Effect on a critical,Efeito no crítico
 gm.actions.onCrit.hint,"An effect put only on the targets it crits (Sangrando)","Efeito posto só em quem sofrer um crítico (Sangrando)"
 gm.actions.critType,Type on a critical,Tipo no crítico

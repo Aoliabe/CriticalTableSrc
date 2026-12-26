@@ -185,13 +185,13 @@ export function TargetRoll({ at }: { at: Aim }) {
   const elements = useTable(s => s.system.targets.elements), known = useTable(s => s.system.effects);
   // the damage, in parts: each its dice and a damage type ("t:Slashing") or element ("e:Fire"); the first part's dice are `base`
   // (`more` starts with the attack's own extra damage)
-  type Part = { kind: string; dice: string };
+  type Part = { kind: string; dice: string; /** the attack's extra damage of a type of its own */ typed?: true };
   /** A damage type or element by its name (a sheet attack's `type`), as the picker holds it; "" when the system hasn't it. */
   const kindOf = (name?: string) => {
     const t = name ? types.find(x => same(x, name)) : undefined, e = name && !t ? elements.find(x => same(x, name)) : undefined;
     return t ? `t:${t}` : e ? `e:${e}` : "";
   };
-  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => [...(at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : []), ...(at.parts ?? []).map(p => ({ kind: kindOf(p.kind), dice: p.dice }))]), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
+  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => [...(at.extra ? [{ kind: kindOf(at.extraType) || kindOf(at.setup?.type), dice: at.extra, ...(kindOf(at.extraType) ? { typed: true as const } : {}) }] : []), ...(at.parts ?? []).map(p => ({ kind: kindOf(p.kind), dice: p.dice }))]), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
   // the damage's type on a critical, instead of its own ("": the same): the attack's, else the system's (System -> Criticals)
   const critKindOf = (name?: string) => kindOf(name) || kindOf(criticals.type);
   const [critKind, setCritKind] = useState(() => critKindOf(at.setup?.critType));
@@ -489,7 +489,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const said = told(alone ? label && label !== at.label ? label : names || label : label), hurts = way === "hurt", none = noDamage || alone;
     const [head, ...own] = (hurts ? [{ kind, dice: base }, ...more] : [{ kind: "", dice: base }] as Part[]).map(p => ({ ...p, dice: solve(p.dice.trim()) })).filter(p => p.dice && !none);
     // a critical multiplies the other parts or not, as System -> Criticals says; those of effects have their own setting there
-    const rest: (Part & { once?: true; only?: string[] })[] = [...own.map(p => (critMultipliesAll(criticals.effect) ? p : { ...p, once: true as const })), ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
+    const rest: (Part & { once?: true; only?: string[] })[] = [...own.map(p => (critMultipliesAll(criticals.effect) || (p.typed && criticals.extra) ? p : { ...p, once: true as const })), ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
     const attacks = hurts && tested && (opposing || !noTest) && asCheck(solve(attack));
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);

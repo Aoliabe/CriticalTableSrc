@@ -65,22 +65,127 @@
       "name": "Slot 1",
       "color": "#1e88e5",
       "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ],
       "pinned": true
     },
     {
       "name": "Slot 2",
       "color": "#3949ab",
-      "kind": "bar"
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 3",
+      "color": "#5e35b1",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 4",
+      "color": "#00897b",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 5",
+      "color": "#00acc1",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 6",
+      "color": "#039be5",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 7",
+      "color": "#7cb342",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 8",
+      "color": "#c0ca33",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Slot 9",
+      "color": "#f4511e",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Pact slots",
+      "color": "#6a1b9a",
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
     },
     {
       "name": "Hit Dice",
       "color": "#8e24aa",
-      "kind": "bar"
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
     },
     {
       "name": "Second Wind",
       "color": "#fb8c00",
-      "kind": "bar"
+      "kind": "bar",
+      "for": [
+        "pc",
+        "npc"
+      ]
+    },
+    {
+      "name": "Legendary actions",
+      "color": "#ffb300",
+      "kind": "bar",
+      "pinned": true,
+      "for": [
+        "monster"
+      ]
+    },
+    {
+      "name": "Legendary Resistance",
+      "color": "#8d6e63",
+      "kind": "bar",
+      "for": [
+        "monster"
+      ]
     }
   ],
   "effects": [
@@ -264,6 +369,13 @@
       ],
       "includes": [
         "Incapacitated"
+      ],
+      "turn": [
+        {
+          "part": "moves",
+          "value": 0,
+          "set": true
+        }
       ]
     },
     {
@@ -287,6 +399,13 @@
       "includes": [
         "Incapacitated",
         "Prone"
+      ],
+      "turn": [
+        {
+          "part": "moves",
+          "value": 0,
+          "set": true
+        }
       ]
     },
     {
@@ -459,10 +578,6 @@
       ]
     },
     {
-      "name": "Fire resistance",
-      "mods": []
-    },
-    {
       "name": "Concentration",
       "mods": [],
       "on": [
@@ -475,6 +590,328 @@
           }
         }
       ]
+    },
+    {
+      "name": "Charmed",
+      "mods": []
+    },
+    {
+      "name": "Deafened",
+      "mods": []
+    },
+    {
+      "name": "Petrified",
+      "mods": [
+        {
+          "rollable": "Strength save",
+          "value": -99
+        },
+        {
+          "rollable": "Dexterity save",
+          "value": -99
+        },
+        {
+          "rollable": "",
+          "value": 0,
+          "luck": "better",
+          "at": true
+        }
+      ],
+      "turn": [
+        {
+          "part": "moves",
+          "value": 0,
+          "set": true
+        }
+      ],
+      "includes": [
+        "Incapacitated"
+      ],
+      "immune": [
+        "Poisoned",
+        "Poison"
+      ]
+    },
+    {
+      "name": "Exhaustion 1",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "repeat": "Exhaustion 2"
+    },
+    {
+      "name": "Exhaustion 2",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "repeat": "Exhaustion 3"
+    },
+    {
+      "name": "Exhaustion 3",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Saves",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "repeat": "Exhaustion 4"
+    },
+    {
+      "name": "Exhaustion 4",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Saves",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "repeat": "Exhaustion 5"
+    },
+    {
+      "name": "Exhaustion 5",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Saves",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "turn": [
+        {
+          "part": "moves",
+          "value": 0,
+          "set": true
+        }
+      ],
+      "repeat": "Exhaustion 6"
+    },
+    {
+      "name": "Exhaustion 6",
+      "mods": [
+        {
+          "rollable": "Ability checks",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Attack rolls",
+          "value": 0,
+          "luck": "worse"
+        },
+        {
+          "rollable": "Saves",
+          "value": 0,
+          "luck": "worse"
+        }
+      ],
+      "group": "Exhaustion",
+      "turn": [
+        {
+          "part": "moves",
+          "value": 0,
+          "set": true
+        }
+      ]
+    },
+    {
+      "name": "Acid resistance",
+      "mods": []
+    },
+    {
+      "name": "Acid immunity",
+      "mods": []
+    },
+    {
+      "name": "Acid vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Bludgeoning resistance",
+      "mods": []
+    },
+    {
+      "name": "Bludgeoning immunity",
+      "mods": []
+    },
+    {
+      "name": "Bludgeoning vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Cold resistance",
+      "mods": []
+    },
+    {
+      "name": "Cold immunity",
+      "mods": []
+    },
+    {
+      "name": "Cold vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Fire immunity",
+      "mods": []
+    },
+    {
+      "name": "Fire vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Force resistance",
+      "mods": []
+    },
+    {
+      "name": "Force immunity",
+      "mods": []
+    },
+    {
+      "name": "Force vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Lightning resistance",
+      "mods": []
+    },
+    {
+      "name": "Lightning immunity",
+      "mods": []
+    },
+    {
+      "name": "Lightning vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Necrotic resistance",
+      "mods": []
+    },
+    {
+      "name": "Necrotic immunity",
+      "mods": []
+    },
+    {
+      "name": "Necrotic vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Piercing resistance",
+      "mods": []
+    },
+    {
+      "name": "Piercing immunity",
+      "mods": []
+    },
+    {
+      "name": "Piercing vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Poison resistance",
+      "mods": []
+    },
+    {
+      "name": "Poison immunity",
+      "mods": []
+    },
+    {
+      "name": "Poison vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Psychic resistance",
+      "mods": []
+    },
+    {
+      "name": "Psychic immunity",
+      "mods": []
+    },
+    {
+      "name": "Psychic vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Radiant resistance",
+      "mods": []
+    },
+    {
+      "name": "Radiant immunity",
+      "mods": []
+    },
+    {
+      "name": "Radiant vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Slashing resistance",
+      "mods": []
+    },
+    {
+      "name": "Slashing immunity",
+      "mods": []
+    },
+    {
+      "name": "Slashing vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Thunder resistance",
+      "mods": []
+    },
+    {
+      "name": "Thunder immunity",
+      "mods": []
+    },
+    {
+      "name": "Thunder vulnerability",
+      "mods": []
+    },
+    {
+      "name": "Fire resistance",
+      "mods": []
     }
   ],
   "holds": [
@@ -513,11 +950,308 @@
     ],
     "rules": [
       {
+        "name": "Acid resistance",
+        "kind": "resist",
+        "types": [
+          "acid"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Acid immunity",
+        "kind": "immune",
+        "types": [
+          "acid"
+        ]
+      },
+      {
+        "name": "Acid vulnerability",
+        "kind": "vuln",
+        "types": [
+          "acid"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Bludgeoning resistance",
+        "kind": "resist",
+        "types": [
+          "bludgeoning"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Bludgeoning immunity",
+        "kind": "immune",
+        "types": [
+          "bludgeoning"
+        ]
+      },
+      {
+        "name": "Bludgeoning vulnerability",
+        "kind": "vuln",
+        "types": [
+          "bludgeoning"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Cold resistance",
+        "kind": "resist",
+        "types": [
+          "cold"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Cold immunity",
+        "kind": "immune",
+        "types": [
+          "cold"
+        ]
+      },
+      {
+        "name": "Cold vulnerability",
+        "kind": "vuln",
+        "types": [
+          "cold"
+        ],
+        "value": 100
+      },
+      {
         "name": "Fire resistance",
         "kind": "resist",
         "types": [
           "fire"
         ],
+        "value": 50
+      },
+      {
+        "name": "Fire immunity",
+        "kind": "immune",
+        "types": [
+          "fire"
+        ]
+      },
+      {
+        "name": "Fire vulnerability",
+        "kind": "vuln",
+        "types": [
+          "fire"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Force resistance",
+        "kind": "resist",
+        "types": [
+          "force"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Force immunity",
+        "kind": "immune",
+        "types": [
+          "force"
+        ]
+      },
+      {
+        "name": "Force vulnerability",
+        "kind": "vuln",
+        "types": [
+          "force"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Lightning resistance",
+        "kind": "resist",
+        "types": [
+          "lightning"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Lightning immunity",
+        "kind": "immune",
+        "types": [
+          "lightning"
+        ]
+      },
+      {
+        "name": "Lightning vulnerability",
+        "kind": "vuln",
+        "types": [
+          "lightning"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Necrotic resistance",
+        "kind": "resist",
+        "types": [
+          "necrotic"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Necrotic immunity",
+        "kind": "immune",
+        "types": [
+          "necrotic"
+        ]
+      },
+      {
+        "name": "Necrotic vulnerability",
+        "kind": "vuln",
+        "types": [
+          "necrotic"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Piercing resistance",
+        "kind": "resist",
+        "types": [
+          "piercing"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Piercing immunity",
+        "kind": "immune",
+        "types": [
+          "piercing"
+        ]
+      },
+      {
+        "name": "Piercing vulnerability",
+        "kind": "vuln",
+        "types": [
+          "piercing"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Poison resistance",
+        "kind": "resist",
+        "types": [
+          "poison"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Poison immunity",
+        "kind": "immune",
+        "types": [
+          "poison"
+        ]
+      },
+      {
+        "name": "Poison vulnerability",
+        "kind": "vuln",
+        "types": [
+          "poison"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Psychic resistance",
+        "kind": "resist",
+        "types": [
+          "psychic"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Psychic immunity",
+        "kind": "immune",
+        "types": [
+          "psychic"
+        ]
+      },
+      {
+        "name": "Psychic vulnerability",
+        "kind": "vuln",
+        "types": [
+          "psychic"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Radiant resistance",
+        "kind": "resist",
+        "types": [
+          "radiant"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Radiant immunity",
+        "kind": "immune",
+        "types": [
+          "radiant"
+        ]
+      },
+      {
+        "name": "Radiant vulnerability",
+        "kind": "vuln",
+        "types": [
+          "radiant"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Slashing resistance",
+        "kind": "resist",
+        "types": [
+          "slashing"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Slashing immunity",
+        "kind": "immune",
+        "types": [
+          "slashing"
+        ]
+      },
+      {
+        "name": "Slashing vulnerability",
+        "kind": "vuln",
+        "types": [
+          "slashing"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Thunder resistance",
+        "kind": "resist",
+        "types": [
+          "thunder"
+        ],
+        "value": 50
+      },
+      {
+        "name": "Thunder immunity",
+        "kind": "immune",
+        "types": [
+          "thunder"
+        ]
+      },
+      {
+        "name": "Thunder vulnerability",
+        "kind": "vuln",
+        "types": [
+          "thunder"
+        ],
+        "value": 100
+      },
+      {
+        "name": "Petrified",
+        "kind": "resist",
+        "types": [],
         "value": 50
       }
     ],
@@ -570,7 +1304,8 @@
         "faint": "",
         "dead": "0"
       }
-    }
+    },
+    "saveBy": "targets"
   },
   "actions": {
     "lists": [
@@ -597,6 +1332,15 @@
           },
           {
             "name": "1 hour"
+          },
+          {
+            "name": "8 hours"
+          },
+          {
+            "name": "12 hours"
+          },
+          {
+            "name": "24 hours"
           }
         ]
       },
@@ -620,7 +1364,27 @@
             "value": 10
           },
           {
-            "name": "20/60 ft",
+            "name": "Reach 15",
+            "value": 15
+          },
+          {
+            "name": "Reach 20",
+            "value": 20
+          },
+          {
+            "name": "5 ft",
+            "value": 5
+          },
+          {
+            "name": "10 ft",
+            "value": 10
+          },
+          {
+            "name": "15 ft",
+            "value": 15
+          },
+          {
+            "name": "20 ft",
             "value": 20
           },
           {
@@ -628,20 +1392,99 @@
             "value": 30
           },
           {
+            "name": "40 ft",
+            "value": 40
+          },
+          {
             "name": "60 ft",
             "value": 60
           },
           {
-            "name": "80/320 ft",
-            "value": 80
+            "name": "90 ft",
+            "value": 90
+          },
+          {
+            "name": "100 ft",
+            "value": 100
           },
           {
             "name": "120 ft",
             "value": 120
           },
           {
+            "name": "150 ft",
+            "value": 150
+          },
+          {
+            "name": "300 ft",
+            "value": 300
+          },
+          {
+            "name": "500 ft",
+            "value": 500
+          },
+          {
+            "name": "1 mile",
+            "value": 5280
+          },
+          {
+            "name": "20/60 ft",
+            "value": 20
+          },
+          {
+            "name": "25/100 ft",
+            "value": 25
+          },
+          {
+            "name": "30/120 ft",
+            "value": 30
+          },
+          {
+            "name": "80/320 ft",
+            "value": 80
+          },
+          {
+            "name": "100/400 ft",
+            "value": 100
+          },
+          {
             "name": "150/600 ft",
             "value": 150
+          }
+        ]
+      },
+      {
+        "name": "Slot",
+        "options": [
+          {
+            "name": "Slot 1"
+          },
+          {
+            "name": "Slot 2"
+          },
+          {
+            "name": "Slot 3"
+          },
+          {
+            "name": "Slot 4"
+          },
+          {
+            "name": "Slot 5"
+          },
+          {
+            "name": "Slot 6"
+          },
+          {
+            "name": "Slot 7"
+          },
+          {
+            "name": "Slot 8"
+          },
+          {
+            "name": "Slot 9"
+          },
+          {
+            "name": "Pact slots"
           }
         ]
       },
@@ -681,31 +1524,98 @@
             "name": "None"
           },
           {
-            "name": "Strength negates"
+            "name": "Strength half",
+            "cells": {
+              "Save": "Strength save",
+              "On a success": "half"
+            }
           },
           {
-            "name": "Dexterity half"
+            "name": "Strength negates",
+            "cells": {
+              "Save": "Strength save",
+              "On a success": "none"
+            }
           },
           {
-            "name": "Dexterity negates"
+            "name": "Dexterity half",
+            "cells": {
+              "Save": "Dexterity save",
+              "On a success": "half"
+            }
           },
           {
-            "name": "Constitution half"
+            "name": "Dexterity negates",
+            "cells": {
+              "Save": "Dexterity save",
+              "On a success": "none"
+            }
           },
           {
-            "name": "Constitution negates"
+            "name": "Constitution half",
+            "cells": {
+              "Save": "Constitution save",
+              "On a success": "half"
+            }
           },
           {
-            "name": "Intelligence negates"
+            "name": "Constitution negates",
+            "cells": {
+              "Save": "Constitution save",
+              "On a success": "none"
+            }
           },
           {
-            "name": "Wisdom half"
+            "name": "Intelligence half",
+            "cells": {
+              "Save": "Intelligence save",
+              "On a success": "half"
+            }
           },
           {
-            "name": "Wisdom negates"
+            "name": "Intelligence negates",
+            "cells": {
+              "Save": "Intelligence save",
+              "On a success": "none"
+            }
           },
           {
-            "name": "Charisma negates"
+            "name": "Wisdom half",
+            "cells": {
+              "Save": "Wisdom save",
+              "On a success": "half"
+            }
+          },
+          {
+            "name": "Wisdom negates",
+            "cells": {
+              "Save": "Wisdom save",
+              "On a success": "none"
+            }
+          },
+          {
+            "name": "Charisma half",
+            "cells": {
+              "Save": "Charisma save",
+              "On a success": "half"
+            }
+          },
+          {
+            "name": "Charisma negates",
+            "cells": {
+              "Save": "Charisma save",
+              "On a success": "none"
+            }
+          }
+        ],
+        "columns": [
+          {
+            "name": "Save",
+            "kind": "save"
+          },
+          {
+            "name": "On a success",
+            "kind": "outcome"
           }
         ]
       },
@@ -721,91 +1631,272 @@
         ]
       },
       {
-        "name": "Ability checks",
+        "name": "Ability",
         "options": [
           {
-            "name": "STR"
+            "name": "Strength"
           },
           {
-            "name": "DEX"
+            "name": "Dexterity"
           },
           {
-            "name": "CON"
+            "name": "Constitution"
           },
           {
-            "name": "INT"
+            "name": "Intelligence"
           },
           {
-            "name": "WIS"
+            "name": "Wisdom"
           },
           {
-            "name": "CHA"
-          },
-          {
-            "name": "Initiative"
-          },
-          {
-            "name": "Athletics"
-          },
-          {
-            "name": "Acrobatics"
-          },
-          {
-            "name": "Sleight of Hand"
-          },
-          {
-            "name": "Stealth"
-          },
-          {
-            "name": "Arcana"
-          },
-          {
-            "name": "History"
-          },
-          {
-            "name": "Investigation"
-          },
-          {
-            "name": "Nature"
-          },
-          {
-            "name": "Religion"
-          },
-          {
-            "name": "Animal Handling"
-          },
-          {
-            "name": "Insight"
-          },
-          {
-            "name": "Medicine"
-          },
-          {
-            "name": "Perception"
-          },
-          {
-            "name": "Survival"
-          },
-          {
-            "name": "Deception"
-          },
-          {
-            "name": "Intimidation"
-          },
-          {
-            "name": "Performance"
-          },
-          {
-            "name": "Persuasion"
+            "name": "Charisma"
           }
         ]
       },
       {
-        "name": "Item type",
+        "name": "Ability checks",
         "options": [
           {
-            "name": "Gear"
+            "name": "STR",
+            "cells": {
+              "Ability": "Strength"
+            }
           },
+          {
+            "name": "DEX",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "CON",
+            "cells": {
+              "Ability": "Constitution"
+            }
+          },
+          {
+            "name": "INT",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "WIS",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "CHA",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          },
+          {
+            "name": "Initiative",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "Athletics",
+            "cells": {
+              "Ability": "Strength"
+            }
+          },
+          {
+            "name": "Acrobatics",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "Sleight of Hand",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "Stealth",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "Arcana",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "History",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "Investigation",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "Nature",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "Religion",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "Animal Handling",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Insight",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Medicine",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Perception",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Survival",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Deception",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          },
+          {
+            "name": "Intimidation",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          },
+          {
+            "name": "Performance",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          },
+          {
+            "name": "Persuasion",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          }
+        ],
+        "missing": "floor((%Ability-10)/2)",
+        "columns": [
+          {
+            "name": "Ability",
+            "kind": "list",
+            "list": "Ability"
+          }
+        ]
+      },
+      {
+        "name": "Saves",
+        "missing": "floor((%Ability-10)/2)",
+        "columns": [
+          {
+            "name": "Ability",
+            "kind": "list",
+            "list": "Ability"
+          }
+        ],
+        "options": [
+          {
+            "name": "Strength save",
+            "cells": {
+              "Ability": "Strength"
+            }
+          },
+          {
+            "name": "Dexterity save",
+            "cells": {
+              "Ability": "Dexterity"
+            }
+          },
+          {
+            "name": "Constitution save",
+            "cells": {
+              "Ability": "Constitution"
+            }
+          },
+          {
+            "name": "Intelligence save",
+            "cells": {
+              "Ability": "Intelligence"
+            }
+          },
+          {
+            "name": "Wisdom save",
+            "cells": {
+              "Ability": "Wisdom"
+            }
+          },
+          {
+            "name": "Charisma save",
+            "cells": {
+              "Ability": "Charisma"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Size",
+        "options": [
+          {
+            "name": "Tiny",
+            "value": 1
+          },
+          {
+            "name": "Small",
+            "value": 1
+          },
+          {
+            "name": "Medium",
+            "value": 1
+          },
+          {
+            "name": "Large",
+            "value": 2
+          },
+          {
+            "name": "Huge",
+            "value": 3
+          },
+          {
+            "name": "Gargantuan",
+            "value": 4
+          }
+        ]
+      },
+      {
+        "name": "Armor type",
+        "options": [
           {
             "name": "Light armor"
           },
@@ -817,6 +1908,14 @@
           },
           {
             "name": "Shield"
+          }
+        ]
+      },
+      {
+        "name": "Item type",
+        "options": [
+          {
+            "name": "Gear"
           },
           {
             "name": "Ammunition"
@@ -893,6 +1992,11 @@
             "default": "Melee attack"
           },
           {
+            "name": "Bonus",
+            "type": "number",
+            "default": "0"
+          },
+          {
             "name": "Damage",
             "type": "formula"
           },
@@ -903,10 +2007,23 @@
             "role": "type"
           },
           {
+            "name": "Extra damage",
+            "type": "formula"
+          },
+          {
+            "name": "Extra type",
+            "type": "choice",
+            "list": "@damage"
+          },
+          {
             "name": "Hands",
             "type": "choice",
             "list": "Hands",
             "default": "One hand"
+          },
+          {
+            "name": "Properties",
+            "type": "text"
           },
           {
             "name": "Range",
@@ -922,6 +2039,14 @@
             "role": "threat"
           },
           {
+            "name": "Weight",
+            "type": "number"
+          },
+          {
+            "name": "Cost",
+            "type": "text"
+          },
+          {
             "name": "Effect",
             "type": "choice",
             "list": "@effects"
@@ -931,12 +2056,61 @@
         "steps": [
           {
             "do": "atk",
-            "hit": "%{Attack with}",
-            "dice": "%Damage"
+            "hit": "%{Attack with}+%Bonus",
+            "dice": "%Damage",
+            "extra": "%{Extra damage}",
+            "extraType": "%{Extra type}"
           },
           {
             "do": "effect",
             "label": "%Effect"
+          }
+        ],
+        "mods": [
+          {
+            "kind": "Magic bonus",
+            "field": "Fits",
+            "is": "Weapon"
+          }
+        ]
+      },
+      {
+        "name": "Armor",
+        "check": true,
+        "fields": [
+          {
+            "name": "Type",
+            "type": "choice",
+            "list": "Armor type"
+          },
+          {
+            "name": "Armor Class",
+            "type": "text"
+          },
+          {
+            "name": "Needs STR",
+            "type": "number"
+          },
+          {
+            "name": "Stealth",
+            "type": "text"
+          },
+          {
+            "name": "Weight",
+            "type": "number"
+          },
+          {
+            "name": "Cost",
+            "type": "text"
+          }
+        ],
+        "costs": [],
+        "steps": [],
+        "mods": [
+          {
+            "kind": "Magic bonus",
+            "field": "Fits",
+            "is": "%Type"
           }
         ]
       },
@@ -953,6 +2127,11 @@
             "list": "School"
           },
           {
+            "name": "Slot",
+            "type": "choice",
+            "list": "Slot"
+          },
+          {
             "name": "Casting time",
             "type": "choice",
             "list": "Activation",
@@ -965,7 +2144,16 @@
             "role": "range"
           },
           {
+            "name": "Components",
+            "type": "text"
+          },
+          {
             "name": "Duration",
+            "type": "text",
+            "role": "duration"
+          },
+          {
+            "name": "Ritual",
             "type": "text"
           },
           {
@@ -1007,16 +2195,16 @@
             "name": "Effect",
             "type": "choice",
             "list": "@effects"
+          },
+          {
+            "name": "Classes",
+            "type": "text"
           }
         ],
         "costs": [
           {
-            "resource": "Slot 1",
-            "formula": "pick(%Level, 1, 0)"
-          },
-          {
-            "resource": "Slot 2",
-            "formula": "pick(%Level, 0, 1)"
+            "resource": "%Slot",
+            "formula": "1"
           }
         ],
         "steps": [
@@ -1166,12 +2354,124 @@
             "label": "%Effect"
           }
         ]
+      },
+      {
+        "name": "Magic bonus",
+        "fields": [
+          {
+            "name": "Rarity",
+            "type": "choice",
+            "list": "Rarity"
+          },
+          {
+            "name": "Fits",
+            "type": "text"
+          }
+        ],
+        "costs": [],
+        "steps": []
+      },
+      {
+        "name": "Monster action",
+        "fields": [
+          {
+            "name": "Hit",
+            "type": "number"
+          },
+          {
+            "name": "Damage",
+            "type": "formula"
+          },
+          {
+            "name": "Damage type",
+            "type": "choice",
+            "list": "@damage",
+            "role": "type"
+          },
+          {
+            "name": "Extra damage",
+            "type": "formula"
+          },
+          {
+            "name": "Extra type",
+            "type": "choice",
+            "list": "@damage"
+          },
+          {
+            "name": "Range",
+            "type": "choice",
+            "list": "Range",
+            "role": "range"
+          },
+          {
+            "name": "Save",
+            "type": "choice",
+            "list": "Save",
+            "role": "save"
+          },
+          {
+            "name": "DC",
+            "type": "number",
+            "role": "dc"
+          },
+          {
+            "name": "Save damage",
+            "type": "formula"
+          },
+          {
+            "name": "Healing",
+            "type": "formula"
+          },
+          {
+            "name": "Effect",
+            "type": "choice",
+            "list": "@effects"
+          },
+          {
+            "name": "Duration",
+            "type": "text",
+            "role": "duration"
+          },
+          {
+            "name": "Legendary",
+            "type": "number"
+          }
+        ],
+        "costs": [
+          {
+            "resource": "Legendary actions",
+            "formula": "%Legendary"
+          }
+        ],
+        "steps": [
+          {
+            "do": "atk",
+            "hit": "%Hit",
+            "dice": "%Damage",
+            "extra": "%{Extra damage}",
+            "extraType": "%{Extra type}",
+            "save": false
+          },
+          {
+            "do": "atk",
+            "dice": "%{Save damage}"
+          },
+          {
+            "do": "heal",
+            "dice": "%Healing",
+            "save": false
+          },
+          {
+            "do": "effect",
+            "label": "%Effect"
+          }
+        ]
       }
     ],
     "library": [
       {
         "label": "Longsword",
-        "text": "Versatile (1d10). With a shield, one hand: Dueling adds 2.",
+        "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack.",
         "action": {
           "kind": "Weapon",
           "fields": {
@@ -1180,7 +2480,10 @@
             "Damage type": "slashing",
             "Hands": "One hand",
             "Range": "Melee",
-            "Crit": 19
+            "Crit": 20,
+            "Properties": "Versatile (1d10)",
+            "Weight": 3,
+            "Cost": "15 gp"
           },
           "steps": []
         }
@@ -1195,14 +2498,18 @@
             "Damage type": "slashing",
             "Hands": "Two hands",
             "Range": "Melee",
-            "Crit": 19
+            "Crit": 20,
+            "Properties": "Versatile (1d10)",
+            "Weight": 3,
+            "Cost": "15 gp"
           },
           "steps": []
-        }
+        },
+        "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack."
       },
       {
         "label": "Light crossbow",
-        "text": "Loading, two-handed. Range 80/320 ft.",
+        "text": "Loading. Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make.",
         "action": {
           "kind": "Weapon",
           "fields": {
@@ -1211,14 +2518,17 @@
             "Damage type": "piercing",
             "Hands": "Two hands",
             "Range": "80/320 ft",
-            "Crit": 19
+            "Crit": 20,
+            "Properties": "Ammunition, loading, two-handed",
+            "Weight": 5,
+            "Cost": "25 gp"
           },
           "steps": []
         }
       },
       {
         "label": "Second Wind",
-        "text": "Bonus action, once per short or long rest: regain 1d10 + fighter level HP.",
+        "text": "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to 1d10 + your fighter level. Once you use this feature, you must finish a short or long rest before you can use it again.",
         "action": {
           "cost": [
             {
@@ -1237,7 +2547,7 @@
       },
       {
         "label": "Action Surge",
-        "text": "Once per short or long rest: one more action on this turn.",
+        "text": "Starting at 2nd level, you can push yourself beyond your normal limits for a moment. On your turn, you can take one additional action on top of your regular action and a possible bonus action. Once you use this feature, you must finish a short or long rest before you can use it again. Starting at 17th level, you can use it twice before a rest, but only once on the same turn.",
         "action": {
           "kind": "Feature",
           "fields": {
@@ -1250,7 +2560,7 @@
       },
       {
         "label": "Short rest: spend a Hit Die",
-        "text": "During a short rest, roll one of your Hit Dice and add your Constitution modifier: you regain that many HP.",
+        "text": "A character can spend one or more Hit Dice at the end of a short rest, up to the character's maximum number of Hit Dice, which is equal to the character's level. For each Hit Die spent in this way, the player rolls the die and adds the character's Constitution modifier to it. The character regains hit points equal to the total. The player can decide to spend an additional Hit Die after each roll.",
         "action": {
           "cost": [
             {
@@ -1274,185 +2584,248 @@
             "Attack with": "Melee attack",
             "Damage": "1d6+%STR",
             "Damage type": "bludgeoning",
-            "Range": "Melee"
+            "Range": "Melee",
+            "Properties": "Versatile (1d8)",
+            "Weight": 4,
+            "Cost": "2 sp"
           },
           "steps": []
-        }
+        },
+        "text": "Versatile. This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack."
       },
       {
         "label": "Fire Bolt",
-        "text": "Cantrip. A mote of fire at a creature or object; an unattended flammable object catches fire.",
+        "text": "You hurl a mote of fire at a creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 fire damage. A flammable object hit by this spell ignites if it isn't being worn or carried. This spell's damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10).",
         "action": {
           "kind": "Spell",
           "fields": {
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "120 ft",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Attack": "Spell attack",
-            "Hit damage": "1d10",
-            "Damage type": "fire"
+            "Hit damage": "1d10*%{Cantrip dice}",
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Magic Missile",
-        "text": "Three glowing darts that always hit, 1d4+1 force each. One more dart per slot level above 1st.",
+        "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
         "action": {
           "options": [
             {
-              "name": "One more dart",
-              "dice": "1d4+1",
-              "max": 1,
-              "text": "2nd-level slot: pick Slot 2 in the roll"
+              "name": "Higher slot",
+              "fields": {
+                "Slot": "+1"
+              },
+              "max": 8,
+              "dice": "1d4+1"
             }
           ],
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "120 ft",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Damage": "3d4+3",
-            "Damage type": "force"
+            "Damage type": "force",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Burning Hands",
-        "text": "A 15-foot cone of flame. Dexterity save for half. +1d6 per slot level above 1st.",
+        "text": "As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips. Each creature in a 15-foot cone must make a Dexterity saving throw. A creature takes 3d6 fire damage on a failed save, or half as much damage on a successful one. The fire ignites any flammable objects in the area that aren't being worn or carried. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for each slot level above 1st.",
         "action": {
           "options": [
             {
-              "name": "Upcast",
-              "dice": "1d6",
-              "max": 1,
-              "text": "2nd-level slot: pick Slot 2 in the roll"
+              "name": "Higher slot",
+              "fields": {
+                "Slot": "+1"
+              },
+              "max": 8,
+              "dice": "1d6"
             }
           ],
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "Self",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Save": "Dexterity half",
             "Damage": "3d6",
-            "Damage type": "fire"
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Shield",
-        "text": "Reaction when hit: +5 AC until the start of your next turn.",
+        "text": "An invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
         "action": {
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Abjuration",
             "Casting time": "Reaction",
             "Range": "Self",
+            "Components": "V, S",
             "Duration": "1 round",
-            "Effect": "Shield"
+            "Effect": "Shield",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Bless",
-        "text": "Up to three creatures add 1d4 to attack rolls and saving throws. Concentration, up to 1 minute.",
+        "text": "You bless up to three creatures of your choice within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target can roll a d4 and add the number rolled to the attack roll or saving throw. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, you can target one additional creature for each slot level above 1st.",
         "action": {
+          "hold": "Concentration",
+          "options": [
+            {
+              "name": "Higher slot",
+              "fields": {
+                "Slot": "+1"
+              },
+              "max": 8,
+              "text": "one more creature"
+            }
+          ],
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Enchantment",
             "Casting time": "Action",
             "Range": "30 ft",
+            "Components": "V, S, M",
             "Duration": "Concentration, up to 1 minute",
-            "Effect": "Blessed"
+            "Effect": "Blessed",
+            "Classes": "Cleric, Paladin"
           },
-          "hold": "Concentration",
           "steps": []
         }
       },
       {
         "label": "Mage Armor",
-        "text": "A willing creature not in armor: AC becomes 13 + Dex modifier for 8 hours.",
+        "text": "You touch a willing creature who isn't wearing armor, and a protective magical force surrounds it until the spell ends. The target's base AC becomes 13 + its Dexterity modifier. The spell ends if the target dons armor or if you dismiss the spell as an action.",
         "action": {
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Abjuration",
             "Casting time": "Action",
             "Range": "Touch",
+            "Components": "V, S, M",
             "Duration": "8 hours",
-            "Effect": "Mage Armor"
+            "Effect": "Mage Armor",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Scorching Ray",
-        "text": "Three rays, a ranged spell attack each, 2d6 fire on a hit. One more ray per slot level above 2nd.",
+        "text": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage. At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd.",
         "action": {
+          "options": [
+            {
+              "name": "Higher slot",
+              "fields": {
+                "Slot": "+1"
+              },
+              "max": 7,
+              "text": "one more ray"
+            }
+          ],
           "kind": "Spell",
           "fields": {
             "Level": 2,
+            "Slot": "Slot 2",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "120 ft",
+            "Components": "V, S",
             "Duration": "Instantaneous",
             "Attack": "Spell attack",
             "Hit damage": "2d6",
-            "Damage type": "fire"
+            "Damage type": "fire",
+            "Classes": "Sorcerer, Wizard"
           },
           "steps": []
         }
       },
       {
         "label": "Faerie Fire",
-        "text": "Creatures in a 20-foot cube that fail a Dexterity save glow: attacks against them have advantage. Concentration, up to 1 minute.",
+        "text": "Each object in a 20-foot cube within range is outlined in blue, green, or violet light (your choice). Any creature in the area when the spell is cast is also outlined in light if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed dim light in a 10-foot radius. Any attack roll against an affected creature or object has advantage if the attacker can see it, and the affected creature or object can't benefit from being invisible.",
         "action": {
+          "hold": "Concentration",
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Evocation",
             "Casting time": "Action",
             "Range": "60 ft",
+            "Components": "V",
             "Duration": "Concentration, up to 1 minute",
             "Save": "Dexterity negates",
-            "Effect": "Faerie Fire"
+            "Effect": "Faerie Fire",
+            "Classes": "Druid"
           },
-          "hold": "Concentration",
           "steps": []
         }
       },
       {
         "label": "Hunter's Mark",
-        "text": "Mark a creature: your weapon attacks deal 1d6 more to it. Concentration, up to 1 hour.",
+        "text": "You choose a creature you can see within range and mystically mark it as your quarry. Until the spell ends, you deal an extra 1d6 damage to the target whenever you hit it with a weapon attack, and you have advantage on any Wisdom (Perception) or Wisdom (Survival) check you make to find it. If the target drops to 0 hit points before this spell ends, you can use a bonus action on a subsequent turn of yours to mark a new creature. At Higher Levels. When you cast this spell using a spell slot of 3rd or 4th level, you can maintain your concentration on the spell for up to 8 hours. When you use a spell slot of 5th level or higher, you can maintain your concentration on the spell for up to 24 hours.",
         "action": {
+          "hold": "Concentration",
+          "options": [
+            {
+              "name": "Higher slot",
+              "fields": {
+                "Slot": "+1"
+              },
+              "max": 8
+            }
+          ],
           "kind": "Spell",
           "fields": {
             "Level": 1,
+            "Slot": "Slot 1",
             "School": "Divination",
             "Casting time": "Bonus action",
             "Range": "90 ft",
+            "Components": "V",
             "Duration": "Concentration, up to 1 hour",
             "Damage type": "piercing",
-            "Effect": "Hunter's Mark"
+            "Effect": "Hunter's Mark",
+            "Classes": "Ranger"
           },
-          "hold": "Concentration",
           "steps": []
         }
       },
       {
         "label": "Drow poison",
-        "text": "DC 13 Constitution save or be poisoned for 1 hour. Failing by 5 or more, the creature is also unconscious.",
+        "text": "This poison is typically made only by the drow, and only in a place far removed from sunlight. A creature subjected to this poison must succeed on a DC 13 Constitution saving throw or be poisoned for 1 hour. If the saving throw fails by 5 or more, the creature is also unconscious while poisoned in this way. The creature wakes up if it takes damage or if another creature takes an action to shake it awake.",
         "action": {
           "kind": "Feature",
           "fields": {
@@ -1475,7 +2848,7 @@
       },
       {
         "label": "Fighting Style: Defense",
-        "text": "+1 to AC while wearing armor.",
+        "text": "While you are wearing armor, you gain a +1 bonus to AC.",
         "passive": {
           "changes": [
             {
@@ -1487,7 +2860,7 @@
       },
       {
         "label": "Cloak of Protection",
-        "text": "+1 to AC and saving throws while worn.",
+        "text": "You gain a +1 bonus to AC and saving throws while you wear this cloak.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1508,7 +2881,7 @@
       },
       {
         "label": "Gauntlets of Ogre Power",
-        "text": "Your Strength is 19 while you wear them, unless it is already higher.",
+        "text": "Your Strength score is 19 while you wear these gauntlets. They have no effect on you if your Strength is already 19 or higher.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1528,14 +2901,38 @@
         }
       },
       {
-        "label": "Leather armor",
-        "text": "AC 11 + DEX.",
+        "label": "Padded armor",
+        "text": "Padded armor consists of quilted layers of cloth and batting.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Light armor",
-            "Cost": "10 gp",
-            "Weight": 10
+            "Armor Class": "11 + DEX",
+            "Stealth": "Disadvantage",
+            "Weight": 8,
+            "Cost": "5 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=11+%DEX"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Leather armor",
+        "text": "The breastplate and shoulder protectors of this armor are made of leather that has been stiffened by being boiled in oil. The rest of the armor is made of softer and more flexible materials.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Light armor",
+            "Armor Class": "11 + DEX",
+            "Weight": 10,
+            "Cost": "10 gp"
           },
           "steps": []
         },
@@ -1550,13 +2947,14 @@
       },
       {
         "label": "Studded leather",
-        "text": "AC 12 + DEX.",
+        "text": "Made from tough but flexible leather, studded leather is reinforced with close-set rivets or spikes.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Light armor",
-            "Cost": "45 gp",
-            "Weight": 13
+            "Armor Class": "12 + DEX",
+            "Weight": 13,
+            "Cost": "45 gp"
           },
           "steps": []
         },
@@ -1570,14 +2968,82 @@
         }
       },
       {
-        "label": "Scale mail",
-        "text": "AC 14 + DEX (at most 2). Disadvantage on Stealth checks.",
+        "label": "Hide armor",
+        "text": "This crude armor consists of thick furs and pelts. It is commonly worn by barbarian tribes, evil humanoids, and other folk who lack access to the tools and materials needed to create better armor.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Medium armor",
-            "Cost": "50 gp",
-            "Weight": 45
+            "Armor Class": "12 + DEX (max 2)",
+            "Weight": 12,
+            "Cost": "10 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=12+min(%DEX,2)"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Chain shirt",
+        "text": "Made of interlocking metal rings, a chain shirt is worn between layers of clothing or leather. This armor offers modest protection to the wearer's upper body and allows the sound of the rings rubbing against one another to be muffled by outer layers.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Medium armor",
+            "Armor Class": "13 + DEX (max 2)",
+            "Weight": 20,
+            "Cost": "50 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=13+min(%DEX,2)"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Scale mail",
+        "text": "This armor consists of a coat and leggings (and perhaps a separate skirt) of leather covered with overlapping pieces of metal, much like the scales of a fish. The suit includes gauntlets.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Medium armor",
+            "Armor Class": "14 + DEX (max 2)",
+            "Stealth": "Disadvantage",
+            "Weight": 45,
+            "Cost": "50 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": "=14+min(%DEX,2)"
+            }
+          ]
+        }
+      },
+      {
+        "label": "Breastplate",
+        "text": "This armor consists of a fitted metal chest piece worn with supple leather. Although it leaves the legs and arms relatively unprotected, this armor provides good protection for the wearer's vital organs while leaving the wearer relatively unencumbered.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Medium armor",
+            "Armor Class": "14 + DEX (max 2)",
+            "Weight": 20,
+            "Cost": "400 gp"
           },
           "steps": []
         },
@@ -1592,13 +3058,15 @@
       },
       {
         "label": "Half plate",
-        "text": "AC 15 + DEX (at most 2). Disadvantage on Stealth checks.",
+        "text": "Half plate consists of shaped metal plates that cover most of the wearer's body. It does not include leg protection beyond simple greaves that are attached with leather straps.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Medium armor",
-            "Cost": "750 gp",
-            "Weight": 40
+            "Armor Class": "15 + DEX (max 2)",
+            "Stealth": "Disadvantage",
+            "Weight": 40,
+            "Cost": "750 gp"
           },
           "steps": []
         },
@@ -1612,14 +3080,40 @@
         }
       },
       {
-        "label": "Chain mail",
-        "text": "AC 16. Needs Strength 13. Disadvantage on Stealth checks.",
+        "label": "Ring mail",
+        "text": "This armor is leather armor with heavy rings sewn into it. The rings help reinforce the armor against blows from swords and axes. Ring mail is inferior to chain mail, and it's usually worn only by those who can't afford better armor.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Heavy armor",
-            "Cost": "75 gp",
-            "Weight": 55
+            "Armor Class": "14",
+            "Stealth": "Disadvantage",
+            "Weight": 40,
+            "Cost": "30 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": 14
+            }
+          ]
+        }
+      },
+      {
+        "label": "Chain mail",
+        "text": "Made of interlocking metal rings, chain mail includes a layer of quilted fabric worn underneath the mail to prevent chafing and to cushion the impact of blows. The suit includes gauntlets.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Heavy armor",
+            "Armor Class": "16",
+            "Needs STR": 13,
+            "Stealth": "Disadvantage",
+            "Weight": 55,
+            "Cost": "75 gp"
           },
           "steps": []
         },
@@ -1633,14 +3127,41 @@
         }
       },
       {
-        "label": "Plate",
-        "text": "AC 18. Needs Strength 15. Disadvantage on Stealth checks.",
+        "label": "Splint armor",
+        "text": "This armor is made of narrow vertical strips of metal riveted to a backing of leather that is worn over cloth padding. Flexible chain mail protects the joints.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Heavy armor",
-            "Cost": "1,500 gp",
-            "Weight": 65
+            "Armor Class": "17",
+            "Needs STR": 15,
+            "Stealth": "Disadvantage",
+            "Weight": 60,
+            "Cost": "200 gp"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "set": 17
+            }
+          ]
+        }
+      },
+      {
+        "label": "Plate",
+        "text": "Plate consists of shaped, interlocking metal plates to cover the entire body. A suit of plate includes gauntlets, heavy leather boots, a visored helmet, and thick layers of padding underneath the armor. Buckles and straps distribute the weight over the body.",
+        "action": {
+          "kind": "Armor",
+          "fields": {
+            "Type": "Heavy armor",
+            "Armor Class": "18",
+            "Needs STR": 15,
+            "Stealth": "Disadvantage",
+            "Weight": 65,
+            "Cost": "1,500 gp"
           },
           "steps": []
         },
@@ -1655,13 +3176,14 @@
       },
       {
         "label": "Shield (item)",
-        "text": "+2 to AC while held.",
+        "text": "A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time.",
         "action": {
-          "kind": "Item",
+          "kind": "Armor",
           "fields": {
             "Type": "Shield",
-            "Cost": "10 gp",
-            "Weight": 6
+            "Armor Class": "+2",
+            "Weight": 6,
+            "Cost": "10 gp"
           },
           "steps": []
         },
@@ -1676,7 +3198,7 @@
       },
       {
         "label": "Potion of Healing",
-        "text": "An action to drink it, or give it to someone.",
+        "text": "You regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1691,7 +3213,7 @@
       },
       {
         "label": "Potion of Greater Healing",
-        "text": "An action to drink it, or give it to someone.",
+        "text": "You regain hit points when you drink this potion. The number of hit points depends on the potion's rarity, as shown in the Potions of Healing table. Whatever its potency, the potion's red liquid glimmers when agitated.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1705,7 +3227,7 @@
       },
       {
         "label": "Healer's kit",
-        "text": "An action: stabilizes a creature at 0 HP, with no check.",
+        "text": "This kit is a leather pouch containing bandages, salves, and splints. The kit has ten uses. As an action, you can expend one use of the kit to stabilize a creature that has 0 hit points, without needing to make a Wisdom (Medicine) check.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1719,7 +3241,7 @@
       },
       {
         "label": "Acid (vial)",
-        "text": "An action: thrown up to 20 feet. Make a ranged attack first; on a hit, the damage.",
+        "text": "As an action, you can splash the contents of this vial onto a creature within 5 feet of you or throw the vial up to 20 feet, shattering it on impact. In either case, make a ranged attack against a creature or object, treating the acid as an improvised weapon. On a hit, the target takes 2d6 acid damage.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1734,7 +3256,7 @@
       },
       {
         "label": "Alchemist's fire",
-        "text": "An action: thrown up to 20 feet. Make a ranged attack first; on a hit, the damage at the start of each of the target's turns, until it uses an action to put it out (DC 10 Dexterity check).",
+        "text": "This sticky, adhesive fluid ignites when exposed to air. As an action, you can throw this flask up to 20 feet, shattering it on impact. Make a ranged attack against a creature or object, treating the alchemist's fire as an improvised weapon. On a hit, the target takes 1d4 fire damage at the start of each of its turns. A creature can end this damage by using its action to make a DC 10 Dexterity check to extinguish the flames.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1749,7 +3271,7 @@
       },
       {
         "label": "Holy water",
-        "text": "An action: thrown up to 20 feet at a fiend or undead. Make a ranged attack first; on a hit, the damage.",
+        "text": "As an action, you can splash the contents of this flask onto a creature within 5 feet of you or throw it up to 20 feet, shattering it on impact. In either case, make a ranged attack against a target creature, treating the holy water as an improvised weapon. If the target is a fiend or undead, it takes 2d6 radiant damage.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1796,11 +3318,12 @@
             "Weight": 10
           },
           "steps": []
-        }
+        },
+        "text": "Rope, whether made of hemp or silk, has 2 hit points and can be burst with a DC 17 Strength check."
       },
       {
         "label": "Torch",
-        "text": "Bright light for 20 feet and dim light for 20 more, for 1 hour.",
+        "text": "A torch burns for 1 hour, providing bright light in a 20-foot radius and dim light for an additional 20 feet. If you make a melee attack with a burning torch and hit, it deals 1 fire damage.",
         "action": {
           "kind": "Item",
           "fields": {
@@ -1821,7 +3344,8 @@
             "Weight": 2
           },
           "steps": []
-        }
+        },
+        "text": "Rations consist of dry foods suitable for extended travel, including jerky, dried fruit, hardtack, and nuts."
       },
       {
         "label": "Bolts (20)",
@@ -1845,25 +3369,204 @@
             "Weight": 1
           },
           "steps": []
+        },
+        "text": "This set of tools includes a small file, a set of lock picks, a small mirror mounted on a metal handle, a set of narrow-bladed scissors, and a pair of pliers. Proficiency with these tools lets you add your proficiency bonus to any ability checks you make to disarm traps or open locks."
+      },
+      {
+        "label": "+1 weapon",
+        "text": "You have a bonus to attack and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Uncommon",
+            "Fits": "Weapon"
+          },
+          "steps": []
+        },
+        "passive": {
+          "fields": {
+            "Bonus": "+1",
+            "Damage": "+1"
+          }
+        }
+      },
+      {
+        "label": "+2 weapon",
+        "text": "You have a bonus to attack and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Rare",
+            "Fits": "Weapon"
+          },
+          "steps": []
+        },
+        "passive": {
+          "fields": {
+            "Bonus": "+2",
+            "Damage": "+2"
+          }
+        }
+      },
+      {
+        "label": "+3 weapon",
+        "text": "You have a bonus to attack and damage rolls made with this magic weapon. The bonus is determined by the weapon's rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Very rare",
+            "Fits": "Weapon"
+          },
+          "steps": []
+        },
+        "passive": {
+          "fields": {
+            "Bonus": "+3",
+            "Damage": "+3"
+          }
+        }
+      },
+      {
+        "label": "+1 armor",
+        "text": "You have a bonus to AC while wearing this armor. The bonus is determined by its rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Rare",
+            "Fits": "Light armor, Medium armor, Heavy armor"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+1"
+            }
+          ]
+        }
+      },
+      {
+        "label": "+2 armor",
+        "text": "You have a bonus to AC while wearing this armor. The bonus is determined by its rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Very rare",
+            "Fits": "Light armor, Medium armor, Heavy armor"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+2"
+            }
+          ]
+        }
+      },
+      {
+        "label": "+3 armor",
+        "text": "You have a bonus to AC while wearing this armor. The bonus is determined by its rarity.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Legendary",
+            "Fits": "Light armor, Medium armor, Heavy armor"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+3"
+            }
+          ]
+        }
+      },
+      {
+        "label": "+1 shield",
+        "text": "While holding this shield, you have a bonus to AC determined by the shield's rarity. This bonus is in addition to the shield's normal bonus to AC.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Uncommon",
+            "Fits": "Shield"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+1"
+            }
+          ]
+        }
+      },
+      {
+        "label": "+2 shield",
+        "text": "While holding this shield, you have a bonus to AC determined by the shield's rarity. This bonus is in addition to the shield's normal bonus to AC.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Rare",
+            "Fits": "Shield"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+2"
+            }
+          ]
+        }
+      },
+      {
+        "label": "+3 shield",
+        "text": "While holding this shield, you have a bonus to AC determined by the shield's rarity. This bonus is in addition to the shield's normal bonus to AC.",
+        "action": {
+          "kind": "Magic bonus",
+          "fields": {
+            "Rarity": "Very rare",
+            "Fits": "Shield"
+          },
+          "steps": []
+        },
+        "passive": {
+          "changes": [
+            {
+              "to": "AC",
+              "add": "+3"
+            }
+          ]
         }
       }
-    ]
+    ],
+    "sizes": "Size"
   },
   "models": [
     {
-      "title": "Adventurer",
+      "title": "Character",
       "for": [
         "pc"
       ],
       "sheet": {
         "format": "criticaltable-sheet",
-        "name": "Adventurer",
+        "name": "Character",
         "system": "D&D 5e (SRD 5.1)",
         "sections": [
           {
             "title": "Character",
-            "tab": "Character",
+            "tab": "Main",
             "columns": 2,
+            "look": {
+              "width": 12
+            },
             "entries": [
               {
                 "label": "Class",
@@ -1874,20 +3577,68 @@
                 "value": 1
               },
               {
-                "label": "Proficiency",
-                "value": "=2+floor((%Level-1)/4)"
+                "label": "Race",
+                "value": ""
               },
               {
-                "label": "Initiative",
-                "roll": "+%DEX",
-                "kind": "initiative"
+                "label": "Background",
+                "value": ""
+              },
+              {
+                "label": "Alignment",
+                "value": ""
+              },
+              {
+                "label": "Experience",
+                "value": 0
+              },
+              {
+                "label": "Proficiency",
+                "value": "=2+floor((%Level-1)/4)"
+              }
+            ]
+          },
+          {
+            "title": "Senses and proficiencies",
+            "tab": "Main",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "Passive Perception",
+                "value": "=10+%Perception"
+              },
+              {
+                "label": "Senses",
+                "value": ""
+              },
+              {
+                "label": "Languages",
+                "value": ""
+              },
+              {
+                "label": "Armor training",
+                "value": ""
+              },
+              {
+                "label": "Weapon training",
+                "value": ""
+              },
+              {
+                "label": "Tools",
+                "value": ""
               }
             ]
           },
           {
             "title": "Ability scores",
-            "tab": "Character",
+            "tab": "Main",
             "columns": 3,
+            "look": {
+              "width": 6
+            },
             "entries": [
               {
                 "label": "Strength",
@@ -1917,8 +3668,11 @@
           },
           {
             "title": "Modifiers",
-            "tab": "Character",
+            "tab": "Main",
             "columns": 3,
+            "look": {
+              "width": 6
+            },
             "entries": [
               {
                 "label": "STR",
@@ -1954,8 +3708,11 @@
           },
           {
             "title": "Saving throws",
-            "tab": "Character",
+            "tab": "Main",
             "columns": 2,
+            "look": {
+              "width": 12
+            },
             "entries": [
               {
                 "label": "Strength save",
@@ -2045,23 +3802,12 @@
           },
           {
             "title": "Skills",
-            "tab": "Character",
+            "tab": "Main",
             "columns": 2,
+            "look": {
+              "width": 12
+            },
             "entries": [
-              {
-                "label": "Athletics",
-                "parts": [
-                  {
-                    "label": "STR",
-                    "of": "STR"
-                  },
-                  {
-                    "label": "proficient",
-                    "value": "=%Proficiency",
-                    "check": true
-                  }
-                ]
-              },
               {
                 "label": "Acrobatics",
                 "parts": [
@@ -2070,21 +3816,161 @@
                     "of": "DEX"
                   },
                   {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
                     "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
                     "value": "=%Proficiency",
                     "check": true
                   }
                 ]
               },
               {
-                "label": "Perception",
+                "label": "Animal Handling",
                 "parts": [
                   {
                     "label": "WIS",
                     "of": "WIS"
                   },
                   {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
                     "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Arcana",
+                "parts": [
+                  {
+                    "label": "INT",
+                    "of": "INT"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Athletics",
+                "parts": [
+                  {
+                    "label": "STR",
+                    "of": "STR"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Deception",
+                "parts": [
+                  {
+                    "label": "CHA",
+                    "of": "CHA"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "History",
+                "parts": [
+                  {
+                    "label": "INT",
+                    "of": "INT"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Insight",
+                "parts": [
+                  {
+                    "label": "WIS",
+                    "of": "WIS"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
                     "value": "=%Proficiency",
                     "check": true
                   }
@@ -2098,7 +3984,209 @@
                     "of": "CHA"
                   },
                   {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
                     "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Investigation",
+                "parts": [
+                  {
+                    "label": "INT",
+                    "of": "INT"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Medicine",
+                "parts": [
+                  {
+                    "label": "WIS",
+                    "of": "WIS"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Nature",
+                "parts": [
+                  {
+                    "label": "INT",
+                    "of": "INT"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Perception",
+                "parts": [
+                  {
+                    "label": "WIS",
+                    "of": "WIS"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Performance",
+                "parts": [
+                  {
+                    "label": "CHA",
+                    "of": "CHA"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Persuasion",
+                "parts": [
+                  {
+                    "label": "CHA",
+                    "of": "CHA"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Religion",
+                "parts": [
+                  {
+                    "label": "INT",
+                    "of": "INT"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Sleight of Hand",
+                "parts": [
+                  {
+                    "label": "DEX",
+                    "of": "DEX"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
                     "value": "=%Proficiency",
                     "check": true
                   }
@@ -2112,7 +4200,41 @@
                     "of": "DEX"
                   },
                   {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
                     "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
+                    "value": "=%Proficiency",
+                    "check": true
+                  }
+                ]
+              },
+              {
+                "label": "Survival",
+                "parts": [
+                  {
+                    "label": "WIS",
+                    "of": "WIS"
+                  },
+                  {
+                    "label": "half",
+                    "value": "=floor(%Proficiency/2)",
+                    "check": true
+                  },
+                  {
+                    "label": "proficient",
+                    "value": "=%Proficiency",
+                    "check": true
+                  },
+                  {
+                    "label": "expertise",
                     "value": "=%Proficiency",
                     "check": true
                   }
@@ -2121,28 +4243,12 @@
             ]
           },
           {
-            "title": "Attacks",
-            "tab": "Combat",
-            "columns": 3,
-            "entries": [
-              {
-                "label": "Melee attack",
-                "roll": "+%STR+%Proficiency"
-              },
-              {
-                "label": "Ranged attack",
-                "roll": "+%DEX+%Proficiency"
-              },
-              {
-                "label": "Spell attack",
-                "roll": "+%Spellcasting+%Proficiency"
-              }
-            ]
-          },
-          {
             "title": "Health and defense",
             "tab": "Combat",
             "columns": 2,
+            "look": {
+              "width": 6
+            },
             "entries": [
               {
                 "label": "HP",
@@ -2168,8 +4274,52 @@
                 "max": 0
               },
               {
-                "label": "Spellcasting",
-                "value": 0
+                "label": "Initiative",
+                "roll": "+%DEX",
+                "kind": "initiative"
+              }
+            ]
+          },
+          {
+            "title": "Attacks",
+            "tab": "Combat",
+            "columns": 1,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "Melee attack",
+                "roll": "+%STR+%Proficiency"
+              },
+              {
+                "label": "Ranged attack",
+                "roll": "+%DEX+%Proficiency"
+              }
+            ]
+          },
+          {
+            "title": "Death saves",
+            "tab": "Combat",
+            "columns": 3,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "Death save",
+                "roll": "+0",
+                "text": "Whenever you start your turn with 0 hit points, you must make a special saving throw, called a death saving throw, to determine whether you creep closer to death or hang onto life. Unlike other saving throws, this one isn't tied to any ability score. You are in the hands of fate now, aided only by spells and features that improve your chances of succeeding on a saving throw. Roll a d20. If the roll is 10 or higher, you succeed. Otherwise, you fail. A success or failure has no effect by itself. On your third success, you become stable (see below). On your third failure, you die. The successes and failures don't need to be consecutive; keep track of both until you collect three of a kind. The number of both is reset to zero when you regain any hit points or become stable. Rolling 1 or 20. When you make a death saving throw and roll a 1 on the d20, it counts as two failures. If you roll a 20 on the d20, you regain 1 hit point."
+              },
+              {
+                "label": "Successes",
+                "value": 0,
+                "max": 3
+              },
+              {
+                "label": "Failures",
+                "value": 0,
+                "max": 3
               }
             ]
           },
@@ -2177,6 +4327,9 @@
             "title": "Weapons",
             "tab": "Combat",
             "columns": 1,
+            "look": {
+              "width": 12
+            },
             "addable": true,
             "kind": "Weapon",
             "fields": [
@@ -2185,6 +4338,10 @@
                 "type": "choice",
                 "list": "@attacks",
                 "options": []
+              },
+              {
+                "name": "Bonus",
+                "type": "number"
               },
               {
                 "name": "Damage",
@@ -2197,10 +4354,24 @@
                 "options": []
               },
               {
+                "name": "Extra damage",
+                "type": "text"
+              },
+              {
+                "name": "Extra type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
                 "name": "Hands",
                 "type": "choice",
                 "list": "Hands",
                 "options": []
+              },
+              {
+                "name": "Properties",
+                "type": "text"
               },
               {
                 "name": "Range",
@@ -2213,6 +4384,196 @@
                 "type": "number"
               },
               {
+                "name": "Weight",
+                "type": "number",
+                "total": "all"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Armor",
+            "tab": "Combat",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Armor",
+            "fields": [
+              {
+                "name": "Type",
+                "type": "choice",
+                "list": "Armor type",
+                "options": []
+              },
+              {
+                "name": "Armor Class",
+                "type": "text"
+              },
+              {
+                "name": "Needs STR",
+                "type": "number"
+              },
+              {
+                "name": "Stealth",
+                "type": "text"
+              },
+              {
+                "name": "Weight",
+                "type": "number",
+                "total": "all"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Spellcasting",
+            "tab": "Spells",
+            "columns": 2,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "Spellcasting",
+                "value": "0"
+              },
+              {
+                "label": "Spell save DC",
+                "value": "=8+%Proficiency+%Spellcasting"
+              },
+              {
+                "label": "Spell attack",
+                "roll": "+%Spellcasting+%Proficiency"
+              },
+              {
+                "label": "Cantrip dice",
+                "value": "=1+floor((%Level+1)/6)"
+              }
+            ]
+          },
+          {
+            "title": "Spell slots",
+            "tab": "Spells",
+            "columns": 3,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "Slot 1",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 2",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 3",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 4",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 5",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 6",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 7",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 8",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Slot 9",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Pact slots",
+                "value": 0,
+                "max": 0
+              }
+            ]
+          },
+          {
+            "title": "Cantrips",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
                 "name": "Effect",
                 "type": "choice",
                 "list": "@effects",
@@ -2222,9 +4583,769 @@
             "entries": []
           },
           {
-            "title": "Features",
+            "title": "Level 1",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 2",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 3",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 4",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 5",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 6",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 7",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 8",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Level 9",
+            "tab": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Class features",
             "tab": "Features",
             "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Feature",
+            "fields": [
+              {
+                "name": "Activation",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Uses",
+                "type": "text"
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Says",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Racial traits",
+            "tab": "Features",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Feature",
+            "fields": [
+              {
+                "name": "Activation",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Uses",
+                "type": "text"
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Says",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Feats",
+            "tab": "Features",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
             "addable": true,
             "kind": "Feature",
             "fields": [
@@ -2261,8 +5382,11 @@
           },
           {
             "title": "Equipment",
-            "tab": "Equipment",
+            "tab": "Items",
             "columns": 1,
+            "look": {
+              "width": 12
+            },
             "addable": true,
             "kind": "Item",
             "fields": [
@@ -2278,8 +5402,688 @@
               {
                 "name": "Total",
                 "type": "number",
-                "total": true,
+                "total": "all",
                 "formula": "=%Quantity*%Weight"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Coins",
+            "tab": "Items",
+            "columns": 1,
+            "look": {
+              "width": 6
+            },
+            "fields": [
+              {
+                "name": "Quantity",
+                "type": "number"
+              },
+              {
+                "name": "Weight",
+                "type": "number",
+                "total": "all",
+                "formula": "=%Quantity/50"
+              }
+            ],
+            "entries": [
+              {
+                "label": "Copper (cp)",
+                "cells": {
+                  "Quantity": 0
+                }
+              },
+              {
+                "label": "Silver (sp)",
+                "cells": {
+                  "Quantity": 0
+                }
+              },
+              {
+                "label": "Electrum (ep)",
+                "cells": {
+                  "Quantity": 0
+                }
+              },
+              {
+                "label": "Gold (gp)",
+                "cells": {
+                  "Quantity": 0
+                }
+              },
+              {
+                "label": "Platinum (pp)",
+                "cells": {
+                  "Quantity": 0
+                }
+              }
+            ]
+          },
+          {
+            "title": "Carrying",
+            "tab": "Items",
+            "columns": 1,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "Weight carried",
+                "value": "=%{Equipment.Total}+%{Weapons.Weight}+%{Armor.Weight}+%{Coins.Weight}"
+              },
+              {
+                "label": "Carrying capacity",
+                "value": "=15*%Strength",
+                "text": "Your carrying capacity is your Strength score multiplied by 15. This is the weight (in pounds) that you can carry, which is high enough that most characters don't usually have to worry about it."
+              }
+            ]
+          },
+          {
+            "title": "Personality",
+            "tab": "Background",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "Personality traits",
+                "value": ""
+              },
+              {
+                "label": "Ideals",
+                "value": ""
+              },
+              {
+                "label": "Bonds",
+                "value": ""
+              },
+              {
+                "label": "Flaws",
+                "value": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Monster",
+      "for": [
+        "monster",
+        "npc"
+      ],
+      "sheet": {
+        "format": "criticaltable-sheet",
+        "name": "Monster",
+        "system": "D&D 5e (SRD 5.1)",
+        "sections": [
+          {
+            "title": "Monster",
+            "columns": 2,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "Size and type",
+                "value": ""
+              },
+              {
+                "label": "Alignment",
+                "value": ""
+              },
+              {
+                "label": "Challenge",
+                "value": ""
+              },
+              {
+                "label": "Proficiency",
+                "value": 2
+              },
+              {
+                "label": "Initiative",
+                "roll": "+%DEX",
+                "kind": "initiative"
+              }
+            ]
+          },
+          {
+            "title": "Health and defense",
+            "columns": 2,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "AC",
+                "value": 10
+              },
+              {
+                "label": "HP",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Temp HP",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Speed",
+                "value": 0
+              },
+              {
+                "label": "Other speeds",
+                "value": ""
+              },
+              {
+                "label": "Legendary actions",
+                "value": 0,
+                "max": 0
+              },
+              {
+                "label": "Legendary Resistance",
+                "value": 0,
+                "max": 0
+              }
+            ]
+          },
+          {
+            "title": "Ability scores",
+            "columns": 3,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "Strength",
+                "value": 10
+              },
+              {
+                "label": "Dexterity",
+                "value": 10
+              },
+              {
+                "label": "Constitution",
+                "value": 10
+              },
+              {
+                "label": "Intelligence",
+                "value": 10
+              },
+              {
+                "label": "Wisdom",
+                "value": 10
+              },
+              {
+                "label": "Charisma",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "title": "Modifiers",
+            "columns": 3,
+            "look": {
+              "width": 6
+            },
+            "entries": [
+              {
+                "label": "STR",
+                "value": "=floor((%Strength-10)/2)",
+                "roll": "+floor((%Strength-10)/2)"
+              },
+              {
+                "label": "DEX",
+                "value": "=floor((%Dexterity-10)/2)",
+                "roll": "+floor((%Dexterity-10)/2)"
+              },
+              {
+                "label": "CON",
+                "value": "=floor((%Constitution-10)/2)",
+                "roll": "+floor((%Constitution-10)/2)"
+              },
+              {
+                "label": "INT",
+                "value": "=floor((%Intelligence-10)/2)",
+                "roll": "+floor((%Intelligence-10)/2)"
+              },
+              {
+                "label": "WIS",
+                "value": "=floor((%Wisdom-10)/2)",
+                "roll": "+floor((%Wisdom-10)/2)"
+              },
+              {
+                "label": "CHA",
+                "value": "=floor((%Charisma-10)/2)",
+                "roll": "+floor((%Charisma-10)/2)"
+              }
+            ]
+          },
+          {
+            "title": "Saving throws",
+            "columns": 2,
+            "look": {
+              "width": 6
+            },
+            "addable": true,
+            "entries": [
+              {
+                "label": "Strength save",
+                "roll": "+%STR"
+              },
+              {
+                "label": "Dexterity save",
+                "roll": "+%DEX"
+              },
+              {
+                "label": "Constitution save",
+                "roll": "+%CON"
+              },
+              {
+                "label": "Intelligence save",
+                "roll": "+%INT"
+              },
+              {
+                "label": "Wisdom save",
+                "roll": "+%WIS"
+              },
+              {
+                "label": "Charisma save",
+                "roll": "+%CHA"
+              }
+            ]
+          },
+          {
+            "title": "Skills",
+            "columns": 2,
+            "look": {
+              "width": 6
+            },
+            "addable": true,
+            "entries": []
+          },
+          {
+            "title": "Senses and defenses",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "entries": [
+              {
+                "label": "Damage vulnerabilities",
+                "value": ""
+              },
+              {
+                "label": "Damage resistances",
+                "value": ""
+              },
+              {
+                "label": "Damage immunities",
+                "value": ""
+              },
+              {
+                "label": "Condition immunities",
+                "value": ""
+              },
+              {
+                "label": "Senses",
+                "value": ""
+              },
+              {
+                "label": "Languages",
+                "value": ""
+              }
+            ]
+          },
+          {
+            "title": "Traits",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Monster action",
+            "fields": [
+              {
+                "name": "Hit",
+                "type": "number"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Extra damage",
+                "type": "text"
+              },
+              {
+                "name": "Extra type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "DC",
+                "type": "number"
+              },
+              {
+                "name": "Save damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Actions",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Monster action",
+            "fields": [
+              {
+                "name": "Hit",
+                "type": "number"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Extra damage",
+                "type": "text"
+              },
+              {
+                "name": "Extra type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "DC",
+                "type": "number"
+              },
+              {
+                "name": "Save damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Reactions",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Monster action",
+            "fields": [
+              {
+                "name": "Hit",
+                "type": "number"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Extra damage",
+                "type": "text"
+              },
+              {
+                "name": "Extra type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "DC",
+                "type": "number"
+              },
+              {
+                "name": "Save damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Legendary options",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Monster action",
+            "fields": [
+              {
+                "name": "Legendary",
+                "type": "number"
+              },
+              {
+                "name": "Hit",
+                "type": "number"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Extra damage",
+                "type": "text"
+              },
+              {
+                "name": "Extra type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "DC",
+                "type": "number"
+              },
+              {
+                "name": "Save damage",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              }
+            ],
+            "entries": []
+          },
+          {
+            "title": "Spells",
+            "columns": 1,
+            "look": {
+              "width": 12
+            },
+            "addable": true,
+            "kind": "Spell",
+            "fields": [
+              {
+                "name": "Level",
+                "type": "number"
+              },
+              {
+                "name": "DC",
+                "type": "text"
+              },
+              {
+                "name": "Slot",
+                "type": "choice",
+                "list": "Slot",
+                "options": []
+              },
+              {
+                "name": "Casting time",
+                "type": "choice",
+                "list": "Activation",
+                "options": []
+              },
+              {
+                "name": "Range",
+                "type": "choice",
+                "list": "Range",
+                "options": []
+              },
+              {
+                "name": "Components",
+                "type": "text"
+              },
+              {
+                "name": "Duration",
+                "type": "text"
+              },
+              {
+                "name": "Save",
+                "type": "choice",
+                "list": "Save",
+                "options": []
+              },
+              {
+                "name": "Attack",
+                "type": "choice",
+                "list": "@attacks",
+                "options": []
+              },
+              {
+                "name": "Hit damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage",
+                "type": "text"
+              },
+              {
+                "name": "Damage type",
+                "type": "choice",
+                "list": "@damage",
+                "options": []
+              },
+              {
+                "name": "Healing",
+                "type": "text"
+              },
+              {
+                "name": "Effect",
+                "type": "choice",
+                "list": "@effects",
+                "options": []
               }
             ],
             "entries": []
