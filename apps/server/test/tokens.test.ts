@@ -131,6 +131,18 @@ describe("changing", () => {
     expect(token).not.toHaveProperty("admin");
   });
 
+  it("keeps whether its picture already has a border", async () => {
+    const { t, owner, ann } = await party();
+    expect(await addToken(ann, t)).not.toHaveProperty("ownBorder");      // as before: the table draws one
+    const { id } = await addToken(owner, t, { ownBorder: true, kind: "monster" });
+    const now = async () => (await list(owner, t)).find(x => x.id === id).ownBorder;
+    expect(await now()).toBe(true);
+    await owner.ack("token:update", { id, patch: { ownBorder: "no" } });
+    expect(await now()).toBe(true);
+    await owner.ack("token:update", { id, patch: { ownBorder: false } });
+    expect(await now()).toBe(false);
+  });
+
   it("can't reach a token of another table", async () => {
     const a = await party(), b = await party();
     const { id } = await addToken(a.ann, a.t);

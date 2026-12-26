@@ -30,6 +30,7 @@ export function cleanPatch(p: unknown): TokenPatch {
   if ("y" in p) { const y = num(p.y, -FAR, FAR); if (y !== null) out.y = y; }
   if (isObject(p.res)) out.res = cleanResources(p.res);
   if (isObject(p.crop)) out.crop = cleanCrop(p.crop);
+  if (typeof p.ownBorder === "boolean") out.ownBorder = p.ownBorder;
   return out;
 }
 

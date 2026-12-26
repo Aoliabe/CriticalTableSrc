@@ -1607,6 +1607,7 @@ token.dropImageVideoClick,"Drop an image or video, or click to choose a file","S
 token.guestFiles,Your pictures stay in this browser and are shared with the table.,Suas imagens ficam neste navegador e são compartilhadas com a mesa.
 token.dropImageHere,Drop an image here,Solte uma imagem aqui
 token.clickChoose,or click to choose,ou clique para escolher
+token.ownBorder,Token already has border,O token já tem borda
 token.chooseAnotherImage,Choose another image,Escolher outra imagem
 token.eGGoblinArcher,e.g. Goblin archer,ex.: Goblin arqueiro
 token.optional,Optional,Opcional

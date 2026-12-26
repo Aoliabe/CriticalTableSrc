@@ -66,6 +66,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const [said, setSaid] = useState<Notice | null>(null);
   const shelf = useTutorialShelf(), [guestSheet, setGuestSheet] = useState<string | null>(null);   // a guest's pick of the tutorial's sheets
   const [hidden, setHidden] = useState(false);               // stays for the next one
+  const [ownBorder, setOwnBorder] = useState(true);          // so does this
   const [copies, setCopies] = useState(1);
   const [kind, setKind] = useState<TokenKind | null>(null), [owner, setOwner] = useState("");
   const [picked, setPicked] = useState<TokenKind | null>(null);   // the kind the master chose: stays for the next one too
@@ -178,7 +179,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
       }
       const [dx, dy] = blockSpot(i, n, form.size), spot = i && grid ? step(grid, { size: form.size }, first, dx, dy) : first;
       await addToken(pic.file, pic.lib, {
-        ...rest, res: Object.fromEntries(forKind(table.getState().resources, is).flatMap(r => (rest.res[r.id] ? [[r.id, rest.res[r.id]!]] : []))), character: mine, name: each, crop: editor.current?.getCrop() ?? DEFAULT_CROP, x: spot.x, y: spot.y,
+        ...rest, res: Object.fromEntries(forKind(table.getState().resources, is).flatMap(r => (rest.res[r.id] ? [[r.id, rest.res[r.id]!]] : []))), character: mine, name: each, crop: editor.current?.getCrop() ?? DEFAULT_CROP, ownBorder, x: spot.x, y: spot.y,
         ...(mayHide ? { kind: is, ...(theirs ? { owner } : hidden ? { hidden } : {}) } : {}),
       });
     }
@@ -220,6 +221,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
           : <DropZone className="token-drop" title={t("token.dropImageVideoClick")} accept="image/*,video/*" onFile={f => use(f)}>
               <span>{t("token.dropImageHere")}<br />{t("token.clickChoose")}</span>
             </DropZone>}
+        <label className="char-visible td-own-border"><input type="checkbox" checked={ownBorder} onChange={e => setOwnBorder(e.target.checked)} /> {t("token.ownBorder")}</label>
         {picture && (
           <>
             <button type="button" className="grey-button td-change" onClick={() => input.current!.click()}>{t("token.chooseAnotherImage")}</button>

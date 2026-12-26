@@ -1,7 +1,7 @@
 // TokenDetails.tsx — everything about a token, in the Game master or Adventure panel: its picture and framing, name, size, resources, notes,
 // remove. Opened from the card's "More…" button.
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_CROP, runsTable, type Crop, type Token } from "@criticaltable/shared";
+import { DEFAULT_CROP, runsTable, type Crop, type Token, type TokenPatch } from "@criticaltable/shared";
 import { isPicture, tooBigToMove } from "../../../shared/filetype";
 import { libFile } from "../../../shared/libCache";
 import type { FramingEditor } from "../../../shared/tokenEditor";
@@ -48,7 +48,7 @@ export function TokenDetails({ id }: { id: string }) {
       <div className="drawer-view-body">
         <div className="token-view">
           {!t.blur && !light && <TokenSheet token={t} editable={editable} />}
-          <TokenPicture token={t} editable={editable} />
+          <TokenPicture token={t} editable={editable} change={change} />
           {runs && <KindField kind={kindHere(t)} onKind={kind => change({ kind })} owner={t.owner} onOwner={owner => change({ owner })} />}
           <NameField {...fields} />
           <SizeField {...fields} />
@@ -79,7 +79,7 @@ export function TokenDetails({ id }: { id: string }) {
 /** A new picture: framed right here, put on the table with "Save image". */
 type NewImage = { file: File; lib?: number; url: string; crop: Crop };
 
-function TokenPicture({ token: t, editable }: { token: Token; editable: boolean }) {
+function TokenPicture({ token: t, editable, change }: { token: Token; editable: boolean; change: (patch: TokenPatch) => void }) {
   const { data: url, error } = useLoad(() => mediaUrl(t.asset), [t.asset.assetId]);
   const { data: character } = useLoad(async () =>
     (editable && t.character ? (await myCharacters()).find(c => c.id === t.character) : undefined) ?? null, [editable, t.character]);
@@ -104,6 +104,7 @@ function TokenPicture({ token: t, editable }: { token: Token; editable: boolean 
     <>
       {shown ? <Framing key={shown.url} className="tv-frame token-editor-slot" {...shown} editor={editor} onFile={editable ? f => use(f) : undefined} />
         : <div className="tv-frame token-editor-slot">{error && tr("token.imageHasnTArrived")}</div>}
+      <label className="char-visible tv-own-border"><input type="checkbox" checked={!!t.ownBorder} disabled={!editable} onChange={e => change({ ownBorder: e.target.checked })} /> {tr("token.ownBorder")}</label>
       <div className="tv-frame-actions">
         <button type="button" className="grey-button tv-change-img" title={tr("token.pickAnotherImageVideo")} disabled={!editable}
                 onClick={() => input.current!.click()}>{tr("token.changeImage")}</button>

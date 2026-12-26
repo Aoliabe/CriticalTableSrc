@@ -47,6 +47,7 @@ export function drawNode(t: Token, created: (el: HTMLElement, id: string) => voi
   describe(el, t, ownResources(t));
   el.classList.toggle("token-locked", !mayEdit(t));
   el.classList.toggle("unseen", !!t.hidden);
+  el.classList.toggle("own-border", !!t.ownBorder);
   el.classList.toggle("fogged", !!t.fogged);
   showDown(el, t.down ?? null);
   el.classList.toggle("selected", selectedToken() === t.id);

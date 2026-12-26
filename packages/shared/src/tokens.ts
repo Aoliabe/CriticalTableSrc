@@ -54,6 +54,8 @@ export type Token = {
   /** resource id -> value / max */
   res: Record<string, ResourceValue>;
   crop: Crop;
+  /** its picture already has a border: the table draws none around it */
+  ownBorder?: boolean;
   notes: string;
   /** who controls it: "u:<userId>" or "g:<guestId>" */
   owner: string;

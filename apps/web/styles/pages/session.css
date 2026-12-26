@@ -601,6 +601,8 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
   pointer-events: none;
   display: block;
 }
+/* "Token already has border": only its state is drawn around it (the rules below) */
+.token.own-border .token-face { border-width: 0; box-shadow: none; }
 .token.selected .token-face,
 .token:focus-visible .token-face { border-color: #fff; box-shadow: 0 0 0 3px #a67c00; }
 .token.pointed .token-face { border-color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,0.55), 0 0 18px 6px rgba(255,255,255,0.5); }
@@ -953,7 +955,8 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 
 .token-view { display: flex; flex-direction: column; gap: 10px; font-size: 0.9em; }
 .token-view label { display: flex; flex-direction: column; gap: 4px; color: #ccc; }
-.token-view .td-hidden { flex-direction: row; align-items: center; gap: 6px; }
+.token-view .char-visible { flex-direction: row; align-items: center; gap: 6px; }
+.token-view .tv-own-border { justify-content: center; }
 .token-view .td-copies { flex-direction: row; align-items: center; gap: 6px; }
 .token-view .td-copies-n { width: 5em; }
 .token-view .select-dropdown { margin-left: 0; }
