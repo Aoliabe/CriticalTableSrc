@@ -89,7 +89,7 @@ export const removeFighter = (id: string) => ask("fight:remove", { id });
 export const nextTurn = (turn: string | null) => ask("fight:next", { turn });
 export const backTurn = (turn: string | null) => ask("fight:back", { turn });
 export const endFight = () => ask("fight:end", {});
-export const addEffect = (id: string, name: string, turns: number | string | null) => ask("effect:add", { id, name, turns });
+export const addEffect = (id: string, name: string, turns: number | string | null, hold?: string) => ask("effect:add", { id, name, turns, ...(hold ? { hold } : {}) });
 export const removeEffect = (id: string, effect: string) => ask("effect:remove", { id, effect });
 /** +1 or -1 to an effect's count, or to an action's uses left. */
 export const countEffect = (id: string, effect: string, by: 1 | -1) => ask("effect:count", { id, effect, by });

@@ -206,6 +206,8 @@ What a caster keeps going (concentration, sustained spells), up to 6: `{ "name",
 "holds": [{ "name": "Concentration", "max": 1, "over": "oldest", "down": true }]
 ```
 
+An action that puts nothing on (only damage, or nothing to roll) is kept too: the `⟳ ` effect lasts what the action's duration says.
+
 An effect with the hold's name gives its triggers to everything kept that way. Concentration, lost when hurt unless a save is made:
 
 ```json

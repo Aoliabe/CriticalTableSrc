@@ -314,6 +314,19 @@ A cantrip leaves **Slot** empty, so it costs nothing. A warlock's spells say *Pa
 "costs": [{ "resource": "%Slot", "formula": "1" }]
 ```
 
+The file's library has all 319 spells of the SRD, each with its full text: pick them with **+ From the system…** in a spell
+section. What is simple rolls by itself (attacks, saves, damage, healing, effects with fixed numbers); the rest is read and
+played by the table.
+
+**By the slot spent**: each option of the *Slot* list has its level as **Value**, so a formula can use `%Slot`. *Aid*'s effect
+gives `%Slot*5-5` HP; *Spiritual Weapon* rolls `1d8*floor(%Slot/2)+%Spellcasting`. *Pact slots* has no value: on a warlock's sheet, write the slot's level in place of `%Slot`.
+
+**A spell with nothing to roll** (*Detect Magic*, *Teleport*): the speech balloon beside it says its text and opens the cast
+panel. **Cast** spends the slot and starts the concentration.
+
+**Until your next turn**: an effect counts down at the end of its bearer's turns, so *Guiding Bolt*'s and *True Strike*'s last 2, to
+reach the caster's next turn. Take them off by hand if they stay too long.
+
 #### Kind 3 · Feature
 
 Class features: Second Wind, Action Surge, a rest.
@@ -565,8 +578,8 @@ the same kind, with *Legendary* filled in.
    slot* once for `4d6` and 1 Slot 2. Pick the targets, then *Roll all saves*: each takes the fire, or half on a success.
 6. **The dragon bites Ilyra.** `2d10+8` piercing and `2d6` fire, each against her own resistances. **Shield** as a reaction makes
    her AC 17 until her next turn.
-7. **Legendary actions.** At the end of someone's turn, use one from *Legendary options*: the bar pays for it. *Detect* and
-   *Legendary Resistance* roll nothing, so lower their bars by hand.
+7. **Legendary actions.** At the end of someone's turn, use one from *Legendary options*: the bar pays for it. *Detect* rolls
+   nothing: use its speech balloon, then **Cast**. Lower *Legendary Resistance*'s bar by hand.
 8. **Bruna is hurt.** *Second Wind* heals `1d10+3` as her bonus action and spends her one use. A *Potion of Healing* from her
    Equipment heals `2d4+2`; lower its Quantity by hand.
 9. At 0 HP, a character gets *Dying*: each turn it rolls its `1d20` death save. HP goes below 0, to tell an instant death: set it
@@ -581,6 +594,8 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 - **Exhaustion**: halved speed (level 2) and halved HP maximum (level 4) are for the master.
 - Conditions that depend on what's in sight or how near it is: set advantage or disadvantage in the roll pop-up.
 - **Several rolls in one spell** (Scorching Ray's rays): the spell rolls one; roll the others by hand.
+- **A slot the character doesn't have at all** (a level 3 wizard casting with *Slot 3*) isn't refused: the spell goes through and costs nothing.
+- **Long spell texts** are cut in the chat; the sheet has them whole.
 - **Rests**: refill slots, Hit Dice, Second Wind and Legendary actions by hand on the token, or with a Feature that heals.
 
 ---

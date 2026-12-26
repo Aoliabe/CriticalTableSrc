@@ -271,6 +271,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   costs?: RollCost[];
   /** the table's hold (its name) the roller keeps its effects with: concentration, sustained… */ hold?: string;
   /** the cast it's a step of (an id its caster's browser made up): its steps' effects are kept going together */ cast?: string;
+  /** how long a hold with nothing put on lasts (concentration on a spell that only does damage): as an effect's `turns` */ lasts?: string;
   /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
   /** the kept area reaches anyone who comes in, but these (in it now, not picked) */ anyone?: boolean; spare?: string[];
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };

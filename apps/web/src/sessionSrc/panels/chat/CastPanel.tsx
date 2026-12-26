@@ -3,16 +3,17 @@
 // the chat. On opening, the words before the first roll are said and that roll's pop-up opens; once a pop-up closes, the next step
 // is offered. The cost goes with the first pop-up (spent there, or changed there); what the steps put on is kept going together, and
 // an area drawn in one may be used again in the next ones. An action with options (enhancements) waits
-// for them to be ticked: "Cast" (or a step) starts it, and they're said with the resistance.
+// for them to be ticked: "Cast" (or a step) starts it, and they're said with the resistance. One with nothing to roll waits for
+// "Cast" too, which pays its cost and starts its hold (concentration) by itself.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LIMITS, saveOutcomeOf } from "@criticaltable/shared";
+import { costsWithin, LIMITS, runsTable, saveOutcomeOf } from "@criticaltable/shared";
 import grimoireIcon from "../../../../assets/grimoireIcon.png";
-import { actionPicks, addedCost, castFacts, costResource, holdOf, optionText, stepDice, stepHit, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
+import { actionLasts, actionPicks, addedCost, castFacts, costResource, holdOf, optionText, stepDice, stepHit, timesOf, upkeepOf, withOptions, type ActionStep } from "../../../shared/sheet/action";
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
-import { removeDrawing, say, spendUse } from "../../store/actions";
-import { aim, cast, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
+import { addEffect, changeToken, removeDrawing, say, spendUse } from "../../store/actions";
+import { aim, cast, ownResources, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
 
@@ -47,6 +48,7 @@ export function CastPanel({ at }: { at: Cast }) {
   const lasting = (s: ActionStep) => s.do === "effect" || !!s.effect || !!s.critEffect || !!s.with, lasts = steps.some(lasting);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
+  const quiet = !steps.some(s => s.do !== "say") && (!!costs?.length || !!hold || !steps.length);   // nothing to roll: no pop-up pays for it
   const next = steps.findIndex((_, i) => !done.includes(i));
   const finish = (i: number) => setDone(d => (d.includes(i) ? d : [...d, i]));
 
@@ -64,9 +66,28 @@ export function CastPanel({ at }: { at: Cast }) {
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: !!at.secret, roller: at.roller,
       ...(costsNow.length ? { costs: costsNow } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
-      ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(saves && facts.degrees ? { degrees: facts.degrees } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), action: at.name ?? "", cast: at.key });
+      ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(saves && facts.degrees ? { degrees: facts.degrees } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), ...(hold && !lasts ? { lasts: actionLasts(tableRules(), applied.action) } : {}), action: at.name ?? "", cast: at.key });
     open.current = i;
     return true;
+  };
+
+  /** Nothing to roll: what its cost takes from the caster's token (those who run the table: what it has), as the roll pop-up would. Throws when a player's token hasn't enough. */
+  const due = () => {
+    const { tokens, role } = table.getState(), tk = tokens[at.roller];
+    if (!tk) return [];
+    const own = ownResources(tk), all = (costs ?? []).flatMap(c => { const r = own.find(x => x.name.toLowerCase() === c.resource.toLowerCase()); return r && c.value > 0 ? [{ n: c.value, res: r.id, name: r.name }] : []; });
+    const pays = costsWithin(all, tk.res), short = pays.findIndex((c, i) => c.n < all[i]!.n), spent = pays.filter(c => c.n);
+    if (short >= 0 && !runsTable(role)) throw new Error(t("chat.notEnough", { name: tk.name || "Token", n: pays[short]!.n, res: pays[short]!.name }));
+    return spent;
+  };
+  /** Takes it; returns what the chat says of it. */
+  const pay = async (spent: ReturnType<typeof due>): Promise<string> => {
+    const tk = table.getState().tokens[at.roller];
+    if (!tk || !spent.length) return "";
+    const res = { ...tk.res };
+    for (const c of spent) { const cur = res[c.res]!; res[c.res] = { ...cur, v: (cur.v ?? cur.m ?? 0) - c.n }; }
+    await changeToken(tk.id, { res });
+    return spent.map(c => t("chat.spent", { n: c.n, res: c.name })).join(" · ");
   };
 
   // started: the options taken and its resistance said, the words before the first roll said, that roll's pop-up opened (once)
@@ -75,19 +96,30 @@ export function CastPanel({ at }: { at: Cast }) {
     if (started.current) return;
     started.current = true;
     setBegun(true);
+    const again = (err: unknown) => { toast((err as Error).message, "err"); started.current = false; setBegun(false); };
+    let owed: ReturnType<typeof due> = [];
+    if (quiet) { try { owed = due(); } catch (err) { again(err); return; } }
     // used a few times each round, scene or day: one is spent first (none left: it isn't used)
     const uses = at.action.uses;
     if (uses) {
       try { await spendUse(at.roller, at.label, uses.n, uses.per); }
       catch (err) { toast((err as Error).message, "err"); cast(null); return; }
     }
-    const said = [applied.chosen.length && `${t("chat.cast.options")}: ${applied.chosen.join(", ")}`, facts.resist && `${t("gm.actions.resist")} ${resistText(facts.resist)}`].filter(Boolean);
-    if (said.length) void say(`${at.label}: ${said.join(" · ")}`.slice(0, LIMITS.chatText), at.secret).catch(() => {});
+    let spent = "";
+    if (quiet) {
+      try { spent = await pay(owed); }
+      catch (err) { again(err); return; }
+      paid.current = true;
+    }
+    const said = [applied.chosen.length && `${t("chat.cast.options")}: ${applied.chosen.join(", ")}`, facts.resist && `${t("gm.actions.resist")} ${resistText(facts.resist)}`, spent].filter(Boolean);
+    if (said.length || (quiet && !steps.length)) void say([at.label, said.join(" · ")].filter(Boolean).join(": ").slice(0, LIMITS.chatText), at.secret).catch(() => {});
+    if (quiet && hold) await addEffect(at.roller, `⟳ ${at.name ?? at.label}`.slice(0, LIMITS.effectName), actionLasts(tableRules(), applied.action) || null, hold).catch(err => toast((err as Error).message, "err"));
     for (let i = 0; i < steps.length; i++) if (!run(i) || steps[i]!.do !== "say") break;
+    if (quiet) cast(null);
   };
   // on opening, unless there are options to tick first
   useEffect(() => {
-    if (!options.length) void begin();
+    if (!options.length && !quiet) void begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening only
   }, []);
   const take = (i: number, n: number) => setTimes(ts => ts.map((x, k) => (k === i ? Math.max(0, Math.min(timesOf(options[i]!), n)) : x)));

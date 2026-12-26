@@ -162,7 +162,8 @@ export interface ClientToServerEvents {
   "fight:back": (d: { turn: string | null }, answer?: Answer) => void;
   "fight:end": (d: object, answer?: Answer) => void;
   /** turns: null = until it's taken off */
-  "effect:add": (d: { id: string; name: string; /** a number, or dice ("1d4") */ turns: number | string | null }, answer?: Answer) => void;
+  "effect:add": (d: { id: string; name: string; /** a number, or dice ("1d4") */ turns: number | string | null;
+    /** the table's hold (its name) the token keeps something going with: concentration on a spell with nothing to roll */ hold?: string }, answer?: Answer) => void;
   "effect:remove": (d: { id: string; effect: string }, answer?: Answer) => void;
   /** +1 or -1 to an effect's count (or to the uses left of an action) */
   "effect:count": (d: { id: string; effect: string; by: number }, answer?: Answer) => void;

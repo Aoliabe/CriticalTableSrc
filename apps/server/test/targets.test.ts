@@ -1099,6 +1099,26 @@ describe("what a caster keeps going (System -> Effects \"Held by the caster\")",
     expect([await on(nor.id), await on(orc.id)]).toEqual([[], []]);
   });
 
+  it("a cast that only does damage is held too, and ends the one before", async () => {
+    const { gm, t, ann, res, orc, nor, cast, on } = await holding();
+    await cast("Blessed", "Concentration", [orc.id], { cast: other });
+    expect(await ann.ack("chat:target", { way: "hurt", dice: "2", label: "Moonbeam", targets: [orc.id], resources: [res], roller: nor.id, hold: "Concentration", lasts: "10", cast: spell })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Moonbeam"], []]);
+    expect((await tokens(gm, t)).find(x => x.id === nor.id).effects[0].turns).toBe(10);
+  });
+
+  it("a cast with nothing to roll is held by its own effect, by the same rules", async () => {
+    const { gm, ann, t, orc, nor, cast, on } = await holding();
+    await cast("Blessed", "Concentration", [orc.id]);
+    expect(await ann.ack("effect:add", { id: nor.id, name: "Detect Magic", turns: null, hold: "concentration" })).toEqual({ ok: true });
+    expect([await on(nor.id), await on(orc.id)]).toEqual([["Detect Magic"], []]);
+    expect((await tokens(gm, t)).find(x => x.id === nor.id).effects[0].hold).toBe("Concentration");
+    expect(await ann.ack("effect:add", { id: nor.id, name: "Light", turns: null, hold: "Sustained" })).toEqual({ ok: true });
+    expect(await ann.ack("effect:add", { id: nor.id, name: "Fly", turns: null, hold: "Sustained" })).toMatchObject({ ok: false, error: expect.stringContaining("already has Sustained") });
+    expect(await ann.ack("effect:add", { id: nor.id, name: "Odd", turns: null, hold: "Nonsense" })).toEqual({ ok: true });
+    expect((await tokens(gm, t)).find(x => x.id === nor.id).effects.find((e: any) => e.name === "Odd").hold).toBeUndefined();
+  });
+
   it("a hold the table doesn't have is no hold", async () => {
     const { orc, nor, cast, on } = await holding();
     expect(await cast("Blessed", "Nonsense", [orc.id])).toEqual({ ok: true });

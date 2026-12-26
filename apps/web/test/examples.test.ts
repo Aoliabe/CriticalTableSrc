@@ -2,9 +2,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { gameLists, missingRolls, readSystemFile, withGame } from "@criticaltable/shared";
-import { stepAim, withOptions } from "../src/shared/sheet/action";
+import { stepAim, actionNumbers, withOptions } from "../src/shared/sheet/action";
 import { actionsInJson } from "../src/shared/sheet/actionLibrary";
-import { liveSheet, parseSheetJson, type JsonSheet } from "../src/shared/sheet/json";
+import { liveSheet, parseSheetJson, reworkAction, type JsonSheet } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
 
 const at = (name: string) => readFileSync(new URL(`../../../docs/examples/${name}`, import.meta.url), "utf8");
@@ -37,9 +37,10 @@ describe("docs/examples/dnd5e-system.json", () => {
   });
   it("names only effects and degrees it has", () => {
     const degrees = new Set(read.targets.degrees.map(d => d.name));
-    for (const e of raw.effects) for (const n of e.includes ?? []) expect(names, `${e.name} includes ${n}`).toContain(n);
+    for (const e of raw.effects) for (const n of e.includes ?? []) if (!n.includes("%")) expect(names, `${e.name} includes ${n}`).toContain(n);
     for (const x of raw.actions.library) {
-      if (x.action?.fields?.Effect) expect(names, x.label).toContain(x.action.fields.Effect);
+      const cures = x.action?.steps?.some((t: any) => t.remove === "%Effect");      // a cure names what it ends: effects or tags
+      for (const f of [x.action?.fields, ...(x.action?.options ?? []).map((o: any) => o.fields)]) if (f?.Effect && !cures) expect(names, x.label).toContain(f.Effect);
       for (const d of x.action?.degrees ?? []) { expect(names, x.label).toContain(d.effect); expect(degrees, x.label).toContain(d.degree); }
     }
   });
@@ -93,6 +94,48 @@ describe("the D&D 5e example sheets with their system", () => {
     expect(get(wizard, "Fire Bolt").action!.cost ?? []).toEqual([]);
     const five = read(at("dnd5e-wizard.json"), o => { o.sections[0].entries.find((e: any) => e.label === "Level").value = 5; });
     expect(get(five, "Cantrip dice").value).toBe(2);
+  });
+  it("every spell of the SRD casts, as it is and with each of its options", () => {
+    const spells = system.actions!.library!.filter(x => x.action?.kind === "Spell"), field = (n: string) => rules.kinds.find(k => k.name === "Spell")!.fields.find(f => f.name === n)!;
+    const listed = (n: string) => new Set(rules.lists.find(l => l.name === field(n).list)!.options.map(o => o.name));
+    const lists = ["Casting time", "Range", "School", "Slot", "Save"].map(n => [n, listed(n)] as const);
+    expect(spells).toHaveLength(319);
+    const raw = JSON.parse(at("dnd5e-system.json")).actions.library.filter((x: any) => x.action?.kind === "Spell");
+    // a section holds so many: a book for each fifty
+    const entries = raw.map(({ label, action: { kind: _, fields: cells, ...action } }: any) => ({ label, cells, action }));
+    const books = Array.from({ length: Math.ceil(raw.length / 50) }, (_, i) => read(at("dnd5e-wizard.json"), o => {
+      o.sections.push({ ...o.sections.find((s: any) => s.title === "Level 1"), title: "Every spell", entries: entries.slice(i * 50, i * 50 + 50) });
+    }));
+    const bookOf = (n: string) => books[Math.floor(raw.findIndex((x: any) => x.label === n) / 50)]!;
+    const spell = (n: string) => get(bookOf(n), n, "Every spell");
+    const castWith = (n: string, times: number[]) => { const e = spell(n); return withOptions(e.action!, times, { rules, rework: x => reworkAction(bookOf(n), [], e, x) }).action; };
+    for (const x of raw) {
+      const f = x.action.fields, a = spell(x.label).action!;
+      for (const [n, all] of lists) if (f[n] !== undefined) expect(all, `${x.label}: ${n}`).toContain(f[n]);
+      expect(/^Concentration/.test(f.Duration) ? "Concentration" : undefined, x.label).toBe(x.action.hold);
+      expect((a.cost ?? []).map(c => c.of), x.label).toEqual(f.Level ? [`Slot ${f.Level}`] : []);
+      expect(a.steps.length, x.label).toBeGreaterThanOrEqual(["Damage", "Hit damage", "Attack", "Healing", "Effect"].some(n => f[n]) ? 1 : 0);
+      const options = a.options ?? [];
+      for (const i of [-1, ...options.keys()]) {
+        const cast = castWith(x.label, options.map((o, k) => (k === i ? o.max ?? 1 : 0))), said = `${x.label} (${options[i]?.name ?? "as it is"}): ${JSON.stringify(cast.steps)}`;
+        for (const t of cast.steps) {
+          if (t.formula) expect(t.dice, said).toMatch(/\d/);
+          if (t.hitFormula) expect(t.hit, said).toMatch(/^[+-]\d+$/);
+          expect([t.dice, t.hit, t.extra, t.label, t.effect, t.remove].join(" "), said).not.toMatch(/NaN|%/);
+        }
+        if (options[i]?.name === "Higher slot") expect(cast.fields!.Slot, x.label).toBe("Slot 9");
+      }
+    }
+    const up = (n: string, k: number) => castWith(n, [k]);
+    // by the slot spent: half of it, or 5 more for each
+    expect(up("Spiritual Weapon", 0).steps[0]).toMatchObject({ hit: "+5", dice: "1d8+3", type: "force" });
+    expect(up("Spiritual Weapon", 2).steps[0]!.dice).toBe("2d8+3");
+    expect(up("Flame Blade", 2).steps[0]!.dice).toBe("4d6");
+    expect([up("Aid", 0), up("Aid", 1)].map(a => actionNumbers(a).Slot)).toEqual([2, 3]);
+    expect(up("Magic Weapon", 1).steps[0]).toMatchObject({ do: "effect", label: "Magic Weapon +2" });
+    expect(up("Lesser Restoration", 1).steps[0]).toMatchObject({ do: "effect", remove: "Blinded, Blindness" });
+    expect(up("Sunburst", 0)).toMatchObject({ steps: [{ dice: "12d6", effect: "Blindness" }], resist: { save: "Constitution save", onSuccess: "half", n: 13 } });
+    expect(spell("Scrying").action).toMatchObject({ steps: [], resist: { save: "Wisdom save", n: 13 } });
   });
   it("the dragon's bite does two types, and its legendary actions cost what they say", () => {
     const bite = get(dragon, "Bite").action!;

@@ -1009,7 +1009,7 @@
         {
           "label": "Fire Bolt",
           "from": "Fire Bolt",
-          "text": "You hurl a mote of fire at a creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 fire damage. A flammable object hit by this spell ignites if it isn't being worn or carried. This spell's damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10).",
+          "text": "You hurl a mote of fire at a creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 fire damage. A flammable object hit by this spell ignites if it isn't being worn or carried.\nThis spell's damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10).",
           "cells": {
             "School": "Evocation",
             "Casting time": "Action",
@@ -1101,11 +1101,11 @@
         {
           "label": "Magic Missile",
           "from": "Magic Missile",
-          "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
+          "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
           "cells": {
             "Level": 1,
-            "Slot": "Slot 1",
             "School": "Evocation",
+            "Slot": "Slot 1",
             "Casting time": "Action",
             "Range": "120 ft",
             "Components": "V, S",
@@ -1130,11 +1130,11 @@
         {
           "label": "Burning Hands",
           "from": "Burning Hands",
-          "text": "As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips. Each creature in a 15-foot cone must make a Dexterity saving throw. A creature takes 3d6 fire damage on a failed save, or half as much damage on a successful one. The fire ignites any flammable objects in the area that aren't being worn or carried. At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for each slot level above 1st.",
+          "text": "As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips. Each creature in a 15-foot cone must make a Dexterity saving throw. A creature takes 3d6 fire damage on a failed save, or half as much damage on a successful one.\nThe fire ignites any flammable objects in the area that aren't being worn or carried.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for each slot level above 1st.",
           "cells": {
             "Level": 1,
-            "Slot": "Slot 1",
             "School": "Evocation",
+            "Slot": "Slot 1",
             "Casting time": "Action",
             "Range": "Self",
             "Components": "V, S",
@@ -1160,11 +1160,11 @@
         {
           "label": "Shield",
           "from": "Shield",
-          "text": "An invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
+          "text": "Reaction, which you take when you are hit by an attack or targeted by the magic missile spell.\nAn invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
           "cells": {
             "Level": 1,
-            "Slot": "Slot 1",
             "School": "Abjuration",
+            "Slot": "Slot 1",
             "Casting time": "Reaction",
             "Range": "Self",
             "Components": "V, S",
@@ -1179,11 +1179,11 @@
           "text": "You touch a willing creature who isn't wearing armor, and a protective magical force surrounds it until the spell ends. The target's base AC becomes 13 + its Dexterity modifier. The spell ends if the target dons armor or if you dismiss the spell as an action.",
           "cells": {
             "Level": 1,
-            "Slot": "Slot 1",
             "School": "Abjuration",
+            "Slot": "Slot 1",
             "Casting time": "Action",
             "Range": "Touch",
-            "Components": "V, S, M",
+            "Components": "V, S, M (a piece of cured leather)",
             "Duration": "8 hours",
             "Effect": "Mage Armor",
             "Classes": "Sorcerer, Wizard"
@@ -1268,11 +1268,11 @@
         {
           "label": "Scorching Ray",
           "from": "Scorching Ray",
-          "text": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage. At Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd.",
+          "text": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several.\nMake a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd.",
           "cells": {
             "Level": 2,
-            "Slot": "Slot 2",
             "School": "Evocation",
+            "Slot": "Slot 2",
             "Casting time": "Action",
             "Range": "120 ft",
             "Components": "V, S",

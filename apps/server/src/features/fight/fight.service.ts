@@ -278,7 +278,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
   const limit = (n: number) => clampNumber(Math.round(n), -LIMITS.initiative, LIMITS.initiative, 0);
 
   // ---------------------------------------------------------------- effects
-  async function affect(seat: Seat, scene: Scene, t: Token, rawName: unknown, rawTurns: unknown): Promise<Said> {
+  async function affect(seat: Seat, scene: Scene, t: Token, rawName: unknown, rawTurns: unknown, hold?: string): Promise<Said> {
     if (!canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
     const name = nameLine(rawName, LIMITS.effectName);
     if (!name) throw invalid("Give the effect a name");
@@ -288,7 +288,7 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
     // the same one again: it starts over
     const others = (t.effects ?? []).filter(e => e.name.toLowerCase() !== name.toLowerCase());
     if (others.length >= LIMITS.effects) throw invalid("That's a lot of effects on one token");
-    const e: Effect = { id: crypto.randomUUID(), name, turns, by: personKey(seat.who), ...(until ? { until } : {}) };
+    const e: Effect = { id: crypto.randomUUID(), name, turns, by: personKey(seat.who), ...(until ? { until } : {}), ...(hold ? { hold } : {}) };
     if (turns !== null && scene.fight.turn === t.id) e.fresh = true;
     const book = playEffects((await scenes.table(seat.sessionId)).system), find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
     const given = withParams(undefined, [find(name)]);         // its parameters at their defaults (no action told it any)
@@ -548,9 +548,16 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
       for (const m of (await scenes.table(sessionId)).maps) for (const t of m.tokens.values()) await strip(sessionId, m, t, e => (!!e.area && ids.includes(e.area)) || (!!e.within && ids.includes(e.within)));
     },
 
-    async addEffect(from: Seat | null, id: unknown, name: unknown, turns: unknown): Promise<Said> {
+    /** `hold`: a hold of the table's (concentration) the token keeps something going with; past its most, the oldest ends, or it's refused. */
+    async addEffect(from: Seat | null, id: unknown, name: unknown, turns: unknown, hold?: unknown): Promise<Said> {
       const { seat, scene, token } = await tokenAt(from, id);
-      return affect(seat, scene, token, name, turns);
+      const by = typeof hold === "string" && hold ? holdNamed((await scenes.table(seat.sessionId)).system.holds, hold) : undefined;
+      if (by && canAddEffects(seat.role)) {
+        const had = (token.effects ?? []).filter(e => e.hold?.toLowerCase() === by.name.toLowerCase());
+        if (by.max && by.over === "refuse" && had.length >= by.max) throw invalid(`${nameOf(token)} already has ${by.name}: ${had.map(e => e.name).join(", ")}. End it first`);
+        await service.makeRoom(seat.sessionId, scene, token, by.name);
+      }
+      return affect(seat, scene, token, name, turns, by?.name);
     },
 
     async removeEffect(from: Seat | null, id: unknown, effect: unknown) {

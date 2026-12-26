@@ -659,10 +659,11 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const remove = cleanWords(raw.remove, LIMITS.effectName);
       if (remove.length && !canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
       // kept going by the roller (concentration, sustained): one more than the table lets it is refused, or ends the oldest
-      const hold = mayPay && (effects.length || area) ? holdNamed((await scenes.table(seat.sessionId)).system.holds, textOf(raw.hold)) : undefined;
+      // (a cast's hold needs neither: concentration on a spell that only does damage)
+      const hold = mayPay && (effects.length || area || CAST_ID.test(textOf(raw.cast))) ? holdNamed((await scenes.table(seat.sessionId)).system.holds, textOf(raw.hold)) : undefined;
       // a step of a cast: its effects are kept going with the other steps'
       const castId = CAST_ID.test(textOf(raw.cast)) && mayPay ? textOf(raw.cast) : undefined, going = castId ? roller!.effects?.find(e => e.id === castId && e.hold !== undefined) : undefined;
-      const joins = !!going && (effects.length > 0 || !!area) && going.hold!.toLowerCase() === (hold?.name ?? "").toLowerCase();
+      const joins = !!going && (effects.length > 0 || !!area || !!hold) && going.hold!.toLowerCase() === (hold?.name ?? "").toLowerCase();
       const cast = joins || (castId && !(await scenes.table(seat.sessionId)).maps.some(m => [...m.tokens.values()].some(t => t.effects?.some(e => e.id === castId)))) ? castId : undefined;
       if (!joins && hold?.max && hold.over === "refuse") {
         const had = (roller!.effects ?? []).filter(e => e.hold?.toLowerCase() === hold.name.toLowerCase());
@@ -760,7 +761,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const label = nameLine(raw.label, 90);
       // a critical's own effects cost the roller nothing when it crits nobody
       if (crits) selves.push(...critSelves.filter(x => !selves.includes(x)));
-      const held = mayPay && (costs.length || selves.length || hold || joins) ? await pay(seat.sessionId, scene, roller!, key, costs, selves, crits ? effects : effects.filter(e => !e.crit), label || effects[0]?.name || "", area?.id, hold, cast, joins) : undefined;
+      // a hold with nothing put on lasts what the action says
+      const said = textOf(raw.lasts).trim().toLowerCase(), holding: RollEffect[] = hold && !effects.length && said ? [{ name: "", ...(isUntil(said) ? { turns: null, until: said } : { turns: turnsOf(said, dice => roll(dice).total) }) }] : [];
+      const held = mayPay && (costs.length || selves.length || hold || joins) ? await pay(seat.sessionId, scene, roller!, key, costs, selves, holding.length ? holding : crits ? effects : effects.filter(e => !e.crit), label || effects[0]?.name || "", area?.id, hold, cast, joins) : undefined;
       if (held && effects.length) targeted = { ...targeted, held };
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const body = noDamage ? label || "—"
