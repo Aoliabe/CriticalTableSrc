@@ -56,6 +56,7 @@ Changes to the MySQL schema, in the order they were made. Run them in order. The
 | `051_sheet_shadows.sql` | Table `character_sheet_shadows` | A character's file in another format (a Roll20 export), as a table's rules converted it: saved when its owner opens it at a table or converts it in My characters; deleted with the file |
 | `052_session_macros.sql` | Table `session_macros` | Each person's macros at each table (`GET/POST /api/session-macros/:sessionId`, `/order`, `PATCH`/`DELETE …/:macroId`); `shared`: see 053 |
 | `053_shared_macros.sql` | Column `session_macros.for_kinds` | Macros with `shared` = 1 are the table's: everyone who plays uses them, those who run it change them; `for_kinds` ("pc,npc"): the kinds of token they're offered to |
+| `054_hidden_macros.sql` | Table `session_macro_hidden` | The shared macros each person keeps out of their own bar (`POST /api/session-macros/:sessionId/:macroId/hidden`) |
 
 No tables changed, but what's in them did (2026-11-25): `session_scenes.settings` also holds `system` (the game's rules for criticals:
 Game master panel → System) with `system.measures` (`unit` and `diagonals` of all the table's grids; without it, those of the map the

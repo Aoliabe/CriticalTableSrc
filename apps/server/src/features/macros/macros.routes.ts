@@ -18,6 +18,16 @@ export function macroRoutes({ macros }: { macros: MacroService }) {
     res.json({ macros: await macros.order(paramOf(req, "sessionId"), identify(req), bodyOf(req).ids) });
   }, "Could not save the macro"));
 
+  /** `macros`: a system file's, shared with the table; those whose name it has already stay as they are. */
+  r.post("/session-macros/:sessionId/system", route(async (req, res) => {
+    res.json({ macros: await macros.fromSystem(paramOf(req, "sessionId"), identify(req), bodyOf(req).macros) });
+  }, "Could not save the macro"));
+
+  /** A shared one out of your own bar (`hidden`), or back. */
+  r.post("/session-macros/:sessionId/:macroId/hidden", route(async (req, res) => {
+    res.json({ macros: await macros.hide(paramOf(req, "sessionId"), identify(req), paramOf(req, "macroId"), bodyOf(req).hidden === true) });
+  }, "Could not save the macro"));
+
   r.patch("/session-macros/:sessionId/:macroId", route(async (req, res) => {
     res.json({ macros: await macros.change(paramOf(req, "sessionId"), identify(req), paramOf(req, "macroId"), bodyOf(req)) });
   }, "Could not save the macro"));

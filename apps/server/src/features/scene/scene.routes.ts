@@ -7,11 +7,12 @@ import type { SendFile } from "../../core/files";
 import { bodyOf, fileRoute, identify, paramOf, requireAuth, route } from "../../core/http";
 import type { Access } from "../sessions/access";
 import type { ResourceService } from "../resources/resources.service";
+import type { MacroService } from "../macros/macros.service";
 import type { SceneService } from "./scene.service";
 
-type Needs = { scene: SceneService; sendFile: SendFile; access: Access; resources: ResourceService };
+type Needs = { scene: SceneService; sendFile: SendFile; access: Access; resources: ResourceService; macros: MacroService };
 
-export function sceneRoutes({ scene, sendFile, access, resources }: Needs) {
+export function sceneRoutes({ scene, sendFile, access, resources, macros }: Needs) {
   const r = Router();
   r.get("/session-asset/:sessionId/:assetId", fileRoute(async (req, res) => {
     await sendFile(res, await scene.fileOf(paramOf(req, "sessionId"), identify(req), paramOf(req, "assetId")), { allowPdf: true });
@@ -27,7 +28,7 @@ export function sceneRoutes({ scene, sendFile, access, resources }: Needs) {
 
   /**
    * `text`: a system file the table plays by from now on (as the System tab loads one: its rules, effects, converters and
-   * resources take the table's place). `model` ({asset, title}): a JSON sheet every kind of token starts from.
+   * resources take the table's place, its macros are added). `model` ({asset, title}): a JSON sheet every kind of token starts from.
    */
   r.post("/session-system/:sessionId", requireAuth, route(async (req, res) => {
     const sessionId = paramOf(req, "sessionId"), who = identify(req), { text, title, model } = bodyOf(req);
@@ -48,6 +49,7 @@ export function sceneRoutes({ scene, sendFile, access, resources }: Needs) {
         const list = await resources.list(sessionId, who);
         await resources.save(sessionId, who, matchResources(list, file.resources, file.given.resources).slice(0, LIMITS.resources));
       }
+      if (file.macros?.length) await macros.fromSystem(sessionId, who, file.macros);
     } else await scene.choose(seat, { system: { ...now, models } });
     const after = await scene.system(sessionId);
     res.json({ name: after.name, sheet: after.models.pc?.title ?? null });

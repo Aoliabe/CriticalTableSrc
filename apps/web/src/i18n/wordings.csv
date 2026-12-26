@@ -1372,6 +1372,8 @@ systems.part.holds,Held by the caster,Mantido por quem usa
 systems.part.converters,Sheet converters,Conversores de ficha
 systems.part.actions,Actions (spells and powers),Ações (magias e poderes)
 systems.part.models,Model sheets,Fichas modelo
+systems.part.macros,Macros,Macros
+systems.macrosNote,Macros are added. Those with a name the table already has stay out.,As macros são adicionadas. Ficam de fora as que têm um nome que a mesa já usa.
 sheetStd.title,Sheets,Fichas
 sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha
 sheetStd.drop,"Drop a .json or .txt file here, or click to choose one","Solte um arquivo .json ou .txt aqui, ou clique para escolher um"
@@ -1528,7 +1530,8 @@ sheets.takeMod,Take {name} off,Tirar {name}
 sheets.addFromSystem,From the system…,Do sistema…
 sheets.addFromSystem.hint,"A saved action of this kind (System → Actions). It follows changes made there; what you type here wins.","Uma ação salva deste tipo (Sistema → Ações). Segue as mudanças feitas lá; o que você digitar aqui vale mais."
 sheets.newEntry,New,Novo
-sheets.notes,Notes,Anotações
+sheets.notes,Notes,Notas
+sheets.notesHint,"About the character: its story, where things came from, what's next.","Sobre o personagem: história, de onde veio cada coisa, o que vem a seguir."
 sheets.fieldLabel,Name,Nome
 sheets.fieldValue,Value,Valor
 sheets.fieldMax,Most,Máximo
@@ -2743,6 +2746,7 @@ systemShop.openTitle,Open a system,Abrir um sistema
 systemShop.shelfHint,Systems people shared from the workshop.,Sistemas compartilhados na oficina.
 systemShop.shelfEmpty,No systems on the shelf yet.,Nenhum sistema na estante ainda.
 systemShop.modelsHint,"Carried inside the system file. New characters start on them, emptied.","Vão dentro do arquivo do sistema. Personagens novos começam nelas, vazias."
+systemShop.macrosHint,Shared with everyone who plays at a table that loads this system.,Compartilhadas com todos que jogam em uma mesa que carregar este sistema.
 systemShop.fromShelf,From the sheet shelf,Da estante de fichas
 systemShop.use,Use,Usar
 systemShop.addModel,Add model sheet,Adicionar ficha modelo
@@ -2800,8 +2804,11 @@ convert.loading,Loading your tables…,Carregando suas mesas…
 macros.macros,Macros,Macros
 macros.macro,Macro,Macro
 macros.new,New macro,Nova macro
-macros.changeThem,"Change macros: click one","Alterar macros: clique em uma"
+macros.changeThem,"Change or hide macros: click one","Alterar ou esconder macros: clique em uma"
 macros.change,Change {name},Alterar {name}
+macros.hide,Hide {name},Esconder {name}
+macros.show,Show {name},Mostrar {name}
+macros.nameTaken,Another macro has that name.,Outra macro já tem esse nome.
 macros.icon,Icon,Ícone
 macros.color,Color,Cor
 macros.lines,"Chat lines, one per row (up to {n})","Linhas do chat, uma por linha (até {n})"
@@ -2825,7 +2832,6 @@ workshop.layout.everyTab,Every tab,Todas as abas
 workshop.layout.newTab,New tab…,Nova aba…
 workshop.layout.tabName,Tab name,Nome da aba
 workshop.layout.tabName.hint,"The same name as another tab makes them one.","O mesmo nome de outra aba junta as duas."
-workshop.layout.oneTab,Tabs show once there are two.,As abas aparecem quando houver duas.
 workshop.layout.tabs,Tabs,Abas
 workshop.layout.noTabs,Click a section to put it on a tab.,Clique numa seção para colocá-la numa aba.
 macros.hintAsk,"?{Question|default} or ?{Question|A|B|C}: asked first. @target: the marked targets.","?{Pergunta|padrão} ou ?{Pergunta|A|B|C}: pergunta antes. @target: os alvos marcados."

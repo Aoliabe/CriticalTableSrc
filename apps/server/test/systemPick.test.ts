@@ -7,6 +7,7 @@ useServer();
 const file = JSON.stringify({
   format: "criticaltable-system", version: 1, name: "Pulp", rolls: { die: 6, count: 2 },
   resources: [{ name: "Grit", color: "#112233", kind: "value" }], effects: [{ name: "Dazed" }],
+  macros: [{ name: "Grit roll", lines: ["/r 2d6+%Grit"] }],
 });
 
 describe("Manage → System", () => {
@@ -19,6 +20,7 @@ describe("Manage → System", () => {
     expect((await told).system).toMatchObject({ name: "Pulp", rolls: { die: 6, count: 2 }, effects: [{ name: "Dazed" }] });
     const res = await ann.ask("resources:list", { session_id: t }, "resources:data");
     expect(res.resources.map((x: any) => x.name)).toEqual(["Grit"]);
+    expect((await ann.http("GET", `/api/session-macros/${t}`)).body).toMatchObject({ macros: [{ name: "Grit roll", shared: true }] });
 
     const s = await gm.http("POST", `/api/session-system/${t}`, { model: { asset: 5, title: "Hero.json" } });
     expect(s).toMatchObject({ status: 200, body: { name: "Pulp", sheet: "Hero.json" } });

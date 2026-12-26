@@ -183,6 +183,23 @@ describe("importing some sections of a system", () => {
   });
 });
 
+describe("macros in a system file", () => {
+  const file = systemFile("Mine", DEFAULT_SYSTEM, [], [], [
+    { name: "Init", icon: "", color: "#AA0000", lines: ["/r 1d20+%Init"], for: ["pc"] },
+    { name: "init", icon: "", color: null, lines: ["again"] },
+    { name: "Nothing", icon: "", color: null, lines: [" "] },
+    { name: "Long", icon: "", color: null, lines: ["x".repeat(501)] },
+  ]);
+  it("keeps those that work, each name once, and reads them back as a part to tick", () => {
+    expect(file.macros).toEqual([{ name: "Init", icon: "", color: "#aa0000", lines: ["/r 1d20+%Init"], for: ["pc"] }]);
+    const read = readSystemFile(JSON.stringify(file))!;
+    expect(read.macros).toEqual(file.macros);
+    expect(partsOf(read)).toContain("macros");
+    expect(onlyParts(read, ["rolls"]).macros).toEqual([]);
+    expect("macros" in systemFile("Mine", DEFAULT_SYSTEM, [])).toBe(false);
+  });
+});
+
 describe("model sheets in a system file", () => {
   const sheet = { format: "criticaltable-sheet", name: "Hero", sections: [] };
   const file = systemFile("Mine", DEFAULT_SYSTEM, [], [

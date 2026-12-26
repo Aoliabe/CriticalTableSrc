@@ -84,6 +84,36 @@ describe("macros", () => {
     await expect.poll(() => told.length).toBe(6);
   });
 
+  it("a system file's are shared with the table, leaving those it has by name; only those who run it load them", async () => {
+    const gm = await user("gm"), t = await table(gm), ann = await member(gm, t, "player");
+    await ann.enter(t);
+    await gm.http("POST", url(t), { ...draft, shared: true });
+    const macros = [{ ...draft, name: "HIT", lines: ["other"] }, { name: "Init", lines: ["/r 1d20"], for: ["pc"] }, { name: "init", lines: ["again"] }, { name: "Empty", lines: [] }];
+    expect((await ann.http("POST", url(t, "/system"), { macros })).status).toBe(403);
+    const told = ann.next("macros:changed");
+    expect((await gm.http("POST", url(t, "/system"), { macros })).status).toBe(200);
+    await told;
+    const got = ((await ann.http("GET", url(t))).body as any).macros;
+    expect(got).toEqual([expect.objectContaining({ name: "Hit", shared: true }), { id: expect.any(Number), name: "Init", icon: "", color: null, lines: ["/r 1d20"], shared: true, for: ["pc"] }]);
+    await gm.http("POST", url(t, "/system"), { macros: Array.from({ length: 30 }, (_, i) => ({ name: `S${i}`, lines: ["x"] })) });
+    expect(await names(gm, t)).toHaveLength(30);
+  });
+
+  it("a shared one is hidden from one's own bar alone, and put back", async () => {
+    const gm = await user("gm"), t = await table(gm), ann = await member(gm, t, "player"), other = await table(gm);
+    await ann.enter(t);
+    const { id } = ((await gm.http("POST", url(t), { ...draft, shared: true })).body as any).macros[0], hidden = (r: any) => r.body.macros.map((m: any) => m.hidden);
+    const own = ((await gm.http("POST", url(t), draft)).body as any).macros[0].id;
+    expect(hidden(await ann.http("POST", url(t, `/${id}/hidden`), { hidden: true }))).toEqual([true]);
+    expect(hidden(await ann.http("POST", url(t, `/${id}/hidden`), { hidden: true }))).toEqual([true]);
+    expect(hidden(await gm.http("GET", url(t)))).toEqual([undefined, undefined]);
+    expect((await ann.http("POST", url(t, `/${own}/hidden`), { hidden: true })).status).toBe(404);
+    expect((await gm.http("POST", url(other, `/${id}/hidden`), { hidden: true })).status).toBe(404);
+    expect(hidden(await ann.http("POST", url(t, `/${id}/hidden`), { hidden: false }))).toEqual([undefined]);
+    await ann.http("POST", url(t, `/${id}/hidden`), { hidden: true });
+    expect((await gm.http("DELETE", url(t, `/${id}`))).status).toBe(200);
+  });
+
   it("are 30 shared at most", async () => {
     const gm = await user("gm"), t = await table(gm);
     for (let i = 0; i < 30; i++) expect((await gm.http("POST", url(t), { ...draft, shared: true })).status).toBe(200);

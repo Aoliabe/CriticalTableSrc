@@ -318,3 +318,28 @@
 .effect-trigger-save { display: flex; gap: 6px; } .effect-trigger-save > * { flex: 1 1 0; min-width: 0; box-sizing: border-box; }
 .effect-trigger > * { min-width: 0; box-sizing: border-box; }
 .effect-trigger input:disabled { opacity: .5; }
+
+/* Macros: the bar above the chat box, the window that changes one, and the system workshop's Macros tab. */
+.macro-bar { display: flex; flex-wrap: wrap; gap: 4px; max-height: 84px; overflow-y: auto; }
+.macro-button { display: inline-flex; align-items: center; gap: 4px; max-width: 150px; min-height: 26px; padding: 2px 8px; background: #222; border: 1px solid #555; border-radius: 6px; color: #ddd; font: inherit; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.macro-button:hover:not(:disabled), .macro-button.on { background: #333; color: #fff; }
+.macro-button:disabled { opacity: 0.5; cursor: default; }
+.macro-bar.changing .macro-button:not(.macro-tool) { border-style: dashed; }
+.macro-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.macro-tool { color: #aaa; }
+.macro-button.shared { background: #2b2205; }
+.macro-button.out { opacity: 0.45; text-decoration: line-through; }
+.macro-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; margin-bottom: 8px; }
+.macro-editor .macro-share label { flex-direction: row; align-items: center; gap: 6px; }
+.macro-share input { accent-color: #a67c00; }
+.macro-editor { max-width: 460px; }
+.macro-editor label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.macro-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: monospace; }
+.macro-editor .drawer-hint { margin: 8px 0; }
+.macro-looks { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.macro-looks .macro-name { flex: 1; min-width: 0; }
+.macro-looks .macro-name input { width: 100%; box-sizing: border-box; }
+.macro-looks .macro-icon { width: 56px; box-sizing: border-box; text-align: center; }
+.macro-looks input[type="color"] { width: 44px; height: 32px; padding: 2px; }
+.macro-editor-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.macro-editor-actions .macro-save { margin-left: auto; }

@@ -4,6 +4,7 @@
 import { LIMITS } from "./limits";
 import { DEFAULT_SYSTEM, bestOf, cleanConverters, cleanHolds, cleanSystem, cleanTableEffects, holdNamed, type Hold, type SheetConverter, type System, type TableEffect } from "./system";
 import { hasActionRules } from "./actionRules";
+import { cleanSystemMacros, type SystemMacro } from "./macros";
 import { TOKEN_KINDS, someKinds, type Resource, type ResourceDraft, type TokenKind } from "./tokens";
 
 export const SYSTEM_FORMAT = "criticaltable-system";
@@ -31,6 +32,8 @@ export type SystemFile = {
   holds?: System["holds"];
   /** what actions are in this game, when it says (older files: none) */
   actions?: System["actions"];
+  /** the macros shared with the table, when it has some */
+  macros?: SystemMacro[];
 };
 /**
  * What a file read in actually said, as it said it: only the sections and fields this version knows, and only those the file has.
@@ -44,7 +47,7 @@ export type SystemGiven = {
 export type ReadSystem = SystemFile & { given: SystemGiven };
 
 /** The parts a file may have: a file without `format` is taken when it has one of them. */
-const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "holds", "turns", "converters", "models", "actions"] as const;
+const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "holds", "turns", "converters", "models", "actions", "macros"] as const;
 const SECTIONS = ["rolls", "criticals", "measures", "targets", "turns"] as const;
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const pick = (from: Record<string, unknown>, known: object) => Object.fromEntries(Object.keys(known).filter(k => k in from).map(k => [k, from[k]]));
@@ -83,9 +86,9 @@ export function cleanSystemModels(raw: unknown): SystemModel[] {
   return out;
 }
 
-/** What's kept of a table in its file (`models`: its model sheets, read from where they're kept). */
-export function systemFile(name: string, system: System, resources: (Resource | ResourceDraft)[], models: SystemModel[] = []): SystemFile {
-  const sheets = cleanSystemModels(models);
+/** What's kept of a table in its file (`models`: its model sheets, read from where they're kept; `macros`: those shared with it). */
+export function systemFile(name: string, system: System, resources: (Resource | ResourceDraft)[], models: SystemModel[] = [], macros: SystemMacro[] = []): SystemFile {
+  const sheets = cleanSystemModels(models), shared = cleanSystemMacros(macros);
   return {
     format: SYSTEM_FORMAT, version: 1, name: line(name, LIMITS.systemName),
     rolls: system.rolls, criticals: system.criticals, measures: system.measures,
@@ -94,6 +97,7 @@ export function systemFile(name: string, system: System, resources: (Resource | 
     ...(system.converters.length ? { converters: system.converters } : {}),
     ...(sheets.length ? { models: sheets } : {}),
     ...(hasActionRules(system.actions) ? { actions: system.actions } : {}),
+    ...(shared.length ? { macros: shared } : {}),
   };
 }
 
@@ -127,7 +131,7 @@ export function readSystemFile(text: string, fileName = ""): ReadSystem | null {
   if (!marked && (raw.format !== undefined || !PARTS.some(k => k in raw))) return null;
   const name = line(raw.name, LIMITS.systemName) || line(fileName.replace(/\.(json|txt)$/i, ""), LIMITS.systemName);
   const system = cleanSystem({ ...raw, name });
-  return { ...systemFile(name, system, cleanResources(raw.resources), cleanSystemModels(raw.models)), given: givenOf(raw) };
+  return { ...systemFile(name, system, cleanResources(raw.resources), cleanSystemModels(raw.models), cleanSystemMacros(raw.macros)), given: givenOf(raw) };
 }
 
 /**
@@ -204,7 +208,7 @@ export function systemOf(file: SystemFile & { given?: SystemGiven }, table: Syst
 }
 
 /** The sections a system file may bring, in the System tab's order. */
-export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "holds", "converters", "models", "actions"] as const;
+export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "holds", "converters", "models", "actions", "macros"] as const;
 export type SystemPart = (typeof SYSTEM_PARTS)[number];
 
 /** The sections `file` really has: those it wrote, and the lists that aren't empty. */
@@ -215,6 +219,7 @@ export function partsOf(file: ReadSystem): SystemPart[] {
     : p === "holds" ? (file.holds?.length ?? 0) > 0
     : p === "converters" ? (file.converters?.length ?? 0) > 0
     : p === "models" ? (file.models?.length ?? 0) > 0
+    : p === "macros" ? (file.macros?.length ?? 0) > 0
     : p === "actions" ? !!file.actions && hasActionRules(file.actions)
     : !!file.given[p] && Object.keys(file.given[p]!).length > 0);
 }
@@ -232,5 +237,6 @@ export function onlyParts(file: ReadSystem, keep: Iterable<SystemPart>): ReadSys
     converters: k.has("converters") ? file.converters : [],
     models: k.has("models") ? file.models : [],
     actions: k.has("actions") ? file.actions : undefined,
+    macros: k.has("macros") ? file.macros : [],
   };
 }

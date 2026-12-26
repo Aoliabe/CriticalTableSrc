@@ -1546,31 +1546,10 @@ body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: 
 .chat-total.fumble::after { content: " \B7  " attr(data-natural); font-size: 0.5em; color: #ff6b6b; }
 
 /* your macros, above the chat box (chat/MacroBar) */
-.macro-bar { display: flex; flex-wrap: wrap; gap: 4px; max-height: 84px; overflow-y: auto; }
-.macro-button { display: inline-flex; align-items: center; gap: 4px; max-width: 150px; min-height: 26px; padding: 2px 8px; background: #222; border: 1px solid #555; border-radius: 6px; color: #ddd; font: inherit; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.macro-button:hover:not(:disabled), .macro-button.on { background: #333; color: #fff; }
-.macro-button:disabled { opacity: 0.5; cursor: default; }
-.macro-bar.changing .macro-button:not(.macro-tool) { border-style: dashed; }
-.macro-tool { color: #aaa; }
-.macro-button.shared { background: #2b2205; }
-.macro-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; margin-bottom: 8px; }
-.macro-editor .macro-share label { flex-direction: row; align-items: center; gap: 6px; }
-.macro-share input { accent-color: #a67c00; }
 .macro-ask { max-width: 340px; }
 .macro-ask form { display: flex; flex-direction: column; gap: 10px; }
 .macro-ask label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
 .macro-ask input, .macro-ask select { width: 100%; box-sizing: border-box; margin: 0; }
-.macro-editor { max-width: 460px; }
-.macro-editor label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
-.macro-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: monospace; }
-.macro-editor .drawer-hint { margin: 8px 0; }
-.macro-looks { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
-.macro-looks .macro-name { flex: 1; min-width: 0; }
-.macro-looks .macro-name input { width: 100%; box-sizing: border-box; }
-.macro-looks .macro-icon { width: 56px; box-sizing: border-box; text-align: center; }
-.macro-looks input[type="color"] { width: 44px; height: 32px; padding: 2px; }
-.macro-editor-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.macro-editor-actions .macro-save { margin-left: auto; }
 
 .chat-composer { display: flex; flex-direction: column; gap: 6px; }
 .chat-input { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; font-family: inherit; }
@@ -2041,7 +2020,7 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .chat-dice-line .chat-roll-parts { display: inline-flex; gap: 2px; vertical-align: middle; }
 .chat-dice-line .chat-die { min-width: 18px; height: 18px; padding: 0 3px; }
 .chat-dice-line b { color: #ddd; }
-.chat-dice-line ~ strong:not(:empty)::before { content: "· "; color: #888; font-weight: normal; }
+.chat-dice-line ~ strong:not(:empty)::before { content: "\00b7  "; color: #888; font-weight: normal; }
 .chat-hits.waiting { opacity: 0.7; }
 .chat-hits-effects { margin: 2px 0; color: #ccc; font-size: 0.9em; }
 .chat-hits-save { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }

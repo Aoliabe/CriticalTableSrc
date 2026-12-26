@@ -105,7 +105,6 @@ function TabOf({ section, draft, change }: { section: DraftSection } & Pick<Prop
                  onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { dropped.current = true; e.currentTarget.blur(); } }} />
         </div>
       )}
-      {tabs.length === 1 && !draft.notes.trim() && <p className="layout-note">{t("workshop.layout.oneTab")}</p>}
     </>
   );
 }

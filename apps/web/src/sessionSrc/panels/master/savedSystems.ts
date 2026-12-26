@@ -1,6 +1,7 @@
 // savedSystems.ts — a table's rules as a file (packages/shared systemFile.ts): kept in the master's Google Drive or OneDrive under
 // the name they gave it, downloaded, or read from a file dropped, picked from the library, the clouds or a link, and set on the table.
-import { LIMITS, TOKEN_KINDS, matchResources, systemFile, systemOf, withEffects, type ReadSystem, type SheetModels, type SystemFile, type SystemModel } from "@criticaltable/shared";
+import { LIMITS, TOKEN_KINDS, matchResources, systemFile, systemOf, withEffects, type Macro, type ReadSystem, type SheetModels, type SystemFile, type SystemModel } from "@criticaltable/shared";
+import { api } from "../../../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../../../shared/cloudSave";
 import { libText } from "../../../shared/libCache";
 import { myLibrary } from "../../../shared/library";
@@ -28,8 +29,13 @@ export async function modelsInFile(models: SheetModels): Promise<SystemModel[]> 
   return out;
 }
 
-/** The table's rules as they are now, under `name`, with its model sheets inside. */
-const current = async (name: string) => { const s = table.getState(); return systemFile(name, s.system, s.resources, await modelsInFile(s.system.models)); };
+const macrosUrl = () => `/api/session-macros/${encodeURIComponent(table.getState().sessionId)}`;
+
+/** The table's rules as they are now, under `name`, with its model sheets and shared macros inside. */
+async function current(name: string) {
+  const s = table.getState(), { macros } = await api.get<{ macros: Macro[] }>(macrosUrl());
+  return systemFile(name, s.system, s.resources, await modelsInFile(s.system.models), macros.filter(m => m.shared));
+}
 
 /** A model sheet the file carries, in the master's cloud: the one there of the same name when it's the same sheet. Null: no cloud. */
 async function keptModel(m: SystemModel): Promise<number | null> {
@@ -80,7 +86,7 @@ export async function exportSystem(rawName: string) {
  * The table plays by `file` from now on: the rules it has (those it leaves out stay as they are) and its name. `replace`: its
  * resources, effects, holds and converters, when it has any, take the place of the table's; else they're added (one of the same name
  * takes the file's). Resources of the same name keep their values on tokens. Its model sheets are kept in the master's cloud and
- * used for the kinds they're for; false when there's no cloud to keep them in (the rest is loaded).
+ * used for the kinds they're for. Its macros are shared with the table, but for those whose name it has already. False when there's no cloud to keep them in (the rest is loaded).
  */
 export async function applySystem(file: ReadSystem, replace = true): Promise<boolean> {
   const s = table.getState();
@@ -93,5 +99,6 @@ export async function applySystem(file: ReadSystem, replace = true): Promise<boo
     await saveResources([...kept, ...matchResources(s.resources, file.resources, file.given.resources)].slice(0, LIMITS.resources));
   }
   if (file.effects.length) await setEffects(replace ? file.effects : withEffects(s.system.effects, file.effects));
+  if (file.macros?.length) await api.post(`${macrosUrl()}/system`, { macros: file.macros });
   return models !== null;
 }

@@ -8,6 +8,7 @@ import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, note
 import { changesText } from "../../shared/sheet/changes";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import type { SheetTabs } from "./SheetTabs";
+import { SheetNotes } from "./SheetNotes";
 import { ModsEdit, type ModRules } from "./Mods";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
@@ -110,12 +111,7 @@ export function SheetForm({ sheet, name, save, rules, tabs }: { sheet: EditedShe
           </section>
         );
       })}
-      {tabs.notes && (
-        <section className="json-section">
-          <h3>{tr("sheets.notes")}</h3>
-          <Field area className="json-notes-edit" value={sheet.notes ?? ""} commit={v => void save(notesChange(v))} />
-        </section>
-      )}
+      {tabs.notes && <SheetNotes value={sheet.notes ?? ""} put={v => void save(notesChange(v))} />}
     </div>
   );
 }

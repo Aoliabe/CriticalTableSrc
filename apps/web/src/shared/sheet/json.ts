@@ -130,6 +130,8 @@ export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addab
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[];
   /** only while it's in play, never written: what it doesn't list and the system says how to roll (`withMissing`) */ missing?: JsonEntry[] };
 
+/** The longest a sheet's notes may be. */
+export const SHEET_NOTES = 20000;
 const LIMIT = { sections: 50, entries: 300, text: 2000, about: 4000, label: 80, roll: 60, parts: 12, part: 24, formula: 300, fields: 20, field: 24, options: 20, option: 40, cell: 200 };
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 
@@ -236,7 +238,7 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   if (!name) throw new Error('The sheet needs a "name"');
   const sheet: JsonSheet = { name, sections }, sheetLook = cleanSheetLook(raw.look);
   settle(sheet);
-  return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, 20000) ? { notes: str(raw.notes, 20000) } : {}) };
+  return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, SHEET_NOTES) ? { notes: str(raw.notes, SHEET_NOTES) } : {}) };
 }
 
 /** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */

@@ -10,7 +10,7 @@ import { Modal } from "../ui/Modal";
 import { useAction } from "../ui/useAction";
 import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
-import { FIELD_TYPES, type JsonSheet } from "../shared/sheet/json";
+import { FIELD_TYPES, SHEET_NOTES, type JsonSheet } from "../shared/sheet/json";
 import {
   ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, ofKind, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
   startEntry, type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftField, type DraftPart, type DraftSection, type EntryType, type Field,
@@ -70,7 +70,7 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin, saved }
         ))}
         <AddSection add={b => change(d => ({ ...d, sections: [...d.sections, sectionBlock(b, { ...words, title: b === "empty" ? "" : t(`workshop.block.${b}`) })] }))} />
         <label className="workshop-notes">{t("workshop.notes")}
-          <textarea className="session-input-text" rows={3} maxLength={20000} value={draft.notes} onChange={e => change(d => ({ ...d, notes: e.target.value }))} />
+          <textarea className="session-input-text" rows={8} maxLength={SHEET_NOTES} value={draft.notes} onChange={e => change(d => ({ ...d, notes: e.target.value }))} />
         </label>
       </div>
       <Preview draft={draft} rules={draft.rules ? rules.data : null} />

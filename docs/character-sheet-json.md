@@ -48,7 +48,7 @@ masters and players alike; each character writes its own values on that same fil
 | `name` | yes | The character's name (also the token's name when it has none). |
 | `system` | no | The game, shown next to the name. |
 | `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4 per row, default 2) or table `fields` (below). `"tab": "Combat"` puts it on that tab (below). `"addable": true` marks a section where players add and remove entries at the table: once any section is marked, only those can; with none marked, all can. |
-| `notes` | no | Free text at the end. |
+| `notes` | no | Notes about the character, at the end: up to 20,000 characters. A Roll20 character's notes come here. |
 
 Each entry:
 
@@ -77,7 +77,7 @@ Each entry:
 | `cells` | In a section with `fields`, what the entry has in each: `{ "Peso": 2, "Equipado": true }`. |
 | `parts` | What a total is made of, e.g. a skill: `[{ "label": "DEX", "of": "Dexterity" }, { "label": "½ level", "value": 8 }, { "label": "trained", "value": 6, "check": true, "on": true }]`. Each part has a `label` and either `of` (another entry's label: its `value`, or its `roll`) or a number `value`, which may be a formula (`"=floor(%Nível/2)"`, `"+%{Forma Selvagem}"`); `check` makes it a box, counted only when `on`. The entry's `roll` is the sum, worked out again whenever a part changes. Up to 12 parts. |
 
-**Tabs:** sections with the same `tab` (up to 24 characters) share one, in the order they first appear. A section without a `tab` is seen on all of them, and the `notes` get their own at the end. With no `tab` anywhere, the sheet is one page, as before. The search box looks through every tab at once: names, descriptions, sources and cells. In the sheet workshop, open Layout and click a section to choose its **Tab** (or make a new one); with *Whole sheet* chosen under *Change*, rename the tabs and put them in order. The Builder has a Tab box on each section too.
+**Tabs:** sections with the same `tab` (up to 24 characters) share one, in the order they first appear. A section without a `tab` is seen on all of them, and the `notes` get their own at the end, as a large text to write in. With no `tab` anywhere, the sheet is one page, as before. The search box looks through every tab at once: names, descriptions, sources and cells. In the sheet workshop, open Layout and click a section to choose its **Tab** (or make a new one); with *Whole sheet* chosen under *Change*, rename the tabs and put them in order. The Builder has a Tab box on each section too.
 
 **Passives:** an entry with a `passive` changes the sheet's other numbers while it counts. The numbers stay as they're written: the sheet shows the result, and hovering it tells where it comes from.
 ```json
@@ -166,8 +166,8 @@ Picked at the table, not in the file: extra damage parts, the attribute the dama
 the resource it hits, and targets and areas.
 
 **Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, fill in
-table cells, add entries to a section (an attack in a section that has attacks), remove them, and write in the notes. Labels
-and cells are also typed in place on the sheet; add and remove follow the sections' `addable`. The changes are kept
+table cells, add entries to a section (an attack in a section that has attacks), remove them, and write in the notes. Labels,
+cells and the notes are also typed in place on the sheet; add and remove follow the sections' `addable`. The changes are kept
 for that character apart from the file (as typed PDF fields are), so the file stays as it came and a new export read
 again keeps them; they are matched by section title and label.
 

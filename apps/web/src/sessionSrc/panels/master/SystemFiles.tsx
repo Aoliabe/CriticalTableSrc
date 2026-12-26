@@ -75,6 +75,7 @@ function LoadDialog({ file, from, busy, onCancel, onLoad }: { file: ReadSystem; 
     : p === "converters" ? (file.converters ?? []).map(c => c.name).join(", ")
     : p === "models" ? (file.models ?? []).map(m => m.title).join(", ")
     : p === "actions" ? (file.actions?.kinds ?? []).map(k => k.name).join(", ")
+    : p === "macros" ? (file.macros ?? []).map(m => m.name).join(", ")
     : "";
   return (
     <Modal label={t("systems.load")} onClose={onCancel} className="modal-content system-load-dialog">
@@ -98,6 +99,7 @@ function LoadDialog({ file, from, busy, onCancel, onLoad }: { file: ReadSystem; 
         </div>
       )}
       {ticked.has("resources") && <small className="system-load-note">{t("systems.resourcesNote")}</small>}
+      {ticked.has("macros") && <small className="system-load-note">{t("systems.macrosNote")}</small>}
       <div className="modal-actions">
         <button type="button" className="grey-button" onClick={onCancel}>{t("common.cancel")}</button>
         <button type="button" className="gold-button" disabled={busy || (has.length > 0 && !ticked.size)} onClick={() => onLoad([...ticked], replace)}>{t("systems.import")}</button>

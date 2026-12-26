@@ -67,8 +67,10 @@ sheet goes in by its name, anything else as it was rolled.
 
 Those who run the table can share a macro with it (up to 30), with everyone or only for characters, NPCs or monsters: tick "Shared
 with the table" in its window. Everyone who plays sees it, after their own, and it takes their own token's numbers; only those who run
-the table change it. One for some kinds of token shows when the token in use is of that kind; those who run the table see them all while
+the table change it. A player can hide one from their own bar: ✎, then click it; again brings it back. One for some kinds of token shows when the token in use is of that kind; those who run the table see them all while
 no token is selected.
+
+A system file can bring shared macros ([system file](system-file.md#macros)): loading it adds those whose names the table doesn't have yet.
 
 | In a line | Becomes |
 |---|---|

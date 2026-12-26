@@ -103,7 +103,8 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .je-gone.armed { color: #fff; background: #a33; }
 .json-form input.je-source { width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 4px; }
 .json-form textarea.je-text { display: block; width: 100%; box-sizing: border-box; min-height: 5em; margin: 4px 0 2px; resize: vertical; }
-.json-form textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; min-height: 10em; resize: vertical; }
+/* the character's notes, written in place: a large text that grows with what's in it */
+textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; min-height: 24em; field-sizing: content; resize: vertical; white-space: pre-wrap; padding: 6px 8px; line-height: 1.45; text-align: left; }
 .json-add { margin-top: 2px; }
 .json-add-from { width: auto; max-width: 16em; padding: 2px 6px; }
 /* the bookmark: kept on the token card */

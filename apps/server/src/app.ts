@@ -284,7 +284,7 @@ export function createServerApp({
   app.use("/api", libraryRoutes({ library, sendFile }));
   app.use("/api", characterRoutes({ characters, sendFile }));
   app.use("/api", joiningRoutes({ joining }));
-  app.use("/api", sceneRoutes({ scene, sendFile, access, resources }));
+  app.use("/api", sceneRoutes({ scene, sendFile, access, resources, macros }));
   app.use("/api", noteRoutes({ notes }));
   app.use("/api", macroRoutes({ macros }));
   app.use("/api", handoutRoutes({ handouts }));

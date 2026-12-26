@@ -1,4 +1,5 @@
-// macros.repository.ts — the macros of each table (session_macros, 052 and 053): each person's own, and the table's shared ones.
+// macros.repository.ts — the macros of each table (session_macros, 052 and 053): each person's own, and the table's shared ones, which
+// each person may hide from their own bar (session_macro_hidden, 054).
 import { someKinds, type Macro, type MacroDraft } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 
@@ -7,7 +8,7 @@ const toMacro = (r: any): Macro => {
   return {
     id: r.macro_id, name: r.name, icon: r.icon, color: r.color ?? null,
     lines: typeof r.macro_lines === "string" ? JSON.parse(r.macro_lines) : r.macro_lines,
-    ...(r.shared ? { shared: true as const } : {}), ...(kinds ? { for: kinds } : {}),
+    ...(r.shared ? { shared: true as const } : {}), ...(kinds ? { for: kinds } : {}), ...(r.shared && r.hidden ? { hidden: true as const } : {}),
   };
 };
 /** Whose list: a person's own (their key), or the table's shared one (null). */
@@ -26,6 +27,15 @@ export const createMacroRepository = (db: Db) => {
     async list(sessionId: string, owner: MacroOwner): Promise<Macro[]> {
       const [where, args] = listOf(sessionId, owner);
       return (await db.rows(`SELECT macro_id, name, icon, color, macro_lines, shared, for_kinds FROM session_macros WHERE ${where} ORDER BY sort_order, macro_id`, args)).map(toMacro);
+    },
+    /** The table's, in their order, with those `person` hid marked. */
+    async sharedFor(sessionId: string, person: string): Promise<Macro[]> {
+      return (await db.rows(`SELECT m.macro_id, m.name, m.icon, m.color, m.macro_lines, m.shared, m.for_kinds, h.macro_id IS NOT NULL AS hidden
+        FROM session_macros m LEFT JOIN session_macro_hidden h ON h.macro_id = m.macro_id AND h.person_key = ?
+        WHERE m.session_id = ? AND m.shared = 1 ORDER BY m.sort_order, m.macro_id`, [person, sessionId])).map(toMacro);
+    },
+    async hide(id: number, person: string, hidden: boolean) {
+      await db.run(hidden ? "INSERT IGNORE INTO session_macro_hidden (macro_id, person_key) VALUES (?, ?)" : "DELETE FROM session_macro_hidden WHERE macro_id = ? AND person_key = ?", [id, person]);
     },
     /** At the end of its list. `by`: who makes it. */
     async add(sessionId: string, by: string, m: MacroDraft) {

@@ -1,6 +1,6 @@
 // macros.service.ts — the macros at a table: a person's own, which only they see, change and use, and the table's, which everyone who
 // plays uses and those who run it change. What a line does is checked when it's sent, like anything typed in the chat.
-import { MACROS, personKey, plays, runsTable, someKinds, type Identity, type Macro, type MacroDraft } from "@criticaltable/shared";
+import { MACROS, cleanSystemMacros, personKey, plays, runsTable, someKinds, type Identity, type Macro, type MacroDraft } from "@criticaltable/shared";
 import { idOf, nameLine, oneLine } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
@@ -31,7 +31,7 @@ export function createMacroService({ repo, access, live }: MacroNeeds) {
   }
   type Seat = Awaited<ReturnType<typeof seat>>;
   /** Their own, then the table's. */
-  const all = async ({ sessionId, me }: Seat) => [...await repo.list(sessionId, me), ...await repo.list(sessionId, null)];
+  const all = async ({ sessionId, me }: Seat) => [...await repo.list(sessionId, me), ...await repo.sharedFor(sessionId, me)];
   /** The one they ask to change: their own, or the table's when they run it. */
   async function changeable(s: Seat, rawId: unknown): Promise<Macro> {
     const id = idOf(rawId), m = id ? (await all(s)).find(x => x.id === id) : undefined;
@@ -54,6 +54,25 @@ export function createMacroService({ repo, access, live }: MacroNeeds) {
       await room(s, !!draft.shared);
       await repo.add(sessionId, s.me, draft);
       if (draft.shared) tell(s);
+      return all(s);
+    },
+
+    /** Shares a system file's with the table: only those whose name it doesn't have, while there's room. */
+    async fromSystem(sessionId: string, who: Identity, raw: unknown): Promise<Macro[]> {
+      const s = await seat(sessionId, who);
+      if (!s.runs) throw forbidden(NOT_YOURS);
+      const have = await repo.list(sessionId, null), names = new Set(have.map(m => m.name.toLowerCase()));
+      const missing = cleanSystemMacros(raw).filter(m => !names.has(m.name.toLowerCase())).slice(0, Math.max(0, MACROS.shared - have.length));
+      for (const m of missing) await repo.add(sessionId, s.me, { ...m, shared: true });
+      if (missing.length) tell(s);
+      return all(s);
+    },
+
+    /** For them alone: the others keep it in their bars. */
+    async hide(sessionId: string, who: Identity, rawId: unknown, hidden: boolean): Promise<Macro[]> {
+      const s = await seat(sessionId, who), id = idOf(rawId);
+      if (!id || !(await repo.list(sessionId, null)).some(m => m.id === id)) throw notFound("That macro is gone");
+      await repo.hide(id, s.me, hidden);
       return all(s);
     },
 

@@ -103,10 +103,10 @@ export function libraryNamed(library: readonly LibraryAction[] | undefined, name
 export const libraryOfKind = (library: readonly LibraryAction[] | undefined, kind: string | undefined) =>
   !kind ? [] : (library ?? []).filter(x => typeof x.action.kind === "string" && nameKey(x.action.kind) === nameKey(kind));
 
-/** The notes as they're kept: pieces, and nulls for the pieces no longer needed. */
+/** The notes as they're kept: pieces, and nulls for the pieces no longer needed. All erased, the first is "": not the file's again. */
 export function notesChange(text: string): Record<string, SheetValue | null> {
   const out: Record<string, SheetValue | null> = {};
-  for (let i = 0; i < NOTES_PIECES; i++) out[`notes|${i}`] = text.slice(i * NOTES_PIECE, (i + 1) * NOTES_PIECE) || null;
+  for (let i = 0; i < NOTES_PIECES; i++) out[`notes|${i}`] = text.slice(i * NOTES_PIECE, (i + 1) * NOTES_PIECE) || (i ? null : "");
   return out;
 }
 

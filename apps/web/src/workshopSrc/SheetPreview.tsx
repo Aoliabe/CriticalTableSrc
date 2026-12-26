@@ -8,6 +8,7 @@ import { AttackNotes, changesNote, partsText, wrongText } from "../ui/sheets/Jso
 import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../ui/sheets/Looked";
 import { useSheetTabs } from "../ui/sheets/SheetTabs";
+import { SheetNotes } from "../ui/sheets/SheetNotes";
 
 /** What the Layout tab adds to a section: to be picked, dragged, resized (`inside`: what it draws in it). */
 export type Frame = (i: number) => HTMLAttributes<HTMLElement> & { inside?: ReactNode };
@@ -19,7 +20,7 @@ export function SheetPreview({ sheet: read, rules, frame, at }: { sheet: JsonShe
   const sheet = useMemo(() => liveSheet(withEdits(read, {}, rules), []).sheet, [read, rules]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
-  const tabs = useSheetTabs(sheet, { find: !frame }), tabAt = at === undefined ? undefined : sheet.sections[at]?.tab;
+  const tabs = useSheetTabs(sheet, { find: !frame, writing: true }), tabAt = at === undefined ? undefined : sheet.sections[at]?.tab;
   useEffect(() => { if (tabAt) tabs.go(tabAt); }, [at, tabAt]);
   return (
     <div {...sheetDrawn(sheet)}>
@@ -63,7 +64,7 @@ export function SheetPreview({ sheet: read, rules, frame, at }: { sheet: JsonShe
           </section>
         );
       })}
-      {sheet.notes && tabs.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {tabs.notes && <SheetNotes value={sheet.notes ?? ""} drawn={sectionDrawn(sheet, undefined, true)} />}
       </Sections>
     </div>
   );

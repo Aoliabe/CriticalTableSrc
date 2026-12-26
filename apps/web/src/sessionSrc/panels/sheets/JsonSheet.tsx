@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
-import { fromLibraryChange, libraryOfKind, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
+import { fromLibraryChange, libraryOfKind, notesChange, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, allAttacks, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
 import { ModsEdit } from "../../../ui/sheets/Mods";
 import { formulaLike } from "../../../shared/sheet/formula";
@@ -16,6 +16,7 @@ import { takesMods } from "../../../shared/sheet/mods";
 import { SheetList, SheetTable, cellText, fieldTag, opens as hasMore, type TableRow } from "../../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../../ui/sheets/Looked";
 import { useSheetTabs } from "../../../ui/sheets/SheetTabs";
+import { SheetNotes } from "../../../ui/sheets/SheetNotes";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
@@ -127,7 +128,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
 
   const may = c.mine || c.manager || c.controls;
   const editing = writing && (c.controlled ? c.manager : may);
-  const tabs = useSheetTabs(sheet, { id: `${c.id}/${asset}`, writing: editing });
+  const tabs = useSheetTabs(sheet, { id: `${c.id}/${asset}`, writing: may });
   if (error) return <p className="sheet-locked">{error.message}</p>;
   if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;
   const roll = (r: Rollable) => { rollFromSheet(c.name, r, token, luck); if (r.kind !== "damage") rolled(); };
@@ -235,7 +236,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           </section>
         );
       })}
-      {sheet.notes && tabs.notes && <section {...sectionDrawn(view, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {tabs.notes && (may || sheet.notes) && <SheetNotes value={sheet.notes ?? ""} drawn={sectionDrawn(view, undefined, true)} put={may ? v => void save(notesChange(v)) : undefined} />}
       </Sections>
     </div>
   );

@@ -36,6 +36,9 @@ describe("JSON sheets: parts and a character's changes", () => {
     expect(jsonRollables(s).find(r => r.label === "Arco" && r.kind === "attack")?.roll).toBe("1d20+4");
     expect(s.notes).toBe("new notes");
   });
+  it("erased notes stay erased", () => {
+    expect(withEdits({ ...sheet, notes: "from the file" }, notesChange("")).notes ?? "").toBe("");
+  });
   it("leaves a roll that isn't dice out", () => {
     const s = withEdits(sheet, { "Ataques/Adaga|roll": "lots" });
     expect(s.sections[2].entries[0].roll).toBeUndefined();

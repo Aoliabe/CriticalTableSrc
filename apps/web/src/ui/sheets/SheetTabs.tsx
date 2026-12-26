@@ -43,7 +43,7 @@ export type SheetTabs = {
 /** The tab each sheet was left on, until the page is reloaded. */
 const left = new Map<string | number, string>();
 
-/** `id`: what the tab is remembered by when the sheet is closed. `writing`: the notes show even while empty. `find`: with the box. */
+/** `id`: what the tab is remembered by when the sheet is closed. `writing`: whoever sees it may write its notes, so they show even while empty. `find`: with the box. */
 export function useSheetTabs(sheet: Sheet | null, { id, writing = false, find = true }: { id?: string | number; writing?: boolean; find?: boolean } = {}): SheetTabs {
   const [tab, setTab] = useState(() => (id === undefined ? "" : left.get(id) ?? "")), [typed, setTyped] = useState("");
   const notesTab = tr("sheets.notes"), tabs = sheet ? tabsOf(sheet, writing || sheet.notes ? notesTab : undefined) : [];

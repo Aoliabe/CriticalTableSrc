@@ -1,6 +1,6 @@
 # System files
 
-A system file holds a table's rules: how its dice are rolled, what a critical does, how distances are measured, its resources and its effects. Save one from **Game master panel → System → Saved systems**, build one with no table at all in the **System workshop** (Profile → Create), or write your own, and load it on any table: drop it there, or pick it from your library, Google Drive, OneDrive or a link. The workshop's shelf lists the systems people shared, to clone.
+A system file holds a table's rules: how its dice are rolled, what a critical does, how distances are measured, its resources, its effects and its shared macros. Save one from **Game master panel → System → Saved systems**, build one with no table at all in the **System workshop** (Profile → Create), or write your own, and load it on any table: drop it there, or pick it from your library, Google Drive, OneDrive or a link. The workshop's shelf lists the systems people shared, to clone.
 
 It is JSON. The file may end in `.json` or `.txt`, up to 4 MB (its converters, model sheets and library of actions are inside it).
 
@@ -31,7 +31,7 @@ New to it? [Building a game, step by step](guide-building-a-game.md) builds a D&
 }
 ```
 
-A file holds every rule the System tab edits: Rolls (with players on targets, defense and saving throws), Damage, Criticals, Measuring, Turns, Resources and Effects, and the sheets' converters and model sheets. **Export** (or Save) writes all of them.
+A file holds every rule the System tab edits: Rolls (with players on targets, defense and saving throws), Damage, Criticals, Measuring, Turns, Resources and Effects, the sheets' converters and model sheets, and the table's shared macros. **Export** (or Save) writes all of them.
 
 ## Loading a file: only what it has changes
 
@@ -41,7 +41,9 @@ Every part, and every field in a part, is optional. Loading a file changes only 
 - **A newer file** (with rules this version doesn't know yet) loads fine too: the fields it knows are taken, the others are ignored. `version` isn't checked.
 - **A small file** written by hand can change one thing only, like `{ "targets": { "save": "none" } }` or a list of effects.
 
-When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models, Actions); the parts left unticked stay as they are.
+When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models, Actions, Macros); the parts left unticked stay as they are.
+
+Macros are only added: one whose name the table already has is left as it is, so loading a file again never undoes the master's changes.
 
 A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources`, `effects` or `actions`; one with another `format` (an effects file, say) isn't a system file.
 
@@ -359,3 +361,16 @@ Tormenta20 ([docs/examples/tormenta20-actions.json](examples/tormenta20-actions.
 ## models
 
 The model sheets new characters start on (`+ Empty sheet` when adding a token): a list of `{ "title", "for", "sheet" }`. `sheet` is a whole JSON sheet (`"format": "criticaltable-sheet"`, see [character sheet JSON](character-sheet-json.md)), already emptied; `for` lists the kinds of token it's for (`"pc"`, `"npc"`, `"monster"`), each kind taken by the first model that names it. A table that loads them keeps them in its master's cloud.
+
+## macros
+
+Buttons shared with everyone who plays at the table (up to 30, each name once). The master can change or remove them there; see [macros](dice.md#macros) for what a line may hold. In the System workshop: the Macros tab.
+
+```json
+"macros": [
+  { "name": "Initiative", "icon": "⚡", "lines": ["/r 1d20+%Initiative"] },
+  { "name": "Horde attack", "color": "#e53935", "lines": ["/r 4d20"], "for": ["monster"] }
+]
+```
+
+`name` and `lines` (1 to 10) are needed; `icon` and `color` are optional. `for` lists the kinds of token it shows for (`"pc"`, `"npc"`, `"monster"`); without it, all.

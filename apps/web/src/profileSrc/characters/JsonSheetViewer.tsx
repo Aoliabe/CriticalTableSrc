@@ -9,12 +9,13 @@ import { api } from "../../shared/api";
 import { libText } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
 import { SHEET_FORMAT, isOff, liveSheet, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
-import { turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
+import { notesChange, turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../../ui/Modal";
 import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
 import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
+import { SheetNotes } from "../../ui/sheets/SheetNotes";
 import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
 import { ConvertFile } from "./ConvertFile";
@@ -72,7 +73,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
   };
   const sheet = useMemo(() => (read && "sheet" in read && values ? withEdits(read.sheet, values) : null), [read, values]);
   const [writing, setWriting] = useState(false);
-  const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing });
+  const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing: true });
 
   const [asText, setAsText] = useState(false), from = read && "sheet" in read ? read.from : undefined;
 
@@ -152,7 +153,7 @@ function SheetView({ sheet: written, save, tabs }: { sheet: EditedSheet; save: (
           </section>
         );
       })}
-      {sheet.notes && tabs.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {tabs.notes && <SheetNotes value={sheet.notes ?? ""} drawn={sectionDrawn(sheet, undefined, true)} put={v => void save(notesChange(v))} />}
       </Sections>
     </div>
   );

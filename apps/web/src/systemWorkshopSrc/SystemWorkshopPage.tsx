@@ -2,7 +2,7 @@
 // the System tab's parts as tabs (the same sections a table shows, on a draft), and the shelf of systems others made public.
 // What's being made is kept in this browser until it's saved as a system file (with its converters and model sheets inside).
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SystemModel } from "@criticaltable/shared";
+import type { SystemMacro, SystemModel } from "@criticaltable/shared";
 import { useT } from "../i18n/i18n";
 import { ProfilePicture } from "../profileSrc/ProfilePicture";
 import type { Me } from "../profileSrc/account/AccountPanel";
@@ -30,6 +30,7 @@ import { LIMITS, otherName } from "@criticaltable/shared";
 import { NO_ORIGIN, emptyDraft, fromFile, keptDraft, type Draft, type Origin } from "./draft";
 import { useDraftSystem } from "./draftSystem";
 import { downloadSystem, myJsonFiles, readLibrarySystem, saveSystemFile } from "./files";
+import { Macros } from "./Macros";
 import { Models } from "./Models";
 import { Shelf } from "./Shelf";
 
@@ -52,11 +53,11 @@ export function SystemWorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="system-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "tokens", "shelf"] as const;
+const TABS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "tokens", "macros", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = {
   basics: "gm.sysBasics", sheets: "systemShop.tab.sheets", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth",
-  effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", tokens: "gm.tokens", shelf: "workshop.tab.shelf",
+  effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", tokens: "gm.tokens", macros: "macros.macros", shelf: "workshop.tab.shelf",
 };
 
 /** `from`: the name of the file it was opened from, to say so when the system inside has another. */
@@ -142,6 +143,7 @@ function Workshop({ me }: { me: Me }) {
         <section {...pane("actions")}><ActionsSection /></section>
         <section {...pane("resources")}><ResourceEditor /></section>
         <section {...pane("tokens")}><TokensSection /></section>
+        <section {...pane("macros")}><Macros macros={state.draft.macros} set={(macros: SystemMacro[]) => change(d => ({ ...d, macros }))} /></section>
       </SystemProvider>
       <section {...pane("shelf")}>
         <Shelf edit={(d, o) => load(d, o)} />
