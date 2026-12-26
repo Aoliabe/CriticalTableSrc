@@ -42,6 +42,12 @@ export type Beyond20Roll = Omit<OutsideRoll, "rolls"> & {
   later?: Beyond20Row[];
 };
 
+/** Who a message is about: a roll says only the name there, and the whole character in what was asked; HP and conditions say it all there. */
+const aboutOf = (m: Loose): Loose => {
+  const asked = obj(obj(m.request).character), told = obj(m.character);
+  return !told.name ? asked : asked.name === told.name ? { ...asked, ...told } : told;
+};
+
 /** Null: there's nothing in it to show. */
 export function fromBeyond20(message: unknown): Beyond20Roll | null {
   const m = obj(message), q = obj(m.request);
@@ -77,7 +83,7 @@ export function fromBeyond20(message: unknown): Beyond20Roll | null {
   // its damage left for another message (Beyond20's "roll damage" off, or only the roll to hit was clicked)
   const later = decides && !damaged ? list(q.damages).flatMap((d, i): Beyond20Row[] => extra("damage", d, list(q["damage-types"])[i], i)) : [];
 
-  const hidden = Number(m.whisper) === HIDE_NAMES, title = words(m.title || q.name, 50).replace(/\s*\([+-]?\d+\)$/, ""), who = words(obj(m.character).name);
+  const hidden = Number(m.whisper) === HIDE_NAMES, title = words(m.title || q.name, 50).replace(/\s*\([+-]?\d+\)$/, ""), who = words(aboutOf(m).name);
   for (const [name, value] of list(m.roll_info).map(list)) if (/save|\bdc\b/i.test(String(name))) notes.unshift(`${words(name)}: ${words(value, 60)}`);
   const rolls = rows.filter((r): r is Beyond20Row => !!r);
   if (!rolls.length && !title && !notes.length) return null;
@@ -94,9 +100,8 @@ const NOBODY = ["spell", "item", "source", "feat"];
 
 /** The character (or monster) a message is about, in the table's own form; null: it's about none. */
 export function characterOf(message: unknown): OutsideCharacter | null {
-  const m = obj(message), c = obj(m.character ?? obj(m.request).character), name = words(c.name);
-  if (!name || NOBODY.includes(String(c.type).toLowerCase())) return null;
-  const about = obj(obj(m.request).character).name === c.name ? { ...obj(obj(m.request).character), ...c } : c;
+  const about = aboutOf(obj(message)), name = words(about.name);
+  if (!name || NOBODY.includes(String(about.type).toLowerCase())) return null;
   const numbers: Record<string, number> = {}, put = (n: string, v: unknown) => { const x = number(v); if (n && x !== undefined) numbers[n.toLowerCase()] = x; };
   put("ac", about.ac); put("level", about.level); put("speed", about.speed); put("proficiency", about.proficiency);
   const abilities = list(about.abilities).map(list).filter(a => a.length >= 3).slice(0, 6);

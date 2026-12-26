@@ -1,5 +1,5 @@
 // Rolls from the Beyond20 extension, as its API describes them, in the table's own form.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { DEFAULT_SYSTEM, readSystemFile, type Resource, type System } from "@criticaltable/shared";
 import { characterOf, fromBeyond20, tableDice } from "../src/sessionSrc/store/beyond20";
@@ -9,9 +9,11 @@ import { conditionChanges, effectFor, resourcesOf } from "../src/sessionSrc/stor
 import { saidOf } from "../src/sessionSrc/store/outside";
 
 const d20 = (total: number, more: object = {}) => ({ formula: "1d20 + 7", parts: [], total, type: "to-hit", "critical-limit": 20, ...more });
+// as the extension (2.21.0) sends it: a roll's `character` is only the name, and the whole of it is in `request`
+const AENAN = { type: "Character", id: 77, name: "Aenan", ac: 17, hp: 31, "max-hp": 44, "temp-hp": 0, conditions: [], exhaustion: 0 };
 const message = (more: object = {}, request: object = {}) => ({
-  action: "rendered-roll", rendered: "fallback", title: "Longsword (+7)", character: { name: "Aenan" }, whisper: 0, roll_info: [], attack_rolls: [d20(12)],
-  damage_rolls: [["Slashing", { formula: "1d8 + 4", total: 9 }, 1]], request: { type: "attack", name: "Longsword", advantage: 0, ...request }, ...more });
+  action: "rendered-roll", rendered: "fallback", title: "Longsword (+7)", character: "Aenan", whisper: 0, roll_info: [], attack_rolls: [d20(12)],
+  damage_rolls: [["Slashing", { formula: "1d8 + 4", total: 9 }, 1]], request: { type: "attack", name: "Longsword", advantage: 0, character: AENAN, ...request }, ...more });
 
 describe("Beyond20", () => {
   it("formulas become the table's, or none", () => {
@@ -83,6 +85,13 @@ describe("what else Beyond20 tells of a roll", () => {
     expect(characterOf({ character: { type: "Monster", name: "Goblin", hp: 7 } })).toMatchObject({ monster: true, hp: 7, maxHp: 7 });
     for (const no of [null, {}, { character: { type: "spell", name: "Fireball" } }]) expect(characterOf(no)).toBeNull();
   });
+  it("a roll tells of its character, and of a monster whose name is hidden from the others", () => {
+    expect(characterOf(message())).toMatchObject({ key: "77", name: "Aenan", hp: 31, maxHp: 44, numbers: { ac: 17 } });
+    expect(characterOf(message({ character: "???", whisper: 3 }, { character: { type: "Monster", name: "Goblin", hp: 7 } }))).toMatchObject({ name: "Goblin", monster: true });
+    // a spell's own page: nobody rolls it
+    const page = message({ title: "Fireball", character: "Fireball" }, { character: { type: "Spell", name: "Fireball" } });
+    expect([characterOf(page), fromBeyond20(page)!.name]).toEqual([null, undefined]);
+  });
 });
 
 describe("on the targets marked at the table", () => {
@@ -151,5 +160,34 @@ describe("a character's token", () => {
     expect(namedToken("aénan", [t("1", "Aenan"), t("2", "Aenan the Second")])?.id).toBe("1");
     expect(namedToken("Goblin", [t("1", "Goblin"), t("2", "Goblin")])).toBeUndefined();
     expect(namedToken("Ann", [t("1", "Annabel")])).toBeUndefined();
+  });
+});
+
+describe("the characters heard", () => {
+  it("are still known after a reload, at their own table; monsters aren't", async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const load = async (sessionId: string) => {
+      vi.resetModules();
+      const { table } = await import("../src/sessionSrc/store/tableStore"), all = await import("../src/sessionSrc/store/integrations");
+      table.setState({ sessionId });
+      all.atTable();
+      return { ...all, names: () => Object.values(all.integrations.getState().characters).map(c => c.name) };
+    };
+    try {
+      const first = await load("one");
+      first.meet({ key: "77", name: "Aenan", hp: 31, numbers: { ac: 17 } });
+      first.meet({ key: "g", name: "Goblin", monster: true });
+      first.meet({ key: "77", name: "Aenan", hp: 20 });
+      expect(first.names().sort()).toEqual(["Aenan", "Goblin"]);
+      const again = await load("one");
+      expect(again.integrations.getState().characters).toEqual({ 77: { key: "77", name: "Aenan", hp: 20, numbers: { ac: 17 }, at: expect.any(Number) } });
+      // only the last ones heard: D&D Beyond's ids are numbers, which an object puts in their own order
+      const now = vi.spyOn(Date, "now");
+      for (let i = 0; i < 25; i++) { now.mockReturnValue(9e12 + i); again.meet({ key: String(500 - i), name: `Hero ${i}` }); }
+      now.mockRestore();
+      expect((await load("one")).names().sort()).toEqual(Array.from({ length: 20 }, (_, i) => `Hero ${i + 5}`).sort());
+      expect((await load("two")).names()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
   });
 });

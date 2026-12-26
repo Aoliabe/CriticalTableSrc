@@ -30,6 +30,7 @@ Mark the targets first: point at a token and press **T**, or use the target butt
 **Hit points and conditions**
 
 - Changed on D&D Beyond, they change on the token with the character's name. Another token can be chosen in **Integrations**. You need to be able to edit it.
+- A character shows up in **Integrations** after its first roll or change of hit points, and stays there when the page is reloaded (monsters don't).
 - **Add token**, there, makes one for a character that has none, with its hit points, armor class and speed. Its picture isn't brought: D&D Beyond doesn't let other sites use it.
 - It's one way: damage taken at the table isn't sent to D&D Beyond. Enter it there too, or the next change there (or opening the sheet) puts the old number back on the token.
 - Turn order isn't read yet.

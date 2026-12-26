@@ -33,7 +33,8 @@ async function onMarked(d: Beyond20Roll, who: OutsideCharacter | null): Promise<
   // damage that comes after its roll to hit isn't for those it missed
   const missed = d.part === "damage" ? missedBy(messages, myKey, labelOf(d, elsewhere)) : [], left = marked.filter(id => !missed.includes(id));
   if (!left.length) { toast(tr("chat.missedAll")); return true; }
-  const roller = who ? tokenOf(who)?.id : undefined, on = onTargets(d, { system, resources, targets: left, words: { elsewhere, critical: tr("chat.critical") }, ...(roller ? { roller } : {}) });
+  // names hidden there (no title came): its token isn't told either
+  const roller = who && d.title ? tokenOf(who)?.id : undefined, on = onTargets(d, { system, resources, targets: left, words: { elsewhere, critical: tr("chat.critical") }, ...(roller ? { roller } : {}) });
   if (!on) return false;
   if (d.note && !d.secret) await say(saidOf({ ...d, rolls: [] }));
   if ("ask" in on) { setTargets(left); aim(on.ask); openChat(true); return true; }

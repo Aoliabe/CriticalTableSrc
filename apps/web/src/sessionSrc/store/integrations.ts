@@ -1,5 +1,5 @@
 // integrations.ts — what this browser knows of the programs beside the table (Beyond20): on or off, whether it's here, the characters it
-// told us about, and which token stands for each. Only on this screen; the choices stay in the browser.
+// told us about, and which token stands for each. Only on this screen; the choices and the characters stay in the browser.
 import { createStore } from "zustand/vanilla";
 import { mayEdit, table } from "./tableStore";
 import type { Token } from "@criticaltable/shared";
@@ -17,6 +17,8 @@ export type OutsideCharacter = {
   numbers?: Record<string, number>;
   /** what's told of it in words: its class and level, its abilities */
   about?: string;
+  /** when it was last heard */
+  at?: number;
 };
 type State = {
   on: boolean;
@@ -36,6 +38,12 @@ const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, 
 export const integrations = createStore<State>(() => ({ on: read(ON) !== false, here: false, characters: {}, links: {} }));
 
 let heard: Heard = {}, of = "";
+/** Characters remembered on a reload: the last ones heard. Monsters aren't: they'd pile up, and rolling tells of them again. */
+const KEPT = 20;
+const keptOf = (all: Record<string, OutsideCharacter>) => Object.values(all).filter(c => !c.monster).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, KEPT);
+const savedCharacters = (list: unknown) => Object.fromEntries((Array.isArray(list) ? list as OutsideCharacter[] : [])
+  .filter(c => typeof c?.key === "string" && typeof c.name === "string").map(c => [c.key, c]));
+
 /** The table's own part, read once its id is known (never while something is being drawn: it changes the store). */
 export function atTable() {
   const id = table.getState().sessionId ?? "";
@@ -43,9 +51,9 @@ export function atTable() {
   of = id;
   const saved = read(OF(id));
   heard = saved?.heard && typeof saved.heard === "object" ? saved.heard : {};
-  integrations.setState({ links: saved?.links && typeof saved.links === "object" ? saved.links : {} });
+  integrations.setState(s => ({ links: saved?.links && typeof saved.links === "object" ? saved.links : {}, characters: { ...savedCharacters(saved?.characters), ...s.characters } }));
 }
-const save = () => { if (of) keep(OF(of), { links: integrations.getState().links, heard }); };
+const save = () => { const { links, characters } = integrations.getState(); if (of) keep(OF(of), { links, heard, characters: keptOf(characters) }); };
 
 export const heardOf = (key: string) => { atTable(); return heard[key] ?? {}; };
 export function hear(key: string, what: Heard[string]) { atTable(); heard = { ...heard, [key]: { ...heard[key], ...what } }; save(); }
@@ -63,7 +71,8 @@ export function linkToken(key: string, token: string | null) {
 /** What's new of a character is added to what was known. */
 export function meet(c: OutsideCharacter) {
   atTable();
-  integrations.setState(s => ({ characters: { ...s.characters, [c.key]: { ...s.characters[c.key], ...c, numbers: { ...s.characters[c.key]?.numbers, ...c.numbers } } } }));
+  integrations.setState(({ characters }) => ({ characters: { ...characters, [c.key]: { ...characters[c.key], ...c, at: Date.now(), numbers: { ...characters[c.key]?.numbers, ...c.numbers } } } }));
+  save();
 }
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();

@@ -2816,3 +2816,4 @@ workshop.layout.noTabs,Click a section to put it on a tab.,Clique numa seção p
 macros.hintAsk,"?{Question|default} or ?{Question|A|B|C}: asked first. @target: the marked targets.","?{Pergunta|padrão} ou ?{Pergunta|A|B|C}: pergunta antes. @target: os alvos marcados."
 macros.targetNoName,A marked target has no name. Give it one first.,Um alvo marcado está sem nome. Dê antes um nome a ele.
 macros.noTargets,Mark a target first: point at a token and press T.,Marque antes um alvo: aponte para um token e aperte T.
+integrations.noCharacters,Roll or change HP on D&D Beyond to see your character here.,Role ou mude os PV no D&D Beyond para ver seu personagem aqui.

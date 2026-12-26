@@ -30,6 +30,7 @@ export function Integrations() {
           </ol>
         )}
         {!light && <p className="drawer-hint">{tr("integrations.targets")}</p>}
+        {here && !known.length && <p className="drawer-hint">{tr("integrations.noCharacters")}</p>}
         {known.length > 0 && <>
           <h4 className="drawer-pane-title">{tr("sheets.characters")}</h4>
           <p className="drawer-hint">{tr("integrations.characters")}</p>
