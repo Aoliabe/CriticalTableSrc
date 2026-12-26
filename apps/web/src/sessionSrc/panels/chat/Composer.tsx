@@ -1,14 +1,16 @@
 // Composer.tsx — where you write. Enter sends, Shift+Enter makes a new line. "/r 1d20+5" rolls dice (on the server); the /r button
 // starts a roll or rolls what you've typed; with the eye shut, only those who run the table see it (like "/gm"). While you write commands and @names, Tab takes the suggestion (arrows choose).
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, rollemGroups, handlesOf, seesHidden } from "@criticaltable/shared";
+import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, readAttack, readAttackName, readName, readNames, rollemGroups, handlesOf, seesHidden, type Handle } from "@criticaltable/shared";
 import diceIcon from "../../../../assets/diceIcon.png";
 import attackIcon from "../../../../assets/attackIcon.png";
 import attackWaitIcon from "../../../../assets/attackWaitIcon.png";
+import targetIcon from "../../../../assets/targetIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { say } from "../../store/actions";
-import { aim, hideAim, mayEdit, pointAt, table } from "../../store/tableStore";
+import { aim, hideAim, mayEdit, pointAt, setTargets, table } from "../../store/tableStore";
+import { attacksOfToken } from "../sheets/sheetValues";
 import { TargetRoll } from "./TargetRoll";
 import { CastPanel } from "./CastPanel";
 import { useLight, useTable } from "../../store/useTable";
@@ -26,6 +28,31 @@ function useNames(): Names {
   }, [tokens, members, role, rolls]);
 }
 
+const nobody = (name: string, many: Handle[]) => new Error(many.length ? tr("chat.severalNamed", { name, names: many.map(h => `@${h.handle}`).join(", ") }) : tr("chat.nobodyNamed", { name }));
+/** "/r attack:@Aenan:Longsword:@Goblin": that attack's pop-up, as clicking it on the sheet, on those targets (none named: those marked). */
+async function attackFromChat(rest: string, secret: boolean, { mine, all }: Names) {
+  const { who, rest: after } = readName(rest, mine);
+  if (who.length !== 1) throw nobody(who[0]?.name ?? /^@?\s*([^:]*)/.exec(rest)![1]!.trim(), who);
+  const attacks = await attacksOfToken(who[0]!.id), { attack, asked, rest: on } = readAttackName(after, attacks.map(a => a.label));
+  if (attack === null) throw new Error(attacks.length ? tr("chat.whichAttack", { name: asked, names: attacks.map(a => a.label).join(", ") }) : tr("chat.noAttacks", { name: who[0]!.name }));
+  const { ids, wrong } = readNames(on, all);
+  if (wrong) throw nobody(wrong.name, wrong.many);
+  if (ids.length) setTargets(ids);
+  attacks.find(a => a.label === attack)!.use(secret);
+}
+/** The attacks of the token an attack command names, to suggest them. */
+function useAttacks(text: string, mine: Handle[], off: boolean): string[] | undefined {
+  const rest = off ? undefined : readAttack(text)?.rest, who = rest === undefined ? [] : readName(rest, mine).who, id = who.length === 1 ? who[0]!.id : null;
+  const [found, setFound] = useState<{ id: string; attacks: string[] } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let here = true;
+    attacksOfToken(id).then(a => { if (here) setFound({ id, attacks: a.map(x => x.label) }); }, () => {});     // none to suggest: sending it says why
+    return () => { here = false; };
+  }, [id]);
+  return useMemo(() => (off ? undefined : found && found.id === id ? found.attacks : []), [off, found, id]);
+}
+
 export function Composer({ open }: { open: boolean }) {
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
@@ -36,7 +63,8 @@ export function Composer({ open }: { open: boolean }) {
   const secret = runs && eyeShut;
   const box = useRef<HTMLTextAreaElement>(null);
   const moveTo = useRef<number | null>(null);
-  const names = useNames(), listId = useId(), aiming = useTable(s => s.aiming), casting = useTable(s => s.casting), waiting = useTable(s => !!s.aiming && s.aimHidden), light = useLight();
+  const known = useNames(), listId = useId(), aiming = useTable(s => s.aiming), casting = useTable(s => s.casting), waiting = useTable(s => !!s.aiming && s.aimHidden), light = useLight(), marked = useTable(s => s.targets.filter(id => s.tokens[id]).length);
+  const attacks = useAttacks(text, known.mine, light), names = useMemo(() => (attacks ? { ...known, attacks } : known), [known, attacks]);
   useEffect(() => { if (open) box.current!.focus(); }, [open]);
   useLayoutEffect(() => {
     if (moveTo.current === null) return;
@@ -64,14 +92,20 @@ export function Composer({ open }: { open: boolean }) {
 
   const { run, busy, notice } = useAction(async (what: string) => {
     if (!what.trim()) return { kind: "info", text: tr("chat.writeSomethingFirst") };
-    const typed = text, signed = aimedRoll(what);
-    if (signed && light) return { kind: "info", text: tr("table.lightNoTargets") };
+    const typed = text, attack = readAttack(what), signed = attack ? null : aimedRoll(what);
+    if ((signed || attack) && light) return { kind: "info", text: tr("table.lightNoTargets") };
     if (signed) {                                                            // "/r atk", "/r heal", "/r save": the pop-up
       aim({ ...signed, secret });
       setText(now => (now === typed ? "" : now));
       return;
     }
     setShut(true);
+    if (attack) {
+      if (attack.secret && !runs) throw new Error(tr("chat.secretNotYours"));
+      await attackFromChat(attack.rest, secret || attack.secret, names);
+      setText(now => (now === typed ? "" : now));
+      return;
+    }
     // Rollem (Discord): "[2d20dl1+5 Sword] [2d6+3 damage]", or after "/r" or "/gm": one roll each
     const rm = /^(?:\/(r|roll|gm)\s+)?(\[[^]*)$/i.exec(what.trim()), groups = rm ? rollemGroups(rm[2]!) : null;
     if (groups) for (const g of groups) await say(`/${rm![1]?.toLowerCase() === "gm" ? "gm" : "r"} ${g.dice}${g.label ? ` ${g.label}` : ""}`, secret);
@@ -105,6 +139,10 @@ export function Composer({ open }: { open: boolean }) {
     <div className="chat-composer">
       {casting && !light && <CastPanel key={casting.id} at={casting} />}
       {aiming && !light && <TargetRoll key={`${aiming.way}${aiming.dice}${aiming.label}${aiming.roller ?? ""}${aiming.hit ?? ""}${aiming.extra ?? ""}${aiming.resisted ?? ""}${aiming.setup?.effects?.[0]?.name ?? ""}`} at={aiming} />}
+      {!aiming && !light && marked > 0 && (
+        <p className="chat-marked"><img src={targetIcon} alt="" /> {tr(marked === 1 ? "chat.targetMarked" : "chat.targetsMarked", { n: marked })}
+          <button type="button" className="drawer-close" title={tr("chat.unmarkTargets")} aria-label={tr("chat.unmarkTargets")} onClick={() => setTargets([])}>×</button></p>
+      )}
       {items.length > 0 && (
         <ul className="chat-suggest" id={listId} role="listbox" aria-label={tr("chat.suggestions")}>
           {items.map((s, i) => (

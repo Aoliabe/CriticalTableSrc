@@ -2736,3 +2736,39 @@ systemShop.use,Use,Usar
 systemShop.addModel,Add model sheet,Adicionar ficha modelo
 systemShop.connectCloud,Link Google Drive or OneDrive in Profile → Assets to save systems.,Vincule o Google Drive ou o OneDrive em Perfil → Arquivos para salvar sistemas.
 systemShop.modelAdded,{name} added.,{name} adicionada.
+chat.attackCommand,attack:@name:sword:@target,attack:@nome:espada:@alvo
+chat.attackCommandHint,an attack from the token's sheet,um ataque da ficha do token
+chat.nobodyNamed,"No token here named “{name}”, or it isn't yours to use.","Nenhum token aqui chamado “{name}”, ou ele não é seu para usar."
+chat.severalNamed,"There are several called {name}: use {names}","Há vários chamados {name}: use {names}"
+chat.whichAttack,"Which attack is “{name}”? {names}","Qual ataque é “{name}”? {names}"
+chat.noAttacks,{name} has no sheet with attacks.,{name} não tem ficha com ataques.
+chat.secretNotYours,Only those who run the table can roll in secret.,Só quem conduz a mesa pode rolar em segredo.
+chat.rolledOutside,(rolled on {from}),(rolado em {from})
+chat.anotherProgram,another program,outro programa
+chat.beyond20Here,Beyond20 connected: its rolls come to this chat.,Beyond20 conectado: as rolagens dele vêm para este chat.
+chat.whisperNotSent,Whispered roll not sent: only those who run the table can roll in secret.,Rolagem sussurrada não enviada: só quem conduz a mesa pode rolar em segredo.
+chat.whisperNotSaid,"Whispered roll not sent: it was rolled elsewhere, and the chat would show it to everyone.","Rolagem sussurrada não enviada: foi rolada em outro lugar, e o chat a mostraria a todos."
+drawer.integrations,Integrations,Integrações
+integrations.on,Use Beyond20 (D&D Beyond) here,Usar o Beyond20 (D&D Beyond) aqui
+integrations.off,Off in this browser,Desligado neste navegador
+integrations.here,Beyond20 is connected,Beyond20 conectado
+integrations.notHere,Beyond20 isn't on this page yet,O Beyond20 ainda não está nesta página
+integrations.step1,Install the Beyond20 extension in this browser.,Instale a extensão Beyond20 neste navegador.
+integrations.step2,"In its options, show the advanced ones and add this to “List of custom domains to load Beyond20”:","Nas opções dela, mostre as avançadas e inclua isto em “List of custom domains to load Beyond20”:"
+integrations.step3,Reload this page.,Recarregue esta página.
+integrations.targets,"Attacks go to the targets you mark: point at a token and press T.","Os ataques vão para os alvos que você marcar: aponte para um token e aperte T."
+integrations.characters,HP and conditions go to the token chosen here.,Os PV e as condições vão para o token escolhido aqui.
+integrations.tokenOf,Token of {name},Token de {name}
+integrations.addToken,Add token,Adicionar token
+token.markTarget,Mark as a target (T),Marcar como alvo (T)
+token.unmarkTarget,Unmark as a target (T),Desmarcar como alvo (T)
+chat.targetMarked,1 target marked,1 alvo marcado
+chat.targetsMarked,{n} targets marked,{n} alvos marcados
+chat.unmarkTargets,Unmark all targets (Esc),Desmarcar todos os alvos (Esc)
+chat.missedAll,No damage: the attack missed every target marked.,Sem dano: o ataque errou todos os alvos marcados.
+chat.damageDealt,This attack's damage was already rolled with it.,O dano deste ataque já foi rolado com ele.
+sheets.find,Find in the sheet,Buscar na ficha
+sheets.fieldSource,Source,Fonte
+sheets.fieldSource.hint,"Where it comes from: a book and page, a race, an item","De onde vem: livro e página, raça, item"
+workshop.tabOf,Tab,Aba
+workshop.tabOf.hint,The sheet's tab this section is on. Empty: seen on every tab.,A aba da ficha em que esta seção fica. Vazio: aparece em todas.

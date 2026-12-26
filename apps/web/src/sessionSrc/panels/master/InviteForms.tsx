@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { INVITE_ROLES, type InviteLink, type Role } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { ActionButton } from "../../../ui/ActionButton";
+import { copyText } from "../../../ui/copyText";
 import type { Notice } from "../../../ui/useAction";
 import { createLink, emailLink, inviteFriend, revokeLink } from "../../store/actions";
 import { useTable } from "../../store/useTable";
@@ -76,11 +77,6 @@ const DAYS = [["1", tr("gm.1Day")], ["7", tr("gm.7Days")], ["30", tr("gm.30Days"
 const urlOf = (sessionId: string, token: string) =>
   `${location.origin}/session.html?id=${encodeURIComponent(sessionId)}&invite=${encodeURIComponent(token)}`;
 
-async function copy(text: string): Promise<Notice> {
-  try { await navigator.clipboard.writeText(text); return { kind: "ok", text: tr("gm.copied"), ms: 2500 }; }
-  catch { return { kind: "info", text: tr("gm.couldnTCopySelect") }; }
-}
-
 function LinkForm() {
   const sessionId = useTable(s => s.sessionId);
   const [role, setRole] = useState<Role>("player");
@@ -100,7 +96,7 @@ function LinkForm() {
         </label>
       </div>
       <div className="drawer-actions">
-        <ActionButton className="gold-button" title={tr("gm.anyoneWithJoinsWithout")} act={async () => copy(urlOf(sessionId, (await createLink(role, Number(days))).token))}>{tr("gm.createLink")}</ActionButton>
+        <ActionButton className="gold-button" title={tr("gm.anyoneWithJoinsWithout")} act={async () => copyText(urlOf(sessionId, (await createLink(role, Number(days))).token))}>{tr("gm.createLink")}</ActionButton>
       </div>
       <div className="drawer-form">
         <input className="session-input-text" type="email" autoComplete="off" maxLength={254} placeholder={tr("gm.emailTo")} aria-label={tr("gm.emailTo")}
@@ -138,7 +134,7 @@ function LinkRow({ link: l }: { link: InviteLink }) {
           {tr(`role.${l.role}.title`)} · {l.expires_at ? tr("gm.until", { when: pretty(l.expires_at) }) : tr("gm.noExpiry")} {tr("gm.linkUsed")} {l.uses}×
         </span>
       </div>
-      <ActionButton className="grey-button" act={() => copy(url)}>{tr("gm.copy")}</ActionButton>
+      <ActionButton className="grey-button" act={() => copyText(url)}>{tr("gm.copy")}</ActionButton>
       {channel && (
         <ActionButton className="grey-button" act={async () => {
           await api.post(`/api/discord-channel/${sessionId}/link`, { token: l.token });

@@ -1,6 +1,6 @@
 // chat.service.ts — the table chat: text messages, "/r" dice rolls (rolled here, so nobody can fake a roll) and "/r" commands.
 // Messages are kept per session and the last 100 are sent to anyone who joins.
-import { LIMITS, canEraseChat, forPlayers, clampNumber, critOf, criticalDamage, isD20, mentionsIn, personKey, readCommand, readRoll, seesHidden, worstOf, type ChatMessage, type Command, type CritEffect, type Identity, type Mention, type Roll, type RollPart, type SkinLook, type System } from "@criticaltable/shared";
+import { LIMITS, OUTSIDE_ROLLS, canEraseChat, forPlayers, clampNumber, critOf, criticalDamage, isD20, mentionsIn, personKey, readCommand, readRoll, seesHidden, worstOf, type ChatMessage, type Command, type CritEffect, type Identity, type Mention, type Roll, type RollPart, type SkinLook, type System } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid } from "../../core/errors";
 import type { Hooks } from "../../core/hooks";
@@ -66,11 +66,11 @@ type Waiting = { label: string; effect: CritEffect; times: number; confirm: bool
 const attackLabel = (raw: unknown) => nameLine(raw, 90) || "Attack";
 /** Damage is never less than 0, whatever its dice and what takes from them. */
 const atLeast0 = (r: Roll): Roll => (r.total < 0 ? { ...r, total: 0 } : r);
-function criticalRoll(hurt: string, { effect, times }: Waiting): Roll {
-  const multiplied = (by: number): Roll => { const r = roll(hurt); return { ...r, total: r.total * by, times: by }; };
+function criticalRoll(hurt: string, { effect, times }: Pick<Waiting, "effect" | "times">, flat = false): Roll {
+  const multiplied = (by: number): Roll => { const r = roll(hurt, flat); return { ...r, total: r.total * by, times: by }; };
   const c = criticalDamage(hurt, effect, times);
   if (c.times !== 1) return multiplied(c.times);
-  try { return roll(c.roll); } catch { return multiplied(times); }      // more dice than can be rolled
+  try { return roll(c.roll, flat); } catch { return multiplied(times); }      // more dice than can be rolled
 }
 
 export function createChatService({ repo, access, board, live, people, system, command, skinOf }: ChatNeeds) {
@@ -93,9 +93,17 @@ export function createChatService({ repo, access, board, live, people, system, c
   const place = (seat: Seat) => `${seat.sessionId} ${personKey(seat.who)}`;
   const waitingOf = (seat: Seat) => (criticals.get(place(seat)) ?? []).filter(w => Date.now() - w.at < WAITS_MS);
   const keep = (seat: Seat, left: Waiting[]) => { if (left.length) criticals.set(place(seat), left); else criticals.delete(place(seat)); };
-  async function postRolls(seat: Seat, rolls: [Roll, string][], nameOf: () => Promise<string>) {
-    const author = personKey(seat.who), name = (await nameOf()) || "Someone";
-    for (const [result, said] of rolls) await board.post(seat.sessionId, { author, name, kind: "roll", body: `${result.expression} ${said}`, result: { ...result, label: said }, mentions: [] });
+  async function postRolls(seat: Seat, rolls: [Roll, string][], nameOf: () => Promise<string>, hide = false) {
+    const author = personKey(seat.who), name = (await nameOf()) || "Someone", only = hide ? { private: true } : {};
+    for (const [result, said] of rolls) await board.post(seat.sessionId, { author, name, kind: "roll", body: `${result.expression} ${said}`.trim(), result: { ...result, label: said }, mentions: [], ...only });
+  }
+  /** Whether a roll to hit is a natural 1 or a critical, as the table's game has them (`shown`: its main dice). */
+  function hitOf(hit: Roll, threat: number, { rolls, criticals: rules }: System) {
+    const { way, count, die } = rolls, pool = way === "pool", kept = (p: DicePart) => p.rolls.filter(r => r.kept);
+    const main = hit.parts.find((p): p is DicePart => p.kind === "dice" && p.sides === die && (pool || kept(p).length === count));
+    if (!main) return null;
+    const shown = main.subtotal, missed = !pool && rules.missOn1 && shown === worstOf(rolls);
+    return { shown, missed, critical: !pool && !missed && hit.goal?.passed !== false && (way === "under" ? shown <= threat : shown >= threat) };
   }
 
   return {
@@ -132,14 +140,13 @@ export function createChatService({ repo, access, board, live, people, system, c
     /** To hit. A critical, as the table's game has it, waits for its damage. */
     async attack(seat: Seat | null, raw: { label?: unknown; of?: unknown; hit?: unknown; threat?: unknown; times?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
       if (!seat) throw forbidden("You're not at this table");
-      const { criticals: rules, rolls } = await system(seat.sessionId), { way, count, die } = rolls, pool = way === "pool";
-      const label = attackLabel(raw.label), hit = roll(textOf(raw.hit)), kept = (p: DicePart) => p.rolls.filter(r => r.kept);
-      const main = hit.parts.find((p): p is DicePart => p.kind === "dice" && p.sides === die && (pool || kept(p).length === count));
-      if (hit.label || !main) throw invalid("That's not a roll to hit");
+      const game = await system(seat.sessionId), { criticals: rules, rolls } = game;
+      const label = attackLabel(raw.label), hit = roll(textOf(raw.hit));
       const onSheet = isD20(rolls) ? clampNumber(raw.threat, 2, 20, 20) : rules.threat;
       const { threat, times } = critOf(rules, { threat: onSheet, times: Math.round(clampNumber(raw.times, 1, 10, 2)) });
-      const shown = main.subtotal, missed = !pool && rules.missOn1 && shown === worstOf(rolls);
-      const critical = !pool && !missed && hit.goal?.passed !== false && (way === "under" ? shown <= threat : shown >= threat);
+      const came = hitOf(hit, threat, game);
+      if (hit.label || !came) throw invalid("That's not a roll to hit");
+      const { shown, missed, critical } = came;
       const all: [Roll, string][] = [[hit, missed ? `${label} (natural ${shown}: a miss)` : !critical ? label : rules.confirm ? `${label} (a threat!)` : `${label} (critical!)`]];
       if (critical && rules.confirm) all.push([roll(textOf(raw.hit)), `${label} (to confirm)`]);
       pace();
@@ -161,6 +168,34 @@ export function createChatService({ repo, access, board, live, people, system, c
       }
       if (c) keep(seat, waiting.filter(w => w !== c));
       await postRolls(seat, all, nameOf);
+    },
+
+    /** Dice another program asked for (Beyond20: docs/outside-rolls.md), all at once: a critical among them reaches their damage. */
+    async outside(seat: Seat | null, raw: { name?: unknown; title?: unknown; secret?: unknown; rolls?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
+      if (!seat) throw forbidden("You're not at this table");
+      if (raw.secret === true && !seesHidden(seat.role)) throw forbidden("Only the owner, an admin or the master can roll in secret");
+      const rows = (Array.isArray(raw.rolls) ? raw.rolls : []).filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !!textOf(r.dice).trim());
+      if (!rows.length) throw invalid("There are no dice in that");
+      if (rows.length > OUTSIDE_ROLLS) throw invalid(`Roll at most ${OUTSIDE_ROLLS} things at a time`);
+      const game = await system(seat.sessionId), { criticals: rules } = game;
+      const title = [nameLine(raw.name, 40), nameLine(raw.title, 50)].filter(Boolean).join(": ");
+      const said = (row: Record<string, unknown>, more = "") => [title, nameLine(row.label, 40)].filter(Boolean).join(" · ") + (more ? ` (${more})` : "");
+      const read = (row: Record<string, unknown>) => { const r = roll(textOf(row.dice), true); if (r.label) throw invalid("That's not a roll"); return r; };
+      const own = rows.some(r => r.kind === "critical"), all: [Roll, string][] = [];
+      let critical = false;
+      for (const row of rows.filter(r => r.kind === "hit")) {
+        const hit = read(row), came = hitOf(hit, clampNumber(row.threat, 2, 20, isD20(game.rolls) ? 20 : rules.threat), game);
+        critical ||= !!came?.critical;
+        all.push([hit, said(row, came?.missed ? `natural ${came.shown}: a miss` : came?.critical ? "critical!" : "")]);
+      }
+      for (const row of rows.filter(r => r.kind !== "hit")) {
+        if (row.kind === "critical") { const r = read(row); if (critical) all.push([atLeast0(r), said(row, "critical")]); continue; }
+        const normal = read(row), hurts = row.kind === "damage";
+        const more = hurts && critical && !own && rules.effect !== "none";
+        all.push(more ? [atLeast0(criticalRoll(textOf(row.dice).trim(), rules, true)), said(row, `critical ×${rules.times}`)] : [hurts ? atLeast0(normal) : normal, said(row)]);
+      }
+      pace();
+      await postRolls(seat, all, nameOf, raw.secret === true);
     },
   };
 }

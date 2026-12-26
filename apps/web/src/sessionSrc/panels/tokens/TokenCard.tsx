@@ -9,6 +9,7 @@ import healIcon from "../../../../assets/healIcon.png";
 import effectIcon from "../../../../assets/effectIcon.png";
 import saveIcon from "../../../../assets/onlyJesusSavesIcon.png";
 import initiativeIcon from "../../../../assets/initiativeIcon.png";
+import targetIcon from "../../../../assets/targetIcon.png";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useLoad } from "../../../ui/useLoad";
 import { onView } from "../../engine/camera";
@@ -97,7 +98,7 @@ function Card({ token: t }: { token: Token }) {
 // ------------------------------------------------------------------ "/r atk", "/r heal", "/r effect", "/r save" from the card
 /** Opens the chat's roll pop-up: your own character's token rolls it; anyone else's token is its target. */
 function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) {
-  const canEffect = useTable(s => canAddEffects(s.role) && (s.system.effects ?? []).length > 0), light = useLight();
+  const canEffect = useTable(s => canAddEffects(s.role) && (s.system.effects ?? []).length > 0), light = useLight(), marked = useTable(s => s.targets.includes(t.id));
   /** Initiative: what its sheet says (read now if not yet), else the token's own roll; the server adds the game's main dice. */
   const init = useAction(async () => {
     if (t.character) await sheetInitiative(t.id).catch(err => console.warn("The sheet's initiative:", err));
@@ -117,6 +118,7 @@ function RollIcons({ token: t, editable }: { token: Token; editable: boolean }) 
         <IconButton icon={healIcon} title={tr("chat.heal")} onClick={() => rolls("heal")} />
         {canEffect && <IconButton icon={effectIcon} title={tr("chat.effects")} onClick={() => rolls("effect")} />}
         <IconButton icon={saveIcon} title={tr("chat.save")} onClick={() => rolls("save")} />
+        <IconButton icon={targetIcon} className={marked ? "icon-button tc-target on" : "icon-button tc-target"} title={tr(marked ? "token.unmarkTarget" : "token.markTarget")} aria-pressed={marked} onClick={() => toggleTarget(t.id)} />
       </>}
       {editable && <IconButton icon={initiativeIcon} title={tr("adventure.rollInitiativeFor", { name: t.name || tr("common.token") })}
                                disabled={init.busy} onClick={() => void init.run()} />}

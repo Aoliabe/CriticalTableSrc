@@ -16,6 +16,7 @@ import { bonusText } from "../../../shared/effectMods";
 import { aim, noteSheetInit, openChat } from "../../store/tableStore";
 import diceIcon from "../../../../assets/diceIcon.png";
 import { useTable } from "../../store/useTable";
+import { attackFound } from "./entryAction";
 import { fillFrom } from "./sheetValues";
 import { t as tr } from "../../../i18n/i18n";
 
@@ -87,13 +88,7 @@ export function PdfSheet({ base, url, asset, character: c, token, title, luck, r
     return `${r.label}: ${[dice, r.kind === "attack" && (r.threat !== 20 || r.times !== 2) && `${r.threat}/×${r.times}`, why].filter(Boolean).join(", ")}`;
   };
   const may = c.controlled ? c.manager : c.mine || c.manager || c.controls, editing = writing && may && !correcting;
-  /** An attack into the chat's roll pop-up: this token rolls it, its roll to hit, critical and damage filled in. */
-  const attackWith = (hit: Rollable) => {
-    const hurt = rollables.find(r => r.kind === "damage" && r.of === hit.label);
-    aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : hit.damage ?? "", label: `${c.name}: ${hit.label}`.slice(0, 90), secret: false, roller: token,
-      ...(hit.roll ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
-    openChat(true);
-  };
+  const attackWith = (hit: Rollable) => attackFound(c.name, token, rollables, hit);
   // one icon an attack, on the leftmost of its fields (its name, more often than its bonus)
   const attacks = new Map<string, Rollable>();
   for (const r of rollables)

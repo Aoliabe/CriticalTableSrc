@@ -5,7 +5,7 @@ import {
   DEFAULT_SYSTEM, gameLists, withGame, type SaveOutcomeSaid,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
-  forKind, type Exit,
+  forKind, plays, type Exit, type ResourceValue,
 } from "@criticaltable/shared";
 import type { AttackSetup } from "../../shared/sheet/types";
 import type { Action } from "../../shared/sheet/action";
@@ -13,7 +13,7 @@ import type { Action } from "../../shared/sheet/action";
 /** The panel open on the right. */
 export type { Area };
 export type Side = "settings" | "adventure" | "notes" | "master" | "scene";
-export type TabName = "members" | "assets" | "dice";
+export type TabName = "members" | "assets" | "dice" | "integrations";
 export type MasterTab = "social" | "tokens" | "map" | "handouts" | "system";
 export type SceneTab = "scenes" | "maps" | "objects" | "perception" | "music";
 /** What the mouse does to walls; null, with the Perception tab open: a click on a wall deletes it. */
@@ -25,7 +25,9 @@ export type WallKind = "all" | WallBlocks;
 export type AdventureTab = "turns" | "characters" | "tools";
 export type ScreenPoint = { clientX: number; clientY: number };
 /** A picture to start a new token from. `lib`: it's from the user's own library. */
-export type TokenSeed = { file?: File; at?: ScreenPoint; lib?: number; /** a PDF: its character's sheet */ sheet?: File };
+export type TokenSeed = { file?: File; at?: ScreenPoint; lib?: number; /** a PDF: its character's sheet */ sheet?: File;
+  /** what another program told of it: its name, resources by id, notes, and whether it's a monster */
+  known?: { name: string; res: Record<string, ResourceValue>; notes: string; monster: boolean } };
 /** An open sheet. `opened` grows each time it's asked for again; the highest `front` is on top. `token` is "" for a character
  *  with no token on this map; `file`: the file asked for (else the one in use). */
 export type OpenSheet = { character: number; token: string; opened: number; front: number; file?: number };
@@ -265,7 +267,7 @@ export function dropTokens(ids: string[]) {
 // ------------------------------------------------------------------ what's open
 /** The tabs this role has. */
 export const tabsOf = (role: Role): TabName[] =>
-  [...(seesHidden(role) ? [] : ["members"] as const), ...(canAddTokens(role) ? ["assets"] as const : []), "dice"];
+  [...(seesHidden(role) ? [] : ["members"] as const), ...(canAddTokens(role) ? ["assets"] as const : []), "dice", ...(plays(role) ? ["integrations"] as const : [])];
 
 export const openChat = (open: boolean) => set(s => ({ chatOpen: open, unread: open ? 0 : s.unread }));
 /** Where tokens are added and their details shown: the Game master panel for those who run the table, Adventure for others. */
@@ -294,6 +296,8 @@ export type Aim = {
   way: AimWay; dice: string; label: string; secret: boolean; roller?: string; hit?: string; threat?: number; times?: number;
   /** an attack's extra damage: a damage part of its own, which a critical multiplies or not, as System -> Criticals says */
   extra?: string;
+  /** more damage parts, each with the name of its type or element */
+  parts?: { dice: string; kind: string }[];
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */
   costs?: EffectCost[];
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
@@ -308,6 +312,8 @@ export type Aim = {
   resisted?: string;
   /** the effects put instead when its save comes to one of the table's degrees */
   degrees?: { degree: string; effect: string }[];
+  /** it opens large: there's something to mark on each target (who saved) */
+  large?: true;
   /** false: this step of its action asks no save, whatever the system's library says */
   save?: false;
   /** the system's hold its roller keeps what it puts on going by (concentration) */

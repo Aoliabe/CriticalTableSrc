@@ -1,6 +1,6 @@
 // SessionDrawer.tsx — the settings panel on the right, opened by the gear in the top-right corner.
 // Tabs: Members (players and spectators; those who run the table have them in the Game master panel) · Assets (anyone who may add
-// tokens) · Dice (3D dice and their look, everyone). After them, the way out of the session.
+// tokens) · Dice (3D dice and their look, everyone) · Integrations (Beyond20, whoever plays). After them, the way out of the session.
 import { useEffect, useRef } from "react";
 import assetsIcon from "../../../../assets/assetsIcon.png";
 import leaveIcon from "../../../../assets/logoff.png";
@@ -17,12 +17,15 @@ import { t as tr } from "../../../i18n/i18n";
 import { startTour } from "../tour/Tour";
 import { DiceLook } from "../../dice3d/SkinParts";
 import diceIcon from "../../../../assets/diceIcon.png";
+import integrationsIcon from "../../../../assets/integrationsIcon.png";
+import { Integrations } from "./Integrations";
 
 /** Icon tabs: the label is the tooltip and the screen-reader name. */
 const TABS: Record<TabName, { icon: string; label: string }> = {
   members: { icon: membersIcon, label: tr("manage.members") },
   assets: { icon: assetsIcon, label: tr("profile.tab.assets") },
   dice: { icon: diceIcon, label: tr("drawer.dice") },
+  integrations: { icon: integrationsIcon, label: tr("drawer.integrations") },
 };
 
 export function SessionDrawer() {
@@ -78,6 +81,7 @@ export function SessionDrawer() {
             <div {...pane("assets")}><h4 className="drawer-pane-title">{tr("profile.tab.assets")}</h4><AssetsTab active={shows("assets")} /></div>
           )}
           {names.includes("dice") && <div {...pane("dice")}><h4 className="drawer-pane-title">{tr("drawer.dice")}</h4><DiceLook /></div>}
+          {names.includes("integrations") && <div {...pane("integrations")}><h4 className="drawer-pane-title">{tr("drawer.integrations")}</h4><Integrations /></div>}
         </div>
       </aside>
     </>

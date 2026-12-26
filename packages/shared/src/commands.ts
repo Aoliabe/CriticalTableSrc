@@ -54,6 +54,33 @@ export function readName(text: string, handles: Handle[]): { who: Handle[]; rest
     : { who: handles.filter(h => h.name.toLowerCase() === name.toLowerCase()), rest: t.slice(name.length) };
 }
 
+// ------------------------------------------------------------------ "/r attack:@Aenan:Longsword:@Goblin"
+/** What comes after "/r attack:" (null: it's something else), and whether it was "/gm". The page does this one: it has the sheets. */
+export function readAttack(text: string): { rest: string; secret: boolean } | null {
+  const m = /^\s*\/(r|roll|gm)\s+(?:attack|atk|ataque)\s*:\s*/i.exec(text);
+  return m && { rest: text.slice(m[0].length).trim(), secret: m[1]!.toLowerCase() === "gm" };
+}
+/** Which of these attacks ":Longsword:@Goblin" names: whole, or the only one that starts so. `asked`: what was written. */
+export function readAttackName(text: string, attacks: string[]): { attack: string | null; asked: string; rest: string } {
+  const t = text.replace(/^[\s:]+/, "");
+  const whole = attacks.filter(a => a && t.slice(0, a.length).toLowerCase() === a.toLowerCase() && /^\s*(:|$)/.test(t.slice(a.length))).sort((a, b) => b.length - a.length)[0];
+  if (whole !== undefined) return { attack: whole, asked: whole, rest: t.slice(whole.length) };
+  const asked = t.split(/\s*:\s*(?=@|$)/)[0]!.trim(), some = asked ? attacks.filter(a => a.toLowerCase().startsWith(asked.toLowerCase())) : [];
+  return { attack: some.length === 1 ? some[0]! : null, asked, rest: t.slice(asked.length) };
+}
+/** Every token named in ":@Goblin#1, @Goblin#2"; `wrong`: the first that's nobody (`many` empty) or several. */
+export function readNames(text: string, handles: Handle[]): { ids: string[]; wrong?: { name: string; many: Handle[] } } {
+  const ids: string[] = [];
+  let left = text;
+  while ((left = left.replace(/^[\s:,;]+/, ""))) {
+    const { who, rest } = readName(left, handles);
+    if (who.length !== 1) return { ids, wrong: { name: who[0]?.name ?? /^@?\s*([^:,;@]*)/.exec(left)![1]!.trim(), many: who } };
+    if (!ids.includes(who[0]!.id)) ids.push(who[0]!.id);
+    left = rest;
+  }
+  return { ids };
+}
+
 /** Everyone who's mentioned in `text`, once. */
 export function mentionsIn(text: string, people: Mention[]): Mention[] {
   const found: Mention[] = [];

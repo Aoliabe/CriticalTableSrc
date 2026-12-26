@@ -7,6 +7,7 @@ import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry
 import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import { changesText } from "../../shared/sheet/changes";
 import type { FormulaWhy } from "../../shared/sheet/formula";
+import type { SheetTabs } from "./SheetTabs";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
 
@@ -84,31 +85,36 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
   );
 }
 
-/** `library`: the system's saved actions (System -> Actions), for its kinds' sections. */
-export function SheetForm({ sheet, name, save, library }: { sheet: EditedSheet; name: string; save: Save; library?: LibraryAction[] }) {
+/** `library`: the system's saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown. */
+export function SheetForm({ sheet, name, save, library, tabs }: { sheet: EditedSheet; name: string; save: Save; library?: LibraryAction[]; tabs: SheetTabs }) {
   const drag = useEntryDrag(save);
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
       <p className="json-form-hint">{tr("sheets.formHint")}</p>
+      {tabs.bar}
       {sheet.sections.map((s, i) => {
+        const shown = tabs.rows(s);
+        if (!shown) return null;
         const grow = canGrow(sheet, s);
         return (
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
             <ul className="json-edit-list">
-              {s.entries.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
+              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} />)}
             </ul>
-            {grow && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
+            {grow && !tabs.looking && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
                                  saved={libraryOfKind(library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
           </section>
         );
       })}
-      <section className="json-section">
-        <h3>{tr("sheets.notes")}</h3>
-        <Field area className="json-notes-edit" value={sheet.notes ?? ""} commit={v => void save(notesChange(v))} />
-      </section>
+      {tabs.notes && (
+        <section className="json-section">
+          <h3>{tr("sheets.notes")}</h3>
+          <Field area className="json-notes-edit" value={sheet.notes ?? ""} commit={v => void save(notesChange(v))} />
+        </section>
+      )}
     </div>
   );
 }
@@ -189,7 +195,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
                 onClick={() => void save(e.check ? { [`${e.id}|check`]: false, [`${e.id}|on`]: null } : { [`${e.id}|check`]: true, [`${e.id}|on`]: true })}>⏻</button>
         <button type="button" className={e.use || e.formulas?.use || using ? "je-tool on" : "je-tool"} aria-pressed={using} title={tr("sheets.fieldUse")} onClick={() => setUsing(!using)}>/r</button>
         <button type="button" className={e.passive?.changes || giving ? "je-tool on" : "je-tool"} aria-pressed={giving} title={tr("sheets.fieldChanges")} onClick={() => setGiving(!giving)}>±</button>
-        <button type="button" className={e.text || about ? "je-tool on" : "je-tool"} aria-pressed={about} title={tr("sheets.fieldText")} onClick={() => setAbout(!about)}><img src={editIcon} alt="" /></button>
+        <button type="button" className={e.text || e.source || about ? "je-tool on" : "je-tool"} aria-pressed={about} title={tr("sheets.fieldText")} onClick={() => setAbout(!about)}><img src={editIcon} alt="" /></button>
         {grow && <RemoveEntry id={e.id} save={save} />}
         </span>
       </div>
@@ -218,7 +224,10 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields }: 
           {!!e.changeWrong?.length && <small className="je-calc wrong">{e.changeWrong.map(w => `${w.to}: ${wrongText(w)}`).join(" · ")}</small>}
         </div>
       )}
-      {about && <Field area className="je-text" value={e.text ?? ""} placeholder={tr("sheets.fieldText")} commit={v => set("text", v)} />}
+      {about && <>
+        <Field area className="je-text" value={e.text ?? ""} placeholder={tr("sheets.fieldText")} commit={v => set("text", v)} />
+        <Field className="je-source" value={e.source ?? ""} placeholder={tr("sheets.fieldSource")} title={tr("sheets.fieldSource.hint")} commit={v => set("source", v)} />
+      </>}
     </li>
   );
 }

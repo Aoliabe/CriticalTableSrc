@@ -1,36 +1,43 @@
 // SheetPreview.tsx — a sheet as the tables show it (the same look as the profile's sheet window), only to look at: what the workshop
 // is making, or a sheet on the shelf. Formulas show what they come to; one that can't be worked out is marked, with why.
-import { useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { isOff, liveSheet, type JsonSheet, type SheetRules } from "../shared/sheet/json";
 import { withEdits } from "../shared/sheet/jsonEdits";
 import { AttackNotes, changesNote, partsText, wrongText } from "../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../ui/sheets/SheetTable";
+import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../ui/sheets/Looked";
+import { useSheetTabs } from "../ui/sheets/SheetTabs";
 
 /** What the Layout tab adds to a section: to be picked, dragged, resized (`inside`: what it draws in it). */
 export type Frame = (i: number) => HTMLAttributes<HTMLElement> & { inside?: ReactNode };
 
-/** `rules`: the system's action kinds and lists, for sections of a kind and columns from a list. */
-export function SheetPreview({ sheet: read, rules, frame }: { sheet: JsonSheet; rules?: SheetRules; frame?: Frame }) {
+/** `rules`: the system's action kinds and lists, for sections of a kind and columns from a list. `at`: the section picked, whose
+ *  tab is opened. */
+export function SheetPreview({ sheet: read, rules, frame, at }: { sheet: JsonSheet; rules?: SheetRules; frame?: Frame; at?: number }) {
   const t = useT();
   const sheet = useMemo(() => liveSheet(withEdits(read, {}, rules), []).sheet, [read, rules]);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
+  const tabs = useSheetTabs(sheet, { find: !frame }), tabAt = at === undefined ? undefined : sheet.sections[at]?.tab;
+  useEffect(() => { if (tabAt) tabs.go(tabAt); }, [at, tabAt]);
   return (
     <div {...sheetDrawn(sheet)}>
       <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      {tabs.bar}
       <Sections of={sheet}>
       {sheet.sections.map((s, i) => {
-        const rows: TableRow[] = s.entries.map((e, j) => {
-          const k = `${i}.${j}`, shown = open.has(k), box = e.parts?.find(p => p.check);
+        const shownNow = tabs.rows(s);
+        if (!shownNow) return null;
+        const rows: TableRow[] = shownNow.map(e => {
+          const k = `${i}.${s.entries.indexOf(e)}`, shown = open.has(k), box = e.parts?.find(p => p.check);
           return { key: k, e, open: shown,
             headProps: { className: isOff(e) ? "json-off" : undefined },
             head: <>
               {e.say && <span className="json-say" title={t("sheets.sendToChat")}>💬</span>}
               {e.check && <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>}
               {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-              {e.text || moreCells(s, e).length ? (
+              {opens(s, e) ? (
                 <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
                   {shown ? "▾" : "▸"} {e.label}
                 </button>
@@ -56,7 +63,7 @@ export function SheetPreview({ sheet: read, rules, frame }: { sheet: JsonSheet; 
           </section>
         );
       })}
-      {sheet.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && tabs.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
       </Sections>
     </div>
   );

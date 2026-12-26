@@ -88,6 +88,12 @@ function Messages({ tab, open }: { tab: Tab; open: boolean }) {
   useLayoutEffect(() => {
     if (atBottom.current || last?.author === myKey) list.current!.scrollTop = list.current!.scrollHeight;
   }, [last, open, myKey]);
+  // and when what's under the list grows (the targets marked, a longer message being written)
+  useEffect(() => {
+    const seen = new ResizeObserver(() => { if (atBottom.current) list.current!.scrollTop = list.current!.scrollHeight; });
+    seen.observe(list.current!);
+    return () => seen.disconnect();
+  }, []);
 
   return (
     <ol ref={list} className="chat-list" aria-live="polite" onScroll={e => {

@@ -29,6 +29,8 @@ export type JsonEntry = AttackSetup & {
   max?: number;
   /** what's written about it (a power's description, a spell's details): opens under the entry when asked */
   text?: string;
+  /** where it comes from ("PHB p. 72", "Elf", "Belt of giant strength"): shown under its description */
+  source?: string;
   /** what using it costs the one who rolls (its attack button or its `use`): `[{ "resource": "PM", "value": 10 }]`, as effects' costs */
   cost?: EffectCost[];
   /** a chat command its button opens the roll pop-up with, after sharing it: "/r heal 2d8+%Sabedoria", "/r atk …", "/r save …" */
@@ -108,6 +110,8 @@ export type Labeled = (typeof LABELED)[number];
 export type JsonSection = {
   title: string; entries: JsonEntry[]; columns?: number; fields?: JsonField[]; labels?: Partial<Record<Labeled, string>>; addable?: boolean;
   kind?: string;
+  /** the sheet's tab it's on (ui/sheets/SheetTabs.tsx); none: seen on every tab */
+  tab?: string;
   /** how it looks, where it differs from the sheet's */
   look?: SectionLook;
   totals?: Record<string, number>;
@@ -180,6 +184,8 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       if (max !== undefined && !formulas.max) out.max = max;
       const about = str(e.text, LIMIT.about);
       if (about) out.text = about;
+      const source = str(e.source, LIMIT.label);
+      if (source) out.source = source;
       const use = str(e.formulas?.use ?? e.use, LIMIT.formula).replace(/\s+/g, " ");
       if (useParts(use)) { if (use.includes("%")) out.formulas = { ...out.formulas, use }; else out.use = use; }
       const action = cleanAction(e.action);
@@ -211,11 +217,11 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       list.push(out);
       entries++;
     }
-    const columns = num(s.columns), look = cleanSectionLook(s.look);
+    const columns = num(s.columns), look = cleanSectionLook(s.look), tab = str(s.tab, LIMIT.field);
     const labels: Partial<Record<Labeled, string>> = {};
     for (const k of LABELED) { const l = str(s.labels?.[k], LIMIT.field); if (l) labels[k] = l; }
     sections.push({ title: str(s.title, LIMIT.label), entries: list, ...(columns && columns >= 1 && columns <= 4 ? { columns: Math.round(columns) } : {}),
-      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}), ...(kind ? { kind } : {}), ...(look ? { look } : {}) });
+      ...(fields.length ? { fields } : {}), ...(Object.keys(labels).length ? { labels } : {}), ...(s.addable === true ? { addable: true } : {}), ...(kind ? { kind } : {}), ...(tab ? { tab } : {}), ...(look ? { look } : {}) });
   }
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');

@@ -28,13 +28,14 @@ import { saidInLibrary } from "../../../shared/sheet/action";
 import type { Rollable, SheetEffect } from "../../../shared/sheet/types";
 import { aim, hideAim, limitTargets, openChat, mayEdit, ownResources, pickTool, setTargets, table, tableRules, toggleTarget, type Aim } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
+import { takenFrom } from "../../store/attackParts";
 import { t as tr, tEvery } from "../../../i18n/i18n";
 import { costName } from "../../../shared/turnWords";
 
 export function TargetRoll({ at }: { at: Aim }) {
   const [way, setWay] = useState(at.way);
   // compact (the first look): the basics; expanded adds extra damage, effects, costs, critical, the target list
-  const [big, setBig] = useState(false), hidden = useTable(s => s.aimHidden);
+  const [big, setBig] = useState(!!at.large), hidden = useTable(s => s.aimHidden);
   const minimize = () => { hideAim(true); if (matchMedia("(max-width: 640px)").matches) openChat(false); };
   const [base, setDice] = useState(at.dice);
   const rolls = useTable(s => s.system.rolls), from = useTable(s => s.system.targets);
@@ -189,7 +190,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     const t = name ? types.find(x => same(x, name)) : undefined, e = name && !t ? elements.find(x => same(x, name)) : undefined;
     return t ? `t:${t}` : e ? `e:${e}` : "";
   };
-  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => (at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : [])), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
+  const [kind, setKind] = useState(() => kindOf(at.setup?.type)), [more, setMore] = useState<Part[]>(() => [...(at.extra ? [{ kind: kindOf(at.setup?.type), dice: at.extra }] : []), ...(at.parts ?? []).map(p => ({ kind: kindOf(p.kind), dice: p.dice }))]), [noDamage, setNoDamage] = useState(at.setup?.hurts === false);
   // the damage's type on a critical, instead of its own ("": the same): the attack's, else the system's (System -> Criticals)
   const critKindOf = (name?: string) => kindOf(name) || kindOf(criticals.type);
   const [critKind, setCritKind] = useState(() => critKindOf(at.setup?.critType));
@@ -230,13 +231,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   const usable = useMemo(() => every.filter(r => r.target), [every]);
   // what it damages (or heals): one resource; one the system soaks first (Temp HP before HP) takes those before it along
   const [hit, setHit] = useState<number | null>(() => usable[0]?.id ?? null), soak = from.soak;
-  const picked = useMemo(() => {
-    const r = usable.find(x => x.id === hit), at = r ? soak.findIndex(n => same(n, r.name)) : -1;
-    if (!r) return [];
-    if (at < 0) return [r.id];
-    return soak.slice(0, at + 1).map(n => usable.find(x => same(x.name, n))?.id).filter((id): id is number => id !== undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- same is pure
-  }, [usable, hit, soak]);
+  const picked = useMemo(() => takenFrom(usable, hit, soak), [usable, hit, soak]);
   // the areas icon: pick a shape and draw an area on the map; the tokens in it are the targets, and no others while it stands
   const area = useTable(s => s.aimArea), drawing = useTable(s => s.tool === "area"), [choosing, setChoosing] = useState(false);
   // the area drawn for this roll goes with the pop-up, unless "keep area"; "follow me": one drawn from a token follows it (an aura), and stays
@@ -856,6 +851,9 @@ export function TargetRoll({ at }: { at: Aim }) {
             </span>}
           </div>
           {choosing && drawing && !area && <AreaShapes />}
+          {big && !asksSave && !!at.resist?.save && shown.length > 0 && (
+            <p className="target-roll-caption target-roll-byhand">{tr("chat.targetSave")}: <strong>{at.resist.save} {at.resist.dc}</strong></p>
+          )}
           {big && shown.length > 0 && (
             <ul className="target-roll-list">
               {shown.map(id => (

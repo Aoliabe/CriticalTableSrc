@@ -61,6 +61,7 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin, saved }
           {draft.rules && rules.error && <span className="error-msg" role="alert">{rules.error.message}</span>}
         </div>
         <datalist id="workshopLabels">{labels.map(l => <option key={l} value={l} />)}</datalist>
+        <datalist id="workshop-tabs">{[...new Set(draft.sections.map(s => s.tab?.trim()).filter(Boolean))].map(x => <option key={x} value={x} />)}</datalist>
         {draft.sections.map((s, i) => (
           <SectionCard key={s.key} section={s} first={i === 0} last={i === draft.sections.length - 1} words={words}
                        set={f => setSection(i, f)}
@@ -186,6 +187,8 @@ function SectionCard({ section: s, first, last, words, set, move, remove }: Sect
       <legend className="workshop-section-head">
         <input className="session-input-text" placeholder={t("workshop.sectionTitle")} aria-label={t("workshop.sectionTitle")} maxLength={80}
                value={s.title} onChange={e => set(x => ({ ...x, title: e.target.value }))} />
+        <label title={t("workshop.tabOf.hint")}>{t("workshop.tabOf")} <input className="session-input-text" size={10} maxLength={24} list="workshop-tabs" value={s.tab ?? ""}
+               onChange={e => set(x => ({ ...x, tab: e.target.value || undefined }))} /></label>
         {!s.fields.length && <label>{t("workshop.columns")} <select className="select-dropdown" value={s.columns} onChange={e => set(x => ({ ...x, columns: Number(e.target.value) }))}>
           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
         </select></label>}
@@ -284,9 +287,11 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
         <label title={t("workshop.switchHint")}><input type="checkbox" checked={e.check} onChange={ev => set(x => ({ ...x, check: ev.target.checked, on: ev.target.checked }))} /> {t("workshop.switch")}</label>
         {e.check && <label><input type="checkbox" checked={e.on} onChange={ev => set(x => ({ ...x, on: ev.target.checked }))} /> {t("workshop.on")}</label>}
       </div>
-      <details className="workshop-about" open={!!e.text || undefined}>
+      <details className="workshop-about" open={!!e.text || !!e.source || undefined}>
         <summary>{t("workshop.about")}</summary>
         <textarea className="session-input-text" rows={2} maxLength={4000} value={e.text} onChange={ev => set(x => ({ ...x, text: ev.target.value }))} />
+        <input className="session-input-text" size={24} maxLength={80} placeholder={t("sheets.fieldSource")} title={t("sheets.fieldSource.hint")} aria-label={t("sheets.fieldSource")}
+               value={e.source} onChange={ev => set(x => ({ ...x, source: ev.target.value }))} />
       </details>
     </div>
   );

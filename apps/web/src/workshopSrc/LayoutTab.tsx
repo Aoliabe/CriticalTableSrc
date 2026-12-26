@@ -8,6 +8,7 @@ import { InlineNotice } from "../ui/InlineNotice";
 import { useAction } from "../ui/useAction";
 import { useLoad } from "../ui/useLoad";
 import { nameOf } from "../shared/library";
+import { nameKey } from "../shared/sheet/formula";
 import type { JsonSheet } from "../shared/sheet/json";
 import { FULL_WIDTH, MAX_ROWS, MIN_WIDTH, PLAIN, ROOMS, TEXT_SIZES, hasLook, lookOf, type Room, type SectionLook, type SheetLook, type TextSize } from "../shared/sheet/look";
 import { Toolbar, type Props } from "./Builder";
@@ -26,6 +27,8 @@ export function LayoutTab(props: Props) {
   const rules = useLoad(async () => (draft.rules ? readLibraryRules(draft.rules.assetId, draft.rules.title) : null), [draft.rules?.assetId]);
   const read = useMemo((): { sheet?: JsonSheet; why?: string } => { try { return { sheet: sheetOf(draft) }; } catch (e) { return { why: (e as Error).message }; } }, [draft]);
   const shown = shownSections(draft), at = draft.sections.findIndex(s => s.key === picked), section = draft.sections[at];
+  // those seen with the one picked: on its tab, or on every tab
+  const beside = shown.filter(i => { const a = draft.sections[i]?.tab?.trim(), b = section?.tab?.trim(); return !a || !b || nameKey(a) === nameKey(b); });
   const setSection = (key: string, f: (l: SectionLook) => SectionLook) =>
     change(d => ({ ...d, sections: d.sections.map(s => (s.key === key ? { ...s, look: kept(f(s.look ?? {})) } : s)) }));
   const frame = useFrame({ draft, change, shown, picked, pick: setPicked, resize: (key, width) => setSection(key, l => ({ ...l, width })) });
@@ -39,7 +42,7 @@ export function LayoutTab(props: Props) {
           <span className="workshop-small">{t("workshop.layout.hint")}</span>
         </div>
         <div className={`layout-sheet ${view}`} onClick={() => setPicked(null)}>
-          {read.sheet ? <SheetPreview sheet={read.sheet} rules={rules.data ?? undefined} frame={frame} /> : <p className="empty-msg">{read.why}</p>}
+          {read.sheet ? <SheetPreview sheet={read.sheet} rules={rules.data ?? undefined} frame={frame} at={section ? shown.indexOf(at) : undefined} /> : <p className="empty-msg">{read.why}</p>}
         </div>
       </div>
       <aside className="layout-panel" aria-label={t("workshop.tab.layout")}>
@@ -53,8 +56,8 @@ export function LayoutTab(props: Props) {
           ? <>
               <Choices key={section.key} look={section.look ?? {}} sheet={draft.look} section set={f => setSection(section.key, f)} />
               <div className="layout-row">
-                <button type="button" className="grey-button btn-compact" disabled={shown[0] === at} onClick={() => change(d => ({ ...d, sections: movedBefore(d.sections, at, shown[shown.indexOf(at) - 1] ?? 0) }))}>← {t("workshop.layout.earlier")}</button>
-                <button type="button" className="grey-button btn-compact" disabled={shown.at(-1) === at} onClick={() => change(d => ({ ...d, sections: movedBefore(d.sections, at, (shown[shown.indexOf(at) + 1] ?? at) + 1) }))}>{t("workshop.layout.later")} →</button>
+                <button type="button" className="grey-button btn-compact" disabled={beside[0] === at} onClick={() => change(d => ({ ...d, sections: movedBefore(d.sections, at, beside[beside.indexOf(at) - 1] ?? 0) }))}>← {t("workshop.layout.earlier")}</button>
+                <button type="button" className="grey-button btn-compact" disabled={beside.at(-1) === at} onClick={() => change(d => ({ ...d, sections: movedBefore(d.sections, at, (beside[beside.indexOf(at) + 1] ?? at) + 1) }))}>{t("workshop.layout.later")} →</button>
               </div>
               <button type="button" className="grey-button" disabled={!section.look} onClick={() => setSection(section.key, () => ({}))}>{t("workshop.layout.resetSection")}</button>
             </>

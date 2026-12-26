@@ -8,7 +8,7 @@ import { toast } from "../../../shared/notice";
 import { t } from "../../../i18n/i18n";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
 import { diceOnSheet, liveOf, rollFromSheet, say, withEffects } from "../../store/actions";
-import { aim, cast, openChat, table, tableRules } from "../../store/tableStore";
+import { aim, cast, openChat, table, tableRules, type Aim } from "../../store/tableStore";
 
 type Live = ReturnType<typeof liveOf<EditedSheet>>;
 
@@ -17,10 +17,17 @@ export const rollsOf = (rollables: Rollable[], e: EditedEntry) => rollables.filt
   && (e.kind === "attack") === (r.kind === "attack" || r.kind === "damage"));
 
 /** An attack into the chat's roll pop-up: this token rolls it, its roll to hit, critical and damage filled in. */
-export function attackEntry(character: string, token: string, rollables: Rollable[], e: EditedEntry) {
-  const system = table.getState().system, rs = rollsOf(rollables, e), hit = rs.find(r => r.kind === "attack"), hurt = rs.find(r => r.kind === "damage");
-  aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : "", label: `${character}: ${e.label}`.slice(0, 90), secret: false, roller: token,
-    ...(e.cost ? { costs: e.cost } : {}), ...(hit?.setup ? { setup: hit.setup } : {}),
+export function attackEntry(character: string, token: string, rollables: Rollable[], e: EditedEntry, secret = false) {
+  const rs = rollsOf(rollables, e), hit = rs.find(r => r.kind === "attack"), hurt = rs.find(r => r.kind === "damage");
+  openAttack(character, token, e.label, hit, hurt, "", { secret, ...(e.cost ? { costs: e.cost } : {}), ...(hit?.setup ? { setup: hit.setup } : {}) });
+}
+/** …one found on a PDF. */
+export const attackFound = (character: string, token: string, rollables: Rollable[], hit: Rollable, secret = false) =>
+  openAttack(character, token, hit.label, hit, rollables.find(r => r.kind === "damage" && r.of === hit.label), hit.damage ?? "", { secret });
+
+function openAttack(character: string, token: string, name: string, hit: Rollable | undefined, hurt: Rollable | undefined, plain: string, more: Pick<Aim, "secret" | "costs" | "setup">) {
+  const system = table.getState().system;
+  aim({ way: "hurt", dice: hurt ? withEffects(hurt, token).rollable.roll : plain, label: `${character}: ${name}`.slice(0, 90), roller: token, ...more,
     ...(hit?.roll ? { hit: diceOnSheet(withEffects(hit, token).rollable, system), threat: hit.threat, times: hit.times } : {}) });
   openChat(true);
 }

@@ -79,7 +79,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     const next = models[k];
     if (next && !form.character && sheet && TOKEN_KINDS.some(x => models[x]?.asset === sheet.id)) setSheet({ id: next.asset, title: next.title, type: next.type });
   };
-  const editor = useRef<FramingEditor | null>(null);
+  const editor = useRef<FramingEditor | null>(null), told = useRef(false);     // another program said its name
   const input = useRef<HTMLInputElement>(null), name = useRef<HTMLInputElement>(null), drop = useRef<HTMLDivElement>(null);
   const set = (patch: Partial<Form>) => setForm(f => ({ ...f, ...patch }));
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url); }, [picture]);
@@ -89,7 +89,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     if (tooBigToMove(file)) return setSaid({ kind: "err", text: t("token.movingTooBig", { mb: 20 }) });
     setSaid(null);
     setPicture({ file, lib, crop, url: URL.createObjectURL(file) });
-    setForm(f => ((sheet || guestSheet) && f.name ? f : { ...f, name: nameFrom(file) }));      // its sheet knows better
+    setForm(f => ((sheet || guestSheet || told.current) && f.name ? f : { ...f, name: nameFrom(file) }));      // its sheet knows better
   };
 
   // a picture chosen elsewhere: in the Assets tab, or dropped on the table
@@ -99,11 +99,17 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     if (seed.file) use(seed.file, seed.lib);
     if (seed.sheet) setSheetFile(seed.sheet);
     set({ at: seed.at });
+    if (seed.known) {
+      const { name, res, notes, monster } = seed.known;
+      told.current = true;
+      set({ name, res, notes });
+      setKind(monster ? "monster" : "pc");
+    }
     requestAnimationFrame(() => (seed.file ? name.current : drop.current?.querySelector<HTMLElement>(".token-drop"))?.focus());
   }, [seed]);
 
   /** `next`: the kind the following token starts with. */
-  const clear = (next: TokenKind | null) => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(next); setPicked(next); setOwner(""); editor.current = null; };
+  const clear = (next: TokenKind | null) => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(next); setPicked(next); setOwner(""); editor.current = null; told.current = false; };
 
   /** What its sheets say fills in, where there's nothing yet. */
   async function fromSheets(files: { id: number; title: string; type?: string }[]) {

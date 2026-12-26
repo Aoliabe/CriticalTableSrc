@@ -18,7 +18,7 @@ export function sheetDrawn(sheet: Looks): Drawn {
   if (!hasLook(sheet)) return { className: "json-sheet" };
   // its name stands on the page, not on a section's background
   const { behind, text, title } = lookOf({ page: sheet.look?.page, text: sheet.look?.background ? undefined : sheet.look?.text, title: sheet.look?.background ? undefined : sheet.look?.title });
-  return { className: "json-sheet json-looked", style: css({ "--sheet-text": text, "--sheet-title": title, "--sheet-gap": GAP[sheet.look?.gap ?? "normal"],
+  return { className: "json-sheet json-looked", style: css({ "--sheet-text": text, "--sheet-title": title, "--sheet-behind": behind, "--sheet-gap": GAP[sheet.look?.gap ?? "normal"],
     color: text, ...(sheet.look?.page ? { background: behind } : {}) }) };
 }
 

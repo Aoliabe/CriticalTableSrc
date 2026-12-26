@@ -1366,6 +1366,7 @@
         "sections": [
           {
             "title": "Character",
+            "tab": "Character",
             "columns": 2,
             "entries": [
               {
@@ -1389,6 +1390,7 @@
           },
           {
             "title": "Ability scores",
+            "tab": "Character",
             "columns": 3,
             "entries": [
               {
@@ -1419,6 +1421,7 @@
           },
           {
             "title": "Modifiers",
+            "tab": "Character",
             "columns": 3,
             "entries": [
               {
@@ -1455,6 +1458,7 @@
           },
           {
             "title": "Saving throws",
+            "tab": "Character",
             "columns": 2,
             "entries": [
               {
@@ -1545,6 +1549,7 @@
           },
           {
             "title": "Skills",
+            "tab": "Character",
             "columns": 2,
             "entries": [
               {
@@ -1621,6 +1626,7 @@
           },
           {
             "title": "Attacks",
+            "tab": "Combat",
             "columns": 3,
             "entries": [
               {
@@ -1639,6 +1645,7 @@
           },
           {
             "title": "Health and defense",
+            "tab": "Combat",
             "columns": 2,
             "entries": [
               {
@@ -1672,6 +1679,7 @@
           },
           {
             "title": "Weapons",
+            "tab": "Combat",
             "columns": 1,
             "addable": true,
             "kind": "Weapon",
@@ -1719,6 +1727,7 @@
           },
           {
             "title": "Features",
+            "tab": "Features",
             "columns": 1,
             "addable": true,
             "kind": "Feature",

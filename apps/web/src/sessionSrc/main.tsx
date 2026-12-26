@@ -6,6 +6,7 @@ import { api } from "../shared/api";
 import { mount } from "../ui/mount";
 import { setupTabletop } from "./engine/tabletop";
 import { setupTransfers } from "./files/transfer";
+import { hearBeyond20, listenOutside } from "./store/outside";
 import { ClosedDoor, Door } from "./panels/door/Door";
 import { dropInviteToken, standing, type Standing } from "./panels/door/access";
 import { TablePanels } from "./panels/TablePanels";
@@ -25,6 +26,7 @@ function sitDown(sessionId: string, me: Standing) {
   setupTransfers();
   setupSheetSwipe();
   setupTabletop();
+  listenOutside();
   syncTable();                     // last: what it brings finds everything ready
   mount(<TablePanels />);
 }
@@ -37,6 +39,7 @@ async function agreed(me: Standing) {
   root.unmount(); box.remove();
 }
 
+hearBeyond20();                    // it says hello once, maybe before the door opens
 const sessionId = new URLSearchParams(location.search).get("id");
 if (!sessionId) location.replace("profile.html");
 else standing(sessionId).then(async me => { await agreed(me); return me; }).then(

@@ -10,8 +10,9 @@ import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues }
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
 import { fromLibraryChange, libraryOfKind, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, allAttacks, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../../ui/sheets/SheetTable";
+import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../../ui/sheets/Looked";
+import { useSheetTabs } from "../../../ui/sheets/SheetTabs";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
@@ -118,10 +119,11 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
     if (init) noteSheetInit(token, sheetDice(init, token).dice);
   }, [rollables, system, effects, sizeName, token]);
 
-  if (error) return <p className="sheet-locked">{error.message}</p>;
-  if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;
   const may = c.mine || c.manager || c.controls;
   const editing = writing && (c.controlled ? c.manager : may);
+  const tabs = useSheetTabs(sheet, { id: `${c.id}/${asset}`, writing: editing });
+  if (error) return <p className="sheet-locked">{error.message}</p>;
+  if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;
   const roll = (r: Rollable) => { rollFromSheet(c.name, r, token, luck); if (r.kind !== "damage") rolled(); };
   const of = (e: EditedEntry) => rollsOf(rollables, e);
   const attackWith = (e: EditedEntry) => attackEntry(c.name, token, rollables, e);
@@ -151,12 +153,15 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
-  if (editing) return <SheetForm sheet={sheet} name={name} save={save} library={actionRules.library} />;
+  if (editing) return <SheetForm sheet={sheet} name={name} save={save} library={actionRules.library} tabs={tabs} />;
   return (
     <div {...sheetDrawn(view)}>
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      {tabs.bar}
       <Sections of={view}>
       {view.sections.map((s, i) => {
+        const shownNow = tabs.rows(s);
+        if (!shownNow) return null;
         const grow = may && canGrow(view, s);
         /** a cell written in place: not a formula's */
         const cell = may ? (x: JsonEntry, f: JsonField) => {
@@ -164,7 +169,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           if (f.formula || e.cellFormulas?.[f.name] ) return undefined;
           return <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
         } : undefined;
-        const rows: TableRow[] = s.entries.map(e => {
+        const rows: TableRow[] = shownNow.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);
               return { key: k, e, open: shown,
@@ -181,7 +186,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                     ? <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on} title={tr(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>
                     : <span className={e.on ? "json-box on" : "json-box"}>{e.on ? "●" : "○"}</span>)}
                   {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-                  {(e.text || moreCells(s, e).length > 0) && (
+                  {opens(s, e) && (
                     <button type="button" className="json-about-toggle" aria-expanded={shown} title={tr(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
                       {shown ? "▾" : "▸"}{labelRoll(e) || grow ? "" : ` ${e.label}`}
                     </button>
@@ -190,7 +195,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
                     ? <InPlace value={e.label} label={tr("sheets.fieldLabel")} put={v => { if (v) void save({ [`${e.id}|label`]: v }); }} />
                     : labelRoll(e)
                     ? <button type="button" className="json-about-toggle json-label-roll" title={tr("sheets.rollThis")} onClick={labelRoll(e)!}> {e.label}</button>
-                    : !(e.text || moreCells(s, e).length) && e.label}
+                    : !opens(s, e) && e.label}
                   {grow && <RemoveEntry id={e.id} save={save} className="json-remove" />}
                 </>,
                 bodyProps: { className: [e.wrong ? "json-wrong" : felt ? "json-fx" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
@@ -214,14 +219,14 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
           <section key={i} {...sectionDrawn(view, s.look)}>
             {s.title && <h3>{s.title}</h3>}
             {(() => {
-              const after = grow && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={(t, a) => void save(addedEntry(t, a))}
+              const after = grow && !tabs.looking && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={(t, a) => void save(addedEntry(t, a))}
                                                                          saved={libraryOfKind(actionRules.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} /></div>;
               return s.fields?.length ? <SheetTable section={s} rows={rows} cell={cell} after={after} /> : <SheetList section={s} rows={rows} after={after} />;
             })()}
           </section>
         );
       })}
-      {sheet.notes && <section {...sectionDrawn(view, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && tabs.notes && <section {...sectionDrawn(view, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
       </Sections>
     </div>
   );

@@ -11,8 +11,9 @@ import { SHEET_FORMAT, isOff, liveSheet, parseSheetJson, type JsonSheet } from "
 import { turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../../ui/Modal";
 import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
-import { SheetList, SheetTable, fieldTag, moreCells, type TableRow } from "../../ui/sheets/SheetTable";
+import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
+import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
 import { DocWindow } from "../assets/DocWindow";
 
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
@@ -60,6 +61,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
   };
   const sheet = useMemo(() => (read && "sheet" in read && values ? withEdits(read.sheet, values) : null), [read, values]);
   const [writing, setWriting] = useState(false);
+  const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing });
 
   if (read && "text" in read) return <DocWindow assetId={file.id} title={title} pdf={false} onClose={onClose} />;
   return (
@@ -77,15 +79,15 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
       <div className="json-sheet-scroll">
         {read && "failed" in read ? <p className="drawer-hint">{t("assets.previewFailed")}</p>
           : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
-          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} />
-          : <SheetView sheet={sheet} save={save} />}
+          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} tabs={tabs} />
+          : <SheetView sheet={sheet} save={save} tabs={tabs} />}
       </div>
     </Modal>
   );
 }
 
 /** The sheet as the tables show it, without rolls: a description opens under its entry, a box (●/○) turns on and off. */
-function SheetView({ sheet: written, save }: { sheet: EditedSheet; save: (change: Change) => Promise<void> }) {
+function SheetView({ sheet: written, save, tabs }: { sheet: EditedSheet; save: (change: Change) => Promise<void>; tabs: SheetTabs }) {
   const sheet = useMemo(() => liveSheet(written, []).sheet, [written]);          // with what its powers give
   const t = useT();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -95,9 +97,12 @@ function SheetView({ sheet: written, save }: { sheet: EditedSheet; save: (change
   return (
     <div {...sheetDrawn(sheet)}>
       <h2>{sheet.name}{sheet.system && <small> · {sheet.system}</small>}</h2>
+      {tabs.bar}
       <Sections of={sheet}>
       {sheet.sections.map((s, i) => {
-        const rows: TableRow[] = s.entries.map(e => {
+        const shownNow = tabs.rows(s);
+        if (!shownNow) return null;
+        const rows: TableRow[] = shownNow.map(e => {
           const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
           return { key: k, e, open: shown,
             headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
@@ -106,7 +111,7 @@ function SheetView({ sheet: written, save }: { sheet: EditedSheet; save: (change
               {e.check && <button type="button" className={e.on ? "json-box json-switch on" : "json-box json-switch"} aria-pressed={!!e.on}
                                   title={t(e.on ? "sheets.turnOff" : "sheets.turnOn")} onClick={() => turn(e)}>{e.on ? "●" : "○"}</button>}
               {box && <span className={box.on ? "json-box on" : "json-box"} title={box.label}>{box.on ? "●" : "○"}</span>}
-              {e.text || moreCells(s, e).length ? (
+              {opens(s, e) ? (
                 <button type="button" className="json-about-toggle" aria-expanded={shown} title={t(shown ? "sheets.hideText" : "sheets.showText")} onClick={() => flip(k)}>
                   {shown ? "▾" : "▸"} {e.label}
                 </button>
@@ -127,7 +132,7 @@ function SheetView({ sheet: written, save }: { sheet: EditedSheet; save: (change
           </section>
         );
       })}
-      {sheet.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
+      {sheet.notes && tabs.notes && <section {...sectionDrawn(sheet, undefined, true)}><p className="json-notes">{sheet.notes}</p></section>}
       </Sections>
     </div>
   );

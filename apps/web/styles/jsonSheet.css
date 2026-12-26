@@ -2,6 +2,17 @@
 .json-sheet { padding: 12px 16px; color: #eee; overflow: auto; }
 .json-sheet h2 { margin: 0 0 8px; }
 .json-sheet h2 small { color: #aaa; font-weight: normal; font-size: 0.7em; }
+/* its tabs and the box that finds an entry (SheetTabs.tsx): they stay on top while the sheet scrolls */
+.sheet-tabs { position: sticky; top: -12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 -16px 10px; padding: 6px 16px; background: var(--sheet-behind, #1b1b1b); }
+.sheet-tab-list { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.sheet-tab { all: unset; cursor: pointer; padding: 5px 10px; color: #aaa; border-bottom: 2px solid transparent; }
+.sheet-tab:hover, .sheet-tab:focus-visible { color: #fff; background: #ffffff14; }
+.sheet-tab.active { color: #e0b84c; border-bottom-color: #e0b84c; }
+.sheet-tabs .list-find { flex: 0 1 170px; width: auto; min-width: 110px; box-sizing: border-box; margin: 0; }
+.sheet-none { color: #aaa; margin: 0 0 10px; }
+:is(.json-sheet-scroll, .workshop-preview, .workshop-preview-modal) > .json-sheet { overflow: visible; }
+:is(.json-sheet-scroll, .workshop-preview) .sheet-tabs { top: 0; }
+.json-source { display: block; margin-top: 4px; color: #999; font-style: italic; }
 .json-section { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #444; border-radius: 6px; container-type: inline-size; }
 .json-section h3 { margin: 0 0 6px; font-size: 1em; color: #e0b84c; }
 /* label | value pairs, `--cols` a row; a long label wraps (fit-content) instead of squeezing the values */
@@ -83,6 +94,7 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .je-tool img { width: 14px; height: 14px; vertical-align: -2px; opacity: .55; }
 .je-tool:hover img, .je-tool:focus-visible img, .je-tool.on img { opacity: 1; }
 .je-gone.armed { color: #fff; background: #a33; }
+.json-form input.je-source { width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 4px; }
 .json-form textarea.je-text { display: block; width: 100%; box-sizing: border-box; min-height: 5em; margin: 4px 0 2px; resize: vertical; }
 .json-form textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; min-height: 10em; resize: vertical; }
 .json-add { margin-top: 2px; }
@@ -121,5 +133,9 @@ td.json-off > span { opacity: .5; text-decoration: line-through; }
 .json-looked :is(h2, h3, .json-table th, .json-table tfoot td, .json-box.on, .json-switch.on, .json-now, .json-about-toggle:hover, .json-about-toggle:focus-visible) { color: var(--sheet-title); }
 .json-looked :is(.json-table th, .json-table tfoot td, .json-table tbody tr + tr td) { border-color: color-mix(in srgb, var(--sheet-text) 25%, transparent); }
 .json-looked :is(.json-in-place:hover, .json-in-place:focus) { border-color: var(--sheet-title); background: transparent; }
+.json-looked .sheet-tab { color: color-mix(in srgb, var(--sheet-text) 78%, transparent); }
+.json-looked .sheet-tab:hover, .json-looked .sheet-tab:focus-visible { color: var(--sheet-text); background: color-mix(in srgb, var(--sheet-text) 12%, transparent); }
+.json-looked .sheet-tab.active { color: var(--sheet-title); border-bottom-color: var(--sheet-title); }
+.json-looked :is(.json-source, .sheet-none) { color: color-mix(in srgb, var(--sheet-text) 78%, transparent); }
 .json-looked .json-about { border-left-color: var(--sheet-title) !important; }
 .json-looked .json-icon:hover { background: color-mix(in srgb, var(--sheet-text) 18%, transparent); }

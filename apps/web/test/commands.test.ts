@@ -1,6 +1,6 @@
 // What people write in the chat: commands, names after "@", and what's suggested meanwhile.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SYSTEM, handlesOf, initiativeRoll, mentionsIn, readCommand, readName, splitMentions } from "@criticaltable/shared";
+import { DEFAULT_SYSTEM, handlesOf, initiativeRoll, mentionsIn, readAttack, readAttackName, readCommand, readName, readNames, splitMentions } from "@criticaltable/shared";
 import { changedBy } from "../src/sessionSrc/panels/master/changedBy";
 import { suggest, take, type Names } from "../src/sessionSrc/panels/chat/suggest";
 
@@ -29,6 +29,21 @@ describe("names", () => {
     expect(readName("@GOBLIN+1", handles).who.map(h => h.id)).toEqual(["2", "3"]);
     expect(readName("@Gob+1", handles).who).toEqual([]);
     expect(readName("@goblins+1", handles).who).toEqual([]);
+  });
+  it("an attack command is read in parts: whose, which, on whom", () => {
+    expect(readAttack("/r attack: @Nortella:Sword")).toEqual({ rest: "@Nortella:Sword", secret: false });
+    expect(readAttack("/gm Ataque:Nortella")).toEqual({ rest: "Nortella", secret: true });
+    for (const no of ["/r atk 1d6", "/r attack 1d20", "attack:@x"]) expect(readAttack(no)).toBeNull();
+    const attacks = ["Sword", "Sword: two hands", "Shadow Bow"];
+    expect(readAttackName(":sword:@Goblin#1", attacks)).toEqual({ attack: "Sword", asked: "Sword", rest: ":@Goblin#1" });
+    expect(readAttackName(":Sword: two hands", attacks)).toMatchObject({ attack: "Sword: two hands", rest: "" });
+    expect(readAttackName(": sha :@goblin", attacks)).toMatchObject({ attack: "Shadow Bow" });
+    expect(readAttackName(":s", attacks)).toMatchObject({ attack: null, asked: "s" });
+    expect(readAttackName("", attacks)).toMatchObject({ attack: null, asked: "" });
+    expect(readNames(":@Goblin#1, @goblin#2 @Goblin King @Goblin#1", handles)).toEqual({ ids: ["2", "3", "4"] });
+    expect(readNames("", handles)).toEqual({ ids: [] });
+    expect(readNames(":@Nortella @orc", handles)).toMatchObject({ wrong: { name: "orc", many: [] } });
+    expect(readNames(":@goblin", handles).wrong!.many).toHaveLength(2);
   });
   it("are found and shown apart in a message", () => {
     const people = [{ name: "Goblin", key: "u:1" }, { name: "Goblin King", key: "u:2" }, { name: "Ana", key: "u:3" }, { name: "", key: "u:4" }];

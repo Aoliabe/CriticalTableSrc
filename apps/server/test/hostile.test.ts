@@ -9,7 +9,7 @@ const events = [
   "access:watch", "access:list", "access:decide", "asset:have", "asset:want", "asset:signal", "asset:source",
   "fight:get", "fight:roll", "fight:set", "fight:move", "fight:remove", "fight:next", "fight:back", "fight:end", "effect:add", "effect:remove", "settings:get", "settings:set",
   "map:look", "map:add", "map:rename", "map:move", "map:copy", "map:remove", "map:show", "token:send", "fog:get", "fog:draw", "fog:undo",
-  "picture:add", "picture:update", "picture:move", "picture:remove", "wall:add", "wall:remove", "scene:entrance", "scene:exits", "chat:history", "chat:send", "chat:attack", "chat:damage", "chat:target", "chat:apply", "grid:change", "grid:confirm", "invite:create", "invite:list",
+  "picture:add", "picture:update", "picture:move", "picture:remove", "wall:add", "wall:remove", "scene:entrance", "scene:exits", "chat:history", "chat:send", "chat:outside", "chat:attack", "chat:damage", "chat:target", "chat:apply", "grid:change", "grid:confirm", "invite:create", "invite:list",
   "invite:revoke", "members:list", "members:setRole", "members:ban", "resources:list", "resources:save", "room:join",
   "session:create", "session:list", "session:get_details", "session:delete", "session:answerInvite", "session:schedule",
   "session:invite", "session:changeRole", "session:removeMember", "token:list", "token:add", "token:update",

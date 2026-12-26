@@ -19,6 +19,9 @@ export function cellText(e: JsonEntry, f: JsonField): string {
 /** The columns past INLINE this entry fills: what opens under its row. */
 export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
   (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
+/** Whether there's more of it to open: its description, where it comes from, the columns past INLINE. */
+export const opens = (s: Pick<JsonSection, "fields">, e: JsonEntry) => !!e.text || !!e.source || moreCells(s, e).length > 0;
+const SourceLine = ({ e }: { e: JsonEntry }) => (e.source ? <small className="json-source">{e.source}</small> : null);
 /** The section's entries show a value or rolls besides their columns. */
 const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || (e.action && !s.kind) || e.formulas);
 
@@ -43,7 +46,7 @@ export function SheetList({ section: s, rows, after }: { section: JsonSection; r
       {rows.map(r => [
         <dt key={`t${r.key}`} {...r.headProps}>{r.head}</dt>,
         <dd key={`d${r.key}`} {...r.bodyProps}>{r.body}</dd>,
-        r.open && r.e.text ? <dd key={`x${r.key}`} className="json-about">{r.about ?? r.e.text}</dd> : null,
+        r.open && (r.e.text || r.e.source) ? <dd key={`x${r.key}`} className="json-about">{r.about ?? r.e.text}<SourceLine e={r.e} /></dd> : null,
       ])}
     </dl>
     {after}
@@ -77,11 +80,11 @@ export function SheetTable({ section: s, rows, cell: edit, after }: { section: J
                 {main && <td {...r.bodyProps}>{r.body}</td>}
                 {inline.map(f => cell(r.e, f))}
               </tr>,
-              r.open && (more.length > 0 || r.e.text) ? (
+              r.open && opens(s, r.e) ? (
                 <tr key={`${r.key}+`} className="json-about-row">
                   <td colSpan={width}>
                     {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {edit?.(r.e, f) ?? cellText(r.e, f)}</span>)}</div>}
-                    {r.e.text && <div className="json-about">{r.about ?? r.e.text}</div>}
+                    {(r.e.text || r.e.source) && <div className="json-about">{r.about ?? r.e.text}<SourceLine e={r.e} /></div>}
                   </td>
                 </tr>
               ) : null,

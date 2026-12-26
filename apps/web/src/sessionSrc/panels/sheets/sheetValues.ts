@@ -18,7 +18,7 @@ import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/type
 import { changeToken, liveOf, sheetDice } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
 import { actionOf, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
-import { pickEntry } from "./entryAction";
+import { attackEntry, attackFound, pickEntry, rollsOf } from "./entryAction";
 import { mayEdit, noteSheetInit, ownResources, table, tableRules } from "../../store/tableStore";
 
 /** A PDF's fields and words; a JSON sheet has none, only `json`. */
@@ -77,14 +77,15 @@ export const rollablesOf = (p: Pages, token?: string) => (p.json ? jsonRollables
  * The PDFs of the character behind a token on this table, with what's typed in them; the one in use first (currentSheet.ts).
  * One that can't be read (a JSON no converter of the table takes) is left out, not the others with it.
  */
-async function pagesOfCharacter(character: number): Promise<Pages[]> {
+const pagesOfCharacter = async (character: number): Promise<Pages[]> => (await sheetsOfCharacter(character)).pages;
+async function sheetsOfCharacter(character: number): Promise<{ name: string; pages: Pages[] }> {
   const base = `/api/session-character/${encodeURIComponent(table.getState().sessionId)}/${character}`;
-  const { files } = (await api.get<{ character: SheetCharacter }>(base)).character;
+  const { files, name } = (await api.get<{ character: SheetCharacter }>(base)).character;
   const all = await Promise.all(inUseFirst(character, files).filter(f => f.type === "pdf" || f.type === "json").map(f => pagesOfFile(base, f, kindOfCharacter(character)).catch(err => {
     console.warn(`Sheet ${f.title || f.id}:`, err);
     return null;
   })));
-  return all.filter((p): p is Pages => !!p);
+  return { name, pages: all.filter((p): p is Pages => !!p) };
 }
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
@@ -328,6 +329,23 @@ export async function sheetBy(id: string, change: SheetChange): Promise<void> {
 }
 
 // ------------------------------------------------------------------ switches (the token card's column)
+/** The attacks on a token's sheets, the one in use first; `use` opens the chat's roll pop-up with it, as clicking it does. */
+export type SheetAttack = { label: string; use: (secret: boolean) => void };
+export async function attacksOfToken(id: string): Promise<SheetAttack[]> {
+  const t = table.getState().tokens[id];
+  if (!t?.character || !mayEdit(t)) return [];
+  const { name, pages } = await sheetsOfCharacter(t.character), out = new Map<string, SheetAttack>();
+  const put = (label: string, use: SheetAttack["use"]) => { if (!out.has(label.toLowerCase())) out.set(label.toLowerCase(), { label, use }); };
+  for (const p of pages) {
+    const rollables = rollablesOf(p, id);
+    if (p.json) {
+      const attacks = liveOf(p.json as EditedSheet, id).sheet.sections.flatMap(s => s.entries).filter(e => e.kind === "attack");
+      for (const e of attacks) if (rollsOf(rollables, e).length) put(e.label, secret => attackEntry(name, id, rollables, e, secret));
+    } else for (const r of rollables) if (r.kind === "attack") put(r.label, secret => attackFound(name, id, rollables, r, secret));
+  }
+  return [...out.values()];
+}
+
 export type Switch = { id: string; label: string; on: boolean };
 export type Pinned = { id: string; label: string };
 /** The entries that are turned on and off on the token's JSON sheet in use (Mage armor, a shield), and where to save them;

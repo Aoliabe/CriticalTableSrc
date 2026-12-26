@@ -11,6 +11,7 @@ import type { Handout } from "./handouts";
 import type { MapList, MapState } from "./maps";
 import type { AssetMeta, Background } from "./media";
 import type { HpView } from "./monsters";
+import type { OutsideRoll } from "./outside";
 import type { HitReact, TargetRoll } from "./targets";
 import type { Music, Repeat, Track } from "./music";
 import type { Note } from "./notes";
@@ -211,6 +212,8 @@ export interface ClientToServerEvents {
   "chat:attack": (d: Attack, answer?: Answer) => void;
   /** …and its damage: more of it after a critical */
   "chat:damage": (d: AttackDamage, answer?: Answer) => void;
+  /** dice asked for by another program (Beyond20): rolled here */
+  "chat:outside": (d: OutsideRoll, answer?: Answer) => void;
   /** a roll that changes its targets */
   "chat:target": (d: TargetRoll, answer?: Answer) => void;
   /** applies a roll on targets, or undoes it (those who run the table) */
