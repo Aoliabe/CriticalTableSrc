@@ -1,6 +1,6 @@
 // Composer.tsx — where you write. Enter sends, Shift+Enter makes a new line. "/r 1d20+5" rolls dice (on the server); the /r button
 // starts a roll or rolls what you've typed; with the eye shut, only those who run the table see it (like "/gm"). While you write commands and @names, Tab takes the suggestion (arrows choose).
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { CHECK_EXAMPLE, LIMITS, checkRoll, readAttack, readName, handlesOf, seesHidden, type Handle, type Macro } from "@criticaltable/shared";
 import diceIcon from "../../../../assets/diceIcon.png";
 import attackIcon from "../../../../assets/attackIcon.png";
@@ -12,6 +12,7 @@ import { aim, hideAim, mayEdit, pointAt, setTargets } from "../../store/tableSto
 import { attacksOfToken } from "../sheets/sheetValues";
 import { TargetRoll } from "./TargetRoll";
 import { MacroBar } from "./MacroBar";
+import { MacroAsk } from "./MacroAsk";
 import { runMacro } from "./runMacro";
 import { sendLine } from "./send";
 import { CastPanel } from "./CastPanel";
@@ -89,7 +90,9 @@ export function Composer({ open }: { open: boolean }) {
     if (went === "sent") box.current!.focus();
   }, err => err.message);
 
-  const macro = useAction((m: Macro) => runMacro(m, secret), err => err.message), said = notice ?? macro.notice;
+  const [asking, setAsking] = useState<ComponentProps<typeof MacroAsk> | null>(null);      // what a macro asks before it's sent
+  const macro = useAction((m: Macro) => runMacro(m, secret, questions => new Promise(answer =>
+    setAsking({ name: m.name, questions, done: a => { setAsking(null); answer(a); } }))), err => err.message), said = notice ?? macro.notice;
 
   /** Starts a "/r" roll, or rolls what's typed. */
   const roll = () => {
@@ -131,6 +134,7 @@ export function Composer({ open }: { open: boolean }) {
         </ul>
       )}
       <MacroBar busy={macro.busy} run={m => void macro.run(m)} />
+      {asking && <MacroAsk {...asking} />}
       <textarea ref={box} className={secret ? "session-input-text chat-input secret" : "session-input-text chat-input"} rows={2} maxLength={LIMITS.chatText} placeholder={tr("chat.messageOrRoll", { roll: checkRoll(names.rolls, CHECK_EXAMPLE[names.rolls.way]) })}
                 aria-label={tr("account.message")} role="combobox" aria-expanded={items.length > 0} aria-controls={listId} aria-autocomplete="list"
                 aria-activedescendant={items.length ? `${listId}-${at}` : undefined}

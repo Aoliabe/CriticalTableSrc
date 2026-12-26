@@ -33,7 +33,7 @@ export function ChatPanel() {
         </IconButton>
       </div>
       <aside className={aiming ? "chat-panel aiming" : "chat-panel"} data-tour="chat" aria-label={t("chat.chat")} hidden={!open} onKeyDown={e => {
-        if (e.key !== "Escape") return;
+        if (e.key !== "Escape" || !e.currentTarget.contains(e.target as Node)) return;      // a dialog opened from here closes itself
         e.nativeEvent.stopImmediatePropagation();                // only the chat closes
         openChat(false);
         toggle.current!.querySelector("button")!.focus();

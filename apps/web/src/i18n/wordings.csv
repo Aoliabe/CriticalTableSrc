@@ -2806,3 +2806,13 @@ srv.keepEachLineUnder,Keep each line under {n} characters,Cada linha deve ter me
 srv.giveTheMacroAName,Give the macro a name,Dê um nome à macro
 srv.writeAtLeastOneLine,Write at least one line,Escreva pelo menos uma linha
 srv.thatsALotOfMacros,That's a lot of macros: delete some first,São macros demais: exclua algumas primeiro
+workshop.layout.everyTab,Every tab,Todas as abas
+workshop.layout.newTab,New tab…,Nova aba…
+workshop.layout.tabName,Tab name,Nome da aba
+workshop.layout.tabName.hint,"The same name as another tab makes them one.","O mesmo nome de outra aba junta as duas."
+workshop.layout.oneTab,Tabs show once there are two.,As abas aparecem quando houver duas.
+workshop.layout.tabs,Tabs,Abas
+workshop.layout.noTabs,Click a section to put it on a tab.,Clique numa seção para colocá-la numa aba.
+macros.hintAsk,"?{Question|default} or ?{Question|A|B|C}: asked first. @target: the marked targets.","?{Pergunta|padrão} ou ?{Pergunta|A|B|C}: pergunta antes. @target: os alvos marcados."
+macros.targetNoName,A marked target has no name. Give it one first.,Um alvo marcado está sem nome. Dê antes um nome a ele.
+macros.noTargets,Mark a target first: point at a token and press T.,Marque antes um alvo: aponte para um token e aperte T.

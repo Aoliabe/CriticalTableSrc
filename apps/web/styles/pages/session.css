@@ -1548,6 +1548,10 @@ body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: 
 .macro-button:disabled { opacity: 0.5; cursor: default; }
 .macro-bar.changing .macro-button:not(.macro-tool) { border-style: dashed; }
 .macro-tool { color: #aaa; }
+.macro-ask { max-width: 340px; }
+.macro-ask form { display: flex; flex-direction: column; gap: 10px; }
+.macro-ask label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.macro-ask input, .macro-ask select { width: 100%; box-sizing: border-box; margin: 0; }
 .macro-editor { max-width: 460px; }
 .macro-editor label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
 .macro-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: monospace; }

@@ -1,8 +1,8 @@
 // runMacro.ts — a click on a macro: its lines, filled in with the selected token's numbers (shared/macroLines.ts), sent one after
-// the other as if typed. Everything is filled in first: a name the token hasn't sends nothing.
+// the other as if typed. What it asks comes first (MacroAsk.tsx), and everything is filled in before: a name the token hasn't sends nothing.
 import { fixedPart, type Macro, type Token } from "@criticaltable/shared";
 import { t as tr } from "../../../i18n/i18n";
-import { asksNumbers, asksToken, fillLines, type MacroLook } from "../../../shared/macroLines";
+import { answered, asksNumbers, asksTargets, asksToken, fillLines, questionsIn, type MacroLook, type Question } from "../../../shared/macroLines";
 import { selectedToken } from "../../engine/tokens/selection";
 import { mayEdit, ownResources, table } from "../../store/tableStore";
 import { sheetOfToken } from "../sheets/sheetValues";
@@ -44,15 +44,33 @@ async function turn() {
   }
 }
 
-export async function runMacro({ lines: written }: Pick<Macro, "lines">, secret: boolean) {
+/** The token and the targets these lines need; throws what's missing. */
+function whoFor(lines: string[]) {
+  const { all } = handlesNow(), handleOf = (id: string) => all.find(h => h.id === id)?.handle;
+  const t = asksToken(lines) ? macroToken() : null, { targets, tokens } = table.getState();
+  if (!t && asksToken(lines)) throw new Error(tr("macros.noToken"));
+  const handle = t ? handleOf(t.id) : "";
+  if (handle === undefined) throw new Error(tr("macros.noName"));
+  const marked = asksTargets(lines) ? targets.filter(id => tokens[id]).map(handleOf) : [];
+  if (asksTargets(lines) && !marked.length) throw new Error(tr("macros.noTargets"));
+  if (marked.includes(undefined)) throw new Error(tr("macros.targetNoName"));
+  return { t, handle, targets: marked as string[] };
+}
+
+/** `ask`: puts the macro's questions to whoever clicked it; null: they gave up, and nothing is sent. */
+export async function runMacro({ lines: written }: Pick<Macro, "lines">, secret: boolean, ask: (q: Question[]) => Promise<string[] | null>) {
   let lines = written;
-  if (asksToken(lines)) {
-    const t = macroToken();
-    if (!t) throw new Error(tr("macros.noToken"));
-    const handle = handlesNow().all.find(h => h.id === t.id)?.handle;
-    if (!handle) throw new Error(tr("macros.noName"));
-    const filled = fillLines(lines, handle, asksNumbers(lines) ? await numbersOf(t) : () => undefined);
-    if ("missing" in filled) throw new Error(tr("macros.missing", { name: t.name, names: filled.missing.join(", ") }));
+  const questions = questionsIn(lines);
+  if (questions.length) {
+    whoFor(answered(lines, questions, []));                  // say what's missing before asking
+    const answers = await ask(questions);
+    if (!answers) return;
+    lines = answered(lines, questions, answers).filter(l => l.trim());
+  }
+  const { t, handle, targets } = whoFor(lines);
+  if (t || targets.length) {
+    const filled = fillLines(lines, handle, t && asksNumbers(lines) ? await numbersOf(t) : () => undefined, targets);
+    if ("missing" in filled) throw new Error(tr("macros.missing", { name: t!.name, names: filled.missing.join(", ") }));
     lines = filled.lines;
   }
   for (const line of lines) await sendLine(line, secret, turn);

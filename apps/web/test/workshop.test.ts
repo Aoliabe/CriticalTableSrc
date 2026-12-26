@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { jsonRollables, parseSheetJson } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
-import { fromSheet, ofKind, newEffect, newField, newSection, retype, sectionBlock, startEntry, toRaw, type Draft } from "../src/workshopSrc/draft";
+import { fromSheet, ofKind, newEffect, newField, newSection, renamedTab, retype, sectionBlock, startEntry, tabNames, toRaw, withTabOrder, type Draft } from "../src/workshopSrc/draft";
 
 const words = { title: "", attributes: ["Strength", "Dexterity"], resources: ["HP"], attack: "Sword", skills: ["Stealth"], training: "Trained", other: "Other" };
 const draft = (): Draft => ({
@@ -195,4 +195,26 @@ it("keeps what it doesn't ask for: actions, library links, passives, bookmarks, 
   const spell = d.sections[1]!.entries[0]!;
   spell.cells = {};
   expect(parseSheetJson(JSON.stringify(toRaw(d))).sections[1]!.entries[0]!.action!.fields).toBeUndefined();
+});
+
+describe("the sheet's tabs", () => {
+  const on = (...list: string[]): Draft => ({ ...draft(), sections: list.map((x, i) => { const [title, tab] = x.split("@"); return { ...newSection(), key: String(i), title: title!, tab }; }) });
+  const as = (d: Draft) => d.sections.map(s => (s.tab ? `${s.title}@${s.tab}` : s.title));
+  it("are named as the sections first do, renamed together, and joined by a name there already", () => {
+    const d = on("a@Main", "b", "c@Fight", "d@main ");
+    expect(tabNames(d)).toEqual(["Main", "Fight"]);
+    expect(as(renamedTab(d, "Main", " First "))).toEqual(["a@First", "b", "c@Fight", "d@First"]);
+    expect(as(renamedTab(d, "Main", "fight"))).toEqual(["a@Fight", "b", "c@Fight", "d@Fight"]);
+    expect(as(renamedTab(d, "Main", "MAIN"))).toEqual(["a@MAIN", "b", "c@Fight", "d@MAIN"]);
+    expect(renamedTab(d, "Main", "  ")).toBe(d);
+  });
+  it("change places without moving what each one shows", () => {
+    expect(as(withTabOrder(on("head", "a@A", "a2@A", "mid", "b@B", "a3@A"), ["A", "B"]))).toEqual(["head", "a@A", "a2@A", "mid", "a3@A", "b@B"]);
+    expect(as(withTabOrder(on("head", "a@A", "b@B", "a2@A", "foot"), ["B", "A"]))).toEqual(["head", "b@B", "a@A", "a2@A", "foot"]);
+  });
+  it("move only a tab's first section over one on every tab, when it's in the way", () => {
+    const d = withTabOrder(on("a@A", "mid", "b@B", "b2@B", "c@C"), ["C", "B", "A"]);
+    expect(tabNames(d)).toEqual(["C", "B", "A"]);
+    expect(as(d)).toEqual(["c@C", "b@B", "a@A", "mid", "b2@B"]);
+  });
 });

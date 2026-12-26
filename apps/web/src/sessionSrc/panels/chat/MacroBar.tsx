@@ -82,7 +82,7 @@ function Editor({ macro, macros, base, changed, onClose }: EditorProps) {
         <textarea className="session-input-text" rows={5} value={text} spellCheck={false} placeholder={"/r 1d20+%Initiative\n/r attack:@me:Longsword"}
                   onChange={e => setText(e.target.value)} />
       </label>
-      <p className="drawer-hint">{tr("macros.hint")}</p>
+      <p className="drawer-hint">{tr("macros.hint")}<br />{tr("macros.hintAsk")}</p>
       <InlineNotice notice={notice ?? move.notice} />
       <div className="macro-editor-actions">
         {macro && <>

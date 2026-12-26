@@ -70,10 +70,16 @@ or deletes them. They're yours, for that table (up to 50).
 | `%{Sleight of Hand}` | the same, for names with spaces |
 | `%HP.max` | the resource's maximum |
 | `@me` | the token itself |
+| `@target` | the marked targets (point at a token and press T) |
+| `?{Bonus\|2}` | your answer to "Bonus", with 2 already filled in |
+| `?{Cover\|0\|-2\|-5}` | the one you choose from the list |
 
 `/r 1d20+%Initiative` rolls initiative's bonus; `/r attack:@me:Longsword` attacks the marked targets. With no token selected, your own
 character's is used, if you have only one there. When there's no token, or it lacks one of the names, the chat says so and nothing is sent.
 `d%` is still a d100.
+
+A macro's questions come together in one small window before anything is sent; the same question is asked once, even on several lines. Cancel
+sends nothing. `/r 1d20+%Aim+?{Cover|0|-2|-5}` rolls `1d20+7-2`; an answer may be a `%Name`; `/r attack:@me:?{Weapon|Longbow|Sword}:@target` asks which weapon.
 
 ## Rollem (Discord) style
 

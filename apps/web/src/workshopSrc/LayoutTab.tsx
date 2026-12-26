@@ -1,6 +1,6 @@
 // LayoutTab.tsx — the sheet workshop's Layout tab: the sheet large, as the tables will show it, and how it looks beside it. Click a
 // section to pick it, drag it to another place, drag its right edge to make it narrower or wider; colours, text size and margins in
-// the panel, for the whole sheet or the section picked. Only choices of shared/sheet/look.ts: the sheet's file keeps them.
+// the panel, for the whole sheet or the section picked; the sheet's tabs too. Only choices of shared/sheet/look.ts: the sheet's file keeps them.
 import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from "react";
 import { useT } from "../i18n/i18n";
 import { ActionButton } from "../ui/ActionButton";
@@ -12,7 +12,7 @@ import { nameKey } from "../shared/sheet/formula";
 import type { JsonSheet } from "../shared/sheet/json";
 import { FULL_WIDTH, MAX_ROWS, MIN_WIDTH, PLAIN, ROOMS, TEXT_SIZES, hasLook, lookOf, type Room, type SectionLook, type SheetLook, type TextSize } from "../shared/sheet/look";
 import { Toolbar, type Props } from "./Builder";
-import { movedBefore, shownSections, withLookOf, type Draft } from "./draft";
+import { movedBefore, renamedTab, shownSections, tabNames, withLookOf, withTabOrder, type Draft, type DraftSection } from "./draft";
 import { myJsonFiles, readLibraryRules, readLibrarySheet, sheetOf } from "./files";
 import { SheetPreview, type Frame } from "./SheetPreview";
 
@@ -54,6 +54,7 @@ export function LayoutTab(props: Props) {
         </label>
         {section
           ? <>
+              <TabOf key={`tab ${section.key}`} section={section} draft={draft} change={change} />
               <Choices key={section.key} look={section.look ?? {}} sheet={draft.look} section set={f => setSection(section.key, f)} />
               <div className="layout-row">
                 <button type="button" className="grey-button btn-compact" disabled={beside[0] === at} onClick={() => change(d => ({ ...d, sections: movedBefore(d.sections, at, beside[beside.indexOf(at) - 1] ?? 0) }))}>← {t("workshop.layout.earlier")}</button>
@@ -62,6 +63,7 @@ export function LayoutTab(props: Props) {
               <button type="button" className="grey-button" disabled={!section.look} onClick={() => setSection(section.key, () => ({}))}>{t("workshop.layout.resetSection")}</button>
             </>
           : <>
+              <Tabs draft={draft} change={change} />
               <Choices key="sheet" look={draft.look ?? {}} set={f => change(d => ({ ...d, look: kept(f(d.look ?? {})) }))} />
               <CopyLook apply={s => change(d => withLookOf(d, s))} />
               <ActionButton className="grey-button" disabled={!hasLook(draft)} confirm={{ question: t("workshop.layout.resetAsk"), yes: t("workshop.layout.reset") }}
@@ -70,6 +72,69 @@ export function LayoutTab(props: Props) {
       </aside>
     </div>
   );
+}
+
+const NEW = "+", TAB_NAME = 24;                                  // the tabs' own values start with "="
+
+/** The tab the section picked is on: one there is, all of them, or a new one. */
+function TabOf({ section, draft, change }: { section: DraftSection } & Pick<Props, "draft" | "change">) {
+  const t = useT(), tabs = tabNames(draft), now = tabs.find(x => nameKey(x) === nameKey(section.tab ?? ""));
+  const [making, setMaking] = useState(false), [name, setName] = useState("");
+  const put = (tab?: string) => change(d => ({ ...d, sections: d.sections.map(s => (s.key === section.key ? { ...s, tab } : s)) }));
+  const dropped = useRef(false);                                   // Escape: leaving the box doesn't make the tab
+  const make = () => {
+    const typed = name.trim();
+    if (typed && !dropped.current) put(tabs.find(x => nameKey(x) === nameKey(typed)) ?? typed);
+    dropped.current = false;
+    setMaking(false);
+    setName("");
+  };
+  return (
+    <>
+      <label title={t("workshop.tabOf.hint")}>{t("workshop.tabOf")}
+        <select className="select-dropdown" value={making ? NEW : now ? `=${now}` : ""} onChange={e => { setMaking(e.target.value === NEW); if (e.target.value !== NEW) put(e.target.value.slice(1) || undefined); }}>
+          <option value="">{t("workshop.layout.everyTab")}</option>
+          {tabs.map(x => <option key={x} value={`=${x}`}>{x}</option>)}
+          <option value={NEW}>{t("workshop.layout.newTab")}</option>
+        </select>
+      </label>
+      {making && (
+        <div className="layout-tab">
+          <input className="session-input-text" autoFocus maxLength={TAB_NAME} value={name} placeholder={t("workshop.layout.tabName")} aria-label={t("workshop.layout.tabName")}
+                 onChange={e => setName(e.target.value)} onBlur={make}
+                 onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { dropped.current = true; e.currentTarget.blur(); } }} />
+        </div>
+      )}
+      {tabs.length === 1 && !draft.notes.trim() && <p className="layout-note">{t("workshop.layout.oneTab")}</p>}
+    </>
+  );
+}
+
+/** The sheet's tabs: their names and their order. */
+function Tabs({ draft, change }: Pick<Props, "draft" | "change">) {
+  const t = useT(), tabs = tabNames(draft);
+  return (
+    <div className="layout-tabs" role="group" aria-label={t("workshop.layout.tabs")}>
+      <span>{t("workshop.layout.tabs")}</span>
+      {tabs.map((x, i) => (
+        <div key={x} className="layout-tab">
+          <TabName name={x} rename={to => change(d => renamedTab(d, x, to))} />
+          {([-1, 1] as const).map(step => {
+            const says = t(step < 0 ? "workshop.moveUp" : "workshop.moveDown", { what: x });
+            return <button key={step} type="button" className="je-tool" title={says} aria-label={says} disabled={!tabs[i + step]}
+                           onClick={() => change(d => withTabOrder(d, movedBefore(tabNames(d), i, step < 0 ? i - 1 : i + 2)))}>{step < 0 ? "↑" : "↓"}</button>;
+          })}
+        </div>
+      ))}
+      {!tabs.length && <p className="layout-note">{t("workshop.layout.noTabs")}</p>}
+    </div>
+  );
+}
+function TabName({ name, rename }: { name: string; rename: (to: string) => void }) {
+  const t = useT(), [typed, setTyped] = useState(name);
+  return <input className="session-input-text" maxLength={TAB_NAME} value={typed} title={t("workshop.layout.tabName.hint")} aria-label={`${t("workshop.layout.tabName")}: ${name}`}
+                onChange={e => setTyped(e.target.value)} onBlur={() => { if (!typed.trim()) setTyped(name); else if (typed.trim() !== name) rename(typed); }}
+                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 
 /** Without the choices taken back; nothing when none is left. */

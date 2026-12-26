@@ -344,3 +344,34 @@ export function withLookOf(d: Draft, sheet: JsonSheet): Draft {
   const looks = new Map(sheet.sections.map(s => [nameKey(s.title), s.look]));
   return { ...d, look: sheet.look, sections: d.sections.map(s => ({ ...s, look: looks.get(nameKey(s.title)) })) };
 }
+
+const tabKey = (s: DraftSection) => nameKey(s.tab ?? "");
+/** The sheet's tabs, in the order it shows them: as its sections first name them. */
+export function tabNames(d: Draft): string[] {
+  const out = new Map<string, string>();
+  for (const i of shownSections(d)) { const s = d.sections[i]!, k = tabKey(s); if (k && !out.has(k)) out.set(k, s.tab!.trim()); }
+  return [...out.values()];
+}
+/** One tab with another name, in all its sections; the name of another tab makes them one. */
+export function renamedTab(d: Draft, from: string, to: string): Draft {
+  const name = tabNames(d).find(x => nameKey(x) === nameKey(to) && nameKey(x) !== nameKey(from)) ?? to.trim();
+  return name ? { ...d, sections: d.sections.map(s => (tabKey(s) === nameKey(from) ? { ...s, tab: name } : s)) } : d;
+}
+/** The tabs in this order. A tab's sections keep their order, and their place among those seen on every tab; only a tab's first
+ *  goes further up when one of those stood between it and the tab that now comes after. */
+export function withTabOrder(d: Draft, tabs: string[]): Draft {
+  const order = tabs.map(x => nameKey(x)), gap = new Map<DraftSection, number>(), first = new Map<string, DraftSection>(), shown = new Set(shownSections(d).map(i => d.sections[i]!));
+  const all = d.sections.filter(s => !order.includes(tabKey(s)));
+  let before = 0;                                            // how many of `all` stand before it
+  for (const s of d.sections) {
+    if (!order.includes(tabKey(s))) { before++; continue; }
+    gap.set(s, before);
+    if (shown.has(s) && !first.has(tabKey(s))) first.set(tabKey(s), s);
+  }
+  for (let k = order.length - 2; k >= 0; k--) {
+    const mine = first.get(order[k]!), next = first.get(order[k + 1]!);
+    if (mine && next) gap.set(mine, Math.min(gap.get(mine)!, gap.get(next)!));
+  }
+  const at = (n: number) => [...gap].filter(([, g]) => g === n).map(([s]) => s).sort((a, b) => order.indexOf(tabKey(a)) - order.indexOf(tabKey(b)));
+  return { ...d, sections: [...all.flatMap((s, n) => [...at(n), s]), ...at(all.length)] };
+}

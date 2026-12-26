@@ -6,7 +6,7 @@ A character sheet outside CriticalTable can roll into the table's chat. The dice
 
 1. Install the [Beyond20](https://beyond20.here-for-more.info) extension.
 2. In its options, show the advanced ones and add `https://criticaltable.com.br/*` to "List of custom domains to load Beyond20". The `/*` is needed. At the table, the gear → **Integrations** has the address to copy.
-3. Press **Apply**, beside that list, and allow it when the browser asks. Without it Beyond20 never loads at the table. If Apply says it can't request permissions, open the options from the browser's extensions page.
+3. Press **Apply**, beside that list, and allow it when the browser asks. Without it Beyond20 never loads at the table. If Apply says it can't request permissions, open the options from the browser's extensions page. For an address with a port (`http://localhost:5173`), Apply doesn't work in Beyond20 2.21.0: click the extension's button on the table's page and allow it there.
 4. Reload the table: "Beyond20 connected" appears.
 5. Roll from the D&D Beyond sheet, in the same browser.
 
