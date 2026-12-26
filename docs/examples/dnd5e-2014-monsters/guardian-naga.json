@@ -1,0 +1,870 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Guardian Naga",
+  "system": "D&D 5e (SRD 5.1)",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large monstrosity"
+        },
+        {
+          "label": "Alignment",
+          "value": "lawful good"
+        },
+        {
+          "label": "Challenge",
+          "value": "10 (5,900 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 4
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 18,
+          "text": "natural armor"
+        },
+        {
+          "label": "HP",
+          "value": 127,
+          "max": 127,
+          "text": "15d10 + 45"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 19
+        },
+        {
+          "label": "Dexterity",
+          "value": 18
+        },
+        {
+          "label": "Constitution",
+          "value": 16
+        },
+        {
+          "label": "Intelligence",
+          "value": 16
+        },
+        {
+          "label": "Wisdom",
+          "value": 19
+        },
+        {
+          "label": "Charisma",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+8"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+7"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+7"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+8"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+8"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage immunities",
+          "value": "poison",
+          "text": "On the token: the effect Poison immunity."
+        },
+        {
+          "label": "Condition immunities",
+          "value": "charmed, poisoned"
+        },
+        {
+          "label": "Senses",
+          "value": "darkvision 60 ft., passive Perception 14"
+        },
+        {
+          "label": "Languages",
+          "value": "Celestial, Common"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Rejuvenation",
+          "text": "If it dies, the naga returns to life in 1d6 days and regains all its hit points. Only a wish spell can prevent this trait from functioning."
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The naga is an 11th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 16, +8 to hit with spell attacks), and it needs only verbal components to cast its spells. It has the following cleric spells prepared:\nCantrips (at will): mending, sacred flame, thaumaturgy\n1st level (4 slots): command, cure wounds, shield of faith\n2nd level (3 slots): calm emotions, hold person\n3rd level (3 slots): bestow curse, clairvoyance\n4th level (3 slots): banishment, freedom of movement\n5th level (2 slots): flame strike, geas\n6th level (1 slot): true seeing"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Bite",
+          "text": "Melee Weapon Attack: +8 to hit, reach 10 ft., one creature. Hit: 8 (1d8 + 4) piercing damage, and the target must make a DC 15 Constitution saving throw, taking 45 (10d8) poison damage on a failed save, or half as much damage on a successful one.",
+          "cells": {
+            "Hit": 8,
+            "Damage": "1d8+4",
+            "Damage type": "piercing",
+            "Range": "Reach",
+            "Save": "Constitution half",
+            "DC": 15,
+            "Save damage": "10d8"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "hit": "%Hit",
+                "dice": "%Damage",
+                "save": false
+              },
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "type": "poison"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Spit Poison",
+          "text": "Ranged Weapon Attack: +8 to hit, range 15/30 ft., one creature. Hit: The target must make a DC 15 Constitution saving throw, taking 45 (10d8) poison damage on a failed save, or half as much damage on a successful one.",
+          "cells": {
+            "Hit": 8,
+            "Damage type": "poison",
+            "Range": "15/30 ft",
+            "Save": "Constitution half",
+            "DC": 15,
+            "Save damage": "10d8"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "hit": "%Hit",
+                "dice": "%{Save damage}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 4
+        },
+        {
+          "label": "Spell save DC",
+          "value": 16
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+8"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 3",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 4",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 5",
+          "value": 2,
+          "max": 2
+        },
+        {
+          "label": "Slot 6",
+          "value": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Mending",
+          "from": "Mending",
+          "text": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.\nThis spell can physically repair a magic item or construct, but the spell can't restore magic to such an object.",
+          "cells": {
+            "Casting time": "1 minute",
+            "Range": "Touch",
+            "Components": "V, S, M (two lodestones)",
+            "Duration": "Instantaneous",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Sacred Flame",
+          "from": "Sacred Flame",
+          "text": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 radiant damage. The target gains no benefit from cover for this saving throw.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity negates",
+            "Damage": "1d8*%{Cantrip dice}",
+            "Damage type": "radiant",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Thaumaturgy",
+          "from": "Thaumaturgy",
+          "text": "You manifest a minor wonder, a sign of supernatural power, within range. You create one of the following magical effects within range:\n• Your voice booms up to three times as loud as normal for 1 minute.\n• You cause flames to flicker, brighten, dim, or change color for 1 minute.\n• You cause harmless tremors in the ground for 1 minute.\n• You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers.\n• You instantaneously cause an unlocked door or window to fly open or slam shut.\n• You alter the appearance of your eyes for 1 minute.\nIf you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time, and you can dismiss such an effect as an action.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V",
+            "Duration": "Up to 1 minute",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Command",
+          "from": "Command",
+          "text": "You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. The spell has no effect if the target is undead, if it doesn't understand your language, or if your command is directly harmful to it.\nSome typical commands and their effects follow. You might issue a command other than one described here. If you do so, the GM determines how the target behaves. If the target can't follow your command, the spell ends.\nApproach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.\nDrop. The target drops whatever it is holding and then ends its turn.\nFlee. The target spends its turn moving away from you by the fastest available means.\nGrovel. The target falls prone and then ends its turn.\nHalt. The target doesn't move and takes no actions. A flying creature stays aloft, provided that it is able to do so. If it must move to stay aloft, it flies the minimum distance needed to remain in the air.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, you can affect one additional creature for each slot level above 1st. The creatures must be within 30 feet of each other when you target them.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V",
+            "Duration": "1 round",
+            "Save": "Wisdom negates",
+            "Effect": "Commanded",
+            "DC": 16
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cure Wounds",
+          "from": "Cure Wounds",
+          "text": "A creature you touch regains a number of hit points equal to 1d8 + your spellcasting ability modifier. This spell has no effect on undead or constructs.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the healing increases by 1d8 for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Healing": "1d8+%Spellcasting",
+            "DC": 16
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shield of Faith",
+          "from": "Shield of Faith",
+          "text": "A shimmering field appears and surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Bonus action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a small parchment with a bit of holy text written on it)",
+            "Duration": "Concentration, up to 10 minutes",
+            "Effect": "Shield of Faith",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Calm Emotions",
+          "from": "Calm Emotions",
+          "text": "You attempt to suppress strong emotions in a group of people. Each humanoid in a 20-foot-radius sphere centered on a point you choose within range must make a Charisma saving throw; a creature can choose to fail this saving throw if it wishes. If a creature fails its saving throw, choose one of the following two effects.\nYou can suppress any effect causing a target to be charmed or frightened. When this spell ends, any suppressed effect resumes, provided that its duration has not expired in the meantime.\nAlternatively, you can make a target indifferent about creatures of your choice that it is hostile toward. This indifference ends if the target is attacked or harmed by a spell or if it witnesses any of its friends being harmed. When the spell ends, the creature becomes hostile again, unless the GM rules otherwise.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Charisma negates",
+            "Effect": "Calmed",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Hold Person",
+          "from": "Hold Person",
+          "text": "Choose a humanoid that you can see within range. The target must succeed on a Wisdom saving throw or be paralyzed for the duration. At the end of each of its turns, the target can make another Wisdom saving throw. On a success, the spell ends on the target.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you can target one additional humanoid for each slot level above 2nd. The humanoids must be within 30 feet of each other when you target them.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a small, straight piece of iron)",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Wisdom negates",
+            "Effect": "Held",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "text": "one more humanoid"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bestow Curse",
+          "from": "Bestow Curse",
+          "text": "You touch a creature, and that creature must succeed on a Wisdom saving throw or become cursed for the duration of the spell. When you cast this spell, choose the nature of the curse from the following options:\n• Choose one ability score. While cursed, the target has disadvantage on ability checks and saving throws made with that ability score.\n• While cursed, the target has disadvantage on attack rolls against you.\n• While cursed, the target must make a Wisdom saving throw at the start of each of its turns. If it fails, it wastes its action that turn doing nothing.\n• While the target is cursed, your attacks and spells deal an extra 1d8 necrotic damage to the target.\nA remove curse spell ends this effect. At the GM's option, you may choose an alternative curse effect, but it should be no more powerful than those described above. The GM has final say on such a curse's effect.\nAt Higher Levels. If you cast this spell using a spell slot of 4th level or higher, the duration is concentration, up to 10 minutes. If you use a spell slot of 5th level or higher, the duration is 8 hours. If you use a spell slot of 7th level or higher, the duration is 24 hours. If you use a 9th level spell slot, the spell lasts until it is dispelled. Using a spell slot of 5th level or higher grants a duration that doesn't require concentration.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Wisdom negates",
+            "Effect": "Cursed",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "longer: see the text"
+              },
+              {
+                "name": "Extra 1d8 necrotic damage",
+                "fields": {
+                  "Effect": "Cursed (1d8 necrotic)"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "label": "Clairvoyance",
+          "from": "Clairvoyance",
+          "text": "Components: V, S, M (a focus worth at least 100 gp, either a jeweled horn for hearing or a glass eye for seeing).\nYou create an invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The sensor remains in place for the duration, and it can't be attacked or otherwise interacted with.\nWhen you cast the spell, you choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As your action, you can switch between seeing and hearing.\nA creature that can see the sensor (such as a creature benefiting from see invisibility or truesight) sees a luminous, intangible orb about the size of your fist.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "10 minutes",
+            "Range": "1 mile",
+            "Components": "V, S, M",
+            "Duration": "Concentration, up to 10 minutes",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Banishment",
+          "from": "Banishment",
+          "text": "You attempt to send one creature that you can see within range to another plane of existence. The target must succeed on a Charisma saving throw or be banished.\nIf the target is native to the plane of existence you're on, you banish the target to a harmless demiplane. While there, the target is incapacitated. The target remains there until the spell ends, at which point the target reappears in the space it left or in the nearest unoccupied space if that space is occupied.\nIf the target is native to a different plane of existence than the one you're on, the target is banished with a faint popping noise, returning to its home plane. If the spell ends before 1 minute has passed, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied. Otherwise, the target doesn't return.\nAt Higher Levels. When you cast this spell using a spell slot of 5th level or higher, you can target one additional creature for each slot level above 4th.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (an item distasteful to the target)",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Charisma negates",
+            "Effect": "Banished",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 5,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Freedom of Movement",
+          "from": "Freedom of Movement",
+          "text": "You touch a willing creature. For the duration, the target's movement is unaffected by difficult terrain, and spells and other magical effects can neither reduce the target's speed nor cause the target to be paralyzed or restrained.\nThe target can also spend 5 feet of movement to automatically escape from nonmagical restraints, such as manacles or a creature that has it grappled. Finally, being underwater imposes no penalties on the target's movement or attacks.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a leather strap, bound around the arm or a similar appendage)",
+            "Duration": "1 hour",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Flame Strike",
+          "from": "Flame Strike",
+          "text": "A vertical column of divine fire roars down from the heavens in a location you specify. Each creature in a 10-foot-radius, 40-foot-high cylinder centered on a point within range must make a Dexterity saving throw. A creature takes 4d6 fire damage and 4d6 radiant damage on a failed save, or half as much damage on a successful one.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the fire damage or the radiant damage (your choice) increases by 1d6 for each slot level above 5th.",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (pinch of sulfur)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "4d6",
+            "Damage type": "fire",
+            "DC": 16
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 4,
+                "dice": "1d6"
+              }
+            ],
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%Damage",
+                "extra": "4d6",
+                "extraType": "radiant"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Geas",
+          "from": "Geas",
+          "text": "You place a magical command on a creature that you can see within range, forcing it to carry out some service or refrain from some action or course of activity as you decide. If the creature can understand you, it must succeed on a Wisdom saving throw or become charmed by you for the duration. While the creature is charmed by you, it takes 5d10 psychic damage each time it acts in a manner directly counter to your instructions, but no more than once each day. A creature that can't understand you is unaffected by the spell.\nYou can issue any command you choose, short of an activity that would result in certain death. Should you issue a suicidal command, the spell ends.\nYou can end the spell early by using an action to dismiss it. A remove curse, greater restoration, or wish spell also ends it.\nAt Higher Levels. When you cast this spell using a spell slot of 7th or 8th level, the duration is 1 year. When you cast this spell using a spell slot of 9th level, the spell lasts until it is ended by one of the spells mentioned above.",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "1 minute",
+            "Range": "60 ft",
+            "Components": "V",
+            "Duration": "30 days",
+            "Save": "Wisdom negates",
+            "Effect": "Charmed",
+            "DC": 16
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 4,
+                "text": "longer: see the text"
+              }
+            ]
+          }
+        },
+        {
+          "label": "True Seeing",
+          "from": "True Seeing",
+          "text": "Components: V, S, M (an ointment for the eyes that costs 25 gp; is made from mushroom powder, saffron, and fat; and is consumed by the spell).\nThis spell gives the willing creature you touch the ability to see things as they actually are. For the duration, the creature has truesight, notices secret doors hidden by magic, and can see into the Ethereal Plane, all out to a range of 120 feet.",
+          "cells": {
+            "Level": 6,
+            "Slot": "Slot 6",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M",
+            "Duration": "1 hour",
+            "DC": 16
+          }
+        }
+      ]
+    }
+  ]
+}

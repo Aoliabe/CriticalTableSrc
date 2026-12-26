@@ -1,0 +1,384 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Water Elemental",
+  "system": "D&D 5e (SRD 5.1)",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large elemental"
+        },
+        {
+          "label": "Alignment",
+          "value": "neutral"
+        },
+        {
+          "label": "Challenge",
+          "value": "5 (1,800 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 3
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 14,
+          "text": "natural armor"
+        },
+        {
+          "label": "HP",
+          "value": 114,
+          "max": 114,
+          "text": "12d10 + 48"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        },
+        {
+          "label": "Other speeds",
+          "value": "swim 90 ft."
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 18
+        },
+        {
+          "label": "Dexterity",
+          "value": 14
+        },
+        {
+          "label": "Constitution",
+          "value": 18
+        },
+        {
+          "label": "Intelligence",
+          "value": 5
+        },
+        {
+          "label": "Wisdom",
+          "value": 10
+        },
+        {
+          "label": "Charisma",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+%WIS"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage resistances",
+          "value": "acid; bludgeoning, piercing, and slashing from nonmagical attacks",
+          "text": "On the token: the effect Acid resistance."
+        },
+        {
+          "label": "Damage immunities",
+          "value": "poison",
+          "text": "On the token: the effect Poison immunity."
+        },
+        {
+          "label": "Condition immunities",
+          "value": "exhaustion, grappled, paralyzed, petrified, poisoned, prone, restrained, unconscious"
+        },
+        {
+          "label": "Senses",
+          "value": "darkvision 60 ft., passive Perception 10"
+        },
+        {
+          "label": "Languages",
+          "value": "Aquan"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Water Form",
+          "text": "The elemental can enter a hostile creature's space and stop there. It can move through a space as narrow as 1 inch wide without squeezing."
+        },
+        {
+          "label": "Freeze",
+          "text": "If the elemental takes cold damage, it partially freezes; its speed is reduced by 20 feet until the end of its next turn."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The elemental makes two slam attacks."
+        },
+        {
+          "label": "Slam",
+          "text": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) bludgeoning damage.",
+          "cells": {
+            "Hit": 7,
+            "Damage": "2d8+4",
+            "Damage type": "bludgeoning",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Whelm (Recharge 4-6)",
+          "text": "Each creature in the elemental's space must make a DC 15 Strength saving throw. On a failure, a target takes 13 (2d8 + 4) bludgeoning damage. If it is Large or smaller, it is also grappled (escape DC 14). Until this grapple ends, the target is restrained and unable to breathe unless it can breathe water. If the saving throw is successful, the target is pushed out of the elemental's space. The elemental can grapple one Large creature or up to two Medium or smaller creatures at one time. At the start of each of the elemental's turns, each target grappled by it takes 13 (2d8 + 4) bludgeoning damage. A creature within 5 feet of the elemental can pull a creature or object out of it by taking an action to make a DC 14 Strength and succeeding.",
+          "cells": {
+            "Damage type": "bludgeoning",
+            "Range": "5 ft",
+            "Save": "Strength negates",
+            "DC": 15,
+            "Save damage": "2d8+4",
+            "Effect": "Restrained"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

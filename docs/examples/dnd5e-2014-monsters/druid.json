@@ -1,0 +1,680 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Druid",
+  "system": "D&D 5e (SRD 5.1)",
+  "notes": "Druids dwell in forests and other secluded wilderness locations, where they protect the natural world from monsters and the encroachment of civilization. Some are tribal shamans who heal the sick, pray to animal spirits, and provide spiritual guidance.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Medium humanoid (any race)"
+        },
+        {
+          "label": "Alignment",
+          "value": "any alignment"
+        },
+        {
+          "label": "Challenge",
+          "value": "2 (450 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 2
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 11,
+          "text": "16 with barkskin"
+        },
+        {
+          "label": "HP",
+          "value": 27,
+          "max": 27,
+          "text": "5d8 + 5"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 10
+        },
+        {
+          "label": "Dexterity",
+          "value": 12
+        },
+        {
+          "label": "Constitution",
+          "value": 13
+        },
+        {
+          "label": "Intelligence",
+          "value": 12
+        },
+        {
+          "label": "Wisdom",
+          "value": 15
+        },
+        {
+          "label": "Charisma",
+          "value": 11
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+%WIS"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Medicine",
+          "roll": "+4"
+        },
+        {
+          "label": "Nature",
+          "roll": "+3"
+        },
+        {
+          "label": "Perception",
+          "roll": "+4"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Senses",
+          "value": "passive Perception 14"
+        },
+        {
+          "label": "Languages",
+          "value": "Druidic plus any two languages"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "text": "The druid is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). It has the following druid spells prepared:\nCantrips (at will): druidcraft, produce flame, shillelagh\n1st level (4 slots): entangle, longstrider, speak with animals, thunderwave\n2nd level (3 slots): animal messenger, barkskin"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Quarterstaff",
+          "text": "Melee Weapon Attack: +2 to hit (+4 to hit with shillelagh), reach 5 ft., one target. Hit: 3 (1d6) bludgeoning damage, 4 (1d8) bludgeoning damage if wielded with two hands, or 6 (1d8 + 2) bludgeoning damage with shillelagh.",
+          "cells": {
+            "Hit": 2,
+            "Damage": "1d6",
+            "Damage type": "bludgeoning",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Quarterstaff (two hands)",
+          "text": "Quarterstaff, if wielded with two hands.",
+          "cells": {
+            "Hit": 2,
+            "Damage": "1d8",
+            "Damage type": "bludgeoning",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Quarterstaff (shillelagh)",
+          "text": "Quarterstaff, with shillelagh.",
+          "cells": {
+            "Hit": 2,
+            "Damage": "1d8+2",
+            "Damage type": "bludgeoning",
+            "Range": "Melee"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 2
+        },
+        {
+          "label": "Spell save DC",
+          "value": 12
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+4"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Druidcraft",
+          "from": "Druidcraft",
+          "text": "Whispering to the spirits of nature, you create one of the following effects within range:\n• You create a tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours. The effect might manifest as a golden orb for clear skies, a cloud for rain, falling snowflakes for snow, and so on. This effect persists for 1 round.\n• You instantly make a flower blossom, a seed pod open, or a leaf bud bloom.\n• You create an instantaneous, harmless sensory effect, such as falling leaves, a puff of wind, the sound of a small animal, or the faint odor of skunk.\nThe effect must fit in a 5-foot cube.\n• You instantly light or snuff out a candle, a torch, or a small campfire.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "DC": 12
+          }
+        },
+        {
+          "label": "Produce Flame",
+          "from": "Produce Flame",
+          "text": "A flickering flame appears in your hand. The flame remains there for the duration and harms neither you nor your equipment. The flame sheds bright light in a 10-foot radius and dim light for an additional 10 feet. The spell ends if you dismiss it as an action or if you cast it again.\nYou can also attack with the flame, although doing so ends the spell. When you cast this spell, or as an action on a later turn, you can hurl the flame at a creature within 30 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 fire damage.\nThis spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "10 minutes",
+            "Attack": "Spell attack",
+            "Hit damage": "1d8*%{Cantrip dice}",
+            "Damage type": "fire",
+            "DC": 12
+          }
+        },
+        {
+          "label": "Shillelagh",
+          "from": "Shillelagh",
+          "text": "The wood of a club or quarterstaff you are holding is imbued with nature's power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon's damage die becomes a d8. The weapon also becomes magical, if it isn't already. The spell ends if you cast it again or if you let go of the weapon.",
+          "cells": {
+            "Casting time": "Bonus action",
+            "Range": "Touch",
+            "Components": "V, S, M (mistletoe, a shamrock leaf, and a club or quarterstaff)",
+            "Duration": "1 minute",
+            "DC": 12
+          }
+        },
+        {
+          "label": "Entangle",
+          "from": "Entangle",
+          "text": "Grasping weeds and vines sprout from the ground in a 20-foot square starting from a point within range. For the duration, these plants turn the ground in the area into difficult terrain.\nA creature in the area when you cast the spell must succeed on a Strength saving throw or be restrained by the entangling plants until the spell ends. A creature restrained by the plants can use its action to make a Strength check against your spell save DC. On a success, it frees itself.\nWhen the spell ends, the conjured plants wilt away.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "90 ft",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Strength negates",
+            "Effect": "Restrained",
+            "DC": 12
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Longstrider",
+          "from": "Longstrider",
+          "text": "You touch a creature. The target's speed increases by 10 feet until the spell ends.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, you can target one additional creature for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a pinch of dirt)",
+            "Duration": "1 hour",
+            "Effect": "Longstrider",
+            "DC": 12
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Speak with Animals",
+          "from": "Speak with Animals",
+          "text": "You gain the ability to comprehend and verbally communicate with beasts for the duration. The knowledge and awareness of many beasts is limited by their intelligence, but at minimum, beasts can give you information about nearby locations and monsters, including whatever they can perceive or have perceived within the past day. You might be able to persuade a beast to perform a small favor for you, at the GM's discretion.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "10 minutes",
+            "Ritual": "Yes",
+            "DC": 12
+          }
+        },
+        {
+          "label": "Thunderwave",
+          "from": "Thunderwave",
+          "text": "A wave of thunderous force sweeps out from you. Each creature in a 15-foot cube originating from you must make a Constitution saving throw. On a failed save, a creature takes 2d8 thunder damage and is pushed 10 feet away from you. On a successful save, the creature takes half as much damage and isn't pushed.\nIn addition, unsecured objects that are completely within the area of effect are automatically pushed 10 feet away from you by the spell's effect, and the spell emits a thunderous boom audible out to 300 feet.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d8 for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Constitution half",
+            "Damage": "2d8",
+            "Damage type": "thunder",
+            "DC": 12
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Animal Messenger",
+          "from": "Animal Messenger",
+          "text": "By means of this spell, you use an animal to deliver a message. Choose a Tiny beast you can see within range, such as a squirrel, a blue jay, or a bat. You specify a location, which you must have visited, and a recipient who matches a general description, such as “a man or woman dressed in the uniform of the town guard” or “a red-haired dwarf wearing a pointed hat.” You also speak a message of up to twenty-five words. The target beast travels for the duration of the spell toward the specified location, covering about 50 miles per 24 hours for a flying messenger, or 25 miles for other animals.\nWhen the messenger arrives, it delivers your message to the creature that you described, replicating the sound of your voice. The messenger speaks only to a creature matching the description you gave. If the messenger doesn't reach its destination before the spell ends, the message is lost, and the beast makes its way back to where you cast this spell.\nAt Higher Levels. If you cast this spell using a spell slot of 3rd level or higher, the duration of the spell increases by 48 hours for each slot level above 2nd.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S, M (a morsel of food)",
+            "Duration": "24 hours",
+            "Ritual": "Yes",
+            "DC": 12
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "text": "48 hours more"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Barkskin",
+          "from": "Barkskin",
+          "text": "You touch a willing creature. Until the spell ends, the target's skin has a rough, bark-like appearance, and the target's AC can't be less than 16, regardless of what kind of armor it is wearing.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a handful of oak bark)",
+            "Duration": "Concentration, up to 1 hour",
+            "DC": 12
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        }
+      ]
+    }
+  ]
+}

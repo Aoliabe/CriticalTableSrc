@@ -1,0 +1,667 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Cult Fanatic",
+  "system": "D&D 5e (SRD 5.1)",
+  "notes": "Fanatics are often part of a cult's leadership, using their charisma and dogma to influence and prey on those of weak will. Most are interested in personal power above all else.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Medium humanoid (any race)"
+        },
+        {
+          "label": "Alignment",
+          "value": "any non-good alignment"
+        },
+        {
+          "label": "Challenge",
+          "value": "2 (450 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 2
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 13,
+          "text": "leather armor"
+        },
+        {
+          "label": "HP",
+          "value": 33,
+          "max": 33,
+          "text": "6d8 + 6"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 11
+        },
+        {
+          "label": "Dexterity",
+          "value": 14
+        },
+        {
+          "label": "Constitution",
+          "value": 12
+        },
+        {
+          "label": "Intelligence",
+          "value": 10
+        },
+        {
+          "label": "Wisdom",
+          "value": 13
+        },
+        {
+          "label": "Charisma",
+          "value": 14
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+%WIS"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Deception",
+          "roll": "+4"
+        },
+        {
+          "label": "Persuasion",
+          "roll": "+4"
+        },
+        {
+          "label": "Religion",
+          "roll": "+2"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Senses",
+          "value": "passive Perception 11"
+        },
+        {
+          "label": "Languages",
+          "value": "any one language (usually Common)"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Dark Devotion",
+          "text": "The fanatic has advantage on saving throws against being charmed or frightened."
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The fanatic is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 11, +3 to hit with spell attacks). The fanatic has the following cleric spells prepared:\nCantrips (at will): light, sacred flame, thaumaturgy\n1st level (4 slots): command, inflict wounds, shield of faith\n2nd level (3 slots): hold person, spiritual weapon"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The fanatic makes two melee attacks."
+        },
+        {
+          "label": "Dagger",
+          "text": "Melee or Ranged Weapon Attack: +4 to hit, reach 5 ft. or range 20/60 ft., one creature. Hit: 4 (1d4 + 2) piercing damage.",
+          "cells": {
+            "Hit": 4,
+            "Damage": "1d4+2",
+            "Damage type": "piercing",
+            "Range": "20/60 ft"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 1
+        },
+        {
+          "label": "Spell save DC",
+          "value": 11
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+3"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Light",
+          "from": "Light",
+          "text": "You touch one object that is no larger than 10 feet in any dimension. Until the spell ends, the object sheds bright light in a 20-foot radius and dim light for an additional 20 feet. The light can be colored as you like. Completely covering the object with something opaque blocks the light. The spell ends if you cast it again or dismiss it as an action.\nIf you target an object held or worn by a hostile creature, that creature must succeed on a Dexterity saving throw to avoid the spell.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, M (a firefly or phosphorescent moss)",
+            "Duration": "1 hour",
+            "Effect": "Light",
+            "DC": 11
+          }
+        },
+        {
+          "label": "Sacred Flame",
+          "from": "Sacred Flame",
+          "text": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 radiant damage. The target gains no benefit from cover for this saving throw.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity negates",
+            "Damage": "1d8*%{Cantrip dice}",
+            "Damage type": "radiant",
+            "DC": 11
+          }
+        },
+        {
+          "label": "Thaumaturgy",
+          "from": "Thaumaturgy",
+          "text": "You manifest a minor wonder, a sign of supernatural power, within range. You create one of the following magical effects within range:\n• Your voice booms up to three times as loud as normal for 1 minute.\n• You cause flames to flicker, brighten, dim, or change color for 1 minute.\n• You cause harmless tremors in the ground for 1 minute.\n• You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers.\n• You instantaneously cause an unlocked door or window to fly open or slam shut.\n• You alter the appearance of your eyes for 1 minute.\nIf you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time, and you can dismiss such an effect as an action.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V",
+            "Duration": "Up to 1 minute",
+            "DC": 11
+          }
+        },
+        {
+          "label": "Command",
+          "from": "Command",
+          "text": "You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. The spell has no effect if the target is undead, if it doesn't understand your language, or if your command is directly harmful to it.\nSome typical commands and their effects follow. You might issue a command other than one described here. If you do so, the GM determines how the target behaves. If the target can't follow your command, the spell ends.\nApproach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.\nDrop. The target drops whatever it is holding and then ends its turn.\nFlee. The target spends its turn moving away from you by the fastest available means.\nGrovel. The target falls prone and then ends its turn.\nHalt. The target doesn't move and takes no actions. A flying creature stays aloft, provided that it is able to do so. If it must move to stay aloft, it flies the minimum distance needed to remain in the air.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, you can affect one additional creature for each slot level above 1st. The creatures must be within 30 feet of each other when you target them.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V",
+            "Duration": "1 round",
+            "Save": "Wisdom negates",
+            "Effect": "Commanded",
+            "DC": 11
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Inflict Wounds",
+          "from": "Inflict Wounds",
+          "text": "Make a melee spell attack against a creature you can reach. On a hit, the target takes 3d10 necrotic damage.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d10 for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "3d10",
+            "Damage type": "necrotic",
+            "DC": 11
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d10"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shield of Faith",
+          "from": "Shield of Faith",
+          "text": "A shimmering field appears and surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Bonus action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a small parchment with a bit of holy text written on it)",
+            "Duration": "Concentration, up to 10 minutes",
+            "Effect": "Shield of Faith",
+            "DC": 11
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Hold Person",
+          "from": "Hold Person",
+          "text": "Choose a humanoid that you can see within range. The target must succeed on a Wisdom saving throw or be paralyzed for the duration. At the end of each of its turns, the target can make another Wisdom saving throw. On a success, the spell ends on the target.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you can target one additional humanoid for each slot level above 2nd. The humanoids must be within 30 feet of each other when you target them.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a small, straight piece of iron)",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Wisdom negates",
+            "Effect": "Held",
+            "DC": 11
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "text": "one more humanoid"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Spiritual Weapon",
+          "from": "Spiritual Weapon",
+          "text": "You create a floating, spectral weapon within range that lasts for the duration or until you cast this spell again. When you cast the spell, you can make a melee spell attack against a creature within 5 feet of the weapon. On a hit, the target takes force damage equal to 1d8 + your spellcasting ability modifier.\nAs a bonus action on your turn, you can move the weapon up to 20 feet and repeat the attack against a creature within 5 feet of it.\nThe weapon can take whatever form you choose. Clerics of deities who are associated with a particular weapon (as St. Cuthbert is known for his mace and Thor for his hammer) make this spell's effect resemble that weapon.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d8 for every two slot levels above 2nd.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Bonus action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "1 minute",
+            "Attack": "Spell attack",
+            "Hit damage": "1d8*floor(%Slot/2)+%Spellcasting",
+            "Damage type": "force",
+            "DC": 11
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

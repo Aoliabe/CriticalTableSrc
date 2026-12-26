@@ -1,0 +1,1263 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Lich",
+  "system": "D&D 5e (SRD 5.1)",
+  "notes": "The lich can take 3 legendary actions, choosing from the options below. Only one legendary action option can be used at a time and only at the end of another creature's turn. The lich regains spent legendary actions at the start of its turn.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Medium undead"
+        },
+        {
+          "label": "Alignment",
+          "value": "any evil alignment"
+        },
+        {
+          "label": "Challenge",
+          "value": "21 (33,000 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 7
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17,
+          "text": "natural armor"
+        },
+        {
+          "label": "HP",
+          "value": 135,
+          "max": 135,
+          "text": "18d8 + 54"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        },
+        {
+          "label": "Legendary actions",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Legendary Resistance",
+          "value": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 11
+        },
+        {
+          "label": "Dexterity",
+          "value": 16
+        },
+        {
+          "label": "Constitution",
+          "value": 16
+        },
+        {
+          "label": "Intelligence",
+          "value": 20
+        },
+        {
+          "label": "Wisdom",
+          "value": 14
+        },
+        {
+          "label": "Charisma",
+          "value": 16
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+10"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+12"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+9"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Arcana",
+          "roll": "+18"
+        },
+        {
+          "label": "History",
+          "roll": "+12"
+        },
+        {
+          "label": "Insight",
+          "roll": "+9"
+        },
+        {
+          "label": "Perception",
+          "roll": "+9"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage resistances",
+          "value": "cold, lightning, necrotic",
+          "text": "On the token: the effects Cold resistance, Lightning resistance, Necrotic resistance."
+        },
+        {
+          "label": "Damage immunities",
+          "value": "poison; bludgeoning, piercing, and slashing from nonmagical attacks",
+          "text": "On the token: the effect Poison immunity."
+        },
+        {
+          "label": "Condition immunities",
+          "value": "charmed, exhaustion, frightened, paralyzed, poisoned"
+        },
+        {
+          "label": "Senses",
+          "value": "truesight 120 ft., passive Perception 19"
+        },
+        {
+          "label": "Languages",
+          "value": "Common plus up to five other languages"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Legendary Resistance (3/Day)",
+          "text": "If the lich fails a saving throw, it can choose to succeed instead.",
+          "action": {
+            "cost": [
+              {
+                "resource": "Legendary Resistance",
+                "formula": "1"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rejuvenation",
+          "text": "If it has a phylactery, a destroyed lich gains a new body in 1d10 days, regaining all its hit points and becoming active again. The new body appears within 5 feet of the phylactery."
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The lich is an 18th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 20, +12 to hit with spell attacks). The lich has the following wizard spells prepared:\nCantrips (at will): mage hand, prestidigitation, ray of frost\n1st level (4 slots): detect magic, magic missile, shield, thunderwave\n2nd level (3 slots): acid arrow, detect thoughts, invisibility, mirror image\n3rd level (3 slots): animate dead, counterspell, dispel magic, fireball\n4th level (3 slots): blight, dimension door\n5th level (3 slots): cloudkill, scrying\n6th level (1 slot): disintegrate, globe of invulnerability\n7th level (1 slot): finger of death, plane shift\n8th level (1 slot): dominate monster, power word stun\n9th level (1 slot): power word kill"
+        },
+        {
+          "label": "Turn Resistance",
+          "text": "The lich has advantage on saving throws against any effect that turns undead."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Paralyzing Touch",
+          "text": "Melee Spell Attack: +12 to hit, reach 5 ft., one creature. Hit: 10 (3d6) cold damage. The target must succeed on a DC 18 Constitution saving throw or be paralyzed for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+          "cells": {
+            "Hit": 12,
+            "Damage": "3d6",
+            "Damage type": "cold",
+            "Range": "Melee",
+            "Save": "Constitution negates",
+            "DC": 18,
+            "Effect": "Paralyzed",
+            "Duration": "1 minute"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Legendary options",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Legendary",
+          "type": "number"
+        },
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Cantrip",
+          "text": "The lich casts a cantrip.",
+          "cells": {
+            "Legendary": 1
+          }
+        },
+        {
+          "label": "Paralyzing Touch (Costs 2 Actions)",
+          "text": "The lich uses its Paralyzing Touch.",
+          "cells": {
+            "Legendary": 2,
+            "Hit": 12,
+            "Damage": "3d6",
+            "Damage type": "cold",
+            "Range": "Melee",
+            "Save": "Constitution negates",
+            "DC": 18,
+            "Effect": "Paralyzed",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Frightening Gaze (Costs 2 Actions)",
+          "text": "The lich fixes its gaze on one creature it can see within 10 feet of it. The target must succeed on a DC 18 Wisdom saving throw against this magic or become frightened for 1 minute. The frightened target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to the lich's gaze for the next 24 hours.",
+          "cells": {
+            "Legendary": 2,
+            "Range": "10 ft",
+            "Save": "Wisdom negates",
+            "DC": 18,
+            "Effect": "Frightened",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Disrupt Life (Costs 3 Actions)",
+          "text": "Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.",
+          "cells": {
+            "Legendary": 3,
+            "Damage type": "necrotic",
+            "Range": "20 ft",
+            "Save": "Constitution half",
+            "DC": 18,
+            "Save damage": "6d6"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 5
+        },
+        {
+          "label": "Spell save DC",
+          "value": 20
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+12"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 3",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 4",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 5",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 6",
+          "value": 1,
+          "max": 1
+        },
+        {
+          "label": "Slot 7",
+          "value": 1,
+          "max": 1
+        },
+        {
+          "label": "Slot 8",
+          "value": 1,
+          "max": 1
+        },
+        {
+          "label": "Slot 9",
+          "value": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Mage Hand",
+          "from": "Mage Hand",
+          "text": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration or until you dismiss it as an action. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\nYou can use your action to control the hand. You can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. You can move the hand up to 30 feet each time you use it.\nThe hand can't attack, activate magic items, or carry more than 10 pounds.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "1 minute",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Prestidigitation",
+          "from": "Prestidigitation",
+          "text": "This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within range:\n• You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\n• You instantaneously light or snuff out a candle, a torch, or a small campfire.\n• You instantaneously clean or soil an object no larger than 1 cubic foot.\n• You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\n• You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\n• You create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn.\nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "10 ft",
+            "Components": "V, S",
+            "Duration": "Up to 1 hour",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Ray of Frost",
+          "from": "Ray of Frost",
+          "text": "A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 cold damage, and its speed is reduced by 10 feet until the start of your next turn.\nThe spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8).",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "1d8*%{Cantrip dice}",
+            "Damage type": "cold",
+            "Effect": "Ray of Frost",
+            "DC": 20
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "hit": "%Attack",
+                "dice": "%{Hit damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Detect Magic",
+          "from": "Detect Magic",
+          "text": "For the duration, you sense the presence of magic within 30 feet of you. If you sense magic in this way, you can use your action to see a faint aura around any visible creature or object in the area that bears magic, and you learn its school of magic, if any.\nThe spell can penetrate most barriers, but it is blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Magic Missile",
+          "from": "Magic Missile",
+          "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Damage": "3d4+3",
+            "Damage type": "force",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d4+1"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shield",
+          "from": "Shield",
+          "text": "Reaction, which you take when you are hit by an attack or targeted by the magic missile spell.\nAn invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Reaction",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "1 round",
+            "Effect": "Shield",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Thunderwave",
+          "from": "Thunderwave",
+          "text": "A wave of thunderous force sweeps out from you. Each creature in a 15-foot cube originating from you must make a Constitution saving throw. On a failed save, a creature takes 2d8 thunder damage and is pushed 10 feet away from you. On a successful save, the creature takes half as much damage and isn't pushed.\nIn addition, unsecured objects that are completely within the area of effect are automatically pushed 10 feet away from you by the spell's effect, and the spell emits a thunderous boom audible out to 300 feet.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d8 for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Constitution half",
+            "Damage": "2d8",
+            "Damage type": "thunder",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Acid Arrow",
+          "from": "Acid Arrow",
+          "text": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 acid damage immediately and 2d4 acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage and no damage at the end of its next turn.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the damage (both initial and later) increases by 1d4 for each slot level above 2nd.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "90 ft",
+            "Components": "V, S, M (powdered rhubarb leaf and an adder's stomach)",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "4d4",
+            "Damage type": "acid",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "dice": "1d4"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Detect Thoughts",
+          "from": "Detect Thoughts",
+          "text": "For the duration, you can read the thoughts of certain creatures. When you cast the spell and as your action on each turn until the spell ends, you can focus your mind on any one creature that you can see within 30 feet of you. If the creature you choose has an Intelligence of 3 or lower or doesn't speak any language, the creature is unaffected.\nYou initially learn the surface thoughts of the creature—what is most on its mind in that moment. As an action, you can either shift your attention to another creature's thoughts or attempt to probe deeper into the same creature's mind. If you probe deeper, the target must make a Wisdom saving throw. If it fails, you gain insight into its reasoning (if any), its emotional state, and something that looms large in its mind (such as something it worries over, loves, or hates). If it succeeds, the spell ends. Either way, the target knows that you are probing into its mind, and unless you shift your attention to another creature's thoughts, the creature can use its action on its turn to make an Intelligence check contested by your Intelligence check; if it succeeds, the spell ends.\nQuestions verbally directed at the target creature naturally shape the course of its thoughts, so this spell is particularly effective as part of an interrogation.\nYou can also use this spell to detect the presence of thinking creatures you can't see. When you cast the spell or as your action during the duration, you can search for thoughts within 30 feet of you. The spell can penetrate barriers, but 2 feet of rock, 2 inches of any metal other than lead, or a thin sheet of lead blocks you. You can't detect a creature with an Intelligence of 3 or lower or one that doesn't speak any language.\nOnce you detect the presence of a creature in this way, you can read its thoughts for the rest of the duration as described above, even if you can't see it, but it must still be within range.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a copper piece)",
+            "Duration": "Concentration, up to 1 minute",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Invisibility",
+          "from": "Invisibility",
+          "text": "A creature you touch becomes invisible until the spell ends. Anything the target is wearing or carrying is invisible as long as it is on the target's person. The spell ends for a target that attacks or casts a spell.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, you can target one additional creature for each slot level above 2nd.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (an eyelash encased in gum arabic)",
+            "Duration": "Concentration, up to 1 hour",
+            "Effect": "Invisible",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 7,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mirror Image",
+          "from": "Mirror Image",
+          "text": "Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real. You can use your action to dismiss the illusory duplicates.\nEach time a creature targets you with an attack during the spell's duration, roll a d20 to determine whether the attack instead targets one of your duplicates.\nIf you have three duplicates, you must roll a 6 or higher to change the attack's target to a duplicate. With two duplicates, you must roll an 8 or higher. With one duplicate, you must roll an 11 or higher.\nA duplicate's AC equals 10 + your Dexterity modifier. If an attack hits a duplicate, the duplicate is destroyed. A duplicate can be destroyed only by an attack that hits it. It ignores all other damage and effects. The spell ends when all three duplicates are destroyed.\nA creature is unaffected by this spell if it can't see, if it relies on senses other than sight, such as blindsight, or if it can perceive illusions as false, as with truesight.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "1 minute",
+            "Effect": "Mirror Image",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Animate Dead",
+          "from": "Animate Dead",
+          "text": "This spell creates an undead servant. Choose a pile of bones or a corpse of a Medium or Small humanoid within range. Your spell imbues the target with a foul mimicry of life, raising it as an undead creature. The target becomes a skeleton if you chose bones or a zombie if you chose a corpse (the GM has the creature's game statistics).\nOn each of your turns, you can use a bonus action to mentally command any creature you made with this spell if the creature is within 60 feet of you (if you control multiple creatures, you can command any or all of them at the same time, issuing the same command to each one). You decide what action the creature will take and where it will move during its next turn, or you can issue a general command, such as to guard a particular chamber or corridor. If you issue no commands, the creature only defends itself against hostile creatures. Once given an order, the creature continues to follow it until its task is complete.\nThe creature is under your control for 24 hours, after which it stops obeying any command you've given it. To maintain control of the creature for another 24 hours, you must cast this spell on the creature again before the current 24-hour period ends. This use of the spell reasserts your control over up to four creatures you have animated with this spell, rather than animating a new one.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, you animate or reassert control over two additional undead creatures for each slot level above 3rd. Each of the creatures must come from a different corpse or pile of bones.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "1 minute",
+            "Range": "10 ft",
+            "Components": "V, S, M (a drop of blood, a piece of flesh, and a pinch of bone dust)",
+            "Duration": "Instantaneous",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "two more undead"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Counterspell",
+          "from": "Counterspell",
+          "text": "Reaction, which you take when you see a creature within 60 feet of you casting a spell.\nYou attempt to interrupt a creature in the process of casting a spell. If the creature is casting a spell of 3rd level or lower, its spell fails and has no effect. If it is casting a spell of 4th level or higher, make an ability check using your spellcasting ability. The DC equals 10 + the spell's level. On a success, the creature's spell fails and has no effect.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, the interrupted spell has no effect if its level is less than or equal to the level of the spell slot you used.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Reaction",
+            "Range": "60 ft",
+            "Components": "S",
+            "Duration": "Instantaneous",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "stops spells of its level"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dispel Magic",
+          "from": "Dispel Magic",
+          "text": "Choose one creature, object, or magical effect within range. Any spell of 3rd level or lower on the target ends. For each spell of 4th level or higher on the target, make an ability check using your spellcasting ability. The DC equals 10 + the spell's level. On a successful check, the spell ends.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, you automatically end the effects of a spell on the target if the spell's level is equal to or less than the level of the spell slot you used.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "ends spells of its level"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Fireball",
+          "from": "Fireball",
+          "text": "A bright streak flashes from your pointing finger to a point you choose within range and then blossoms with a low roar into an explosion of flame. Each creature in a 20-foot-radius sphere centered on that point must make a Dexterity saving throw. A target takes 8d6 fire damage on a failed save, or half as much damage on a successful one.\nThe fire spreads around corners. It ignites flammable objects in the area that aren't being worn or carried.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6 for each slot level above 3rd.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "150 ft",
+            "Components": "V, S, M (a tiny ball of bat guano and sulfur)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "8d6",
+            "Damage type": "fire",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "dice": "1d6"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Blight",
+          "from": "Blight",
+          "text": "Necromantic energy washes over a creature of your choice that you can see within range, draining moisture and vitality from it. The target must make a Constitution saving throw. The target takes 8d8 necrotic damage on a failed save, or half as much damage on a successful one. This spell has no effect on undead or constructs.\nIf you target a plant creature or a magical plant, it makes the saving throw with disadvantage, and the spell deals maximum damage to it.\nIf you target a nonmagical plant that isn't a creature, such as a tree or shrub, it doesn't make a saving throw; it simply withers and dies.\nAt Higher Levels. When you cast this spell using a spell slot of 5th level or higher, the damage increases by 1d8 for each slot level above 4th.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Constitution half",
+            "Damage": "8d8",
+            "Damage type": "necrotic",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 5,
+                "dice": "1d8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dimension Door",
+          "from": "Dimension Door",
+          "text": "You teleport yourself from your current location to any other spot within range. You arrive at exactly the spot desired. It can be a place you can see, one you can visualize, or one you can describe by stating distance and direction, such as “200 feet straight downward” or “upward to the northwest at a 45-degree angle, 300 feet.”\nYou can bring along objects as long as their weight doesn't exceed what you can carry. You can also bring one willing creature of your size or smaller who is carrying gear up to its carrying capacity. The creature must be within 5 feet of you when you cast this spell.\nIf you would arrive in a place already occupied by an object or a creature, you and any creature traveling with you each take 4d6 force damage, and the spell fails to teleport you.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "500 ft",
+            "Components": "V",
+            "Duration": "Instantaneous",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Cloudkill",
+          "from": "Cloudkill",
+          "text": "You create a 20-foot-radius sphere of poisonous, yellow-green fog centered on a point you choose within range. The fog spreads around corners. It lasts for the duration or until strong wind disperses the fog, ending the spell. Its area is heavily obscured.\nWhen a creature enters the spell's area for the first time on a turn or starts its turn there, that creature must make a Constitution saving throw. The creature takes 5d8 poison damage on a failed save, or half as much damage on a successful one. Creatures are affected even if they hold their breath or don't need to breathe.\nThe fog moves 10 feet away from you at the start of each of your turns, rolling along the surface of the ground. The vapors, being heavier than air, sink to the lowest level of the land, even pouring down openings.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage increases by 1d8 for each slot level above 5th.",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Save": "Constitution half",
+            "Damage": "5d8",
+            "Damage type": "poison",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 4,
+                "dice": "1d8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Scrying",
+          "from": "Scrying",
+          "text": "Components: V, S, M (a focus worth at least 1,000 gp, such as a crystal ball, a silver mirror, or a font filled with holy water).\nYou can see and hear a particular creature you choose that is on the same plane of existence as you. The target must make a Wisdom saving throw, which is modified by how well you know the target and the sort of physical connection you have to it. If a target knows you're casting this spell, it can fail the saving throw voluntarily if it wants to be observed.\nKnowledge Save Modifier\nSecondhand (you have heard of the target) +5\nFirsthand (you have met the target) +0\nFamiliar (you know the target well) -5\nConnection Save Modifier\nLikeness or picture -2\nPossession or garment -4\nBody part, lock of hair, bit of nail, or the like -10\nOn a successful save, the target isn't affected, and you can't use this spell against it again for 24 hours.\nOn a failed save, the spell creates an invisible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. A creature that can see invisible objects sees the sensor as a luminous orb about the size of your fist.\nInstead of targeting a creature, you can choose a location you have seen before as the target of this spell. When you do, the sensor appears at that location and doesn't move.",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "10 minutes",
+            "Range": "Self",
+            "Components": "V, S, M",
+            "Duration": "Concentration, up to 10 minutes",
+            "Save": "Wisdom negates",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Disintegrate",
+          "from": "Disintegrate",
+          "text": "A thin green ray springs from your pointing finger to a target that you can see within range. The target can be a creature, an object, or a creation of magical force, such as the wall created by wall of force.\nA creature targeted by this spell must make a Dexterity saving throw. On a failed save, the target takes 10d6 + 40 force damage. If this damage reduces the target to 0 hit points, it is disintegrated.\nA disintegrated creature and everything it is wearing and carrying, except magic items, are reduced to a pile of fine gray dust. The creature can be restored to life only by means of a true resurrection or a wish spell.\nThis spell automatically disintegrates a Large or smaller nonmagical object or a creation of magical force. If the target is a Huge or larger object or creation of force, this spell disintegrates a 10-foot-cube portion of it. A magic item is unaffected by this spell.\nAt Higher Levels. When you cast this spell using a spell slot of 7th level or higher, the damage increases by 3d6 for each slot level above 6th.",
+          "cells": {
+            "Level": 6,
+            "Slot": "Slot 6",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a lodestone and a pinch of dust)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity negates",
+            "Damage": "10d6+40",
+            "Damage type": "force",
+            "DC": 20
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 3,
+                "dice": "3d6"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Globe of Invulnerability",
+          "from": "Globe of Invulnerability",
+          "text": "An immobile, faintly shimmering barrier springs into existence in a 10-foot radius around you and remains for the duration.\nAny spell of 5th level or lower cast from outside the barrier can't affect creatures or objects within it, even if the spell is cast using a higher level spell slot. Such a spell can target creatures and objects within the barrier, but the spell has no effect on them. Similarly, the area within the barrier is excluded from the areas affected by such spells.\nAt Higher Levels. When you cast this spell using a spell slot of 7th level or higher, the barrier blocks spells of one level higher for each slot level above 6th.",
+          "cells": {
+            "Level": 6,
+            "Slot": "Slot 6",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a glass or crystal bead that shatters when the spell ends)",
+            "Duration": "Concentration, up to 1 minute",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 3,
+                "text": "blocks one level more"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Finger of Death",
+          "from": "Finger of Death",
+          "text": "You send negative energy coursing through a creature that you can see within range, causing it searing pain. The target must make a Constitution saving throw. It takes 7d8 + 30 necrotic damage on a failed save, or half as much damage on a successful one.\nA humanoid killed by this spell rises at the start of your next turn as a zombie that is permanently under your command, following your verbal orders to the best of its ability.",
+          "cells": {
+            "Level": 7,
+            "Slot": "Slot 7",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Save": "Constitution half",
+            "Damage": "7d8+30",
+            "Damage type": "necrotic",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Plane Shift",
+          "from": "Plane Shift",
+          "text": "Components: V, S, M (a forked, metal rod worth at least 250 gp, attuned to a particular plane of existence).\nYou and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as the City of Brass on the Elemental Plane of Fire or the palace of Dispater on the second level of the Nine Hells, and you appear in or near that destination. If you are trying to reach the City of Brass, for example, you might arrive in its Street of Steel, before its Gate of Ashes, or looking at the city from across the Sea of Fire, at the GM's discretion.\nAlternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.\nYou can use this spell to banish an unwilling creature to another plane. Choose a creature within your reach and make a melee spell attack against it. On a hit, the creature must make a Charisma saving throw. If the creature fails this save, it is transported to a random location on the plane of existence you specify. A creature so transported must find its own way back to your current plane of existence.",
+          "cells": {
+            "Level": 7,
+            "Slot": "Slot 7",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M",
+            "Duration": "Instantaneous",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Dominate Monster",
+          "from": "Dominate Monster",
+          "text": "You attempt to beguile a creature that you can see within range. It must succeed on a Wisdom saving throw or be charmed by you for the duration. If you or creatures that are friendly to you are fighting it, it has advantage on the saving throw.\nWhile the creature is charmed, you have a telepathic link with it as long as the two of you are on the same plane of existence. You can use this telepathic link to issue commands to the creature while you are conscious (no action required), which it does its best to obey. You can specify a simple and general course of action, such as “Attack that creature,” “Run over there,” or “Fetch that object.” If the creature completes the order and doesn't receive further direction from you, it defends and preserves itself to the best of its ability.\nYou can use your action to take total and precise control of the target. Until the end of your next turn, the creature takes only the actions you choose, and doesn't do anything that you don't allow it to do. During this time, you can also cause the creature to use a reaction, but this requires you to use your own reaction as well.\nEach time the target takes damage, it makes a new Wisdom saving throw against the spell. If the saving throw succeeds, the spell ends.\nAt Higher Levels. When you cast this spell with a 9th-level spell slot, the duration is concentration, up to 8 hours.",
+          "cells": {
+            "Level": 8,
+            "Slot": "Slot 8",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 hour",
+            "Save": "Wisdom negates",
+            "Effect": "Dominated",
+            "DC": 20
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 1,
+                "text": "longer: see the text"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Power Word Stun",
+          "from": "Power Word Stun",
+          "text": "You speak a word of power that can overwhelm the mind of one creature you can see within range, leaving it dumbfounded. If the target has 150 hit points or fewer, it is stunned. Otherwise, the spell has no effect.\nThe stunned target must make a Constitution saving throw at the end of each of its turns. On a successful save, this stunning effect ends.",
+          "cells": {
+            "Level": 8,
+            "Slot": "Slot 8",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V",
+            "Duration": "Instantaneous",
+            "Effect": "Power Word Stun",
+            "DC": 20
+          }
+        },
+        {
+          "label": "Power Word Kill",
+          "from": "Power Word Kill",
+          "text": "You utter a word of power that can compel one creature you can see within range to die instantly. If the creature you choose has 100 hit points or fewer, it dies. Otherwise, the spell has no effect.",
+          "cells": {
+            "Level": 9,
+            "Slot": "Slot 9",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V",
+            "Duration": "Instantaneous",
+            "DC": 20
+          }
+        }
+      ]
+    }
+  ]
+}

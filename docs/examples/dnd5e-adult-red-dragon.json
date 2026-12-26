@@ -519,12 +519,21 @@
           "text": "The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 22 Dexterity saving throw or take 15 (2d6 + 8) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.",
           "cells": {
             "Legendary": 2,
+            "Damage type": "bludgeoning",
             "Range": "10 ft",
             "Save": "Dexterity negates",
             "DC": 22,
             "Save damage": "2d6+8",
-            "Damage type": "bludgeoning",
             "Effect": "Prone"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "effect": "%Effect"
+              }
+            ]
           }
         }
       ]

@@ -1,0 +1,337 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Young Brass Dragon",
+  "system": "D&D 5e (SRD 5.1)",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large dragon"
+        },
+        {
+          "label": "Alignment",
+          "value": "chaotic good"
+        },
+        {
+          "label": "Challenge",
+          "value": "6 (2,300 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 3
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17,
+          "text": "natural armor"
+        },
+        {
+          "label": "HP",
+          "value": 110,
+          "max": 110,
+          "text": "13d10 + 39"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        },
+        {
+          "label": "Other speeds",
+          "value": "burrow 20 ft., fly 80 ft."
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 19
+        },
+        {
+          "label": "Dexterity",
+          "value": 10
+        },
+        {
+          "label": "Constitution",
+          "value": 17
+        },
+        {
+          "label": "Intelligence",
+          "value": 12
+        },
+        {
+          "label": "Wisdom",
+          "value": 11
+        },
+        {
+          "label": "Charisma",
+          "value": 15
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+3"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+6"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+3"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+5"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Perception",
+          "roll": "+6"
+        },
+        {
+          "label": "Persuasion",
+          "roll": "+5"
+        },
+        {
+          "label": "Stealth",
+          "roll": "+3"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage immunities",
+          "value": "fire",
+          "text": "On the token: the effect Fire immunity."
+        },
+        {
+          "label": "Senses",
+          "value": "blindsight 30 ft., darkvision 120 ft., passive Perception 16"
+        },
+        {
+          "label": "Languages",
+          "value": "Common, Draconic"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The dragon makes three attacks: one with its bite and two with its claws."
+        },
+        {
+          "label": "Bite",
+          "text": "Melee Weapon Attack: +7 to hit, reach 10 ft., one target. Hit: 15 (2d10 + 4) piercing damage.",
+          "cells": {
+            "Hit": 7,
+            "Damage": "2d10+4",
+            "Damage type": "piercing",
+            "Range": "Reach"
+          }
+        },
+        {
+          "label": "Claw",
+          "text": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage.",
+          "cells": {
+            "Hit": 7,
+            "Damage": "2d6+4",
+            "Damage type": "slashing",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Breath Weapons (Recharge 5-6)",
+          "text": "The dragon uses one of the following breath weapons."
+        },
+        {
+          "label": "Fire Breath",
+          "text": "The dragon exhales fire in a 40-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 42 (12d6) fire damage on a failed save, or half as much damage on a successful one.",
+          "cells": {
+            "Damage type": "fire",
+            "Range": "40 ft",
+            "Save": "Dexterity half",
+            "DC": 14,
+            "Save damage": "12d6"
+          }
+        },
+        {
+          "label": "Sleep Breath",
+          "text": "The dragon exhales sleep gas in a 30-foot cone. Each creature in that area must succeed on a DC 14 Constitution saving throw or fall unconscious for 5 minutes. This effect ends for a creature if the creature takes damage or someone uses an action to wake it.",
+          "cells": {
+            "Range": "30 ft",
+            "Save": "Constitution negates",
+            "DC": 14,
+            "Effect": "Unconscious",
+            "Duration": "5 minutes"
+          }
+        }
+      ]
+    }
+  ]
+}

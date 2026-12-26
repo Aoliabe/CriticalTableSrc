@@ -1,0 +1,896 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Gynosphinx",
+  "system": "D&D 5e (SRD 5.1)",
+  "notes": "The sphinx can take 3 legendary actions, choosing from the options below. Only one legendary action option can be used at a time and only at the end of another creature's turn. The sphinx regains spent legendary actions at the start of its turn.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large monstrosity"
+        },
+        {
+          "label": "Alignment",
+          "value": "lawful neutral"
+        },
+        {
+          "label": "Challenge",
+          "value": "11 (7,200 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 4
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17,
+          "text": "natural armor"
+        },
+        {
+          "label": "HP",
+          "value": 136,
+          "max": 136,
+          "text": "16d10 + 48"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        },
+        {
+          "label": "Other speeds",
+          "value": "fly 60 ft."
+        },
+        {
+          "label": "Legendary actions",
+          "value": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 18
+        },
+        {
+          "label": "Dexterity",
+          "value": 15
+        },
+        {
+          "label": "Constitution",
+          "value": 16
+        },
+        {
+          "label": "Intelligence",
+          "value": 18
+        },
+        {
+          "label": "Wisdom",
+          "value": 18
+        },
+        {
+          "label": "Charisma",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+%WIS"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Arcana",
+          "roll": "+12"
+        },
+        {
+          "label": "History",
+          "roll": "+12"
+        },
+        {
+          "label": "Perception",
+          "roll": "+8"
+        },
+        {
+          "label": "Religion",
+          "roll": "+8"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage resistances",
+          "value": "bludgeoning, piercing, and slashing from nonmagical attacks"
+        },
+        {
+          "label": "Damage immunities",
+          "value": "psychic",
+          "text": "On the token: the effect Psychic immunity."
+        },
+        {
+          "label": "Condition immunities",
+          "value": "charmed, frightened"
+        },
+        {
+          "label": "Senses",
+          "value": "truesight 120 ft., passive Perception 18"
+        },
+        {
+          "label": "Languages",
+          "value": "Common, Sphinx"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Inscrutable",
+          "text": "The sphinx is immune to any effect that would sense its emotions or read its thoughts, as well as any divination spell that it refuses. Wisdom (Insight) checks made to ascertain the sphinx's intentions or sincerity have disadvantage."
+        },
+        {
+          "label": "Magic Weapons",
+          "text": "The sphinx's weapon attacks are magical."
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The sphinx is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 16, +8 to hit with spell attacks). It requires no material components to cast its spells. The sphinx has the following wizard spells prepared:\nCantrips (at will): mage hand, minor illusion, prestidigitation\n1st level (4 slots): detect magic, identify, shield\n2nd level (3 slots): darkness, locate object, suggestion\n3rd level (3 slots): dispel magic, remove curse, tongues\n4th level (3 slots): banishment, greater invisibility\n5th level (1 slot): legend lore"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The sphinx makes two claw attacks."
+        },
+        {
+          "label": "Claw",
+          "text": "Melee Weapon Attack: +8 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) slashing damage.",
+          "cells": {
+            "Hit": 8,
+            "Damage": "2d8+4",
+            "Damage type": "slashing",
+            "Range": "Melee"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Legendary options",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Legendary",
+          "type": "number"
+        },
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Claw Attack",
+          "text": "The sphinx makes one claw attack.",
+          "cells": {
+            "Legendary": 1,
+            "Hit": 8,
+            "Damage": "2d8+4",
+            "Damage type": "slashing",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Teleport (Costs 2 Actions)",
+          "text": "The sphinx magically teleports, along with any equipment it is wearing or carrying, up to 120 feet to an unoccupied space it can see.",
+          "cells": {
+            "Legendary": 2
+          }
+        },
+        {
+          "label": "Cast a Spell (Costs 3 Actions)",
+          "text": "The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.",
+          "cells": {
+            "Legendary": 3
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 4
+        },
+        {
+          "label": "Spell save DC",
+          "value": 16
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+8"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 3",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 4",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 5",
+          "value": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Mage Hand",
+          "from": "Mage Hand",
+          "text": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration or until you dismiss it as an action. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\nYou can use your action to control the hand. You can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. You can move the hand up to 30 feet each time you use it.\nThe hand can't attack, activate magic items, or carry more than 10 pounds.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "1 minute",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Minor Illusion",
+          "from": "Minor Illusion",
+          "text": "You create a sound or an image of an object within range that lasts for the duration. The illusion also ends if you dismiss it as an action or cast this spell again.\nIf you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.\nIf you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, because things can pass through it.\nIf a creature uses its action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "S, M (a bit of fleece)",
+            "Duration": "1 minute",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Prestidigitation",
+          "from": "Prestidigitation",
+          "text": "This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within range:\n• You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\n• You instantaneously light or snuff out a candle, a torch, or a small campfire.\n• You instantaneously clean or soil an object no larger than 1 cubic foot.\n• You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\n• You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\n• You create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn.\nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "10 ft",
+            "Components": "V, S",
+            "Duration": "Up to 1 hour",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Detect Magic",
+          "from": "Detect Magic",
+          "text": "For the duration, you sense the presence of magic within 30 feet of you. If you sense magic in this way, you can use your action to see a faint aura around any visible creature or object in the area that bears magic, and you learn its school of magic, if any.\nThe spell can penetrate most barriers, but it is blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Identify",
+          "from": "Identify",
+          "text": "You choose one object that you must touch throughout the casting of the spell. If it is a magic item or some other magic-imbued object, you learn its properties and how to use them, whether it requires attunement to use, and how many charges it has, if any. You learn whether any spells are affecting the item and what they are. If the item was created by a spell, you learn which spell created it.\nIf you instead touch a creature throughout the casting, you learn what spells, if any, are currently affecting it.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "1 minute",
+            "Range": "Touch",
+            "Components": "V, S, M (a pearl worth at least 100 gp and an owl feather)",
+            "Duration": "Instantaneous",
+            "Ritual": "Yes",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Shield",
+          "from": "Shield",
+          "text": "Reaction, which you take when you are hit by an attack or targeted by the magic missile spell.\nAn invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Reaction",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "1 round",
+            "Effect": "Shield",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Darkness",
+          "from": "Darkness",
+          "text": "Magical darkness spreads from a point you choose within range to fill a 15-foot-radius sphere for the duration. The darkness spreads around corners. A creature with darkvision can't see through this darkness, and nonmagical light can't illuminate it.\nIf the point you choose is on an object you are holding or one that isn't being worn or carried, the darkness emanates from the object and moves with it. Completely covering the source of the darkness with an opaque object, such as a bowl or a helm, blocks the darkness.\nIf any of this spell's area overlaps with an area of light created by a spell of 2nd level or lower, the spell that created the light is dispelled.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, M (bat fur and a drop of pitch or piece of coal)",
+            "Duration": "Concentration, up to 10 minutes",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Locate Object",
+          "from": "Locate Object",
+          "text": "Describe or name an object that is familiar to you. You sense the direction to the object's location, as long as that object is within 1,000 feet of you. If the object is in motion, you know the direction of its movement.\nThe spell can locate a specific object known to you, as long as you have seen it up close—within 30 feet—at least once. Alternatively, the spell can locate the nearest object of a particular kind, such as a certain kind of apparel, jewelry, furniture, tool, or weapon.\nThis spell can't locate an object if any thickness of lead, even a thin sheet, blocks a direct path between you and the object.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a forked twig)",
+            "Duration": "Concentration, up to 10 minutes",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Suggestion",
+          "from": "Suggestion",
+          "text": "You suggest a course of activity (limited to a sentence or two) and magically influence a creature you can see within range that can hear and understand you. Creatures that can't be charmed are immune to this effect. The suggestion must be worded in such a manner as to make the course of action sound reasonable. Asking the creature to stab itself, throw itself onto a spear, immolate itself, or do some other obviously harmful act ends the spell.\nThe target must make a Wisdom saving throw. On a failed save, it pursues the course of action you described to the best of its ability. The suggested course of action can continue for the entire duration. If the suggested activity can be completed in a shorter time, the spell ends when the subject finishes what it was asked to do.\nYou can also specify conditions that will trigger a special activity during the duration. For example, you might suggest that a knight give her warhorse to the first beggar she meets. If the condition isn't met before the spell expires, the activity isn't performed.\nIf you or any of your companions damage the target, the spell ends.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, M (a snake's tongue and either a bit of honeycomb or a drop of sweet oil)",
+            "Duration": "Concentration, up to 8 hours",
+            "Save": "Wisdom negates",
+            "Effect": "Suggestion",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Dispel Magic",
+          "from": "Dispel Magic",
+          "text": "Choose one creature, object, or magical effect within range. Any spell of 3rd level or lower on the target ends. For each spell of 4th level or higher on the target, make an ability check using your spellcasting ability. The DC equals 10 + the spell's level. On a successful check, the spell ends.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, you automatically end the effects of a spell on the target if the spell's level is equal to or less than the level of the spell slot you used.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "DC": 16
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "ends spells of its level"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Remove Curse",
+          "from": "Remove Curse",
+          "text": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's attunement to the object so it can be removed or discarded.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "DC": 16
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "effect",
+                "remove": "Curse"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tongues",
+          "from": "Tongues",
+          "text": "This spell grants the creature you touch the ability to understand any spoken language it hears. Moreover, when the target speaks, any creature that knows at least one language and can hear the target understands what it says.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, M (a small clay model of a ziggurat)",
+            "Duration": "1 hour",
+            "DC": 16
+          }
+        },
+        {
+          "label": "Banishment",
+          "from": "Banishment",
+          "text": "You attempt to send one creature that you can see within range to another plane of existence. The target must succeed on a Charisma saving throw or be banished.\nIf the target is native to the plane of existence you're on, you banish the target to a harmless demiplane. While there, the target is incapacitated. The target remains there until the spell ends, at which point the target reappears in the space it left or in the nearest unoccupied space if that space is occupied.\nIf the target is native to a different plane of existence than the one you're on, the target is banished with a faint popping noise, returning to its home plane. If the spell ends before 1 minute has passed, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied. Otherwise, the target doesn't return.\nAt Higher Levels. When you cast this spell using a spell slot of 5th level or higher, you can target one additional creature for each slot level above 4th.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (an item distasteful to the target)",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Charisma negates",
+            "Effect": "Banished",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 5,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Greater Invisibility",
+          "from": "Greater Invisibility",
+          "text": "You or a creature you touch becomes invisible until the spell ends. Anything the target is wearing or carrying is invisible as long as it is on the target's person.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 minute",
+            "Effect": "Invisible",
+            "DC": 16
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Legend Lore",
+          "from": "Legend Lore",
+          "text": "Components: V, S, M (incense worth at least 250 gp, which the spell consumes, and four ivory strips worth at least 50 gp each).\nName or describe a person, place, or object. The spell brings to your mind a brief summary of the significant lore about the thing you named. The lore might consist of current tales, forgotten stories, or even secret lore that has never been widely known. If the thing you named isn't of legendary importance, you gain no information. The more information you already have about the thing, the more precise and detailed the information you receive is.\nThe information you learn is accurate but might be couched in figurative language. For example, if you have a mysterious magic axe on hand, the spell might yield this information: “Woe to the evildoer whose hand touches the axe, for even the haft slices the hand of the evil ones. Only a true Child of Stone, lover and beloved of Moradin, may awaken the true powers of the axe, and only with the sacred word Rudnogg on the lips.”",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "10 minutes",
+            "Range": "Self",
+            "Components": "V, S, M",
+            "Duration": "Instantaneous",
+            "DC": 16
+          }
+        }
+      ]
+    }
+  ]
+}

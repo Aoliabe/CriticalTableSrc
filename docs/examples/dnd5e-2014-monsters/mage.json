@@ -1,0 +1,825 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Mage",
+  "system": "D&D 5e (SRD 5.1)",
+  "notes": "Mages spend their lives in the study and practice of magic. Good-aligned mages offer counsel to nobles and others in power, while evil mages dwell in isolated sites to perform unspeakable experiments without interference.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Medium humanoid (any race)"
+        },
+        {
+          "label": "Alignment",
+          "value": "any alignment"
+        },
+        {
+          "label": "Challenge",
+          "value": "6 (2,300 XP)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 3
+        },
+        {
+          "label": "Initiative",
+          "roll": "+%DEX",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 12,
+          "text": "15 with mage armor"
+        },
+        {
+          "label": "HP",
+          "value": 40,
+          "max": 40,
+          "text": "9d8"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 9
+        },
+        {
+          "label": "Dexterity",
+          "value": 14
+        },
+        {
+          "label": "Constitution",
+          "value": 11
+        },
+        {
+          "label": "Intelligence",
+          "value": 17
+        },
+        {
+          "label": "Wisdom",
+          "value": 12
+        },
+        {
+          "label": "Charisma",
+          "value": 11
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+6"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+4"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Arcana",
+          "roll": "+6"
+        },
+        {
+          "label": "History",
+          "roll": "+6"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Senses",
+          "value": "passive Perception 11"
+        },
+        {
+          "label": "Languages",
+          "value": "any four languages"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "text": "The mage is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 14, +6 to hit with spell attacks). The mage has the following wizard spells prepared:\nCantrips (at will): fire bolt, light, mage hand, prestidigitation\n1st level (4 slots): detect magic, mage armor, magic missile, shield\n2nd level (3 slots): misty step, suggestion\n3rd level (3 slots): counterspell, fireball, fly\n4th level (3 slots): greater invisibility, ice storm\n5th level (1 slot): cone of cold"
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Dagger",
+          "text": "Melee or Ranged Weapon Attack: +5 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 4 (1d4 + 2) piercing damage.",
+          "cells": {
+            "Hit": 5,
+            "Damage": "1d4+2",
+            "Damage type": "piercing",
+            "Range": "20/60 ft"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 3
+        },
+        {
+          "label": "Spell save DC",
+          "value": 14
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+6"
+        },
+        {
+          "label": "Cantrip dice",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "title": "Spell slots",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Slot 1",
+          "value": 4,
+          "max": 4
+        },
+        {
+          "label": "Slot 2",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 3",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 4",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Slot 5",
+          "value": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Fire Bolt",
+          "from": "Fire Bolt",
+          "text": "You hurl a mote of fire at a creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 fire damage. A flammable object hit by this spell ignites if it isn't being worn or carried.\nThis spell's damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10).",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "1d10*%{Cantrip dice}",
+            "Damage type": "fire",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Light",
+          "from": "Light",
+          "text": "You touch one object that is no larger than 10 feet in any dimension. Until the spell ends, the object sheds bright light in a 20-foot radius and dim light for an additional 20 feet. The light can be colored as you like. Completely covering the object with something opaque blocks the light. The spell ends if you cast it again or dismiss it as an action.\nIf you target an object held or worn by a hostile creature, that creature must succeed on a Dexterity saving throw to avoid the spell.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, M (a firefly or phosphorescent moss)",
+            "Duration": "1 hour",
+            "Effect": "Light",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Mage Hand",
+          "from": "Mage Hand",
+          "text": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration or until you dismiss it as an action. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\nYou can use your action to control the hand. You can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. You can move the hand up to 30 feet each time you use it.\nThe hand can't attack, activate magic items, or carry more than 10 pounds.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "1 minute",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Prestidigitation",
+          "from": "Prestidigitation",
+          "text": "This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within range:\n• You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor.\n• You instantaneously light or snuff out a candle, a torch, or a small campfire.\n• You instantaneously clean or soil an object no larger than 1 cubic foot.\n• You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour.\n• You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour.\n• You create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn.\nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.",
+          "cells": {
+            "Casting time": "Action",
+            "Range": "10 ft",
+            "Components": "V, S",
+            "Duration": "Up to 1 hour",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Detect Magic",
+          "from": "Detect Magic",
+          "text": "For the duration, you sense the presence of magic within 30 feet of you. If you sense magic in this way, you can use your action to see a faint aura around any visible creature or object in the area that bears magic, and you learn its school of magic, if any.\nThe spell can penetrate most barriers, but it is blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes",
+            "DC": 14
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Mage Armor",
+          "from": "Mage Armor",
+          "text": "You touch a willing creature who isn't wearing armor, and a protective magical force surrounds it until the spell ends. The target's base AC becomes 13 + its Dexterity modifier. The spell ends if the target dons armor or if you dismiss the spell as an action.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a piece of cured leather)",
+            "Duration": "8 hours",
+            "Effect": "Mage Armor",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Magic Missile",
+          "from": "Magic Missile",
+          "text": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.\nAt Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous",
+            "Damage": "3d4+3",
+            "Damage type": "force",
+            "DC": 14
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 8,
+                "dice": "1d4+1"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shield",
+          "from": "Shield",
+          "text": "Reaction, which you take when you are hit by an attack or targeted by the magic missile spell.\nAn invisible barrier of magical force appears and protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from magic missile.",
+          "cells": {
+            "Level": 1,
+            "Slot": "Slot 1",
+            "Casting time": "Reaction",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "1 round",
+            "Effect": "Shield",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Misty Step",
+          "from": "Misty Step",
+          "text": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Bonus action",
+            "Range": "Self",
+            "Components": "V",
+            "Duration": "Instantaneous",
+            "DC": 14
+          }
+        },
+        {
+          "label": "Suggestion",
+          "from": "Suggestion",
+          "text": "You suggest a course of activity (limited to a sentence or two) and magically influence a creature you can see within range that can hear and understand you. Creatures that can't be charmed are immune to this effect. The suggestion must be worded in such a manner as to make the course of action sound reasonable. Asking the creature to stab itself, throw itself onto a spear, immolate itself, or do some other obviously harmful act ends the spell.\nThe target must make a Wisdom saving throw. On a failed save, it pursues the course of action you described to the best of its ability. The suggested course of action can continue for the entire duration. If the suggested activity can be completed in a shorter time, the spell ends when the subject finishes what it was asked to do.\nYou can also specify conditions that will trigger a special activity during the duration. For example, you might suggest that a knight give her warhorse to the first beggar she meets. If the condition isn't met before the spell expires, the activity isn't performed.\nIf you or any of your companions damage the target, the spell ends.",
+          "cells": {
+            "Level": 2,
+            "Slot": "Slot 2",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, M (a snake's tongue and either a bit of honeycomb or a drop of sweet oil)",
+            "Duration": "Concentration, up to 8 hours",
+            "Save": "Wisdom negates",
+            "Effect": "Suggestion",
+            "DC": 14
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Counterspell",
+          "from": "Counterspell",
+          "text": "Reaction, which you take when you see a creature within 60 feet of you casting a spell.\nYou attempt to interrupt a creature in the process of casting a spell. If the creature is casting a spell of 3rd level or lower, its spell fails and has no effect. If it is casting a spell of 4th level or higher, make an ability check using your spellcasting ability. The DC equals 10 + the spell's level. On a success, the creature's spell fails and has no effect.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, the interrupted spell has no effect if its level is less than or equal to the level of the spell slot you used.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Reaction",
+            "Range": "60 ft",
+            "Components": "S",
+            "Duration": "Instantaneous",
+            "DC": 14
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "stops spells of its level"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Fireball",
+          "from": "Fireball",
+          "text": "A bright streak flashes from your pointing finger to a point you choose within range and then blossoms with a low roar into an explosion of flame. Each creature in a 20-foot-radius sphere centered on that point must make a Dexterity saving throw. A target takes 8d6 fire damage on a failed save, or half as much damage on a successful one.\nThe fire spreads around corners. It ignites flammable objects in the area that aren't being worn or carried.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d6 for each slot level above 3rd.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "150 ft",
+            "Components": "V, S, M (a tiny ball of bat guano and sulfur)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "8d6",
+            "Damage type": "fire",
+            "DC": 14
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "dice": "1d6"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Fly",
+          "from": "Fly",
+          "text": "You touch a willing creature. The target gains a flying speed of 60 feet for the duration. When the spell ends, the target falls if it is still aloft, unless it can stop the fall.\nAt Higher Levels. When you cast this spell using a spell slot of 4th level or higher, you can target one additional creature for each slot level above 3rd.",
+          "cells": {
+            "Level": 3,
+            "Slot": "Slot 3",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a wing feather from any bird)",
+            "Duration": "Concentration, up to 10 minutes",
+            "DC": 14
+          },
+          "action": {
+            "hold": "Concentration",
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 6,
+                "text": "one more creature"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Greater Invisibility",
+          "from": "Greater Invisibility",
+          "text": "You or a creature you touch becomes invisible until the spell ends. Anything the target is wearing or carrying is invisible as long as it is on the target's person.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 1 minute",
+            "Effect": "Invisible",
+            "DC": 14
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Ice Storm",
+          "from": "Ice Storm",
+          "text": "A hail of rock-hard ice pounds to the ground in a 20-foot-radius, 40-foot-high cylinder centered on a point within range. Each creature in the cylinder must make a Dexterity saving throw. A creature takes 2d8 bludgeoning damage and 4d6 cold damage on a failed save, or half as much damage on a successful one.\nHailstones turn the storm's area of effect into difficult terrain until the end of your next turn.\nAt Higher Levels. When you cast this spell using a spell slot of 5th level or higher, the bludgeoning damage increases by 1d8 for each slot level above 4th.",
+          "cells": {
+            "Level": 4,
+            "Slot": "Slot 4",
+            "Casting time": "Action",
+            "Range": "300 ft",
+            "Components": "V, S, M (a pinch of dust and a few drops of water)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "2d8",
+            "Damage type": "bludgeoning",
+            "DC": 14
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 5,
+                "dice": "1d8"
+              }
+            ],
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%Damage",
+                "extra": "4d6",
+                "extraType": "cold"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cone of Cold",
+          "from": "Cone of Cold",
+          "text": "A blast of cold air erupts from your hands. Each creature in a 60-foot cone must make a Constitution saving throw. A creature takes 8d8 cold damage on a failed save, or half as much damage on a successful one.\nA creature killed by this spell becomes a frozen statue until it thaws.\nAt Higher Levels. When you cast this spell using a spell slot of 6th level or higher, the damage increases by 1d8 for each slot level above 5th.",
+          "cells": {
+            "Level": 5,
+            "Slot": "Slot 5",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a small crystal or glass cone)",
+            "Duration": "Instantaneous",
+            "Save": "Constitution half",
+            "Damage": "8d8",
+            "Damage type": "cold",
+            "DC": 14
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Higher slot",
+                "fields": {
+                  "Slot": "+1"
+                },
+                "max": 4,
+                "dice": "1d8"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,11 +13,14 @@ The finished files are in [`docs/examples`](examples/):
 | [`dnd5e-wizard.json`](examples/dnd5e-wizard.json) | Ilyra Vance, Human Wizard (Evocation) 3 |
 | [`dnd5e-goblin.json`](examples/dnd5e-goblin.json) | A goblin: a simple monster |
 | [`dnd5e-adult-red-dragon.json`](examples/dnd5e-adult-red-dragon.json) | An adult red dragon: two damage types, a breath, legendary actions |
+| [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/) | The SRD's 317 monsters and NPCs, one sheet each, ready to drop on a token |
+| [`dnd5e-2024-system.json`](examples/dnd5e-2024-system.json) | The 2024 rules (SRD 5.2.1), in progress: see [The 2024 rules](#the-2024-rules) |
+| [`dnd5e-2024-fighter.json`](examples/dnd5e-2024-fighter.json), [`-wizard`](examples/dnd5e-2024-wizard.json), [`-goblin`](examples/dnd5e-2024-goblin.json), [`-adult-red-dragon`](examples/dnd5e-2024-adult-red-dragon.json) | The same four creatures by the 2024 rules |
 
 You can open them in the workshops with **Open file** and follow along, or start from **New** and build it yourself. Every
 field is explained in [System files](system-file.md) and [Character sheets in JSON](character-sheet-json.md).
 
-> In a hurry? Load `dnd5e-system.json` on a table (**Game master panel → System → Saved systems**, or drop it on the table),
+> In a hurry? Load `dnd5e-system.json` on a table (**Game master panel → System → Saved systems**, where you can also drop it),
 > drop the two sheets on two tokens, and skip to [At the table](#13-at-the-table).
 
 ---
@@ -87,9 +90,11 @@ Click **＋ Add resource** for each:
 | Pact slots | Bar: now / max | A warlock's |
 | Hit Dice | Bar: now / max | Spent on a short rest |
 | Second Wind | Bar: now / max | The fighter's once-per-rest heal |
-| Legendary actions, Legendary Resistance | Bar: now / max | Monsters only |
+| Rage, Bardic Inspiration, Channel Divinity, Wild Shape, Ki, Lay on Hands, Sorcery Points | Bar: now / max | The other classes' uses and points |
+| Legendary actions, Legendary Resistance | Bar: now / max | Monsters and NPCs |
 
-Slots, Hit Dice and Second Wind are for characters and NPCs. A token shows only the ones its sheet has.
+Slots are for every kind of token: a lich casts too. Pact slots, Hit Dice and the classes' resources are for characters and NPCs.
+A token shows only the ones its sheet has. If a token's kind can't have a resource, its actions don't charge it.
 
 ```json
 "resources": [
@@ -97,7 +102,7 @@ Slots, Hit Dice and Second Wind are for characters and NPCs. A token shows only 
   { "name": "Temp HP", "color": "#fdd835", "kind": "bar", "target": true },
   { "name": "AC", "color": "#43a047", "kind": "value", "pinned": true },
   { "name": "Speed", "color": "#4caf50", "kind": "value" },
-  { "name": "Slot 1", "color": "#1e88e5", "kind": "bar", "for": ["pc", "npc"], "pinned": true },
+  { "name": "Slot 1", "color": "#1e88e5", "kind": "bar", "for": ["pc", "npc", "monster"], "pinned": true },
   ...
 ]
 ```
@@ -333,7 +338,7 @@ reach the caster's next turn. Take them off by hand if they stay too long.
 
 #### Kind 3 · Feature
 
-Class features: Second Wind, Action Surge, a rest.
+Class features, race traits, backgrounds, feats: Second Wind, Action Surge, a rest.
 
 | Field | Type | From | Default |
 | --- | --- | --- | --- |
@@ -346,6 +351,10 @@ Class features: Second Wind, Action Surge, a rest.
 
 **Steps**: **Heal** `%Healing` · **Attack** `%Damage` · **Effect** `%Effect` · **Say** `%Says`. No kind costs: each feature
 pays its own (Second Wind costs 1 *Second Wind*).
+
+The library holds the SRD's 12 classes, with one subclass each, its races, the Acolyte and the Grappler, all with their text. *Fighter (class)*
+and *Elf (race)* hold the summary; each feature is an entry. The simple ones work: *Rage* spends a use and adds its damage, *Fast Movement*
+adds to Speed. Choices, levels and the rest are in the text.
 
 #### Kind 4 · Item
 
@@ -403,6 +412,12 @@ A stat block's lines, with the numbers as printed. One line may hit, ask for a s
 | Legendary | Number | | |
 
 **Costs**: *Legendary actions*, `%Legendary`. The first step doesn't ask for the save; the second is the damage the save halves.
+
+When one save covers both the damage and the effect, give that line its own step. The dragon's *Wing Attack*:
+
+```json
+"action": { "steps": [{ "do": "atk", "dice": "%{Save damage}", "effect": "%Effect" }] }
+```
 
 ```json
 "costs": [{ "resource": "Legendary actions", "formula": "%Legendary" }],
@@ -506,7 +521,7 @@ The library's Longsword crits on 20, so these are typed by hand: an entry picked
 
 With both boxes on, AC is 18; with both off, 12.
 
-**Class features**: a section with **Actions of** *Feature*:
+**Class features**: a section with **Actions of** *Feature*. Pick them from the library, or type them:
 
 - **Second Wind**: Activation *Bonus action*, Healing `1d10+%Level`. Under **Cost**, add 1 *Second Wind*.
 - **Action Surge**: Activation *No action*, Says `surges: one more action this turn`
@@ -570,6 +585,9 @@ the same kind, with *Legendary* filled in.
 | Frightful Presence | | | | Wisdom negates | 19 | | Frightened | |
 | Wing Attack | | | | Dexterity negates | 22 | `2d6+8` bludgeoning | Prone | 2 |
 
+The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/). Those that cast have **Spellcasting**, **Spell slots** and
+**Spells** too, with the DC printed in the stat block.
+
 **Save**, or **Download**, each sheet.
 
 ---
@@ -578,7 +596,7 @@ the same kind, with *Legendary* filled in.
 
 ### 13. At the table
 
-1. Load the system: **Game master panel → System → Saved systems → Load**, or drop `dnd5e-system.json` on the table.
+1. Load the system: **Game master panel → System → Saved systems → Load**, or drop `dnd5e-system.json` there.
 2. Make a token for each character and drop its sheet on it. HP, AC, Speed and slots fill in from the sheet.
 3. Add the goblin and the dragon the same way: drop the sheet, **then** pick *Monster*, and check the size (the dragon is *Huge*).
 4. **Bruna attacks.** Open her sheet and click the Longsword. The pop-up rolls +5 to hit against the goblin's AC 15, and on a hit
@@ -598,6 +616,20 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 
 ---
 
+## The 2024 rules
+
+`dnd5e-2024-system.json` is a system of its own, built with the same steps. For now it has the rules, the two sheets and what the four
+example creatures use; the full spells, items, classes and monsters come next. What differs from the steps above:
+
+- **Exhaustion**: each level takes 2 from every d20 roll and 5 ft from Speed.
+- **Weapon Mastery**: each weapon names its *Mastery*. If the character has it, set the weapon's *Effect* to **Sap** or **Slow**: a hit
+  puts it on the target. The other masteries are text. *Sap* lasts one turn: remove it after the target's next attack.
+- **Bloodied** is a mark with no numbers: put it on by hand at half HP.
+- **Heroic Inspiration** is a resource (0 or 1), and **Focus Points** take the place of Ki.
+- **Monsters** cast with no slots: *at will* or *1/day*, with the DC on each spell. They have **Bonus actions**, and Initiative as printed.
+
+---
+
 ## Known limits
 
 - **Exhaustion**: halved speed (level 2) and halved HP maximum (level 4) are for the master.
@@ -606,7 +638,7 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 - **A slot the character doesn't have at all** (a level 3 wizard casting with *Slot 3*) isn't refused: the spell goes through and costs nothing.
 - **A magic weapon's extra dice** (Flame Tongue, Frost Brand) take the weapon's damage type; the chat shows *[fire]* or *[cold]* as a note.
 - **Long spell texts** are cut in the chat; the sheet has them whole.
-- **Rests**: refill slots, Hit Dice, Second Wind and Legendary actions by hand on the token, or with a Feature that heals.
+- **Rests**: refill slots, Hit Dice, the classes' resources and Legendary actions by hand on the token, or with a Feature that heals.
 
 ---
 
@@ -615,6 +647,10 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and
 available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons
 Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at
+https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available
+at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 The spells, items, features and monsters in the example files use the SRD's text; this guide sums the rules up in our own words.
 The characters are made up.
