@@ -260,7 +260,7 @@ export function createServerApp({
   const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: async id => { await sight.refresh(id); await views.resettle(id); } });
-  const macros = createMacroService({ repo: createMacroRepository(db), access });
+  const macros = createMacroService({ repo: createMacroRepository(db), access, live });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
   const skins = createDiceSkins({ db, dir: path.resolve(__dirname, "../../web/assets/Dice"), namesDir: path.resolve(__dirname, "../../web/assets/claimDice"), log: moderationRepo.log });
   const chat = createChatService({

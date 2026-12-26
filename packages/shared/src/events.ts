@@ -334,6 +334,9 @@ export interface ServerToClientEvents {
   /** author: they only stopped sharing it, and still have it */
   "note:gone": (d: { id: number; author?: string }) => void;
 
+  /** the macros shared with the table changed: ask for them again */
+  "macros:changed": () => void;
+
   /** what's typed in a character's sheet changed: those who have it open ask for it again */
   "sheet:values": (d: { character: number; asset: number }) => void;
 

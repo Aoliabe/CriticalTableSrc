@@ -54,7 +54,7 @@ export function CastPanel({ at }: { at: Cast }) {
   const run = (i: number): boolean => {
     const s = steps[i]!;
     if (s.do === "say") {
-      void say(`${at.label}: ${s.label ?? ""}`.slice(0, LIMITS.chatText)).catch(err => toast((err as Error).message, "err"));
+      void say(`${at.label}: ${s.label ?? ""}`.slice(0, LIMITS.chatText), at.secret).catch(err => toast((err as Error).message, "err"));
       finish(i);
       return true;
     }
@@ -62,7 +62,7 @@ export function CastPanel({ at }: { at: Cast }) {
     const going = table.getState().tokens[at.roller]?.effects?.some(e => e.id === at.key), saves = s.save !== false;
     const costsNow = [...(!paid.current && costs ? costs : []), ...(lasting(s) && !going ? upkeepOf(applied.action) : [])];
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
-    aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: false, roller: at.roller,
+    aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: !!at.secret, roller: at.roller,
       ...(costsNow.length ? { costs: costsNow } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
       ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(saves && facts.degrees ? { degrees: facts.degrees } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), action: at.name ?? "", cast: at.key });
     open.current = i;
@@ -82,7 +82,7 @@ export function CastPanel({ at }: { at: Cast }) {
       catch (err) { toast((err as Error).message, "err"); cast(null); return; }
     }
     const said = [applied.chosen.length && `${t("chat.cast.options")}: ${applied.chosen.join(", ")}`, facts.resist && `${t("gm.actions.resist")} ${resistText(facts.resist)}`].filter(Boolean);
-    if (said.length) void say(`${at.label}: ${said.join(" · ")}`.slice(0, LIMITS.chatText)).catch(() => {});
+    if (said.length) void say(`${at.label}: ${said.join(" · ")}`.slice(0, LIMITS.chatText), at.secret).catch(() => {});
     for (let i = 0; i < steps.length; i++) if (!run(i) || steps[i]!.do !== "say") break;
   };
   // on opening, unless there are options to tick first

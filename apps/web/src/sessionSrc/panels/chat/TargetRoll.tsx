@@ -18,6 +18,7 @@ import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
 import { degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
+import { selectedToken } from "../../engine/tokens/selection";
 import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
@@ -47,12 +48,12 @@ export function TargetRoll({ at }: { at: Aim }) {
   const criticals = useTable(s => s.system.criticals), pool = rolls.way === "pool", [lowest, highest] = threats(rolls);
   const critFor = (r?: { threat?: number; times?: number }) => critOf(criticals, { threat: r?.threat ?? 20, times: r?.times ?? 2 });
   const [threat, setThreat] = useState(() => critFor(at).threat), [times, setTimes] = useState(() => critFor(at).times);
-  // who attacks: a token of a character the user controls (the one picked, at first); its sheet's rolls the master allows
+  // who attacks: a token of a character the user controls (the selected one, at first); its sheet's rolls the master allows
   const all = useTable(s => s.tokens), role = useTable(s => s.role);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mayEdit depends on the role
   const mine = useMemo(() => Object.values(all).filter(x => x.character && mayEdit(x)), [all, role]);
   const [roller, setRoller] = useState<string | null>(() => {
-    const { picked: p } = table.getState();
+    const p = selectedToken();
     return mine.find(x => x.id === at.roller)?.id ?? mine.find(x => x.id === p)?.id ?? mine[0]?.id ?? null;
   });
   // what the roll costs the roller's turn (System -> Turn economy), remembered for this roll's name

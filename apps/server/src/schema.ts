@@ -614,6 +614,9 @@ export async function ensureSchema() {
       CONSTRAINT fk_macros_session FOREIGN KEY (session_id) REFERENCES sessions (session_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
 
+  // 053: macros shared with the table: the kinds of token each is offered to ("pc,npc"); NULL: every kind.
+  await addColumnIfMissing("session_macros", "for_kinds", "VARCHAR(20) NULL AFTER shared");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

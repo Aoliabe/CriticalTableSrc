@@ -17,8 +17,8 @@ import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
 import type { Rollable, SheetField, SheetWord } from "../../../shared/sheet/types";
 import { changeToken, liveOf, sheetDice } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
-import { actionOf, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
-import { attackEntry, attackFound, pickEntry, rollsOf } from "./entryAction";
+import { actionOf, attacksWith, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
+import { attackEntry, attackFound, pickEntry, rollsOf, takeAction } from "./entryAction";
 import { mayEdit, noteSheetInit, ownResources, table, tableRules } from "../../store/tableStore";
 
 /** A PDF's fields and words; a JSON sheet has none, only `json`. */
@@ -329,7 +329,8 @@ export async function sheetBy(id: string, change: SheetChange): Promise<void> {
 }
 
 // ------------------------------------------------------------------ switches (the token card's column)
-/** The attacks on a token's sheets, the one in use first; `use` opens the chat's roll pop-up with it, as clicking it does. */
+/** The attacks on a token's sheets, the one in use first: its attack entries, then any whose action has an attack step (a weapon of the
+ *  system's kind, a spell, a bomb). `use` opens the chat's roll pop-up or the cast panel with it, as clicking it does. */
 export type SheetAttack = { label: string; use: (secret: boolean) => void };
 export async function attacksOfToken(id: string): Promise<SheetAttack[]> {
   const t = table.getState().tokens[id];
@@ -339,8 +340,9 @@ export async function attacksOfToken(id: string): Promise<SheetAttack[]> {
   for (const p of pages) {
     const rollables = rollablesOf(p, id);
     if (p.json) {
-      const attacks = liveOf(p.json as EditedSheet, id).sheet.sections.flatMap(s => s.entries).filter(e => e.kind === "attack");
+      const live = liveOf(p.json as EditedSheet, id), entries = live.sheet.sections.flatMap(s => s.entries), attacks = entries.filter(e => e.kind === "attack");
       for (const e of attacks) if (rollsOf(rollables, e).length) put(e.label, secret => attackEntry(name, id, rollables, e, secret));
+      for (const e of entries) if (e.kind !== "attack" && attacksWith(e)) put(e.label, secret => takeAction(name, id, e, live, secret));
     } else for (const r of rollables) if (r.kind === "attack") put(r.label, secret => attackFound(name, id, rollables, r, secret));
   }
   return [...out.values()];

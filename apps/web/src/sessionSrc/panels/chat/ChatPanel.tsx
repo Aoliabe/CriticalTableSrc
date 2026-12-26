@@ -1,17 +1,20 @@
 // ChatPanel.tsx — the table chat on the left. The speech-bubble button (top-left) opens and closes it. Its tabs show everything,
 // only what isn't a roll, or only the rolls.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { canEraseChat, shownTotal, splitMentions, type ChatMessage } from "@criticaltable/shared";
+import { canEraseChat, plays, shownTotal, splitMentions, type ChatMessage } from "@criticaltable/shared";
 import allChatIcon from "../../../../assets/allChatIcon.png";
 import chatIcon from "../../../../assets/chatIcon.png";
 import chatOnlyIcon from "../../../../assets/chatOnlyIcon.png";
 import rollsIcon from "../../../../assets/rollsIcon.png";
 import { IconButton } from "../../../ui/IconButton";
+import { lineOfRoll } from "../../../shared/rollLine";
 import { eraseMessage } from "../../store/actions";
-import { openChat } from "../../store/tableStore";
+import { draftMacro, openChat } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { Composer } from "./Composer";
 import { RollResult } from "./RollResult";
+import { macroToken } from "./runMacro";
+import { attacksOfToken } from "../sheets/sheetValues";
 import { serverText, t } from "../../../i18n/i18n";
 
 type Tab = "all" | "text" | "rolls";
@@ -112,14 +115,23 @@ function Messages({ tab, open }: { tab: Tab; open: boolean }) {
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+/** The macro window, filled in with this roll: an attack of the sheet that rolled it (or of yours) by its name. */
+async function macroOf({ result, private: hidden }: ChatMessage) {
+  const from = result!.targeted?.roller ?? macroToken()?.id;
+  const attacks = result!.targeted && from ? await attacksOfToken(from).catch(() => []) : [];
+  draftMacro(lineOfRoll(result!, attacks.map(a => a.label), hidden));
+}
+
 function Message({ message: m, me, erases }: { message: ChatMessage; me: string; erases: boolean }) {
+  const mayMake = useTable(s => plays(s.role)) && !!m.result && !!lineOfRoll(m.result);
   const forMe = m.author !== me && m.mentions.some(x => x.key === me);
   const look = [m.kind === "event" ? "chat-event" : "chat-msg", m.author === me && "mine", forMe && "for-me", m.private && "private"].filter(Boolean).join(" ");
   const erase = erases && <button type="button" className="chat-erase" title={t("chat.erase")} aria-label={t("chat.erase")} onClick={() => eraseMessage(m.id)}>×</button>;
   if (m.kind === "event") return <li className={look} title={[m.name, time(m.at), m.private && t("chat.playersDonTSee")].filter(Boolean).join(" · ")}>{erase}<Words message={{ ...m, body: serverText(m.body) }} me={me} /></li>;
   return (
     <li className={look} title={m.private ? t("chat.playersDonTSee") : undefined}>
-      <div className="chat-meta"><strong>{m.name}</strong><span><time>{time(m.at)}</time>{erase}</span></div>
+      <div className="chat-meta"><strong>{m.name}</strong><span><time>{time(m.at)}</time>
+        {mayMake && <button type="button" className="chat-erase chat-macro" title={t("macros.fromRoll")} aria-label={t("macros.fromRoll")} onClick={() => void macroOf(m)}>+</button>}{erase}</span></div>
       {m.kind === "roll" && m.result ? <RollResult roll={m.result} id={m.id} author={m.author} /> : <p className="chat-text"><Words message={m} me={me} /></p>}
     </li>
   );

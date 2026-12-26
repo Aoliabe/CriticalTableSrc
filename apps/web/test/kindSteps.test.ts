@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules, gameLists, withGame } from "@criticaltable/shared";
 import { cleanSheet } from "../src/shared/sheet/json";
-import { stepAim } from "../src/shared/sheet/action";
+import { attacksWith, stepAim } from "../src/shared/sheet/action";
 
 const rules = withGame(cleanActionRules({
   lists: [{ name: "Alcance", options: [{ name: "Curto", value: 9 }, { name: "Médio", value: 30 }] }],
@@ -48,6 +48,13 @@ describe("kind steps, roles and game lists", () => {
     expect(setup(0)).toMatchObject({ critType: "Fogo", effects: [{ name: "Caído" }, { name: "Sangrando", crit: true }] });
     expect(setup(1)).toMatchObject({ effects: [{ name: "Caído" }] });
     expect(setup(1)!.critType).toBeUndefined();
+  });
+
+  it("an entry with an attack step is called by name, whatever its kind", () => {
+    expect(attacksWith(espada)).toBe(true);
+    expect(s.sections[2]!.entries.some(attacksWith)).toBe(false);
+    expect(attacksWith({ use: "/r atk 1d6 Bomb" })).toBe(true);
+    expect(attacksWith({ use: "/r heal 1d6" })).toBe(false);
   });
 
   it("a choice field counts as its option's number", () => {

@@ -724,6 +724,8 @@ export const holdOf = (rules: ActionRules, holds: Hold[], a: Action | undefined)
 
 /** The steps that open the pop-up, in order: step 1 opens the first; the cast panel will chain the rest. */
 export const rolledSteps = (a: Action) => a.steps.filter(s => s.do !== "say");
+/** An attack step among what it does, its kind's or its own: it can be called by its name ("/r attack:@me:Longsword"). */
+export const attacksWith = (e: { action?: Action; use?: string }) => !!actionOf(e)?.steps.some(s => s.do === "atk");
 /** More to it than one roll: steps, a resistance or its fields, for the cast panel. */
 export const castable = (a: Action) => a.steps.length > 1 || !!a.resist || !!a.upkeep || Object.keys(a.fields ?? {}).length > 0 || !!a.options?.length;
 /** Words the action says in the chat when used. */

@@ -80,6 +80,8 @@ export type TableState = {
   aiming: Aim | null;
   /** an action being cast (the cast panel over the chat): its steps rolled one after another */
   casting: Cast | null;
+  /** a macro being made from a roll in the chat: the macro bar opens its window with it */
+  macroDraft: { name: string; line: string } | null;
   /** the roll pop-up minimized: kept as it is, out of sight */
   aimHidden: boolean;
   /** the tokens in the area the pop-up picked: no other can be targeted while it stands (null: any) */
@@ -209,7 +211,7 @@ const savedVolume = () => { try { return clampNumber(localStorage.getItem(VOLUME
 export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
-  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, exits: [], fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
+  messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, macroDraft: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, exits: [], fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
   chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicStopped: false, videosOpen: 0, musicProblem: null, musicError: "",
@@ -336,6 +338,7 @@ export type Aim = {
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
 /** `rework`: the action worked out again on its sheet, its fields as options changed them. */
 export type Cast = { label: string; /** the entry's own name */ name?: string; roller: string; action: Action; costs?: EffectCost[]; rework?: (a: Action) => Action | undefined; id: number;
+  /** all it says and rolls is for those who run the table */ secret?: boolean;
   /** its steps' rolls all say it: what they put on is kept going together (the caster's effect has it as its id) */ key: string };
 /** The area a cast's step drew, for its next ones; `kept`: it stays on the map, effects may go with it. */
 export type CastArea = { id: string; kept: boolean };
@@ -353,6 +356,7 @@ const newId = () => {
   b[6] = (b[6]! & 15) | 64; b[8] = (b[8]! & 63) | 128;
   return [...b].map(x => x.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 };
+export const draftMacro = (macroDraft: TableState["macroDraft"]) => set({ macroDraft });
 export const cast = (c: Omit<Cast, "id" | "key"> | null) => set({ casting: c ? { ...c, id: Date.now(), key: newId() } : null });
 export const aim = (a: Aim | null) => set(a ? { aiming: a, aimHidden: false } : { aiming: null, aimHidden: false, aimArea: null, targets: [] });
 export const hideAim = (hidden: boolean) => set({ aimHidden: hidden });

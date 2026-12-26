@@ -58,15 +58,15 @@ export function stepAimed(s: ActionStep, action?: Action, name = "") {
 
 /** What an entry does when used: an action with more to it than one roll goes to the cast panel; else its one roll opens the
  *  chat's roll pop-up, this token rolling. */
-export function takeAction(character: string, token: string, e: EditedEntry, live?: Live) {
+export function takeAction(character: string, token: string, e: EditedEntry, live?: Live, secret = false) {
   if (e.wrong?.field === "use") return toast(`${e.label}: ${wrongText(e.wrong)}`, "err");
   // an action with more to it than one roll (steps, a resistance, its fields): the cast panel, which rolls its steps in turn
   const action = actionOf(e), name = `${character}: ${e.label}`.slice(0, 90);
   // the sheet's passives that change it, with words to say (a trigger the players play)
-  for (const p of action?.passives ?? []) if (p.say) void say(`${name} · ${p.label}: ${p.say}`.slice(0, LIMITS.chatText)).catch(() => {});
+  for (const p of action?.passives ?? []) if (p.say) void say(`${name} · ${p.label}: ${p.say}`.slice(0, LIMITS.chatText), secret).catch(() => {});
   if (action && castable(action)) {
     // options that change its fields work it out again on the sheet (its costs, DC and dice follow them)
-    cast({ label: name, name: e.label, roller: token, action, ...(e.cost ? { costs: e.cost } : {}), ...(live && e.action ? { rework: (a: Action) => reworkAction(live.sheet, live.fx, e, a) } : {}) });
+    cast({ label: name, name: e.label, roller: token, action, secret, ...(e.cost ? { costs: e.cost } : {}), ...(live && e.action ? { rework: (a: Action) => reworkAction(live.sheet, live.fx, e, a) } : {}) });
     openChat(true);
     return;
   }
@@ -76,7 +76,7 @@ export function takeAction(character: string, token: string, e: EditedEntry, liv
   const a = step ? stepAimed(step, action, name) : null;
   if (!a) return;
   const { system } = table.getState(), picks = actionPicks(system.actions, action, system.turns.list), hold = holdOf(tableRules(), system.holds, action);
-  aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret: false, roller: token, ...(e.cost ? { costs: e.cost } : {}),
+  aim({ ...a, label: (a.label || (a.way === "save" ? "" : name)).slice(0, 90), secret, roller: token, ...(e.cost ? { costs: e.cost } : {}),
     ...(e.action ? { action: e.label } : {}), ...(action?.resisted && a.save !== false ? { resisted: action.resisted } : {}), ...(action?.degrees && a.save !== false ? { degrees: action.degrees } : {}), ...(hold ? { hold } : {}), ...(Object.keys(picks).length ? { picks } : {}) });
   openChat(true);
 }

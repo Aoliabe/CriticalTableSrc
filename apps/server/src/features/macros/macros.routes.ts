@@ -1,4 +1,4 @@
-// macros.routes.ts — /session-macros/<session>…: your own macros at that table. Every answer is the whole list.
+// macros.routes.ts — /session-macros/<session>…: your own macros at that table, and the table's. Every answer is the whole list.
 import { Router } from "express";
 import { bodyOf, identify, paramOf, route } from "../../core/http";
 import type { MacroService } from "./macros.service";

@@ -1195,6 +1195,7 @@ body.chat-open .dice-panel { left: min(calc(320px + 64px), calc(100vw - 310px));
   margin-left: 6px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
   background: #3a1515; color: #f88; font-size: 13px; line-height: 18px; cursor: pointer; opacity: 0;
 }
+.chat-macro { background: #333; color: #d4a017; }
 .chat-msg:hover .chat-erase, .chat-event:hover .chat-erase, .chat-erase:focus-visible { opacity: 1; }
 @media (hover: none) { .chat-erase { opacity: 0.7; } }
 .chat-event { padding: 3px 10px; border: 1px solid transparent; border-radius: 8px; color: #999; font-size: 0.85em; text-align: center; }
@@ -1551,6 +1552,10 @@ body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: 
 .macro-button:disabled { opacity: 0.5; cursor: default; }
 .macro-bar.changing .macro-button:not(.macro-tool) { border-style: dashed; }
 .macro-tool { color: #aaa; }
+.macro-button.shared { background: #2b2205; }
+.macro-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; margin-bottom: 8px; }
+.macro-editor .macro-share label { flex-direction: row; align-items: center; gap: 6px; }
+.macro-share input { accent-color: #a67c00; }
 .macro-ask { max-width: 340px; }
 .macro-ask form { display: flex; flex-direction: column; gap: 10px; }
 .macro-ask label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }

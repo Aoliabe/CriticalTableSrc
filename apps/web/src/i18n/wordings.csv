@@ -2821,3 +2821,8 @@ macros.hintAsk,"?{Question|default} or ?{Question|A|B|C}: asked first. @target: 
 macros.targetNoName,A marked target has no name. Give it one first.,Um alvo marcado está sem nome. Dê antes um nome a ele.
 macros.noTargets,Mark a target first: point at a token and press T.,Marque antes um alvo: aponte para um token e aperte T.
 integrations.noCharacters,Roll or change HP on D&D Beyond to see your character here.,Role ou mude os PV no D&D Beyond para ver seu personagem aqui.
+macros.share,Shared with the table,Compartilhada com a mesa
+macros.shareWith,For which tokens,Para quais tokens
+macros.isShared,(shared with the table),(compartilhada com a mesa)
+macros.fromRoll,Make a macro,Criar uma macro
+srv.onlyThoseWhoRunSharedMacros,Only those who run the table change shared macros,Só quem conduz a mesa altera as macros compartilhadas

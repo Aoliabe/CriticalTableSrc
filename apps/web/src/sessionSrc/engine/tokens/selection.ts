@@ -11,4 +11,8 @@ export function select(id: string | null) {
   for (const w of watchers) w(id, before);
 }
 
-export const onSelect = (watch: (now: string | null, before: string | null) => void) => { watchers.push(watch); };
+/** Answers with what stops it. */
+export const onSelect = (watch: (now: string | null, before: string | null) => void) => {
+  watchers.push(watch);
+  return () => { const i = watchers.indexOf(watch); if (i >= 0) watchers.splice(i, 1); };
+};
