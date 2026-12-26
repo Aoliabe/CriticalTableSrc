@@ -16,6 +16,7 @@ import { useSheetTabs } from "../../../ui/sheets/SheetTabs";
 import type { Rollable } from "../../../shared/sheet/types";
 import { api } from "../../../shared/api";
 import { toast } from "../../../shared/notice";
+import { keepShadow } from "../../../shared/sheet/shadow";
 import { useLoad } from "../../../ui/useLoad";
 import { libText } from "../../../shared/libCache";
 import { socket } from "../../network/sockets";
@@ -28,7 +29,7 @@ import diceIcon from "../../../../assets/diceIcon.png";
 import bookmarkIcon from "../../../../assets/bookmarkIcon.png";
 import { useTable } from "../../store/useTable";
 import { attackEntry, feltText, rollsOf, rolledAction, shareAndUse, takeAction } from "./entryAction";
-import { convertersMark, fillFrom, readJsonSheet } from "./sheetValues";
+import { convertJsonSheet, convertersMark, fillFrom } from "./sheetValues";
 import { isModelSheet } from "@criticaltable/shared";
 import { t as tr } from "../../../i18n/i18n";
 
@@ -56,7 +57,9 @@ const over = (values: SheetValues, change: Change) => {
 export function JsonSheet({ base, url, asset, character: c, token, luck, rolled, writing }: Props) {
   const converter = useTable(s => convertersMark(s.system.converters));
   const { data: file, error } = useLoad(async () => {
-    return readJsonSheet(await libText(asset, url), table.getState().tokens[token]?.kind ?? "pc");
+    const made = await convertJsonSheet(await libText(asset, url), table.getState().tokens[token]?.kind ?? "pc");
+    if (c.mine) void keepShadow(c.id, asset, made);                       // for its owner's profile
+    return made.sheet;
   }, [url, converter]);
   const valuesUrl = `${base}/values/${asset}`;
   const [values, setValues] = useState<SheetValues | null>(null);

@@ -688,6 +688,12 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .sheet-viewer-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .sheet-viewer-save { padding: 0 10px; }
 .json-sheet-viewer .json-sheet-scroll { flex: 1; min-height: 0; overflow: auto; background: #151515; border-radius: 6px; }
+.sheet-convert { margin: auto; padding: 16px; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.sheet-convert p { margin: 0; }
+.sheet-convert-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.sheet-convert-row select { max-width: 240px; }
+.sheet-convert-file { background: none; border: 0; padding: 4px; color: #aaa; font-size: 0.85em; text-decoration: underline; cursor: pointer; }
+.sheet-convert-file:hover { color: #fcbf47; }
 .sheet-viewer .sw-empty { margin: auto; color: #aaa; }
 .char-file-open { padding: 0; text-align: left; }
 .modal-content.sheet-save-dialog { max-width: 520px; gap: 10px; }

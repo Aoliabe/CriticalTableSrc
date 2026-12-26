@@ -1,6 +1,7 @@
 // JsonSheetViewer.tsx — a character's JSON sheet (docs/character-sheet-json.md), opened from the profile: shown as at the tables,
 // without rolling or effects. ✎ makes it the same form as at the tables; changes are the character's (the same values the tables
-// see). A file that isn't a "criticaltable-sheet" (a Roll20 export, read only by a table's converter) shows as text (DocWindow).
+// see). A Roll20 export (or other JSON) shows as a table's converter last made it a sheet (shadow.ts); never converted, a window
+// offers to (ConvertFile). A .txt shows as text (DocWindow).
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character, CharacterFile, SheetValues } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
@@ -14,10 +15,14 @@ import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change
 import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
 import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
+import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
+import { ConvertFile } from "./ConvertFile";
 
+type Foreign = { text: string; roll20: boolean };
 type Props = { character: Character; file: CharacterFile; onClose: () => void };
-type Read = { sheet: JsonSheet } | { text: true } | { failed: true };
+/** `from`: the file's own text, when it isn't one of ours. */
+type Read = { sheet: JsonSheet; from?: Foreign } | { convert: Foreign } | { text: true } | { failed: true };
 
 /** `values` with `change`: null takes a field back to what the file says. */
 const over = (values: SheetValues, change: Change) => {
@@ -33,14 +38,20 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
   useEffect(() => {
     let live = true;
     libText(file.id)
-      .then(text => {
+      .then(async text => {
         let raw: any = null;
         try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { /* not JSON: as text */ }
-        if (live) setRead(raw?.format === SHEET_FORMAT ? { sheet: parseSheetJson(text) } : { text: true });
+        let now: Read = { text: true };
+        if (raw?.format === SHEET_FORMAT) now = { sheet: parseSheetJson(text) };
+        else if (raw && typeof raw === "object") {
+          const from = { text, roll20: Array.isArray((raw.character ?? raw).attribs) }, made = await shadowOf(c.id, file.id);
+          now = made ? { sheet: parseSheetJson(made.sheet), from } : { convert: from };
+        }
+        if (live) setRead(now);
       })
       .catch(err => { console.warn("The sheet:", err); if (live) setRead({ failed: true }); });
     return () => { live = false; };
-  }, [file.id]);
+  }, [c.id, file.id]);
 
   const valuesUrl = `/api/characters/${c.id}/values/${file.id}`;
   const [values, setValues] = useState<SheetValues | null>(null);
@@ -63,12 +74,17 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
   const [writing, setWriting] = useState(false);
   const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing });
 
-  if (read && "text" in read) return <DocWindow assetId={file.id} title={title} pdf={false} onClose={onClose} />;
+  const [asText, setAsText] = useState(false), from = read && "sheet" in read ? read.from : undefined;
+
+  if (asText || read && "text" in read) return <DocWindow assetId={file.id} title={title} pdf={false} onClose={onClose} />;
   return (
     <Modal label={title} onClose={onClose} className="modal-content sheet-viewer json-sheet-viewer" overlay="sheet-viewer-overlay">
       <div className="sheet-viewer-head">
         <h3 className="modal-title">{title}</h3>
         <div className="sheet-viewer-tools">
+          {from && !writing && (
+            <button type="button" className="fw-btn" title={t("convert.again")} aria-label={t("convert.again")} onClick={() => setRead({ convert: from })}>↻</button>
+          )}
           {sheet && (
             <button type="button" className={writing ? "fw-btn fw-write on" : "fw-btn fw-write"} title={t("sheets.writeSheet")} aria-label={t("sheets.writeSheet")}
                     aria-pressed={writing} onClick={() => setWriting(!writing)}>✎</button>
@@ -78,6 +94,10 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
       </div>
       <div className="json-sheet-scroll">
         {read && "failed" in read ? <p className="drawer-hint">{t("assets.previewFailed")}</p>
+          : read && "convert" in read ? (
+            <ConvertFile character={c} {...read.convert} seeFile={() => setAsText(true)}
+                         converted={made => { void keepShadow(c.id, file.id, made); setRead({ sheet: made.sheet, from: read.convert }); }} />
+          )
           : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
           : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} tabs={tabs} />
           : <SheetView sheet={sheet} save={save} tabs={tabs} />}

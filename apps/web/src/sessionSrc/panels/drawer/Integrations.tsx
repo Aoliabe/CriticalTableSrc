@@ -25,6 +25,7 @@ export function Integrations() {
             <li>{tr("integrations.step2")}
               <span className="integration-address"><code>{address}</code><ActionButton className="grey-button btn-compact" act={() => copyText(address)}>{tr("gm.copy")}</ActionButton></span>
             </li>
+            <li>{tr("integrations.stepApply")}</li>
             <li>{tr("integrations.step3")}</li>
           </ol>
         )}

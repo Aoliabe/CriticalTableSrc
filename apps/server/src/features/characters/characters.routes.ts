@@ -1,5 +1,7 @@
 // characters.routes.ts
 //   /characters…             the owner manages their characters (logged in), and writes in their PDF sheets
+//   /character-shadows/…     a file of theirs as a table's converter made it a sheet
+//   /session-converters/…    the converters of a table they belong to
 //   /session-character/…     someone at a table opens the sheet of a character linked to a token there
 import { Router } from "express";
 import { bodyOf, fileRoute, identify, paramOf, requireAuth, route, userOf } from "../../core/http";
@@ -40,6 +42,18 @@ export function characterRoutes({ characters, sendFile }: { characters: Characte
   r.patch("/characters/:id/values/:asset", requireAuth, route(async (req, res) => {
     res.json({ values: await characters.changeOwnValues(userOf(res), req.params.id, req.params.asset, bodyOf(req)) });
   }, "Could not save the sheet"));
+  // a file a table's converter made a sheet of, for its owner's profile
+  r.get("/character-shadows/:id/:asset", requireAuth, route(async (req, res) => {
+    res.json({ shadow: await characters.shadow(userOf(res), req.params.id, req.params.asset) });
+  }, "Could not open the sheet"));
+  r.post("/character-shadows/:id/:asset", requireAuth, route(async (req, res) => {
+    await characters.keepShadow(userOf(res), req.params.id, req.params.asset, bodyOf(req));
+    res.json({ ok: true });
+  }, "Could not save the sheet"));
+  r.get("/session-converters/:sessionId", requireAuth, route(async (req, res) => {
+    res.json({ converters: await characters.converters(userOf(res), req.params.sessionId) });
+  }, "Could not open the sheet"));
+
   r.get("/characters/:id/files/:asset/cloud", requireAuth, route(async (req, res) => {
     res.json(await characters.cloudFile(userOf(res), req.params.id, req.params.asset));
   }));

@@ -53,6 +53,8 @@ Changes to the MySQL schema, in the order they were made. Run them in order. The
 | `048_token_characters.sql` | Column `user_characters.for_token` (0/1) | Characters made for a monster's token (or its copies) aren't listed among their owner's and are deleted with their last token |
 | `049_resource_kinds.sql` | Column `session_resource_types.for_kinds` (`monster`, `pc,npc`…, NULL = all) | A resource only some kinds of token have |
 | `050_scene_exits.sql` | Column `session_maps.exits` (JSON) | Exits: areas that lead to other scenes; `entrance` holds an area too now (an old point is read as a small area around it) |
+| `051_sheet_shadows.sql` | Table `character_sheet_shadows` | A character's file in another format (a Roll20 export), as a table's rules converted it: saved when its owner opens it at a table or converts it in My characters; deleted with the file |
+| `052_session_macros.sql` | Table `session_macros` | Each person's macros at each table (`GET/POST /api/session-macros/:sessionId`, `/order`, `PATCH`/`DELETE …/:macroId`); `shared` isn't used yet |
 
 No tables changed, but what's in them did (2026-11-25): `session_scenes.settings` also holds `system` (the game's rules for criticals:
 Game master panel → System) with `system.measures` (`unit` and `diagonals` of all the table's grids; without it, those of the map the

@@ -2772,3 +2772,37 @@ sheets.fieldSource,Source,Fonte
 sheets.fieldSource.hint,"Where it comes from: a book and page, a race, an item","De onde vem: livro e página, raça, item"
 workshop.tabOf,Tab,Aba
 workshop.tabOf.hint,The sheet's tab this section is on. Empty: seen on every tab.,A aba da ficha em que esta seção fica. Vazio: aparece em todas.
+integrations.stepApply,"Press Apply beside that list, and allow it when the browser asks.",Aperte Apply ao lado dessa lista e permita quando o navegador perguntar.
+convert.roll20,This is a Roll20 export. Convert it once and it shows as a sheet here.,Esta é uma exportação do Roll20. Converta uma vez e ela aparece aqui como ficha.
+convert.other,This file isn't a CriticalTable sheet. A table's rules may be able to convert it.,Este arquivo não é uma ficha do CriticalTable. As regras de uma mesa talvez consigam convertê-lo.
+convert.rulesOf,Convert with the rules of:,Converter com as regras de:
+convert.convert,Convert,Converter
+convert.again,Convert again,Converter de novo
+convert.noTables,"Join a table first: its rules do the converting.",Entre em uma mesa primeiro: são as regras dela que convertem.
+convert.seeFile,See the file,Ver o arquivo
+srv.thatIsnTASheet,That isn't a sheet,Isso não é uma ficha
+convert.loading,Loading your tables…,Carregando suas mesas…
+macros.macros,Macros,Macros
+macros.macro,Macro,Macro
+macros.new,New macro,Nova macro
+macros.changeThem,"Change macros: click one","Alterar macros: clique em uma"
+macros.change,Change {name},Alterar {name}
+macros.icon,Icon,Ícone
+macros.color,Color,Cor
+macros.lines,"Chat lines, one per row (up to {n})","Linhas do chat, uma por linha (até {n})"
+macros.hint,"%Name: the selected token's number. %{Two words}, %HP.max. @me: the token itself.","%Nome: o número do token selecionado. %{Duas palavras}, %PV.max. @me: o próprio token."
+macros.deleteAsk,Delete {name}?,Excluir {name}?
+macros.left,Move left,Mover para a esquerda
+macros.right,Move right,Mover para a direita
+macros.noToken,Select a token of yours first.,Selecione antes um token seu.
+macros.noName,Give the token a name first.,Dê antes um nome ao token.
+macros.missing,"{name} doesn't have {names}. Nothing was sent.","{name} não tem {names}. Nada foi enviado."
+srv.couldNotLoadTheMacros,Could not load the macros,Não foi possível carregar as macros
+srv.couldNotSaveTheMacro,Could not save the macro,Não foi possível salvar a macro
+srv.couldNotDeleteTheMacro,Could not delete the macro,Não foi possível excluir a macro
+srv.thatMacroIsGone,That macro is gone,Essa macro não existe mais
+srv.aMacroHasUpTo,A macro has up to {n} lines,Uma macro tem até {n} linhas
+srv.keepEachLineUnder,Keep each line under {n} characters,Cada linha deve ter menos de {n} caracteres
+srv.giveTheMacroAName,Give the macro a name,Dê um nome à macro
+srv.writeAtLeastOneLine,Write at least one line,Escreva pelo menos uma linha
+srv.thatsALotOfMacros,That's a lot of macros: delete some first,São macros demais: exclua algumas primeiro

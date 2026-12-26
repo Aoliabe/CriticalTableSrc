@@ -77,6 +77,9 @@ import { createTermsService } from "./features/terms/terms.service";
 import { createMusicRepository } from "./features/music/music.repository";
 import { createMusicService, type MusicService } from "./features/music/music.service";
 import { musicSockets } from "./features/music/music.sockets";
+import { createMacroRepository } from "./features/macros/macros.repository";
+import { macroRoutes } from "./features/macros/macros.routes";
+import { createMacroService } from "./features/macros/macros.service";
 import { createNoteRepository } from "./features/notes/notes.repository";
 import { noteRoutes } from "./features/notes/notes.routes";
 import { createNoteService } from "./features/notes/notes.service";
@@ -131,6 +134,7 @@ export function createServerApp({
   app.use(cors({ origin: PAGES, credentials: true }));
   app.use("/api/admin/newsletter", express.json({ limit: "5mb" }));     // it may carry attachments
   app.use("/api/session-system", express.json({ limit: "5mb" }));        // a system file (up to 4 MB)
+  app.use("/api/character-shadows", express.json({ limit: "3mb" }));     // a whole sheet (SHEET_SHADOW), in UTF-8
   app.use(express.json());
   app.use(cookieParser());
 
@@ -256,6 +260,7 @@ export function createServerApp({
   const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: async id => { await sight.refresh(id); await views.resettle(id); } });
+  const macros = createMacroService({ repo: createMacroRepository(db), access });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
   const skins = createDiceSkins({ db, dir: path.resolve(__dirname, "../../web/assets/Dice"), namesDir: path.resolve(__dirname, "../../web/assets/claimDice"), log: moderationRepo.log });
   const chat = createChatService({
@@ -281,6 +286,7 @@ export function createServerApp({
   app.use("/api", joiningRoutes({ joining }));
   app.use("/api", sceneRoutes({ scene, sendFile, access, resources }));
   app.use("/api", noteRoutes({ notes }));
+  app.use("/api", macroRoutes({ macros }));
   app.use("/api", handoutRoutes({ handouts }));
   app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }));
   app.use("/api", termsRoutes({ terms }));

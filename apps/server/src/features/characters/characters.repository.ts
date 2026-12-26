@@ -1,5 +1,5 @@
 // characters.repository.ts — characters and their files in the database.
-import type { CharacterFile, Crop, Marks, SheetValue, SheetValues } from "@criticaltable/shared";
+import type { CharacterFile, Crop, Marks, SheetShadow, SheetValue, SheetValues } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 import type { StoredFile } from "../../core/files";
 
@@ -122,6 +122,15 @@ export const createCharacterRepository = (db: Db) => ({
 
   async clearSheetValues(id: number, assetId: number) {
     await db.run("DELETE FROM character_sheet_values WHERE character_id = ? AND asset_id = ?", [id, assetId]);
+  },
+  /** What a table's converter made of the file (051). */
+  async shadow(id: number, assetId: number): Promise<SheetShadow | null> {
+    const r = await db.row("SELECT sheet, made_by FROM character_sheet_shadows WHERE character_id = ? AND asset_id = ?", [id, assetId]);
+    return r ? { sheet: r.sheet, by: r.made_by } : null;
+  },
+  async keepShadow(id: number, assetId: number, s: SheetShadow) {
+    await db.run(`INSERT INTO character_sheet_shadows (character_id, asset_id, sheet, made_by) VALUES (?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE sheet = VALUES(sheet), made_by = VALUES(made_by)`, [id, assetId, s.sheet, s.by]);
   },
   /** The characters whose sheet has this file. */
   async charactersWith(assetId: number): Promise<number[]> {

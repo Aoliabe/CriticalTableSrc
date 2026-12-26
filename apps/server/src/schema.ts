@@ -584,6 +584,36 @@ export async function ensureSchema() {
   // 050: a scene's exits: areas that lead to other scenes (its entrance is an area too now, in the same column).
   await addColumnIfMissing("session_maps", "exits", "JSON NULL AFTER entrance");
 
+  // 051: what a table's converter made of a character's file, kept beside the character for its owner's profile.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS character_sheet_shadows (
+      character_id INT         NOT NULL,
+      asset_id     INT         NOT NULL,
+      made_by      VARCHAR(80) NOT NULL DEFAULT '',
+      sheet        MEDIUMTEXT  NOT NULL,
+      updated_at   TIMESTAMP   NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (character_id, asset_id),
+      CONSTRAINT fk_sheetshadows_file FOREIGN KEY (character_id, asset_id) REFERENCES character_files (character_id, asset_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+
+  // 052: macros: each person's chat lines behind a button, at each table.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS session_macros (
+      macro_id    INT         NOT NULL AUTO_INCREMENT,
+      session_id  CHAR(36)    NOT NULL,
+      owner_key   VARCHAR(48) NOT NULL,
+      name        VARCHAR(40) NOT NULL,
+      icon        VARCHAR(16) NOT NULL DEFAULT '',
+      color       CHAR(7)     NULL,
+      macro_lines JSON        NOT NULL,
+      sort_order  INT         NOT NULL DEFAULT 0,
+      shared      TINYINT(1)  NOT NULL DEFAULT 0,
+      created_at  TIMESTAMP   NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (macro_id),
+      KEY idx_macros_owner (session_id, owner_key),
+      CONSTRAINT fk_macros_session FOREIGN KEY (session_id) REFERENCES sessions (session_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

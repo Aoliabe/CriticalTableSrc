@@ -1,0 +1,57 @@
+// Macros: each person's own at each table.
+import { describe, expect, it } from "vitest";
+import { Person, guest, member, table, useServer, user } from "./support/server";
+
+useServer();
+
+const url = (t: string, rest = "") => `/api/session-macros/${t}${rest}`;
+const draft = { name: "Hit", icon: "⚔", color: "#AA0000", lines: ["/r attack:@me:Longsword", " %HP left\nof it "] };
+const names = async (p: Person, t: string) => ((await p.http("GET", url(t))).body as any).macros.map((m: any) => m.name);
+
+describe("macros", () => {
+  it("are kept as they're written, for their owner alone, at that table alone", async () => {
+    const gm = await user("gm"), t = await table(gm), other = await table(gm);
+    const ann = await member(gm, t, "player"), gus = await guest(gm, t);
+    for (const p of [gm, ann, gus]) await p.enter(t);
+    const made = await ann.http("POST", url(t), draft);
+    expect(made.status).toBe(200);
+    const [m] = (made.body as any).macros;
+    expect(m).toEqual({ id: expect.any(Number), name: "Hit", icon: "⚔", color: "#aa0000", lines: ["/r attack:@me:Longsword", "%HP left of it"] });
+    expect((await gus.http("POST", url(t), { ...draft, name: "Guest's" })).status).toBe(200);
+    expect([await names(ann, t), await names(gus, t), await names(gm, t), await names(gm, other)]).toEqual([["Hit"], ["Guest's"], [], []]);
+    for (const p of [gm, gus]) {
+      expect((await p.http("PATCH", url(t, `/${m.id}`), { ...draft, name: "Mine" })).status).toBe(404);
+      expect((await p.http("DELETE", url(t, `/${m.id}`))).status).toBe(404);
+    }
+    expect((await ann.http("PATCH", url(t, `/${m.id}`), { ...draft, name: "Slash", color: "red" })).body).toMatchObject({ macros: [{ id: m.id, name: "Slash", color: null }] });
+    expect((await ann.http("DELETE", url(t, `/${m.id}`))).body).toEqual({ macros: [] });
+  });
+
+  it("are for those who play there", async () => {
+    const gm = await user("gm"), t = await table(gm), watcher = await member(gm, t, "spectator"), bob = await user("bob");
+    await watcher.enter(t);
+    for (const p of [watcher, bob]) {
+      expect((await p.http("GET", url(t))).status).toBe(403);
+      expect((await p.http("POST", url(t), draft)).status).toBe(403);
+    }
+  });
+
+  it("have a name, 1 to 10 lines of up to 500, and are 50 at most", async () => {
+    const gm = await user("gm"), t = await table(gm);
+    const wrong = [{ name: " " }, { lines: [] }, { lines: ["  ", 7] }, { lines: "x" }, { lines: Array(11).fill("x") }, { lines: ["x".repeat(501)] }];
+    for (const w of wrong) expect((await gm.http("POST", url(t), { ...draft, ...w })).status).toBe(400);
+    for (let i = 0; i < 50; i++) expect((await gm.http("POST", url(t), { ...draft, name: `M${i}` })).status).toBe(200);
+    expect((await gm.http("POST", url(t), draft)).status).toBe(400);
+    expect(await names(gm, t)).toHaveLength(50);
+  });
+
+  it("stay in the order they're put", async () => {
+    const gm = await user("gm"), t = await table(gm);
+    for (const name of ["a", "b", "c"]) await gm.http("POST", url(t), { ...draft, name });
+    const ids = ((await gm.http("GET", url(t))).body as any).macros.map((m: any) => m.id);
+    await gm.http("POST", url(t, "/order"), { ids: [ids[2], 999999, ids[0], ids[0], "x"] });
+    expect(await names(gm, t)).toEqual(["c", "a", "b"]);
+    await gm.http("POST", url(t), { ...draft, name: "d" });
+    expect(await names(gm, t)).toEqual(["c", "a", "b", "d"]);
+  });
+});

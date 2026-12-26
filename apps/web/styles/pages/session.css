@@ -1541,6 +1541,25 @@ body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: 
 .chat-total.crit::after { content: " \B7  " attr(data-natural) "!"; font-size: 0.5em; color: #7fc97f; }
 .chat-total.fumble::after { content: " \B7  " attr(data-natural); font-size: 0.5em; color: #ff6b6b; }
 
+/* your macros, above the chat box (chat/MacroBar) */
+.macro-bar { display: flex; flex-wrap: wrap; gap: 4px; max-height: 84px; overflow-y: auto; }
+.macro-button { display: inline-flex; align-items: center; gap: 4px; max-width: 150px; min-height: 26px; padding: 2px 8px; background: #222; border: 1px solid #555; border-radius: 6px; color: #ddd; font: inherit; font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.macro-button:hover:not(:disabled), .macro-button.on { background: #333; color: #fff; }
+.macro-button:disabled { opacity: 0.5; cursor: default; }
+.macro-bar.changing .macro-button:not(.macro-tool) { border-style: dashed; }
+.macro-tool { color: #aaa; }
+.macro-editor { max-width: 460px; }
+.macro-editor label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.macro-editor textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: monospace; }
+.macro-editor .drawer-hint { margin: 8px 0; }
+.macro-looks { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.macro-looks .macro-name { flex: 1; min-width: 0; }
+.macro-looks .macro-name input { width: 100%; box-sizing: border-box; }
+.macro-looks .macro-icon { width: 56px; box-sizing: border-box; text-align: center; }
+.macro-looks input[type="color"] { width: 44px; height: 32px; padding: 2px; }
+.macro-editor-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.macro-editor-actions .macro-save { margin-left: auto; }
+
 .chat-composer { display: flex; flex-direction: column; gap: 6px; }
 .chat-input { width: 100%; box-sizing: border-box; resize: vertical; min-height: 44px; font-family: inherit; }
 .chat-actions { display: flex; align-items: center; gap: 8px; }

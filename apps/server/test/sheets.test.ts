@@ -250,6 +250,31 @@ describe("a sheet in its owner's profile", () => {
     expect((await ann.http("PATCH", own(picture), { values: { x: "x" } })).status).toBe(404);
   });
 
+  it("keeps an export as it was converted, for its owner only, until the file goes", async () => {
+    const ann = await user("ann"), bob = await user("bob");
+    const { character } = (await ann.http("POST", "/api/characters", { name: unique("Aria") })).body;
+    const file = await libraryItem(ann, "json", "Export"), own = `/api/character-shadows/${character.id}/${file}`;
+    const add = () => ann.http("POST", `/api/characters/${character.id}/files`, { asset: file });
+    await add();
+    const sheet = JSON.stringify({ format: "criticaltable-sheet", version: 1, name: "Ária", sections: [], notes: "é".repeat(400_000) });
+    expect((await ann.http("GET", own)).body).toEqual({ shadow: null });
+    expect((await ann.http("POST", own, { sheet, by: "T20" })).status).toBe(200);
+    expect((await ann.http("GET", own)).body).toEqual({ shadow: { sheet, by: "T20" } });
+    for (const wrong of [undefined, 7, "x", "null", "{}", JSON.stringify({ format: "criticaltable-sheet", x: "x".repeat(1_000_000) })])
+      expect((await ann.http("POST", own, { sheet: wrong, by: "" })).status).toBe(400);
+    for (const m of ["GET", "POST"] as const) expect((await bob.http(m, own, m === "POST" ? { sheet, by: "" } : undefined)).status).toBe(404);
+    await ann.http("DELETE", `/api/characters/${character.id}/files/${file}`);
+    expect((await ann.http("GET", own)).status).toBe(404);
+    await add();
+    expect((await ann.http("GET", own)).body).toEqual({ shadow: null });
+  });
+
+  it("can be converted with the rules of a table its owner is at, no other's", async () => {
+    const gm = await user("gm"), t = await table(gm), ann = await member(gm, t, "player"), bob = await user("bob");
+    expect(await ann.http("GET", `/api/session-converters/${t}`)).toMatchObject({ status: 200, body: { converters: [] } });
+    expect((await bob.http("GET", `/api/session-converters/${t}`)).status).toBe(403);
+  });
+
   it("tells its owner where its PDF is kept, and forgets what was typed once it's written over", async () => {
     const ann = await user("ann"), bob = await user("bob");
     const make = async () => (await ann.http("POST", "/api/characters", { name: unique("Aria") })).body.character;

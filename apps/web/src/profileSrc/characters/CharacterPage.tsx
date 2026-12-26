@@ -1,6 +1,6 @@
 // CharacterPage.tsx — one character: click the picture to change it (like the profile picture); the sheet is a list of
 // files, each with Replace and Remove; a PDF opens in our own viewer (SheetViewer), a .json or .txt sheet as at the tables
-// (JsonSheetViewer; any other .json or .txt in the same window as Profile → Assets, DocWindow).
+// (JsonSheetViewer; a Roll20 export as a table converted it; a plain .txt in the window of Profile → Assets, DocWindow).
 import { useState } from "react";
 import { LIMITS, type Character } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";

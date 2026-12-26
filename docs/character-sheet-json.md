@@ -199,5 +199,5 @@ own data in it too.
 
 ## Files of other formats
 
-A table whose master added a converter script reads other character files (a Roll20 export…) as these sheets:
-see [sheet-converter-script.md](sheet-converter-script.md).
+A table whose master added a converter script reads other character files (a Roll20 export…) as these sheets, and My
+characters shows them too: see [sheet-converter-script.md](sheet-converter-script.md).

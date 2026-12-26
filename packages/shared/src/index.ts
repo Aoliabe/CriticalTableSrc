@@ -13,6 +13,7 @@ export * from "./fight";
 export * from "./commands";
 export * from "./fog";
 export * from "./handouts";
+export * from "./macros";
 export * from "./maps";
 export * from "./scenes";
 export * from "./walls";

@@ -12,12 +12,15 @@ const OTHER_FILES: Record<string, string> = {
   "criticaltable-scene": "sheets.isScene",
 };
 
+/** `by`: the converter that made it, and `json`: what it wrote (neither for a sheet that needed none). */
+export type Converted = { sheet: JsonSheet; by?: string; json?: string };
+
 /**
  * A JSON character file as a sheet: one already written as a "criticaltable-sheet" as it is; any other (a Roll20 export…) through
  * `converters`, run sealed off (converter.ts). They're tried in order: one whose `accepts(data)` says no is passed over, one that
  * fails lets the next try; the first that gives a sheet reads it (`by`).
  */
-export async function convertWith(converters: SheetConverter[], text: string, kind?: TokenKind): Promise<{ sheet: JsonSheet; by?: string }> {
+export async function convertWith(converters: SheetConverter[], text: string, kind?: TokenKind): Promise<Converted> {
   let raw: any;
   try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error(tr("sheets.notJson")); }
   if (raw?.format === SHEET_FORMAT) return { sheet: parseSheetJson(text) };
@@ -34,7 +37,7 @@ export async function convertWith(converters: SheetConverter[], text: string, ki
       failed.push(tr("sheets.converterFailed", { name: c.name, why }));
       continue;
     }
-    try { return { sheet: parseSheetJson(out), by: c.name }; }
+    try { return { sheet: parseSheetJson(out), by: c.name, json: out }; }
     catch (err) { failed.push(tr("sheets.converterFailed", { name: c.name, why: (err as Error).message })); }
   }
   throw new Error(failed.length ? failed.join(" ") : tr("sheets.noConverterTook"));

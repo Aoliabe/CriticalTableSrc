@@ -1,17 +1,19 @@
 // Composer.tsx — where you write. Enter sends, Shift+Enter makes a new line. "/r 1d20+5" rolls dice (on the server); the /r button
 // starts a roll or rolls what you've typed; with the eye shut, only those who run the table see it (like "/gm"). While you write commands and @names, Tab takes the suggestion (arrows choose).
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { CHECK_EXAMPLE, LIMITS, aimedRoll, checkRoll, readAttack, readAttackName, readName, readNames, rollemGroups, handlesOf, seesHidden, type Handle } from "@criticaltable/shared";
+import { CHECK_EXAMPLE, LIMITS, checkRoll, readAttack, readName, handlesOf, seesHidden, type Handle, type Macro } from "@criticaltable/shared";
 import diceIcon from "../../../../assets/diceIcon.png";
 import attackIcon from "../../../../assets/attackIcon.png";
 import attackWaitIcon from "../../../../assets/attackWaitIcon.png";
 import targetIcon from "../../../../assets/targetIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
-import { say } from "../../store/actions";
-import { aim, hideAim, mayEdit, pointAt, setTargets, table } from "../../store/tableStore";
+import { aim, hideAim, mayEdit, pointAt, setTargets } from "../../store/tableStore";
 import { attacksOfToken } from "../sheets/sheetValues";
 import { TargetRoll } from "./TargetRoll";
+import { MacroBar } from "./MacroBar";
+import { runMacro } from "./runMacro";
+import { sendLine } from "./send";
 import { CastPanel } from "./CastPanel";
 import { useLight, useTable } from "../../store/useTable";
 import { knownEffects } from "../adventure/Effects";
@@ -28,18 +30,6 @@ function useNames(): Names {
   }, [tokens, members, role, rolls]);
 }
 
-const nobody = (name: string, many: Handle[]) => new Error(many.length ? tr("chat.severalNamed", { name, names: many.map(h => `@${h.handle}`).join(", ") }) : tr("chat.nobodyNamed", { name }));
-/** "/r attack:@Aenan:Longsword:@Goblin": that attack's pop-up, as clicking it on the sheet, on those targets (none named: those marked). */
-async function attackFromChat(rest: string, secret: boolean, { mine, all }: Names) {
-  const { who, rest: after } = readName(rest, mine);
-  if (who.length !== 1) throw nobody(who[0]?.name ?? /^@?\s*([^:]*)/.exec(rest)![1]!.trim(), who);
-  const attacks = await attacksOfToken(who[0]!.id), { attack, asked, rest: on } = readAttackName(after, attacks.map(a => a.label));
-  if (attack === null) throw new Error(attacks.length ? tr("chat.whichAttack", { name: asked, names: attacks.map(a => a.label).join(", ") }) : tr("chat.noAttacks", { name: who[0]!.name }));
-  const { ids, wrong } = readNames(on, all);
-  if (wrong) throw nobody(wrong.name, wrong.many);
-  if (ids.length) setTargets(ids);
-  attacks.find(a => a.label === attack)!.use(secret);
-}
 /** The attacks of the token an attack command names, to suggest them. */
 function useAttacks(text: string, mine: Handle[], off: boolean): string[] | undefined {
   const rest = off ? undefined : readAttack(text)?.rest, who = rest === undefined ? [] : readName(rest, mine).who, id = who.length === 1 ? who[0]!.id : null;
@@ -92,27 +82,14 @@ export function Composer({ open }: { open: boolean }) {
 
   const { run, busy, notice } = useAction(async (what: string) => {
     if (!what.trim()) return { kind: "info", text: tr("chat.writeSomethingFirst") };
-    const typed = text, attack = readAttack(what), signed = attack ? null : aimedRoll(what);
-    if ((signed || attack) && light) return { kind: "info", text: tr("table.lightNoTargets") };
-    if (signed) {                                                            // "/r atk", "/r heal", "/r save": the pop-up
-      aim({ ...signed, secret });
-      setText(now => (now === typed ? "" : now));
-      return;
-    }
+    const typed = text;
     setShut(true);
-    if (attack) {
-      if (attack.secret && !runs) throw new Error(tr("chat.secretNotYours"));
-      await attackFromChat(attack.rest, secret || attack.secret, names);
-      setText(now => (now === typed ? "" : now));
-      return;
-    }
-    // Rollem (Discord): "[2d20dl1+5 Sword] [2d6+3 damage]", or after "/r" or "/gm": one roll each
-    const rm = /^(?:\/(r|roll|gm)\s+)?(\[[^]*)$/i.exec(what.trim()), groups = rm ? rollemGroups(rm[2]!) : null;
-    if (groups) for (const g of groups) await say(`/${rm![1]?.toLowerCase() === "gm" ? "gm" : "r"} ${g.dice}${g.label ? ` ${g.label}` : ""}`, secret);
-    else await say(what, secret);
+    const went = await sendLine(what, secret);
     setText(now => (now === typed ? "" : now));           // unless you're already writing the next one
-    box.current!.focus();
+    if (went === "sent") box.current!.focus();
   }, err => err.message);
+
+  const macro = useAction((m: Macro) => runMacro(m, secret), err => err.message), said = notice ?? macro.notice;
 
   /** Starts a "/r" roll, or rolls what's typed. */
   const roll = () => {
@@ -153,12 +130,13 @@ export function Composer({ open }: { open: boolean }) {
           ))}
         </ul>
       )}
+      <MacroBar busy={macro.busy} run={m => void macro.run(m)} />
       <textarea ref={box} className={secret ? "session-input-text chat-input secret" : "session-input-text chat-input"} rows={2} maxLength={LIMITS.chatText} placeholder={tr("chat.messageOrRoll", { roll: checkRoll(names.rolls, CHECK_EXAMPLE[names.rolls.way]) })}
                 aria-label={tr("account.message")} role="combobox" aria-expanded={items.length > 0} aria-controls={listId} aria-autocomplete="list"
                 aria-activedescendant={items.length ? `${listId}-${at}` : undefined}
                 value={text} onChange={e => write(e.target.value, e.target.selectionStart)} onSelect={e => setCaret(e.currentTarget.selectionStart)}
                 onBlur={() => setShut(true)} onKeyDown={onKey} />
-      <p className="chat-status" role="status" data-kind={notice?.kind}>{notice?.text}</p>
+      <p className="chat-status" role="status" data-kind={said?.kind}>{said?.text}</p>
       <div className="chat-actions" data-tour="dice">
         <IconButton icon={diceIcon} className="icon-button chat-roll" title={tr("chat.diceCommands")} aria-label={tr("chat.rollDice")} disabled={busy} onClick={roll} />
         {!light && (waiting

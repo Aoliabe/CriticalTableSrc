@@ -26,6 +26,9 @@ export type SheetValue = string | boolean;
 export type SheetValues = Record<string, SheetValue>;
 /** fields: at most on one sheet; text: of one field; size: of all of them, as JSON */
 export const SHEET_VALUES = { fields: 3000, text: 4000, size: 300_000 } as const;
+/** A sheet a converter made, kept beside its character: what's kept of it, and by whom it was made. `size`: of its text. */
+export type SheetShadow = { sheet: string; by: string };
+export const SHEET_SHADOW = { size: 1_000_000, by: 80 } as const;
 
 /** A change of some fields (null: back to what the PDF says); null when it isn't one. */
 export function cleanSheetChange(raw: any): Record<string, SheetValue | null> | null {

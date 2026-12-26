@@ -1,7 +1,7 @@
 // characters.service.ts — characters live with their user (Level 1: a name, a picture, sheet files).
 // Who may open a sheet at a table: its owner; the session's owner, admins and master; and everyone at the
 // table when the owner switched "visible to everyone" on.
-import { LIMITS, MARKS, SHEET_MODEL, SHEET_VALUES, cleanCrop, cleanMark, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type Identity, type Marks, type Role, type SheetCharacter, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
+import { LIMITS, MARKS, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanMark, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
@@ -254,6 +254,25 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     async changeOwnValues(userId: number, characterId: unknown, assetId: unknown, data: Record<string, unknown>): Promise<SheetValues> {
       const { id } = await mine(userId, characterId);
       return writeValues(id, assetId, data, await tablesOf(id));
+    },
+    /** One of your characters' files as a converter made it a sheet, the last time (null: never). */
+    async shadow(userId: number, characterId: unknown, assetId: unknown): Promise<SheetShadow | null> {
+      const { id } = await mine(userId, characterId);
+      return repo.shadow(id, await sheetAsset(id, assetId));
+    },
+    async keepShadow(userId: number, characterId: unknown, assetId: unknown, data: Record<string, unknown>): Promise<void> {
+      const { id } = await mine(userId, characterId), asset = await sheetAsset(id, assetId), { sheet } = data;
+      if (typeof sheet !== "string" || sheet.length > SHEET_SHADOW.size) throw invalid("That isn't a sheet");
+      let raw: any;
+      try { raw = JSON.parse(sheet); } catch { throw invalid("That isn't a sheet"); }
+      if (raw?.format !== "criticaltable-sheet") throw invalid("That isn't a sheet");
+      await repo.keepShadow(id, asset, { sheet, by: nameLine(data.by, SHEET_SHADOW.by) });
+    },
+    /** The converters of a table you belong to, to read a file of yours with its rules. */
+    async converters(userId: number, rawSession: unknown): Promise<SheetConverter[]> {
+      const sessionId = textOf(rawSession);
+      if (!(await access.roleOf(sessionId, { userId }))) throw forbidden("Not allowed");
+      return (await scenes.system(sessionId)).converters;
     },
     /** Where one of your character's PDFs is kept, to write over it; and how many other characters of yours use it. */
     async cloudFile(userId: number, characterId: unknown, assetId: unknown): Promise<{ provider: string; link: string; others: number; controlled: boolean }> {

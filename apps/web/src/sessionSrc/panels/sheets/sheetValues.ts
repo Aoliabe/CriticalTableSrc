@@ -10,7 +10,7 @@ import { fieldOf, valuesOf } from "../../../shared/sheet/values";
 import { detect } from "../../../shared/sheet/detect";
 import { detectPrinted } from "../../../shared/sheet/printed";
 import { jsonRollables, jsonValues, liveSheet, numberOnSheet, plainNumber, resourceEntry, resourceGiven, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
-import { convertWith, numbersOfSheet } from "../../../shared/sheet/convert";
+import { convertWith, numbersOfSheet, type Converted } from "../../../shared/sheet/convert";
 import { turnChange, withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
 import { t as tr } from "../../../i18n/i18n";
 import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
@@ -31,7 +31,7 @@ type Values = Record<string, ResourceValue>;
  * the converter scripts the master set (System → Sheets), run sealed off (shared/sheet/converter.ts). They're tried in order: one
  * whose `accepts(data)` says no is passed over, one that fails lets the next try; the first that gives a sheet reads it (`by`).
  */
-export const convertJsonSheet = (text: string, kind?: TokenKind): Promise<{ sheet: JsonSheet; by?: string }> =>
+export const convertJsonSheet = (text: string, kind?: TokenKind): Promise<Converted> =>
   convertWith(table.getState().system.converters, text, kind);
 export const readJsonSheet = async (text: string, kind?: TokenKind): Promise<JsonSheet> => (await convertJsonSheet(text, kind)).sheet;
 /** What a character's token on this table is (its sheet is read with the converters for it). */

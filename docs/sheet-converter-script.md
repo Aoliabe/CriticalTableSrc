@@ -20,6 +20,11 @@ passed over, one that fails lets the next one try, and the first that gives back
    are given. Add more the same way; one with the name of one already there replaces it. ↑ tries one earlier, × removes it.
 3. Players give their tokens the other format's file as it is (the Roll20 export, say); the table shows it converted.
 
+When the character's owner opens the file at a table, the converted sheet is also kept beside the character, and My
+characters → the character shows it like any other sheet, ✎ included. Opening it at a table again refreshes it. A file no
+table has opened yet asks which of your tables' scripts to use; ↻ in the sheet's window converts it again. One converted
+sheet is kept per file: with two tables that convert differently, the last one stays.
+
 Someone else's script works the same way: you don't need to write one to use one.
 
 ## Writing one
