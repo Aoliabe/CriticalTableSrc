@@ -3,8 +3,7 @@
 A bestiary is many monsters in one file: each with its whole sheet, a picture, a size and the keywords it's found by. It goes beside a
 [system file](system-file.md), which can point to it by link.
 
-The table's Bestiary page, where you search it and add monsters, is still being made. Until then, a monster's sheet is added on its own (a file of
-[`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/), for example).
+Make one without code in the **Bestiary workshop** (Profile -> Create). At the table, **Game master -> Bestiary** finds its monsters and adds them.
 
 Ready to use: [D&D 5e 2014](examples/dnd5e-2014-bestiary.json) (317 monsters) and [D&D 5e 2024](examples/dnd5e-2024-bestiary.json) (330).
 
@@ -60,4 +59,22 @@ The D&D files have type, subtype, size and challenge (`CR 1/4`).
 "bestiary": "https://github.com/me/my-game/blob/main/bestiary.json"
 ```
 
-A public `https://` link. A GitHub page's link works as it is.
+A public `https://` link. A GitHub page's link works as it is. In the workshop and at the table, it's in the system's **Tokens** tab.
+
+## In the workshop
+
+1. Pick the **System**: a system file of your library. Its model sheets, lists and saved actions fill the form.
+2. **New monster**: name, size, keywords, a public picture link, and the sheet. **Add** puts it on the list; ⧉ copies one, × removes it.
+3. **Bring files** adds many sheet files at once, or the monsters of another bestiary.
+4. **Save** keeps it in your Google Drive or OneDrive; **Download** gives the file.
+
+## At the table
+
+Only those who run the table see the page. It opens the system's bestiary; **Change** picks another, from your library or by link.
+
+- Search by name and keywords: `goblinoid cr 1`.
+- The monsters in the scene come first, then those that share keywords with them.
+- Choose how many of each with − and +, then **Add**. **Hidden** adds them unseen by players.
+- **Reload** reads the file again after you change it.
+
+Each token has its own HP. Its sheet is read from the bestiary: a monster renamed or removed there loses its sheet on the tokens already placed.

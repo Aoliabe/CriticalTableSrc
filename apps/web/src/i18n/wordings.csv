@@ -2885,3 +2885,82 @@ srv.changedAgainSinceThen,{name} changed again since then,{name} mudou de novo d
 srv.thatChangeIsnTThere,That change isn't there any more,Essa mudança não está mais aqui
 srv.thatTokenIsAlreadyOn,That token is already on the table,Esse token já está na mesa
 srv.couldNotRedoIt,Could not redo it,Não foi possível refazer
+gm.bestiary,Bestiary,Bestiário
+gm.bestiaryLink,Bestiary link,Link do bestiário
+gm.bestiaryLink.hint,The file its monsters come from (JSON or TXT),O arquivo de onde vêm os monstros (JSON ou TXT)
+bestiary.again,Reload,Recarregar
+bestiary.againHint,Read the file again,Ler o arquivo de novo
+bestiary.another,Change,Trocar
+bestiary.systems,Use the system's,Usar o do sistema
+bestiary.makeOne,Bestiary workshop,Oficina de bestiários
+bestiary.none,This system has no bestiary. Change picks one.,Este sistema não tem bestiário. Trocar escolhe um.
+bestiary.notOne,That file isn't a bestiary.,Esse arquivo não é um bestiário.
+bestiary.search,Name or keywords,Nome ou palavras-chave
+bestiary.notFound,No monster with those words.,Nenhum monstro com essas palavras.
+bestiary.add.one,Add {n},Adicionar {n}
+bestiary.add.other,Add {n},Adicionar {n}
+bestiary.addNone,Add,Adicionar
+bestiary.hidden,Hidden,Ocultos
+bestiary.here,In this scene,Nesta cena
+bestiary.less,One {name} fewer,Um {name} a menos
+bestiary.more,One {name} more,Um {name} a mais
+bestiary.howMany,How many: {name},Quantos: {name}
+bestiary.showMore,Show more ({n}),Mostrar mais ({n})
+bestiary.placed.one,{n} monster is on the table.,{n} monstro está na mesa.
+bestiary.placed.other,{n} monsters are on the table.,{n} monstros estão na mesa.
+bestiary.placedHidden.one,"{n} monster is on the table, hidden.","{n} monstro está na mesa, oculto."
+bestiary.placedHidden.other,"{n} monsters are on the table, hidden.","{n} monstros estão na mesa, ocultos."
+bestiary.noPicture,Couldn't load the picture of: {names},Não foi possível carregar a imagem de: {names}
+srv.couldNotReadTheBestiary,Could not read the bestiary,Não foi possível ler o bestiário
+srv.couldNotReadTheBestiaryLink,Could not read the bestiary: is its link public?,Não foi possível ler o bestiário: o link é público?
+srv.thatFileIsntABestiary,That file isn't a bestiary,Esse arquivo não é um bestiário
+srv.isNoLongerInTheBestiary,{name} is no longer in the bestiary,{name} não está mais no bestiário
+srv.theBestiaryIsNoLonger,The bestiary is no longer in the library it was in,O bestiário não está mais na biblioteca em que estava
+create.bestiaryWorkshop,Bestiary workshop,Oficina de bestiários
+create.bestiaryWorkshopHint,A game's monsters in one file,Os monstros de um jogo em um arquivo
+bestiaryShop.title,Bestiary workshop,Oficina de bestiários
+bestiaryShop.tab.monsters,Monsters,Monstros
+bestiaryShop.name,Bestiary's name,Nome do bestiário
+bestiaryShop.fileName,bestiary,bestiário
+bestiaryShop.tooBig,The file passes 8 MB: use fewer monsters.,O arquivo passa de 8 MB: use menos monstros.
+bestiaryShop.connectCloud,Link Google Drive or OneDrive in Profile → Assets to save bestiaries.,Vincule o Google Drive ou o OneDrive em Perfil → Arquivos para salvar bestiários.
+bestiaryShop.openTitle,Open a bestiary,Abrir um bestiário
+bestiaryShop.shelfHint,Bestiaries people shared from the workshop.,Bestiários compartilhados na oficina.
+bestiaryShop.shelfEmpty,No bestiaries on the shelf yet.,Nenhum bestiário na estante ainda.
+bestiaryShop.system,System,Sistema
+bestiaryShop.systemHint,"The system file, from your library, with the model sheets","O arquivo de sistema, da sua biblioteca, com as fichas modelo"
+bestiaryShop.madeFor,Made for {system},Feito para {system}
+bestiaryShop.pickSystem,"Pick the system, then add monsters.",Escolha o sistema e adicione monstros.
+bestiaryShop.pickOne,"Pick a monster, or make a new one.",Escolha um monstro ou crie um novo.
+bestiaryShop.newOne,New monster,Novo monstro
+bestiaryShop.new,New monster,Novo monstro
+bestiaryShop.model,Model,Modelo
+bestiaryShop.noModel,"Pick a system with a model sheet, or bring a sheet file.",Escolha um sistema com ficha modelo ou traga um arquivo de ficha.
+bestiaryShop.badSheet,This sheet couldn't be read.,Não foi possível ler esta ficha.
+bestiaryShop.size,Size,Tamanho
+bestiaryShop.squares,Squares across,Quadrados de largura
+bestiaryShop.keywords,Keywords,Palavras-chave
+bestiaryShop.keywordsHint,"goblinoid, CR 1/4","goblinoide, ND 1/4"
+bestiaryShop.picture,Token picture (link),Imagem do token (link)
+bestiaryShop.notLink,That isn't an https link.,Isso não é um link https.
+bestiaryShop.notPicture,No picture could be read there: is the link public?,Nenhuma imagem pôde ser lida: o link é público?
+bestiaryShop.see,Preview,Prévia
+bestiaryShop.backToForm,Back to the form,Voltar ao formulário
+bestiaryShop.add,Add to the bestiary,Adicionar ao bestiário
+bestiaryShop.saveChanges,Save changes,Salvar alterações
+bestiaryShop.needsName,It needs a name.,Falta um nome.
+bestiaryShop.dropAsk,Drop this monster's changes?,Descartar as alterações deste monstro?
+bestiaryShop.drop,Drop,Descartar
+bestiaryShop.removeAsk,Remove it?,Remover?
+bestiaryShop.bring,Bring files,Trazer arquivos
+bestiaryShop.bringHint,"Sheet files, one monster each, or other bestiaries","Arquivos de ficha, um monstro cada, ou outros bestiários"
+bestiaryShop.brought.one,{n} monster added.,{n} monstro adicionado.
+bestiaryShop.brought.other,{n} monsters added.,{n} monstros adicionados.
+bestiaryShop.notSheets,Not sheets: {names}.,Não são fichas: {names}.
+bestiaryShop.full,A bestiary holds {n} monsters.,Um bestiário comporta {n} monstros.
+bestiaryShop.count.one,{n} monster,{n} monstro
+bestiaryShop.count.other,{n} monsters,{n} monstros
+bestiaryShop.savedBut,"Saved, without the monster still being edited.","Salvo, sem o monstro ainda em edição."
+bestiaryShop.notKept,This browser can't keep it: save it before leaving.,Este navegador não consegue guardá-lo: salve antes de sair.
+srv.thatIsntALink,That isn't a link,Isso não é um link
+common.loading,Loading…,Carregando…

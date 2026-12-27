@@ -1,10 +1,11 @@
 // MasterPanel.tsx — the panel of those who run the table, opened by the screen below the notebook. Players don't have it.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import masterIcon from "../../../../assets/gameMasterIcon.png";
 import handoutIcon from "../../../../assets/handoutIcon.png";
 import membersIcon from "../../../../assets/membersIcon.png";
 import systemIcon from "../../../../assets/config.png";
 import resourceIcon from "../../../../assets/resourceIcon.png";
+import monsterIcon from "../../../../assets/monsterIconV2.png";
 import tokenIcon from "../../../../assets/tokenIcon.png";
 import mapsIcon from "../../../../assets/mapsIcon.png";
 import gridIcon from "../../../../assets/gridIcon.png";
@@ -15,6 +16,7 @@ import { openSide, table, type MasterTab } from "../../store/tableStore";
 import { useLight, useTable } from "../../store/useTable";
 import { Section } from "../drawer/Section";
 import { SceneMaps } from "../scene/SceneMaps";
+import { BestiaryTab } from "../bestiary/BestiaryTab";
 import { GridTab } from "./GridTab";
 import { NewToken } from "../tokens/NewToken";
 import { TokenDetails } from "../tokens/TokenDetails";
@@ -25,18 +27,21 @@ import { TokenList } from "./TokenList";
 import { t } from "../../../i18n/i18n";
 
 const TABS: [MasterTab, string, string][] = [
-  ["social", membersIcon, t("gm.social")], ["tokens", tokenIcon, t("gm.tokens")], ["handouts", handoutIcon, t("gm.handouts")], ["system", systemIcon, t("gm.system")],
+  ["social", membersIcon, t("gm.social")], ["tokens", tokenIcon, t("gm.tokens")], ["bestiary", monsterIcon, t("gm.bestiary")], ["handouts", handoutIcon, t("gm.handouts")], ["system", systemIcon, t("gm.system")],
 ];
 /** A light table has no Scene panel: its one map is here, after tokens; its System is only its resources (and how the ruler measures). */
 const LIGHT_TABS: [MasterTab, string, string][] = [
-  TABS[0]!, TABS[1]!, ["map", mapsIcon, t("common.map")], TABS[2]!, ["system", resourceIcon, t("common.resources")],
+  TABS[0]!, TABS[1]!, ["map", mapsIcon, t("common.map")], TABS[3]!, ["system", resourceIcon, t("common.resources")],
 ];
 
 export function MasterPanel() {
   const open = useTable(s => s.side === "master"), runs = useTable(s => seesHidden(s.role));
   const tab = useTable(s => s.masterTab), gridAsked = useTable(s => s.gridAsked), details = useTable(s => s.details), waiting = useTable(s => s.requests.length), shows = open && !details;
   useEffect(() => { if (open) askPeople(); }, [open]);         // whose tokens are whose, and to whom handouts may go
-  const light = useLight(), tabs = light ? LIGHT_TABS : TABS;
+  const light = useLight(), loggedIn = useTable(s => s.loggedIn);
+  const tabs = light ? LIGHT_TABS : loggedIn ? TABS : TABS.filter(([id]) => id !== "bestiary");     // its monsters are characters of your own
+  const [bestiary, setBestiary] = useState(false);               // its file is big: read once it's asked for
+  useEffect(() => { if (open && tab === "bestiary") setBestiary(true); }, [open, tab]);
   if (!runs) return null;
   return (
     <>
@@ -60,6 +65,7 @@ export function MasterPanel() {
           {shows && tab === "handouts" && <Handouts />}
           {/* these stay, so what you've begun is still there when you come back */}
           <div className="drawer-pane" hidden={tab !== "social"}><SocialTab /></div>
+          {bestiary && tabs.some(([id]) => id === "bestiary") && <div className="drawer-pane" hidden={tab !== "bestiary"}><BestiaryTab /></div>}
           <div className="drawer-pane" hidden={tab !== "system"}><SystemTab /></div>
           {light && shows && tab === "map" && (
             <div className="drawer-pane">

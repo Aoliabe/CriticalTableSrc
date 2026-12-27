@@ -5,26 +5,29 @@ import { SYSTEM_FILE_BYTES, type ReadSystem } from "@criticaltable/shared";
 import { api } from "../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../shared/cloudSave";
 import { libText } from "../shared/libCache";
-import { isScript, myLibrary, nameOf, type LibItem } from "../shared/library";
+import { isScript, myLibrary, nameOf, type JsonKind, type LibItem } from "../shared/library";
 import { readSystemFile } from "@criticaltable/shared";
 import { t } from "../i18n/i18n";
 import { fileOf, type Draft, type Origin } from "./draft";
 
 const IN_CLOUD = (a: LibItem) => a.provider === "google" || a.provider === "onedrive";
-const fileName = (name: string) => `${name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || t("systemShop.fileName")}.json`;
+/** The workshop's name of a file as one the computer takes; `none`: when nothing's left of it. */
+export const jsonFileName = (name: string, none: string) => `${name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || none}.json`;
 
 function asFile(d: Draft): File {
   const text = JSON.stringify(fileOf(d), null, 1);
   if (text.length > SYSTEM_FILE_BYTES) throw new Error(t("systemShop.tooBig"));
-  return new File([text], fileName(d.system.name), { type: "application/json" });
+  return new File([text], jsonFileName(d.system.name, t("systemShop.fileName")), { type: "application/json" });
 }
 
+export const saveSystemFile = async (d: Draft, origin: Origin) => saveJsonFile(asFile(d), origin, "system", t("systemShop.connectCloud"));
+
 /**
- * Keeps the system in your cloud: over the file it came from (renamed with the system), else over one of the same name, else as
- * a new file. Marks it a system; `shared` makes it public (on the shelf), and unticked takes a public one back to private. Its id.
+ * Keeps the file in your cloud: over the one it came from (renamed with it), else over one of the same name, else as a new file.
+ * Marks it as what it is; `shared` makes it public (on the shelf), and unticked takes a public one back to private. Its id.
+ * `connect`: what to say when no cloud is linked.
  */
-export async function saveSystemFile(d: Draft, origin: Origin): Promise<number> {
-  const file = asFile(d);
+export async function saveJsonFile(file: File, origin: Origin, kind: JsonKind, connect: string): Promise<number> {
   const mine = (await myLibrary()).filter(a => a.file_type === "json" && IN_CLOUD(a));
   const there = mine.find(a => a.asset_id === origin.assetId) ?? mine.find(a => a.title === file.name);
   let id: number;
@@ -33,20 +36,21 @@ export async function saveSystemFile(d: Draft, origin: Origin): Promise<number> 
     if (there.title !== file.name) await api.post("/api/media/rename", { asset_id: there.asset_id, title: file.name });
     id = there.asset_id;
   } else {
-    if (!await cloudProvider()) throw new CloudError(t("systemShop.connectCloud"));
+    if (!await cloudProvider()) throw new CloudError(connect);
     const saved = await saveToCloud(file);
-    if (saved === null) throw new CloudError(t("systemShop.connectCloud"));
+    if (saved === null) throw new CloudError(connect);
     id = saved;
   }
-  await api.post("/api/media/json-kind", { asset_id: id, kind: "system" });
+  await api.post("/api/media/json-kind", { asset_id: id, kind });
   const rule = origin.shared ? "all" : there?.share_rule === "all" ? "private" : null;
   if (rule && rule !== there?.share_rule) await api.post("/api/media/updateShareRule", { asset_id: id, share_rule: rule });
   return id;
 }
 
 /** The system saved by the browser as a file. */
-export function downloadSystem(d: Draft) {
-  const file = asFile(d), url = URL.createObjectURL(file);
+export const downloadSystem = (d: Draft) => downloadFile(asFile(d));
+export function downloadFile(file: File) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
   a.href = url;
   a.download = file.name;
@@ -65,17 +69,22 @@ export async function readLibrarySystem(a: Pick<LibItem, "asset_id" | "title">):
   return { file, text };
 }
 
-/**
- * Another's public system copied into your library (a file in their cloud is copied into yours first). The copy's id when it's
- * known (a link's copy, or one cloned before, isn't), and the system.
- */
+/** Another's public system copied into your library: the copy's id when it's known, and the system. */
 export async function cloneSystem(a: LibItem): Promise<{ copy: number | null; file: ReadSystem }> {
   const { file, text } = await readLibrarySystem(a);
+  return { copy: await cloneFile(a, text, t("systemShop.connectCloud")), file };
+}
+
+/**
+ * Another's public file copied into your library (one in their cloud is copied into yours first). The copy's id when it's known
+ * (a link's copy, or one cloned before, isn't).
+ */
+export async function cloneFile(a: LibItem, text: string, connect: string): Promise<number | null> {
   const r = await api.post<{ needsCopy?: boolean }>("/api/media/clone", { asset_id: a.asset_id });
-  if (!r.needsCopy) return { copy: null, file };
-  if (!(await cloudProvider())) throw new CloudError(t("systemShop.connectCloud"));
+  if (!r.needsCopy) return null;
+  if (!(await cloudProvider())) throw new CloudError(connect);
   const copy = await saveToCloud(new File([text], nameOf(a), { type: "application/json" }));
-  if (copy === null) throw new CloudError(t("systemShop.connectCloud"));
+  if (copy === null) throw new CloudError(connect);
   await api.post("/api/media/clone", { asset_id: a.asset_id, copy });
-  return { copy, file };
+  return copy;
 }

@@ -7,6 +7,8 @@ import type { StoredFile } from "../../core/files";
 export type CharacterRow = {
   id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean; forToken: boolean;
 };
+/** A character's file, and which monster of it when it's a bestiary. */
+export type SheetFile = StoredFile & { part: string | null };
 export type SheetVersion = { id: number; asset: number; draft: boolean; created: string; updated: string };
 export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet">>;
 
@@ -77,23 +79,22 @@ export const createCharacterRepository = (db: Db) => ({
     const by = new Map<number, CharacterFile[]>(ids.map(id => [id, []]));
     if (!ids.length) return by;
     const rows = await db.rows(
-      `SELECT f.character_id, a.asset_id, a.title, a.file_type FROM character_files f
+      `SELECT f.character_id, f.part, a.asset_id, a.title, a.file_type FROM character_files f
          JOIN user_assets a ON a.asset_id = f.asset_id
         WHERE f.character_id IN (?) ORDER BY f.added_at`, [ids]);
-    for (const r of rows) by.get(r.character_id)!.push({ id: r.asset_id, title: r.title, type: r.file_type });
+    for (const r of rows) by.get(r.character_id)!.push({ id: r.asset_id, title: r.part ?? r.title, type: r.file_type, ...(r.part ? { part: r.part } : {}) });
     return by;
   },
 
-  /** Where to fetch a file of this character from. */
-  async storedFile(id: number, assetId: number): Promise<StoredFile | null> {
-    return (await db.row<StoredFile>(
-      `SELECT a.user_id AS owner, a.provider, a.link FROM character_files f JOIN user_assets a ON a.asset_id = f.asset_id
+  /** Where to fetch a file of this character from; `part`: which monster of it. */
+  async storedFile(id: number, assetId: number): Promise<SheetFile | null> {
+    return (await db.row<SheetFile>(
+      `SELECT a.user_id AS owner, a.provider, a.link, f.part FROM character_files f JOIN user_assets a ON a.asset_id = f.asset_id
         WHERE f.character_id = ? AND f.asset_id = ? AND a.taken_down_at IS NULL`, [id, assetId])) ?? null;
-
   },
 
-  async attach(id: number, assetId: number) {
-    await db.run("INSERT IGNORE INTO character_files (character_id, asset_id) VALUES (?, ?)", [id, assetId]);
+  async attach(id: number, assetId: number, part: string | null = null) {
+    await db.run("INSERT IGNORE INTO character_files (character_id, asset_id, part) VALUES (?, ?, ?)", [id, assetId, part]);
   },
   // ---------------------------------------------------------------- corrections of a sheet's model
   /** A person's own, or a table's. */

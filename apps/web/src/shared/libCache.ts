@@ -1,10 +1,13 @@
 // libCache.ts — pictures from your library (character portraits) kept in this browser's IndexedDB,
 // so they show instantly and aren't fetched from Google Drive / OneDrive every time. Same store
 // the table uses for map and token images; entries are keyed "lib:<asset id>".
+import { readBestiary } from "@criticaltable/shared";
 import { getAsset, putAsset } from "./assetStore";
 import { t } from "../i18n/i18n";
 
 export const libPreview = (assetId: number) => `/api/media/asset/${assetId}/preview`;
+/** A file of your character's sheet; of a bestiary, only its monster. */
+export const ownSheetUrl = (character: number, f: { id: number; part?: string | null }) => (f.part ? `/api/characters/${character}/files/${f.id}` : libPreview(f.id));
 const key = (id: number) => `lib:${id}`;
 const blobs = new Map<number, Promise<Blob>>();
 const urls = new Map<number, Promise<string>>();
@@ -29,16 +32,19 @@ export function libBlob(id: number): Promise<Blob> {
 
 /**
  * A library file's text, fresh from `url` (the server); when the server can't give it (a file kept only in its owner's browser,
- * no cloud linked), the copy in this browser.
+ * no cloud linked), the copy in this browser. `part`: that monster's sheet, of a bestiary (what `url` gives by itself).
  */
-export async function libText(id: number, url: string = libPreview(id)): Promise<string> {
+export async function libText(id: number, url: string = libPreview(id), part?: string | null): Promise<string> {
   try {
     const r = await fetch(url, { cache: "no-store", credentials: "include" });
     if (r.ok) return await r.text();
   } catch { /* offline: this browser's copy */ }
   const b = await getAsset(key(id)).catch(() => undefined);
   if (!b) throw new Error(t("sheets.couldNotOpen"));
-  return b.text();
+  if (!part) return b.text();
+  const monster = readBestiary(await b.text())?.monsters.find(m => m.name.toLowerCase() === part.toLowerCase());
+  if (!monster) throw new Error(t("sheets.couldNotOpen"));
+  return JSON.stringify(monster.sheet);
 }
 
 /** What `open` makes of the file at `url`; when the server can't give it, as in libText, of the copy in this browser. */

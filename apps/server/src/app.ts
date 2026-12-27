@@ -33,6 +33,7 @@ import { finderRoutes } from "./features/finder/finder.routes";
 import { createFinderService } from "./features/finder/finder.service";
 import { createCardService } from "./features/cards/cards.service";
 import { characterRoutes } from "./features/characters/characters.routes";
+import { createMonsters } from "./features/characters/monsters";
 import { createCharacterService } from "./features/characters/characters.service";
 import { createChatRepository } from "./features/chat/chat.repository";
 import { createBoard, createChatService } from "./features/chat/chat.service";
@@ -297,7 +298,7 @@ export function createServerApp({
   app.use("/api", finderRoutes({ finder: createFinderService({ repo: createFinderRepository(db), access, pictureOf: cardRepo.pictureFile }), sendFile }));
   app.use("/api", cloudRoutes({ cloud }));
   app.use("/api", libraryRoutes({ library, sendFile }));
-  app.use("/api", characterRoutes({ characters, sendFile }));
+  app.use("/api", characterRoutes({ characters, monsters: createMonsters({ read: files.read }), sendFile }));
   app.use("/api", joiningRoutes({ joining }));
   app.use("/api", sceneRoutes({ scene, sendFile, access, resources, macros }));
   app.use("/api", noteRoutes({ notes }));

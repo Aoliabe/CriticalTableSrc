@@ -641,6 +641,9 @@ export async function ensureSchema() {
       CONSTRAINT fk_logs_session FOREIGN KEY (session_id) REFERENCES sessions (session_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
 
+  // 056: which monster of a bestiary a character's file is, by name (NULL: the file is the sheet itself).
+  await addColumnIfMissing("character_files", "part", "VARCHAR(80) NULL AFTER asset_id");
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

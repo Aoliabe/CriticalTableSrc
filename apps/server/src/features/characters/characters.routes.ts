@@ -1,15 +1,25 @@
 // characters.routes.ts
 //   /characters…             the owner manages their characters (logged in), and writes in their PDF sheets
+//   /bestiary, /session-bestiary/…  the monsters of a bestiary file
 //   /character-shadows/…     a file of theirs as a table's converter made it a sheet
 //   /session-converters/…    the converters of a table they belong to
 //   /session-character/…     someone at a table opens the sheet of a character linked to a token there
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { bodyOf, fileRoute, identify, paramOf, requireAuth, route, userOf } from "../../core/http";
 import type { SendFile } from "../../core/files";
+import type { SheetFile } from "./characters.repository";
 import type { CharacterService } from "./characters.service";
+import type { Monsters } from "./monsters";
 
-export function characterRoutes({ characters, sendFile }: { characters: CharacterService; sendFile: SendFile }) {
+export function characterRoutes({ characters, monsters, sendFile }: { characters: CharacterService; monsters: Monsters; sendFile: SendFile }) {
   const r = Router();
+  /** A character's file; of a bestiary, only that monster's sheet. */
+  const sendSheet = async (res: Response, file: SheetFile) => {
+    if (!file.part) return sendFile(res, file, { allowPdf: true, allowJson: true });
+    const sheet = await monsters.sheet(file, file.part);
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.json(sheet);
+  };
 
   r.get("/characters", requireAuth, route(async (_req, res) => {
     res.json({ characters: await characters.list(userOf(res)) });
@@ -29,8 +39,20 @@ export function characterRoutes({ characters, sendFile }: { characters: Characte
   }, "Could not delete the character"));
 
   r.post("/characters/:id/files", requireAuth, route(async (req, res) => {
-    res.json({ character: await characters.attach(userOf(res), req.params.id, bodyOf(req).asset, bodyOf(req).session) });
+    res.json({ character: await characters.attach(userOf(res), req.params.id, bodyOf(req).asset, bodyOf(req).session, bodyOf(req).part) });
   }, "Could not attach the file"));
+
+  r.get("/characters/:id/files/:asset", requireAuth, fileRoute(async (req, res) => {
+    await sendSheet(res, await characters.ownFile(userOf(res), req.params.id, req.params.asset));
+  }));
+
+  // bestiaries: one on the web, or the one of a master's library a table uses
+  r.get("/bestiary", requireAuth, route(async (req, res) => {
+    res.json(await monsters.bestiary(characters.linkedBestiary(userOf(res), req.query.link), req.query.fresh === "1"));
+  }, "Could not read the bestiary"));
+  r.get("/session-bestiary/:sessionId", requireAuth, route(async (req, res) => {
+    res.json(await monsters.bestiary(await characters.tableBestiary(userOf(res), req.params.sessionId), req.query.fresh === "1"));
+  }, "Could not read the bestiary"));
 
   r.delete("/characters/:id/files/:asset", requireAuth, route(async (req, res) => {
     res.json({ character: await characters.detach(userOf(res), req.params.id, req.params.asset) });
@@ -69,7 +91,7 @@ export function characterRoutes({ characters, sendFile }: { characters: Characte
   r.get("/session-character/:sessionId/:characterId/file/:assetId", fileRoute(async (req, res) => {
     const file = await characters.sheetFile(
       paramOf(req, "sessionId"), identify(req), req.params.characterId, req.params.assetId);
-    await sendFile(res, file, { allowPdf: true, allowJson: true });
+    await sendSheet(res, file);
   }));
 
   r.get("/session-character/:sessionId/:characterId/marks/:model", route(async (req, res) => {
@@ -104,7 +126,7 @@ export function characterRoutes({ characters, sendFile }: { characters: Characte
     res.json({ values: await characters.auditValues(userOf(res), req.params.sessionId, req.params.characterId, req.params.assetId, req.query.version) });
   }));
   r.get("/table-sheets/:sessionId/:characterId/file/:assetId", requireAuth, fileRoute(async (req, res) => {
-    await sendFile(res, await characters.auditFile(userOf(res), req.params.sessionId, req.params.characterId, req.params.assetId), { allowPdf: true, allowJson: true });
+    await sendSheet(res, await characters.auditFile(userOf(res), req.params.sessionId, req.params.characterId, req.params.assetId));
   }));
   r.get("/table-sheets/:sessionId/:characterId/portrait", requireAuth, fileRoute(async (req, res) => {
     await sendFile(res, await characters.auditPortrait(userOf(res), req.params.sessionId, req.params.characterId));

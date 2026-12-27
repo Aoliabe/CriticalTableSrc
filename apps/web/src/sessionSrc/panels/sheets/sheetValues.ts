@@ -1,8 +1,8 @@
 // sheetValues.ts — a token's resources, from its character's sheet. Read once: from then on the token's own numbers count, until
 // someone asks for the sheet's again.
-import { mainDice, sizeLent, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
+import { mainDice, sizeLent, type CharacterFile, type SheetChange, type TokenKind, type Resource, type ResourceValue, type SheetCharacter, type SheetValues, type Token } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
-import { libFile, libText } from "../../../shared/libCache";
+import { libFile, libText, ownSheetUrl } from "../../../shared/libCache";
 import { openPdf } from "../../../shared/pdf";
 import { withTyped } from "../../../shared/sheet/form";
 import { readSheet } from "../../../shared/sheet/read";
@@ -52,12 +52,13 @@ export function convertersMark(converters: { name: string; code: string; for?: T
 // ------------------------------------------------------------------ reading, once for each file
 const read = new Map<string, Promise<Pages>>();
 const converterMark = () => convertersMark(table.getState().system.converters);
-function pagesOf(key: string, open: () => Promise<string>, json = false, kind?: TokenKind): Promise<Pages> {
+function pagesOf(id: number, open: () => Promise<string>, json = false, kind?: TokenKind, part?: string | null): Promise<Pages> {
+  let key = `lib:${id}${part ? `#${part}` : ""}`;               // of a bestiary, each monster is a sheet of its own
   if (json) key += `@${converterMark()}:${kind ?? ""}`;
   let p = read.get(key);
   if (!p) {
     p = (async () => {
-      if (json) return { fields: [], words: [], json: await readJsonSheet(await libText(Number(key.slice(4).split("@")[0]), await open()), kind) };
+      if (json) return { fields: [], words: [], json: await readJsonSheet(await libText(id, await open(), part), kind) };
       const doc = await openPdf(await open());
       try { return await readSheet(doc); } finally { void doc.loadingTask.destroy(); }
     })();
@@ -68,7 +69,10 @@ function pagesOf(key: string, open: () => Promise<string>, json = false, kind?: 
 }
 /** A PDF (or JSON sheet) of one's own library. */
 export const pagesInLibrary = (id: number, title: string, type = "pdf") =>
-  pagesOf(`lib:${id}`, async () => URL.createObjectURL(await libFile(id, title)), type === "json");
+  pagesOf(id, async () => URL.createObjectURL(await libFile(id, title)), type === "json");
+/** A file of your own character's; of a bestiary, its monster. */
+export const pagesOfMine = (character: number, f: CharacterFile) =>
+  (f.part ? pagesOf(f.id, async () => ownSheetUrl(character, f), true, undefined, f.part) : pagesInLibrary(f.id, f.title, f.type));
 /** A sheet's rollables: a PDF's are found on it, a JSON sheet says them. */
 /** `token`: as its effects leave a JSON sheet's formulas. */
 export const rollablesOf = (p: Pages, token?: string) => (p.json ? jsonRollables(liveOf(p.json, token).sheet, mainDice(table.getState().system.rolls)) : detect(p.fields, p.words, TORMENTA20, {}, detectPrinted(p.words)));
@@ -89,10 +93,10 @@ async function sheetsOfCharacter(character: number): Promise<{ name: string; pag
 }
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
-    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`, true, kind), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`, true, kind, f.part), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
     return { ...pages, json: withEdits(pages.json!, values, tableRules()) };
   }
-  const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+  const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
   return { ...pages, fields: withTyped(pages.fields, values) };
 }
 
@@ -279,7 +283,7 @@ export async function intoSheet(id: string, before: Token["res"] | undefined, af
     if (Object.keys(write).length) await api.patch(`${base}/values/${f.id}`, { values: write });
   }
   for (const f of changed.length ? files.filter(f => f.type === "pdf") : []) {     // a PDF takes a bar's number only
-    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
     const fields = withTyped(pages.fields, values), write: SheetValues = {};
     for (const r of changed) {
       const field = fieldOf(r, fields, pages.words), v = String(after![r.id]!.v! - sizeLent(had, r).v);
@@ -318,7 +322,7 @@ export async function sheetBy(id: string, change: SheetChange): Promise<void> {
   }
   const bars = moved.filter(r => r.kind === "bar" && change[r.id]!.v);
   for (const f of bars.length ? files.filter(f => f.type === "pdf") : []) {         // a PDF takes a bar's number only
-    const [pages, { values }] = await Promise.all([pagesOf(`lib:${f.id}`, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
     const fields = withTyped(pages.fields, values), write: SheetValues = {};
     for (const r of bars) {
       const field = fieldOf(r, fields, pages.words), was = field ? Number(field.text.trim()) : NaN;

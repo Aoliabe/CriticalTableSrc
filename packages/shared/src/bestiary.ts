@@ -69,3 +69,34 @@ export function readBestiary(text: string, fileName = ""): Bestiary | null {
     system: line(raw.system, LIMITS.systemName), monsters: cleanMonsters(raw.monsters),
   };
 }
+
+// ---------------------------------------------------------------- finding them
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const wordsOf = (s: string) => plain(s).split(/[\s,;()]+/).filter(Boolean);
+
+/** Those that have every word of `query` in their name or keywords: the start of a word is enough, a number has to be that one ("CR 1" isn't "CR 10"). */
+export function findMonsters<M extends Pick<Monster, "name" | "keywords">>(monsters: M[], query: string): M[] {
+  const asked = wordsOf(query);
+  if (!asked.length) return monsters;
+  return monsters.filter(m => {
+    const has = [m.name, ...m.keywords].flatMap(wordsOf);
+    return asked.every(a => has.some(w => (/^\d/.test(a) ? w === a : w.startsWith(a))));
+  });
+}
+
+/**
+ * The most likely ones first: those chosen now, those already in the scene, those that share keywords with either (one few monsters
+ * have says more than one many have), then the rest by name. `chosen` and `here` hold names.
+ */
+export function orderMonsters<M extends Pick<Monster, "name" | "keywords">>(monsters: M[], chosen: ReadonlySet<string>, here: ReadonlySet<string>): M[] {
+  const keys = (m: M) => m.keywords.map(plain), count = new Map<string, number>(), near = new Set<string>();
+  for (const m of monsters) {
+    for (const k of keys(m)) count.set(k, (count.get(k) ?? 0) + 1);
+    if (chosen.has(m.name) || here.has(m.name)) for (const k of keys(m)) near.add(k);
+  }
+  const worth = (m: M) => keys(m).reduce((sum, k) => sum + (near.has(k) ? Math.log(monsters.length / count.get(k)!) : 0), 0);
+  return monsters
+    .map(m => ({ m, first: chosen.has(m.name) ? 2 : here.has(m.name) ? 1 : 0, worth: near.size ? worth(m) : 0 }))
+    .sort((a, b) => b.first - a.first || (a.first ? 0 : b.worth - a.worth) || a.m.name.localeCompare(b.m.name))
+    .map(x => x.m);
+}

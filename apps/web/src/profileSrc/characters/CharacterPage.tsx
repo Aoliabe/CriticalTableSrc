@@ -5,7 +5,7 @@ import { useState } from "react";
 import { LIMITS, type Character } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
 import { api } from "../../shared/api";
-import { libPreview } from "../../shared/libCache";
+import { ownSheetUrl } from "../../shared/libCache";
 import { ActionButton } from "../../ui/ActionButton";
 import { ChangeablePortrait, portraitPatch } from "../../ui/files/Portrait";
 import { SheetFiles } from "../../ui/files/SheetFiles";
@@ -37,7 +37,7 @@ export function CharacterPage({ character: c, changed, removed, onBack }: Props)
 
       <section className="char-section">
         <h3 className="char-sub">{t("characters.sheet")}</h3>
-        <SheetFiles characterId={c.id} files={c.files} openUrl={f => libPreview(f.id)} view={f => setViewing(f.id)} changed={changed} />
+        <SheetFiles characterId={c.id} files={c.files} openUrl={f => ownSheetUrl(c.id, f)} view={f => setViewing(f.id)} changed={changed} />
         {viewed?.type === "json" && <JsonSheetViewer key={viewed.id} character={c} file={viewed} onClose={() => setViewing(null)} />}
         {viewed?.type === "pdf" && <SheetViewer key={viewed.id} character={c} file={viewed} changed={changed} show={setViewing} onClose={() => setViewing(null)} />}
       </section>

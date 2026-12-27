@@ -3,7 +3,7 @@
 // yours, or an empty one made from the table's model sheet. With no picture, it's one of the chickens. The master may place several
 // at once (numbered; with a sheet, each copy is its own character).
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_CROP, LIMITS, TOKEN_KINDS, forKind, type Character, type Crop, type ResourceValue, type TokenKind } from "@criticaltable/shared";
+import { DEFAULT_CROP, LIMITS, TOKEN_KINDS, forKind, type Character, type CharacterFile, type Crop, type ResourceValue, type TokenKind } from "@criticaltable/shared";
 import { isPicture, tooBigToMove } from "../../../shared/filetype";
 import { libFile } from "../../../shared/libCache";
 import { api } from "../../../shared/api";
@@ -15,7 +15,7 @@ import { Framing } from "../../../ui/files/Framing";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { LibraryRow, useTutorialShelf } from "../../../ui/files/LibraryRow";
 import type { TutorialItem } from "../../../shared/library";
-import { pagesInLibrary, valuesOn } from "../sheets/sheetValues";
+import { pagesInLibrary, pagesOfMine, valuesOn } from "../sheets/sheetValues";
 import { SheetField, type NewSheet } from "./SheetField";
 import type { Notice } from "../../../ui/useAction";
 import { placeAt } from "../../engine/tokens/tokens";
@@ -35,7 +35,7 @@ type Form = { name: string; size: number; sizeName?: string; notes: string; res:
 const EMPTY: Form = { name: "", size: 1, notes: "", res: {}, character: null };
 
 /** The picture a token gets when none was chosen: one of the chickens, at random. */
-async function aChicken(): Promise<File> {
+export async function aChicken(): Promise<File> {
   const url = chickens[Math.floor(Math.random() * chickens.length)];
   const name = decodeURIComponent(url.split("/").pop()!.split("?")[0]).replace(/-[\w-]{8}(?=\.gif$)/, "");    // without Vite's hash
   return new File([await (await fetch(url)).blob()], name, { type: "image/gif" });
@@ -113,8 +113,8 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   const clear = (next: TokenKind | null) => { setGuestSheet(null); setForm(EMPTY); setPicture(null); setWho(null); setSheet(null); setSheetFile(null); setSaid(null); setKind(next); setPicked(next); setOwner(""); editor.current = null; told.current = false; };
 
   /** What its sheets say fills in, where there's nothing yet. */
-  async function fromSheets(files: { id: number; title: string; type?: string }[]) {
-    const pages = await Promise.all(files.filter(f => ["pdf", "json"].includes(f.type ?? "pdf")).map(f => pagesInLibrary(f.id, f.title, f.type).catch(() => null)));
+  async function fromSheets(files: { id: number; title: string; type?: string }[], c?: Character) {
+    const pages = await Promise.all(files.filter(f => ["pdf", "json"].includes(f.type ?? "pdf")).map(f => (c ? pagesOfMine(c.id, f as CharacterFile) : pagesInLibrary(f.id, f.title, f.type)).catch(() => null)));
     const found = valuesOn(pages.filter(p => !!p), table.getState().resources);
     if (Object.keys(found).length) setForm(f => ({ ...f, res: { ...found, ...Object.fromEntries(Object.entries(f.res).filter(([, v]) => v.v !== null || v.m !== null)) } }));
   }
@@ -125,7 +125,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
     setWho(c ?? null);
     if (!c) return;
     set({ name: c.name, res: {} });
-    void fromSheets(c.files);
+    void fromSheets(c.files, c);
     if (!c.portrait) return;
     try {
       use(await libFile(c.portrait, c.name), c.portrait, c.portraitCrop);      // framed like the character

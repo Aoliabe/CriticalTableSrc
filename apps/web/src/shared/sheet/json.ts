@@ -218,7 +218,8 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       if (cost.length) out.cost = cost;
       if (out.kind === "attack") Object.assign(out, cleanSetup(e));
       if (e.check === true) { out.check = true; out.on = e.on === true; }
-      else if (boxed && e.check !== false) { out.check = true; out.on = e.on !== false; }
+      else if (kind && e.check === false) out.check = false;      // said: a kind's box this one doesn't have
+      else if (boxed) { out.check = true; out.on = e.on !== false; }
       const mods = cleanMods(e.mods);
       if (mods.length) out.mods = mods;
       if (e.pin === true) out.pin = true;

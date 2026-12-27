@@ -1,7 +1,8 @@
 // Characters live with their user and go to any table.
 import type { Crop } from "./media";
 
-export type CharacterFile = { id: number; title: string; type: string };
+/** `part`: which monster of the file it is, when that's a bestiary (bestiary.ts); its sheet is that monster's, and so is the title. */
+export type CharacterFile = { id: number; title: string; type: string; part?: string };
 
 /** A character as its owner sees it. */
 export type Character = {

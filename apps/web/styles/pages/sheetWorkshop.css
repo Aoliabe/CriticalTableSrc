@@ -86,3 +86,9 @@
   .workshop-layout { grid-template-columns: minmax(0, 1fr); }
   .layout-panel { position: static; max-height: none; }
 }
+
+/* a phone: the name keeps its line, the links go below */
+@media (max-width: 560px) {
+  .workshop-page .profile-header { flex-wrap: wrap; }
+  .workshop-page .profile-header-actions { flex: 1 1 100%; }
+}

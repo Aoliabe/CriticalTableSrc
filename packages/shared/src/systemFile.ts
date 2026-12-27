@@ -207,7 +207,7 @@ export function systemOf(file: SystemFile & { given?: SystemGiven }, table: Syst
     holds: withHolds(table.holds, file.holds ?? []),
     models: table.models,                                                      // a file of the master's library: the table keeps its own
     actions: file.actions && hasActionRules(file.actions) ? file.actions : table.actions,   // a whole block: the file's, when it has one
-    bestiary: file.bestiary ?? table.bestiary,
+    bestiary: file.bestiary ?? table.bestiary, bestiaryFile: file.bestiary ? undefined : table.bestiaryFile,
   });
 }
 

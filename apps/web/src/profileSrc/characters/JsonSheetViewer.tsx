@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Character, CharacterFile, SheetValues } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
 import { api } from "../../shared/api";
-import { libText } from "../../shared/libCache";
+import { libText, ownSheetUrl } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
 import { SHEET_FORMAT, isOff, liveSheet, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
 import { notesChange, turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
@@ -38,7 +38,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
     let live = true;
-    libText(file.id)
+    libText(file.id, ownSheetUrl(c.id, file), file.part)
       .then(async text => {
         let raw: any = null;
         try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { /* not JSON: as text */ }
@@ -52,7 +52,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
       })
       .catch(err => { console.warn("The sheet:", err); if (live) setRead({ failed: true }); });
     return () => { live = false; };
-  }, [c.id, file.id]);
+  }, [c.id, file.id, file.part]);
 
   const valuesUrl = `/api/characters/${c.id}/values/${file.id}`;
   const [values, setValues] = useState<SheetValues | null>(null);

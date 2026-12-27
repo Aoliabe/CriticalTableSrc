@@ -113,7 +113,7 @@ function Sheet({ sheet, zIndex }: { sheet: OpenSheet; zIndex: number }) {
           {file?.type === "pdf"
             ? <PdfSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} character={c} token={token} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} correcting={correcting} writing={writing} saver={saver} form={form} luck={luck} rolled={() => setLuck(null)} />
             : file?.type === "json"
-            ? <JsonSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} writing={writing} character={c} token={token} luck={luck} rolled={() => setLuck(null)} />
+            ? <JsonSheet key={file.id} base={base} url={fileUrl(file)} asset={file.id} part={file.part} writing={writing} character={c} token={token} luck={luck} rolled={() => setLuck(null)} />
             : file ? <FilePage key={file.id} url={fileUrl(file)} type={file.type} title={`${c.name} — ${file.title}`} zoom={zoom} setZoom={setZoom} />
             : <p className="sw-empty">{t("common.noSheetYet")}</p>}
           {(c.mine || c.manager) && (

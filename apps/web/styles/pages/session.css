@@ -2125,3 +2125,18 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .cast-step span { color: #aaa; }
 .cast-step.next { border-color: #a58cf0; color: #fff; }
 .cast-step.done { opacity: 0.6; }
+
+/* the master's bestiary */
+.bestiary, .bestiary-bar, .bestiary-another { display: flex; flex-direction: column; gap: 8px; }
+.bestiary-head { display: flex; align-items: center; gap: 6px; }
+.bestiary-head strong { flex: 1; min-width: 0; color: #a67c00; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bestiary-bar { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: #111; }
+.bestiary-place { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bestiary-error { color: #e57373; }
+.bestiary-list .turn-row { flex-wrap: nowrap; padding: 4px 6px; }
+.bestiary-face { flex: none; cursor: default; overflow: hidden; padding: 0; }
+.bestiary-face img { width: 100%; height: 100%; object-fit: cover; }
+.bestiary-face img.none { object-fit: contain; opacity: 0.4; }
+.bestiary-count { flex: none; display: flex; align-items: center; gap: 3px; }
+.bestiary-count input { width: 40px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.bestiary-count input::-webkit-inner-spin-button { appearance: none; margin: 0; }

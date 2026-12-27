@@ -14,7 +14,7 @@ import type { Action } from "../../shared/sheet/action";
 export type { Area };
 export type Side = "settings" | "adventure" | "notes" | "master" | "scene";
 export type TabName = "members" | "assets" | "dice" | "integrations";
-export type MasterTab = "social" | "tokens" | "map" | "handouts" | "system";
+export type MasterTab = "social" | "tokens" | "map" | "handouts" | "bestiary" | "system";
 export type SceneTab = "scenes" | "maps" | "objects" | "perception" | "music";
 /** What the mouse does to walls; null, with the Perception tab open: a click on a wall deletes it. */
 export type WallTool = "line" | "brush" | "eraser" | "remove" | "door";

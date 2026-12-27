@@ -2,7 +2,7 @@
 // it for another, or adds and replaces the sheet's files. Those files are the character's, so only for their own.
 import { useState } from "react";
 import type { CharacterFile, Token } from "@criticaltable/shared";
-import { libPreview } from "../../../shared/libCache";
+import { ownSheetUrl } from "../../../shared/libCache";
 import { SheetFiles } from "../../../ui/files/SheetFiles";
 import { useLoad } from "../../../ui/useLoad";
 import { openCharacterSheet, reloadSheet } from "../../store/tableStore";
@@ -29,7 +29,7 @@ export function TokenSheet({ token: t, editable }: { token: Token; editable: boo
               <button type="button" className="link-button" onClick={() => setChanging(true)}>{tr("token.changeCharacter")}</button>
             </span>
             {character && (
-              <SheetFiles characterId={character.id} files={character.files} openUrl={(f: CharacterFile) => libPreview(f.id)}
+              <SheetFiles characterId={character.id} files={character.files} openUrl={(f: CharacterFile) => ownSheetUrl(character.id, f)}
                           view={f => openCharacterSheet(character.id, f.id, t.id)}
                           changed={c => { setData(c); void myCharacters(true); reloadSheet(c.id); }} />
             )}

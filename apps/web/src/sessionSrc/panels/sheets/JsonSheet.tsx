@@ -43,6 +43,8 @@ type Props = {
   url: string;
   /** the file, in the character's sheet */
   asset: number;
+  /** which monster of it, when it's a bestiary */
+  part?: string | null;
   character: SheetCharacter;
   token: string;
   luck: Luck;
@@ -58,10 +60,10 @@ const over = (values: SheetValues, change: Change) => {
   return out;
 };
 
-export function JsonSheet({ base, url, asset, character: c, token, luck, rolled, writing }: Props) {
+export function JsonSheet({ base, url, asset, part, character: c, token, luck, rolled, writing }: Props) {
   const converter = useTable(s => convertersMark(s.system.converters));
   const { data: file, error } = useLoad(async () => {
-    const made = await convertJsonSheet(await libText(asset, url), table.getState().tokens[token]?.kind ?? "pc");
+    const made = await convertJsonSheet(await libText(asset, url, part), table.getState().tokens[token]?.kind ?? "pc");
     if (c.mine) void keepShadow(c.id, asset, made);                       // for its owner's profile
     return made.sheet;
   }, [url, converter]);

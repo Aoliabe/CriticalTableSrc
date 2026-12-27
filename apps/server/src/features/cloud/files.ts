@@ -5,7 +5,7 @@ import { Readable, Transform } from "stream";
 import { pipeline } from "stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import type { Response as ExpressResponse } from "express";
-import { LIMITS, musicType } from "@criticaltable/shared";
+import { BESTIARY, LIMITS, musicType } from "@criticaltable/shared";
 import { conflict, invalid, tooLarge, unsupported, upstream } from "../../core/errors";
 import type { SendFile, StoredFile } from "../../core/files";
 import { safeFetch } from "../../core/safeFetch";
@@ -87,7 +87,7 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const MEDIA = /^(image\/(png|jpe?g|gif|webp)|video\/(mp4|webm))$/;
 const PDF = "application/pdf";
 const JSON_TYPE = "application/json";
-const JSON_BYTES = 4 * 1024 * 1024;     // a system file with its library of actions
+const JSON_BYTES = BESTIARY.bytes;      // a bestiary; a system file with its library of actions is half that
 /** Hosts and clouds send JSON under several names, and a system or effects file may be kept as .txt: the page reads it as JSON.
  *  A sheet converter (.js/.mjs) is text the page reads too; it goes out as JSON, so a browser never runs it from here. */
 const SCRIPT_TYPES = ["text/javascript", "application/javascript", "application/x-javascript"];

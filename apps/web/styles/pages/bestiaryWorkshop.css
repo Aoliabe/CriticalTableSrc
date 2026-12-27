@@ -1,0 +1,30 @@
+/* bestiaryWorkshop.css — the bestiary workshop page (on top of profile.css, system.css and sheetWorkshop.css): the monsters on the
+   left, the one being made on the right. */
+.bestiary-workshop .profile-panel[hidden] { display: none; }
+.bestiary-workshop .bestiary-about { margin: 12px 0; max-width: 760px; }
+.bestiary-shop { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+.bestiary-shop-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bestiary-shop-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bestiary-shop-list li.active { outline: 1px solid #e0b84c; }
+.bestiary-shop-list li img { width: 36px; height: 36px; object-fit: cover; border-radius: 50%; }
+.bestiary-shop-name { flex: 1 1 120px; min-width: 0; padding: 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.bestiary-shop-name small { display: block; color: #999; }
+.bestiary-shop-editor { min-width: 0; }
+.bestiary-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bestiary-editor h2 { margin: 0; }
+.bestiary-see { align-self: flex-start; }
+.bestiary-picture { display: flex; gap: 8px; align-items: center; flex: 1 1 100%; }
+.bestiary-picture label { flex: 1; }
+.bestiary-picture img, .bestiary-picture video { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; }
+.bestiary-editor-foot { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; background: #000; color: #bbb; }
+
+@media (max-width: 900px) {
+  .bestiary-shop { grid-template-columns: minmax(0, 1fr); }
+}
+.bestiary-workshop .workshop-sheet-fields .select-dropdown { width: 100%; margin: 0; }
+/* the form's own heading and hint speak of a character at a table */
+.bestiary-editor .json-form > h2, .bestiary-editor .json-form > .json-form-hint { display: none; }
+.bestiary-shop-list .profile-list li { height: auto; max-height: none; padding: 4px 8px; flex-wrap: nowrap; }
+.bestiary-shop-list li:has(.inline-confirm) { flex-wrap: wrap !important; }
+.bestiary-shop-list .profile-list { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 900px) { .bestiary-shop-list .profile-list { max-height: 45vh; } }

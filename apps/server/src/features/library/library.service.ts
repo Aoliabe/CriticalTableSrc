@@ -7,7 +7,7 @@ import { ORDERS, type JsonKind, type LibraryRepository, type Order } from "./lib
 
 const TYPES = ["image", "video", "pdf", "audio", "json", "other"];
 const SHARE = ["all", "private", "friends"];
-const JSON_KINDS: JsonKind[] = ["sheet", "system"];
+const JSON_KINDS: JsonKind[] = ["sheet", "system", "bestiary"];
 const kindOf = (raw: unknown): JsonKind | null => JSON_KINDS.find(k => k === raw) ?? null;
 const MAX_LINK = 512;                // as long as the database keeps
 

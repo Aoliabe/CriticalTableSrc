@@ -40,7 +40,8 @@ export default defineConfig(({ mode }) => ({
         session: resolve(root, "session.html"),
         admin: resolve(root, "admin.html"),
         sheetWorkshop: resolve(root, "sheet-workshop.html"),
-        systemWorkshop: resolve(root, "system-workshop.html")
+        systemWorkshop: resolve(root, "system-workshop.html"),
+        bestiaryWorkshop: resolve(root, "bestiary-workshop.html")
       }
     }
   },

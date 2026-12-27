@@ -589,7 +589,8 @@ the same kind, with *Legendary* filled in.
 The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/), and all together in a [bestiary file](bestiary-file.md). Those that cast have **Spellcasting**, **Spell slots** and
 **Spells** too, with the DC printed in the stat block.
 
-**Save**, or **Download**, each sheet.
+**Save**, or **Download**, each sheet. To keep many together, bring them to the **Bestiary workshop** (Profile -> Create): the table's
+**Bestiary** page then finds them by name or keyword and adds as many as you choose.
 
 ---
 

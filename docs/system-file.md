@@ -384,6 +384,7 @@ Buttons shared with everyone who plays at the table (up to 30, each name once). 
 ## bestiary
 
 A link to the game's monsters, kept in a file of their own: see [bestiary files](bestiary-file.md). It must be public and start with `https://`.
+In the System workshop and at the table: **Tokens** -> **Bestiary link**.
 
 ```json
 "bestiary": "https://github.com/me/my-game/blob/main/bestiary.json"

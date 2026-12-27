@@ -1,9 +1,10 @@
 // CreatePanel.tsx — Create: the workshops (the sheet workshop is its own page, to work on a sheet without the rest of the profile;
-// the system workshop is still to come) and the guides to making your own sheets, converters and systems, as cards like the dice skins'.
+// so are the system and bestiary workshops) and the guides to making your own sheets, converters and systems, as cards like the dice skins'.
 import { useT } from "../../i18n/i18n";
 import { DOCS_REPO as REPO } from "../../shared/docs";
 import sheetWorkshopIcon from "../../../assets/sheetWorkshopIcon.png";
 import systemWorkshopIcon from "../../../assets/systemWorkshopIcon.png";
+import bestiaryIcon from "../../../assets/monsterIconV2.png";
 import characterSheetsIcon from "../../../assets/characterSheetsIcon.png";
 import converterIcon from "../../../assets/converterIcon.png";
 import configIcon from "../../../assets/config.png";
@@ -37,6 +38,7 @@ export function CreatePanel() {
         <div className="dice-skin-cards">
           <CreateCard icon={sheetWorkshopIcon} title={t("create.sheetWorkshop")} hint={t("create.sheetWorkshopHint")} href="sheet-workshop.html" />
           <CreateCard icon={systemWorkshopIcon} title={t("create.systemWorkshop")} hint={t("create.systemWorkshopHint")} href="system-workshop.html" />
+          <CreateCard icon={bestiaryIcon} title={t("create.bestiaryWorkshop")} hint={t("create.bestiaryWorkshopHint")} href="bestiary-workshop.html" />
         </div>
       </section>
       <section className="account-section">

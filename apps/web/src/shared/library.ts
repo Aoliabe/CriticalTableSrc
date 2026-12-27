@@ -8,6 +8,8 @@ export type Kind = "pdf" | "image" | "video" | "audio" | "json";
 export type LibItem = {
   asset_id: number; title: string | null; link: string; file_type: string; provider?: string; file_extension?: string | null;
   share_rule?: string; display_name?: string; created_at?: string;
+  /** what a JSON file is, when it was said */
+  json_kind?: JsonKind | null;
   /** a shared list's row that is your own (the public list shows yours too) */
   mine?: boolean;
   /** your own library only: your characters it's a sheet or portrait of, and how many of other people's */
@@ -35,7 +37,7 @@ export const MIMES: Record<Kind, string> = {
 
 export type Shelf = "list" | "friends" | "public";
 /** What a JSON file of the library was made as, by a workshop (the sheet workshop, the system workshop). */
-export type JsonKind = "sheet" | "system";
+export type JsonKind = "sheet" | "system" | "bestiary";
 /** How a shelf is ordered: by name, where the file is (Drive, OneDrive, a link), when it was added, or who sees it. */
 export type LibOrder = { by: "date" | "name" | "source" | "share"; desc: boolean };
 export const LIB_ORDERS: LibOrder["by"][] = ["date", "name", "source", "share"];
@@ -82,7 +84,7 @@ export async function myLibrary(): Promise<LibItem[]> {
   return all;
 }
 
-export type NewFile = { provider: string; link: string; file_type: string; title: string; file_extension: string | null };
+export type NewFile = { provider: string; link: string; file_type: string; title: string; file_extension: string | null; /** what a JSON file is */ json_kind?: JsonKind };
 
 /** Adds a file to your library; whoever shows the library hears about it through "media:added". */
 export async function addToLibrary(file: NewFile): Promise<number> {
