@@ -48,6 +48,8 @@ export type Token = {
   /** what that size lent its resources, by id, to give back when it changes; `sizeTook`: what a penalty took of what a bar had */
   sizeGave?: Record<string, number>;
   sizeTook?: Record<string, number>;
+  /** while an effect moves its size: the size it has without it, to go back to */
+  sizeOwn?: { size: number; sizeName: string } | null;
   /** top-left corner, in table pixels */
   x: number;
   y: number;
@@ -87,7 +89,7 @@ export type Token = {
 };
 
 /** What someone sends to put a token on the table. */
-export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision" | "sizeGave" | "sizeTook">>;
+export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision" | "sizeGave" | "sizeTook" | "sizeOwn">>;
 /** What can be changed on a token; its kind, and who controls it, only by those who run the table. */
 export type TokenPatch = Partial<Omit<Token, "id">>;
 

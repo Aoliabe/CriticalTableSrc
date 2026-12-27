@@ -79,6 +79,8 @@ export type TableEffect = { name: string; mods: EffectMod[] } & EffectOptions;
 export type EffectMod = { rollable: string; value: EffectValue; type?: string;
   /** the sheet's number of that name becomes `value` ("Strength is 19"), before anything adds to it; rolls that use it follow */
   set?: true;
+  /** only on rolls with one of these attack tags or picks: a token size's (sizes.ts), never kept in an effect */
+  only?: string[];
   /** the roll is better, or worse (System -> Rolls says how), whatever `value`; with `at`, the attacks made at its bearer are:
    *  all of them, or only those with the attack tag `rollable` names ("Melee") */
   luck?: "better" | "worse";
@@ -104,6 +106,8 @@ export type EffectOptions = { duration?: string;
   turn?: TurnChange[];
   /** a light around its bearer while it lasts (a torch, a light spell) */
   light?: EffectLight;
+  /** its bearer's size while it lasts: one of the system's by name ("Large"), or steps up or down their list (1, -2) */
+  size?: string | number;
   /** effects of the same group don't add up (two blessings): on each roll only the biggest bonus and the biggest penalty count,
    *  and of their damage rules (System -> Damage) only the biggest of each kind */
   group?: string;
@@ -205,13 +209,21 @@ export function cleanSymbol(raw: unknown): string {
 }
 /** The code units one symbol may take: the longest emojis have about 30, letters piled with accents go on. */
 export const SYMBOL_MAX = 32;
+/** The size an effect gives: a name, or steps ("+1" too); undefined: none. */
+export function cleanEffectSize(raw: unknown): string | number | undefined {
+  const text = line(typeof raw === "number" ? String(raw) : raw, LIMITS.effectName), n = Number(text.replace("\u2212", "-"));
+  if (!text || !Number.isFinite(n)) return text || undefined;
+  return Math.round(clampNumber(n, -EFFECT_STEPS, EFFECT_STEPS, 0)) || undefined;
+}
+/** The most sizes an effect moves its bearer up or down. */
+export const EFFECT_STEPS = 9;
 /** The options of an effect, within limits (none given: none kept). */
 export function cleanEffectOptions(raw: unknown): EffectOptions {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const duration = line(typeof r.duration === "number" ? String(r.duration) : r.duration, 12).replace(/\s/g, ""), symbol = cleanSymbol(r.symbol);
   const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
   const start = r.start === true && res.some(x => x.when === "turn");
-  const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light);
+  const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light), size = cleanEffectSize(r.size);
   const group = line(r.group, LIMITS.effectName);
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
@@ -221,7 +233,7 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(symbol ? { symbol } : {}),
-    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}),
+    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}), ...(size !== undefined ? { size } : {}),
     ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(tags.length ? { tags } : {}), ...(immune.length ? { immune } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
     ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };
 }

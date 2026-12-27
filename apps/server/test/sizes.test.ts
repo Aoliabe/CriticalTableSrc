@@ -57,4 +57,50 @@ describe("sizes from the system", () => {
     expect(await gm.ack("map:import", { scene })).toMatchObject({ ok: true });
     expect((await tokens(gm, t))[0]).toMatchObject({ size: 2, res: { [hp]: { v: 30, m: 40 }, [def]: { v: 11 } }, sizeGave: { [hp]: 10, [def]: -1 } });
   });
+
+  it("are moved by effects, and go back when they end", async () => {
+    const { gm, t, hp, def } = await party();
+    expect(await gm.ack("settings:set", { effects: { put: [{ id: "a", name: "Enlarged", mods: [], size: 1 }, { id: "b", name: "Grown", mods: [], size: "+1" },
+      { id: "c", name: "Reduced", mods: [], size: -1 }, { id: "d", name: "Giant shape", mods: [], size: "huge" }] } })).toEqual({ ok: true });
+    await gm.ack("token:add", { asset: image, name: "Ann", x: 0, y: 0, res: { [hp]: { v: 5, m: 30 }, [def]: { v: 15, m: null } } } as any);
+    const one = async () => (await tokens(gm, t))[0], id = (await one()).id;
+    const add = async (name: string, turns: unknown = null) => expect(await gm.ack("effect:add", { id, name, turns })).toEqual({ ok: true });
+    const off = async (name: string) => expect(await gm.ack("effect:remove", { id, effect: (await one()).effects.find((e: any) => e.name === name).id })).toEqual({ ok: true });
+    const large = { size: 2, sizeName: "Large", res: { [hp]: { v: 15, m: 40 }, [def]: { v: 14 } } }, own = { size: 1, sizeName: "", res: { [hp]: { v: 5, m: 30 }, [def]: { v: 15 } }, sizeOwn: null };
+    await add("Enlarged");
+    expect(await one()).toMatchObject({ ...large, sizeOwn: { size: 1, sizeName: "" } });
+    await add("Grown");
+    expect(await one()).toMatchObject({ size: 3, sizeName: "Huge" });
+    await add("Reduced");
+    expect(await one()).toMatchObject({ size: 2, sizeName: "Large" });
+    await off("Reduced"); await off("Grown"); await off("Enlarged");
+    expect(await one()).toMatchObject({ size: 1, sizeName: "", sizeOwn: null, res: { [def]: { v: 15 } } });
+
+    // the size picked meanwhile is the one it goes back to; the scene's file keeps that one
+    await gm.ack("token:update", { id, patch: { res: { [hp]: { v: 5, m: 30 }, [def]: { v: 15, m: null } } } });
+    await add("Giant shape");
+    await gm.ack("token:update", { id, patch: { size: 2, sizeName: "Large" } });
+    expect(await one()).toMatchObject({ size: 3, sizeName: "Huge", sizeOwn: { size: 2, sizeName: "Large" }, res: { [def]: { v: 13 } } });
+    const map = (await gm.ask("room:join", { session_id: t }, "map:list") as any).active, { scene } = await gm.ack("map:export", { map }) as any;
+    expect(scene.tokens[0]).toMatchObject({ size: 2, sizeName: "Large", res: { [def]: { v: 15 } } });
+    expect(scene.tokens[0].sizeOwn).toBeUndefined();
+    await off("Giant shape");
+    expect(await one()).toMatchObject({ size: 2, sizeName: "Large", sizeOwn: null, res: { [def]: { v: 14 } } });
+    await gm.ack("token:update", { id, patch: { size: 1 } });
+    await gm.ack("token:update", { id, patch: { res: { [hp]: { v: 5, m: 30 }, [def]: { v: 15, m: null } } } });
+    expect(await one()).toMatchObject({ size: 1, res: own.res });
+
+    // a turn that ends it, taken back: big again, lent once
+    await gm.ack("fight:set", { id, init: 10 });
+    await gm.ack("fight:next", { turn: null });
+    await add("Enlarged", 1);
+    expect(await one()).toMatchObject(large);
+    await gm.ack("fight:next", { turn: id });
+    if ((await one()).effects.length) await gm.ack("fight:next", { turn: id });
+    expect(await one()).toMatchObject({ size: 1, effects: [], res: { [def]: { v: 15 } } });
+    await gm.ack("fight:back", { turn: id });
+    expect(await one()).toMatchObject({ size: 2, sizeName: "Large", res: { [hp]: { m: 40 }, [def]: { v: 14 } }, sizeGave: { [hp]: 10, [def]: -1 } });
+    await off("Enlarged");
+    expect(await one()).toMatchObject({ size: 1, res: { [hp]: { m: 30 }, [def]: { v: 15 } } });
+  });
 });

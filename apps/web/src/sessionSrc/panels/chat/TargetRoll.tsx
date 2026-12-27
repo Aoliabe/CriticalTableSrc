@@ -17,9 +17,9 @@ import implodeIcon from "../../../../assets/implodeIcon.png";
 import { IconButton } from "../../../ui/IconButton";
 import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
-import { degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
+import { bonusText, degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
 import { selectedToken } from "../../engine/tokens/selection";
-import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, taggedBonus, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -62,7 +62,11 @@ export function TargetRoll({ at }: { at: Aim }) {
   const offered = useMemo(() => costsOf(plan).map(p => p.id), [plan]);
   const offer = (c: string | null | undefined) => (c ? offered.find(x => x.toLowerCase() === c.toLowerCase()) : undefined);
   // the lists pinned to the pop-up (System -> Actions), each picked or not; the action cast picks some. The turn list's pick is the turn cost.
-  const pinned = actionRules.lists.filter(l => l.pin), [picks, setPicks] = useState<Record<string, string>>(() => at.picks ?? {});
+  const pinned = actionRules.lists.filter(l => l.pin), [picks, setPicks] = useState<Record<string, string>>(() => {
+    // a maneuver named as an option of a pinned list ("Agarrar") picks it
+    const said = at.vs?.length ? at.label.split(": ").pop()!.trim().toLowerCase() : "", named = said ? pinned.flatMap(l => { const o = l.options.find(x => x.name.toLowerCase() === said); return o ? [[l.name, o.name]] : []; }) : [];
+    return { ...Object.fromEntries(named), ...at.picks };
+  });
   const turnPick = turns.list ? Object.entries(at.picks ?? {}).find(([l]) => l.toLowerCase() === turns.list.toLowerCase())?.[1] : undefined;
   // the action's turn cost comes first; else the one last used for this roll's name
   const [turnCost, setTurnCost] = useState<string>(() => offer(turnPick) ?? offer(at.setup?.turn) ?? offer(localStorage.getItem(costKey)) ?? offered[0] ?? "action");
@@ -71,6 +75,8 @@ export function TargetRoll({ at }: { at: Aim }) {
     if (turns.list && list.toLowerCase() === turns.list.toLowerCase() && offer(option)) setTurnCost(offer(option)!);
   };
   const pickedOptions = Object.values(picks).filter(Boolean);
+  /** What the roller's size adds to a roll of these names for this one only: its picks and tags, or those of the roll it answers. */
+  const forThis = (names: string[]) => taggedBonus(roller ?? "", names.filter(Boolean), [...pickedOptions, ...tagged, ...(at.answer?.tags ?? [])]);
   // only players' turns are counted: the master's monsters and NPCs aren't
   const counted = turns.mode !== "off" && !!roller && !runsTable(role);
   const costsTurn = counted && way !== "save";
@@ -140,7 +146,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   };
   useEffect(() => {
     // an opposed roll's answer: the one of its names with the best bonus on the sheet
-    const best = answeringVs ? [...saves].sort((a, b) => skillOf(checkOf(b)) - skillOf(checkOf(a)))[0] : undefined;
+    const best = answeringVs ? [...saves].sort((a, b) => skillOf(checkOf(b)) + forThis([b.label]).bonus - skillOf(checkOf(a)) - forThis([a.label]).bonus)[0] : undefined;
     const asked = best ?? (at.way === "save" && at.label ? saves.find(x => same(x.label, at.label)) : undefined);
     if (asked && !withSave) pickSave(asked.label);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once the roller's sheet is read
@@ -447,6 +453,10 @@ export function TargetRoll({ at }: { at: Aim }) {
     const n = resultOf(typed);
     return n === null ? came(typed) : <small className="target-roll-formula">{tr("chat.fixedResult", { n })}</small>;
   };
+  // what the roller's size adds to this test alone (System -> Lists, a "Modifies" column "only for"); the entries the action's test names count while it's theirs
+  const testNames = way === "save" ? luckNames : [...luckNames, ...(!withAttack && !fromSheet && roller === at.roller ? at.tests ?? [] : [])], sized = forThis(testNames);
+  const withSize = (dice: string, typed: string) => (resultOf(typed) === null ? withBonus(dice, sized.bonus) : dice);
+  const sizeNote = (typed: string) => !!sized.bonus && !!typed.trim() && resultOf(typed) === null && <small className="target-roll-formula">{bonusText(sized)}</small>;
   const withLuck = (typed: string) => (net ? sheetRoll(rolls, asCheck(typed), net) : asCheck(typed));
   const testHint = rolls.way === "total" ? tr("chat.fixedHint") : undefined;
   const luckRow = (dice: string) => mayLuck && (
@@ -475,12 +485,12 @@ export function TargetRoll({ at }: { at: Aim }) {
         localStorage.setItem(reactKey(at.label || withSave), reacts ? "1" : "0");
         if (reacts) await spendReaction(roller!);
       }
-      const b = await boost();
-      if (at.answer?.vs) await answerOpposed(at.answer.msg, at.answer.token, withBonus(withLuck(solve(test)), b.add), withSave);
-      else if (at.answer) await answerSave(at.answer.msg, at.answer.token, withBonus(withLuck(solve(test)), b.add));
+      const b = await boost(), dice = withSize(withBonus(withLuck(solve(test)), b.add), test);
+      if (at.answer?.vs) await answerOpposed(at.answer.msg, at.answer.token, dice, withSave);
+      else if (at.answer) await answerSave(at.answer.msg, at.answer.token, dice);
       else {
         const label = [told(at.label || withSave), ...b.names].filter(Boolean).join(" · ");
-        await say(`/r ${withBonus(withLuck(solve(test)), b.add)}${label ? ` ${label}` : ""}`, at.secret, undefined, true);
+        await say(`/r ${dice}${label ? ` ${label}` : ""}`, at.secret, undefined, true);
       }
       return close();
     }
@@ -491,7 +501,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     // a critical multiplies the other parts or not, as System -> Criticals says; those of effects have their own setting there
     const rest: (Part & { once?: true; only?: string[] })[] = [...own.map(p => (critMultipliesAll(criticals.effect) || (p.typed && criticals.extra) ? p : { ...p, once: true as const })), ...(head ? fxDamage : []).map(x => ({ kind: kindOf(x.type), dice: x.dice, ...(criticals.extra ? {} : { once: true as const }), ...(x.only ? { only: x.only } : {}) }))];
     const dice = head ? `${head.dice}${hurts ? bonusOf(adds.find(x => x.label === withDamage)) : ""}` : "";
-    const attacks = hurts && tested && (opposing || !noTest) && asCheck(solve(attack));
+    const attacks = hurts && tested && (opposing || !noTest) && withSize(asCheck(solve(attack)), attack);
     const dc = asksSave && saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, saving = asksSave && !opposing && saveName.trim() && Number.isFinite(dc);
     // the effects keep the action's DC, as it stands here
     const typed = saveDc.trim() ? Number(solve(saveDc.trim())) : NaN, keptDc = Number.isFinite(typed) ? Math.round(typed) : at.dc;
@@ -578,7 +588,7 @@ export function TargetRoll({ at }: { at: Aim }) {
               </select>
             )}
             <input className="session-input-text" aria-label={tr("chat.saveTest")} placeholder={example || tr("chat.saveTest")} value={test} maxLength={LIMITS.chatText} title={testHint} onChange={e => setTest(e.target.value)} />
-            {cameTest(test)}
+            {cameTest(test)}{sizeNote(test)}
           </div>
         )}
         {way === "save" && luckRow(test)}
@@ -603,7 +613,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         {way === "hurt" && tested && (
           <div className="target-roll-row target-roll-line">
             <input className="session-input-text" aria-label={tr("chat.attack.roll")} placeholder={example || tr("chat.attack.roll")} value={attack} maxLength={LIMITS.chatText} disabled={noTest && !opposing} title={testHint} onChange={e => setAttack(e.target.value)} />
-            {(opposing || !noTest) && cameTest(attack)}
+            {(opposing || !noTest) && <>{cameTest(attack)}{sizeNote(attack)}</>}
             {!opposing && <label className="gp-check target-roll-check"><input type="checkbox" checked={noTest} onChange={e => setNoTest(e.target.checked)} /> {tr("chat.noTest")}</label>}
           </div>
         )}

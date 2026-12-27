@@ -147,6 +147,10 @@ function Columns({ list, all, targets, set }: { list: ActionList; all: ActionLis
             <SavedInput className="session-input-text" list={targets} aria-label={t("gm.actions.column.to")} title={t("gm.actions.column.to.hint")} placeholder={t("gm.actions.column.to")}
                         value={c.to ?? ""} onSave={v => put(j, { ...c, to: v.trim() || undefined })} />
           )}
+          {c.kind === "mod" && (
+            <SavedInput className="session-input-text" list={`${targets}-for`} aria-label={t("gm.actions.column.for")} title={t("gm.actions.column.for.hint")} placeholder={t("gm.actions.column.for")}
+                        value={c.for ?? ""} onSave={v => put(j, { ...c, for: v.trim() || undefined })} />
+          )}
           <Remove onClick={() => drop(j)} />
         </span>
       ))}
@@ -192,6 +196,7 @@ function Lists({ lists, turnList, sizes, set }: { lists: ActionList[]; turnList:
     <fieldset className="actions-list actions-lists">
       <legend title={t("gm.actions.lists.hint")}>{t("gm.actions.lists")}</legend>
       {mods && <datalist id={targets}>{[...new Set([...resources.map(r => r.name), ...lists.map(l => l.name), ...rolls])].map(n => <option key={n} value={n} />)}</datalist>}
+      {mods && <datalist id={`${targets}-for`}>{[...new Set([...system.targets.tags, ...lists.filter(l => l.pin).flatMap(l => [l.name, ...l.options.map(o => o.name)])])].map(n => <option key={n} value={n} />)}</datalist>}
       {lists.map((l, i) => {
         const turns = !!turnList && same(l.name, turnList);
         const putTurn = (j: number, patch: Partial<OptionTurn>) => {

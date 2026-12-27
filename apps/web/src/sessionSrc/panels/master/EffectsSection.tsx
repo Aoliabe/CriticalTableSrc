@@ -1,7 +1,7 @@
 // EffectsSection.tsx — Game master panel → System → Effects: this table's effects, each a name and what it adds to or takes from
 // some of the rolls its sheets show. Kept with the table (and in its saved systems); an effects or system file can be brought in.
 import { useEffect, useId, useMemo, useState } from "react";
-import { type EffectMod, sidedRange, cleanSymbol, SYMBOL_MAX, cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
+import { type EffectMod, sidedRange, cleanSymbol, SYMBOL_MAX, cleanWords, EFFECT_WORDS, HOLDS, type Hold, RULE_LIMITS, cleanSystem, type TargetRule, DURATION, EFFECT_LIFE, TURN_DICE, EFFECT_RES, FORMULA, LIMITS, adds, cleanEffectLight, cleanEffectSize, tokenSizes, cleanEffectValue, isUntil, refText, valueText, type EffectRes, type EffectResWhen, type EffectValue, partOf, MAX_TURN_PARTS, cleanTurnChanges, countedParts, turnPlan, type TurnChange, type TurnPlan, withEffects, TABLE_EFFECTS, cleanParams, EFFECT_PARAMS, type TableEffect, EFFECT_TRIGGERS, EFFECT_WHEN, type EffectTrigger, type EffectWhen, cleanMath } from "@criticaltable/shared";
 import { newId, rollableNames, type Effect } from "../../../shared/effectsBook";
 import { rollSections } from "../../../shared/effectTargets";
 import { FindBox, nameHas } from "../../../ui/FindBox";
@@ -175,7 +175,7 @@ function Effects() {
               e.duration && lastsText(e.duration),
               e.mods.length > 0 && t("effects.changesRolls", { n: e.mods.length }),
               ...(e.res ?? []).map(r => t(r.when === "turn" ? "effects.resTurn" : "effects.resWhile", { value: signed(r.value), name: r.part === "max" ? t("effects.maxOf", { name: r.resource }) : r.resource }) + (r.type ? ` (${r.type})` : "")),
-              e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, ...(e.turn ?? []).map(turnText(plan)),
+              e.spent && t("effects.spentShort"), e.light && `${e.light.level === "dark" ? "🌑" : "💡"} ${t(e.light.level === "normal" ? "gm.normalLight" : e.light.level === "twilight" ? "gm.twilight" : "gm.darkness")} ${e.light.range}`, e.size !== undefined && `${t("effects.size")}: ${typeof e.size === "number" ? signed(e.size) : e.size}`, ...(e.turn ?? []).map(turnText(plan)),
               e.self && t("effects.selfShort", { name: e.self }),
               rules.some(r => same(r.name, e.name)) && t("effects.rulesShort", { n: rules.filter(r => same(r.name, e.name)).length }), e.group && t("effects.groupShort", { name: e.group }),
               e.includes?.length && t("effects.includesShort", { names: e.includes.join(", ") }), e.repeat && t("effects.repeatShort", { name: e.repeat }),
@@ -246,6 +246,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   // the light it gives its bearer, around them (a torch, a light spell)
   const [lightLevel, setLightLevel] = useState<"" | "normal" | "twilight" | "dark">(effect.light?.level ?? ""), [lightRange, setLightRange] = useState(String(effect.light?.range ?? ""));
   const [lightColor, setLightColor] = useState(effect.light?.color ?? "");
+  const [size, setSize] = useState(typeof effect.size === "number" ? signed(effect.size) : effect.size ?? "");      // a size's name, or steps
   // its "each turn" changes: at the end of its bearer's turn, or at the start
   const [start, setStart] = useState(!!effect.start), eachTurn = Object.values(res).some(r => r.when === "turn");
   // an effect it puts on its caster too (a trade-off)
@@ -331,13 +332,14 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const life = { ...(brings.length ? { includes: brings } : {}), ...(repeat.trim() && !same(repeat.trim(), name.trim()) ? { repeat: repeat.trim() } : {}),
       ...(dice ? { turnRoll: { dice, ...(ends !== undefined ? { ends } : {}) } } : {}), ...(miss.by || miss.at ? { miss } : {}) };
     const mark = cleanSymbol(symbol);
-    const { duration: _d, symbol: _sy, res: _r, spent: _p, self: _f, start: _t, turn: _u, light: _l, group: _g,
+    const { duration: _d, symbol: _sy, res: _r, spent: _p, self: _f, start: _t, turn: _u, light: _l, size: _sz, group: _g,
       includes: _i, repeat: _e, turnRoll: _n, miss: _m, params: _q, count: _k, step: _st, keep: _kp, on: _on, tags: _tg, immune: _im, ...rest } = effect;
     const given = cleanParams(params.split(",").map(x => { const [n, d] = x.split(":"), v = d?.trim() ?? "";
       // a number, or words ("Elemento: fogo"; several: "fogo / frio")
       return { name: n ?? "", ...(!v ? {} : Number.isFinite(Number(v)) ? { default: Number(v) } : { text: v.split("/").map(w => w.trim()).filter(Boolean).join(", ") }) }; }));
     const light = lightLevel ? cleanEffectLight({ level: lightLevel, range: Number(lightRange), color: lightColor }) : undefined;
     if (lightLevel && !light) return setWrong(t("effects.badLight"));
+    const sizeTo = cleanEffectSize(size);
     const counts = count && given.some(p => same(p.name, count)) ? count : "", by = Math.round(Number(step) || 1);
     // a saving throw's DC: a number or a formula; none is the DC of the action that put the effect on
     const noDc = trigs.find(x => x.save.trim() && x.dc.trim() && !cleanMath(x.dc));
@@ -348,7 +350,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     const counting = { ...(counts ? { count: counts, ...(by > 1 ? { step: by } : {}), ...(keep ? { keep: true } : {}) } : {}), ...(fires.length ? { on: fires } : {}) };
     onSave({ ...rest, name: name.trim(), mods, ...(mark ? { symbol: mark } : {}), ...(lasts ? { duration: lasts } : {}),
       ...(changes.length ? { res: changes } : {}), ...(shield ? { spent: true } : {}), ...(self.trim() ? { self: self.trim() } : {}),
-      ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}),
+      ...(start && changes.some(r => r.when === "turn") ? { start: true } : {}), ...(turned.length ? { turn: turned } : {}), ...(light ? { light } : {}), ...(sizeTo !== undefined ? { size: sizeTo } : {}),
       ...(group.trim() ? { group: group.trim() } : {}), ...(given.length ? { params: given } : {}), ...life, ...counting,
       ...(called.length ? { tags: called } : {}), ...(keepsOff.length ? { immune: keepsOff } : {}) }, rules);
   };
@@ -403,6 +405,9 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
           </label>
           {lightColor && <input type="color" className="scene-light-color" aria-label={t("scene.lightColor")} title={t("scene.lightColor")} value={lightColor} onChange={e => setLightColor(e.target.value)} />}
         </>}
+        <input className="session-input-text" list="effect-sizes" maxLength={LIMITS.effectName} placeholder={t("effects.size")} aria-label={t("effects.size")}
+               title={t("effects.sizeHint")} value={size} onChange={e => setSize(e.target.value)} />
+        <datalist id="effect-sizes">{["+1", "-1", ...(tokenSizes(system.actions) ?? []).map(s => s.name)].map(n => <option key={n} value={n} />)}</datalist>
       </div>
       <div className="effect-life">
         <input className="session-input-text" maxLength={(LIMITS.effectName + 2) * EFFECT_LIFE.includes} placeholder={t("effects.includes")} aria-label={t("effects.includes")}

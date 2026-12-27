@@ -1,5 +1,5 @@
 // tokens.rules.ts — what a token's fields may hold, whatever came in.
-import { ACTION_RULES, LIMITS, clampNumber, cleanCrop, lendSize, sizeNamed, type ActionRules, type Point, type Resource, type Token, type TokenPatch } from "@criticaltable/shared";
+import { ACTION_RULES, LIMITS, clampNumber, cleanCrop, lendSize, sizeNamed, sizedBy, type ActionRules, type Point, type TableEffect, type Resource, type Token, type TokenPatch } from "@criticaltable/shared";
 import { oneLine } from "../../core/clean";
 
 const FAR = 100_000;
@@ -44,8 +44,17 @@ export function sized(t: Token, actions: ActionRules, all: Resource[]) {
 /**
  * What a change does to a token's size, put into `changes`: another size gives back what the one before lent and lends its own; a
  * plain number of squares takes the name off; a resource that was empty and isn't now is lent what its size gives it.
+ * While effects (`book`) move its size, what's picked is the one it goes back to, and they move that one.
  */
-export function resized(t: Token, changes: TokenPatch, actions: ActionRules, all: Resource[]) {
+export function resized(t: Token, changes: TokenPatch, actions: ActionRules, all: Resource[], book: TableEffect[]) {
+  if (t.sizeOwn && (changes.sizeName !== undefined || changes.size !== undefined)) {
+    const { size: cells, sizeName: name, ...rest } = changes, size = sizeNamed(actions, name);
+    delete changes.size;
+    delete changes.sizeName;
+    const own = { size: size?.cells ?? cells ?? t.sizeOwn.size, sizeName: size?.name ?? "" };
+    Object.assign(changes, { sizeOwn: own }, sizedBy(t, { ...rest, sizeOwn: own }, actions, book, all));
+    return;
+  }
   const was = t.sizeName ?? "", res = changes.res ?? t.res;
   if (changes.sizeName !== undefined || (was && changes.size !== undefined && changes.size !== t.size)) {
     const size = sizeNamed(actions, changes.sizeName);

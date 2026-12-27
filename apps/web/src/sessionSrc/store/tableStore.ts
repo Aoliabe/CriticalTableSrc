@@ -328,8 +328,10 @@ export type Aim = {
   cast?: string;
   /** an opposed roll (a maneuver): the sheet rolls its targets roll against the test (Luta, Atletismo) */
   vs?: string[];
-  /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it */
-  answer?: { msg: number; token: string; vs?: string[] };
+  /** a save the targets roll (System -> Rolls): the roll waiting for it, and the token saving; `vs`: an opposed roll's names, to answer it; `tags`: that roll's */
+  answer?: { msg: number; token: string; vs?: string[]; tags?: string[] };
+  /** the sheet rolls its test is made with (Luta), named by its formula */
+  tests?: string[];
   /** the numbers of the action it comes from (its fields: Bônus 2): the effects it puts on read them first (%Bônus) */
   given?: Record<string, number>;
   /** its fields of words (Elemento: "fogo"): the effects' parameters of words read them first (%Elemento) */

@@ -1166,6 +1166,8 @@ gm.actions.column.effects,Effects left,Efeitos que ficam
 gm.actions.column.mod,Modifies,Modifica
 gm.actions.column.to,What it modifies,O que modifica
 gm.actions.column.to.hint,"For token sizes: a sheet roll, a resource, or a list (each of its options)","Para tamanhos de token: uma rolagem da ficha, um recurso ou uma lista (cada opção dela)"
+gm.actions.column.for,Only for,Só para
+gm.actions.column.for.hint,"Optional: an attack tag, a pinned list or one of its options","Opcional: uma etiqueta de ataque, uma lista fixada ou uma opção dela"
 gm.actions.effects.none,None,Nenhum
 gm.actions.effects.all,All,Todos
 gm.actions.effects.half,"All, half the turns","Todos, metade dos turnos"
@@ -2717,6 +2719,9 @@ effects.lightHint,"Light, twilight or darkness: around whoever bears it, or in t
 effects.noLight,No light,Sem luz
 effects.lightRange,Light reach,Alcance da luz
 effects.badLight,"Give the light a reach.","Dê um alcance à luz."
+effects.size,Size,Tamanho
+effects.sizeHint,"Its bearer's size while it lasts: a size's name, or steps (+1, -1)","O tamanho de quem o tem enquanto dura: o nome de um tamanho, ou passos (+1, -1)"
+token.sizeMoved,"Moved by an effect. Its own: {size}","Mudado por um efeito. O próprio: {size}"
 table.uvttLights,"{n} lights came with the map.","{n} luzes vieram com o mapa."
 front.tryNow,Try it now,Experimente agora
 front.guestName,Guest,Visitante

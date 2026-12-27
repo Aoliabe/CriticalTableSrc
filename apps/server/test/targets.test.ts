@@ -970,13 +970,16 @@ describe("what a caster keeps going (System -> Effects \"Held by the caster\")",
   });
 
   it("one more ends the oldest, or is refused, by the table's rules", async () => {
-    const { orc, nor, cast, on } = await holding();
+    const { gm, res, orc, nor, cast, on } = await holding();
     await cast("Blessed", "Concentration", [orc.id]);
     expect(await cast("Slowed", "Concentration", [orc.id])).toEqual({ ok: true });
     expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed"], ["Slowed"]]);
     expect(await cast("Blessed", "Sustained", [orc.id])).toEqual({ ok: true });                    // another hold: both stay
     expect(await cast("Marked", "Sustained", [orc.id])).toMatchObject({ ok: false, error: expect.stringContaining("already has Sustained") });
     expect([await on(nor.id), await on(orc.id)]).toEqual([["⟳ Slowed", "⟳ Blessed"], ["Slowed", "Blessed"]]);
+    // the master has no limits
+    expect(await gm.ack("chat:target", { way: "heal", dice: "", noDamage: true, label: "Marked", targets: [orc.id], resources: [res], effects: [{ name: "Marked", turns: null }], roller: nor.id, hold: "Sustained" })).toEqual({ ok: true });
+    expect(await on(nor.id)).toEqual(["⟳ Slowed", "⟳ Blessed", "⟳ Marked"]);
   });
 
   it("two at once where the table lets it, with no turns or costs", async () => {

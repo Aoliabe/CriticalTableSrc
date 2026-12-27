@@ -104,7 +104,7 @@ describe("resources", () => {
     const save = (p: Person, resources: unknown) => p.ack("resources:save", { session_id: t, resources });
     const one = (name: string) => ({ id: null, name, color: "#000000", kind: "bar" });
     expect(await save(player!, [one("A")])).toMatchObject({ ok: false });
-    for (const bad of [[], "x", [one("")], [one("A"), one("a")], Array.from({ length: 20 }, (_, i) => one("R" + i))])
+    for (const bad of [[], "x", [one("")], [one("A"), one("a")], Array.from({ length: 51 }, (_, i) => one("R" + i))])
       expect(await save(owner, bad)).toMatchObject({ ok: false });
     expect(await list(owner, t)).toMatchObject([{ name: "HP" }]);
   });

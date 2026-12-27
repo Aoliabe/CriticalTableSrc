@@ -109,7 +109,8 @@ export function NameField({ token: t, editable, change, prefix, autoFocus }: Fie
                                  value={t.name} onSave={v => change({ name: v.trim() })} /></label>;
 }
 export function SizeField({ token: t, editable, change, prefix }: FieldsProps) {
-  return <label>{prefix === "tv" ? tr("token.sizeGrid") : tr("common.size")} <SizeSelect className={`${prefix}-size`} disabled={!editable} size={t.size} name={t.sizeName} onPick={change} /></label>;
+  const own = t.sizeOwn && (t.sizeOwn.sizeName || `${t.sizeOwn.size}×${t.sizeOwn.size}`);
+  return <label title={own ? tr("token.sizeMoved", { size: own }) : undefined}>{prefix === "tv" ? tr("token.sizeGrid") : tr("common.size")} <SizeSelect className={`${prefix}-size`} disabled={!editable} size={t.size} name={t.sizeName} onPick={change} /></label>;
 }
 export function NotesField({ token: t, editable, change, prefix }: FieldsProps) {
   return <label>{tr("sessions.notes")} <SavedTextarea className={`session-input-text ${prefix}-notes`} rows={prefix === "tv" ? 4 : 3} maxLength={LIMITS.tokenNotes}

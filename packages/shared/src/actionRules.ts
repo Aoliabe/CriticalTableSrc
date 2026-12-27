@@ -56,14 +56,15 @@ export type ActionOption = { name: string; value?: number; turn?: OptionTurn; ce
  * dice too) is read in formulas as %{Field:Column}: the column of the option the field picked ("%{Tamanho:Dano}"). `list`: one
  * of another list's options (`list` names it). An outcomes list is one with a `damage` column (what's left of the damage on a
  * success: "%Dano/2", any name not a resource being the damage) or an `effects` one (which of the attack's effects stay).
- * `mod` (Modifies): a whole number the token sizes' list adds to `to`, a sheet roll, a resource or a list (sizes.ts).
+ * `mod` (Modifies): a whole number the token sizes' list adds to `to`, a sheet roll, a resource or a list (sizes.ts);
+ * `for`: only on rolls with that attack tag or that pick of a pinned list (a list's name: any of its options).
  */
 export const COLUMN_KINDS = ["number", "text", "list", "save", "outcome", "damage", "effects", "mod"] as const;
 export type ColumnKind = (typeof COLUMN_KINDS)[number];
 export const OUTCOMES = ["none", "half", "partial"] as const;
 /** Which of the attack's effects stay on a success: none, all, half their turns (the table's rule when not said). */
 export const OUTCOME_EFFECTS = ["none", "all", "half"] as const;
-export type ListColumn = { name: string; kind: ColumnKind; list?: string; to?: string };
+export type ListColumn = { name: string; kind: ColumnKind; list?: string; to?: string; for?: string };
 /** A resistance's success, as an outcomes list's option says it. */
 export type SaveOutcome = { name: string; left?: string; effects?: (typeof OUTCOME_EFFECTS)[number] };
 /** The lists whose options are outcomes: with a damage or an effects column. */
@@ -212,7 +213,7 @@ export function cleanActionRules(raw: unknown): ActionRules {
   const lists = named<ActionList>(old ?? r.lists, ACTION_RULES.lists, (x, name) => {
     const columns = named<ListColumn>(x.columns, ACTION_RULES.columns, (c, cname) => {
       const kind: ColumnKind = COLUMN_KINDS.includes(c.kind) ? c.kind : "number", list = word(c.list);
-      if (kind === "mod") { const to = word(c.to, ACTION_RULES.label); return { name: cname, kind, ...(to ? { to } : {}) }; }
+      if (kind === "mod") { const to = word(c.to, ACTION_RULES.label), only = word(c.for, ACTION_RULES.label); return { name: cname, kind, ...(to ? { to } : {}), ...(only ? { for: only } : {}) }; }
       return kind === "list" ? { name: cname, kind, ...(list ? { list } : {}) } : { name: cname, kind };
     })
       .filter(c => !c.name.includes(":"));

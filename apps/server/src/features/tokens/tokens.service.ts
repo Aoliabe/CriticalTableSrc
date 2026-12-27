@@ -1,7 +1,7 @@
 // tokens.service.ts — tokens on the table. They live in the session's scene; images travel by their SHA-256.
 import crypto from "crypto";
 import {
-  LIMITS, canAddTokens, canEditToken, canHide, canManageVision, canShareSheets, cleanCrop, cleanGrid, cleanVision, crosses, movesStoppedBy, identityOf, isHpView, isTokenKind, kindOf, personKey, plays, runsTable, seesHidden,
+  LIMITS, canAddTokens, canEditToken, canHide, canManageVision, canShareSheets, cleanCrop, cleanGrid, cleanVision, crosses, movesStoppedBy, identityOf, isHpView, isTokenKind, kindOf, personKey, playEffects, plays, runsTable, seesHidden,
   type AssetMeta, type Identity, type Point, type Resource, type Token, type TokenPatch, type TurnUse,
 } from "@criticaltable/shared";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -149,8 +149,10 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
           throw forbidden("You can only link your own characters");
         changes.character = asked.character;
       }
-      if (changes.sizeName !== undefined || (t.sizeName && (changes.res || changes.size !== undefined)))
-        resized(t, changes, (await scenes.table(seat.sessionId)).system.actions, await resources(seat.sessionId));
+      if (changes.sizeName !== undefined || ((t.sizeName || t.sizeOwn) && (changes.res || changes.size !== undefined))) {
+        const { system } = await scenes.table(seat.sessionId);
+        resized(t, changes, system.actions, await resources(seat.sessionId), playEffects(system));
+      }
       // a monster's own character isn't lost when it's unlinked, or when the token becomes a player character's
       const stood = t.character;
       Object.assign(t, changes);

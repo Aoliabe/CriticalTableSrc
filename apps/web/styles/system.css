@@ -248,6 +248,7 @@
 .effect-light { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .effect-light .select-dropdown { flex: 1 1 8em; min-width: 0; }
 .effect-light input { width: 5em; flex: 0 0 5em; }
+.effect-light input[list] { flex: 1 1 8em; min-width: 0; }
 
 /* System -> Actions (ActionsSection.tsx): the game's action words and the action builder */
 .actions-list { display: flex; flex-direction: column; gap: 6px; border: 1px solid #444; border-radius: 6px; padding: 8px; }

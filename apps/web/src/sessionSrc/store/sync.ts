@@ -128,10 +128,10 @@ export function syncTable() {
     // a roll waiting for its targets' saves (System -> Rolls): the save pop-up opens for a token of yours, filled in
     const t = m.result?.targeted, save = t?.effects?.find(e => e.save)?.save, s = get();
     const asked = t?.save && !runsTable(s.role) && !s.aiming ? t.save.ask.find(id => s.tokens[id]?.owner === myKey) : undefined;
-    if (asked && t?.save) return aim({ way: "save", dice: "", label: t.save.name, secret: false, roller: asked, answer: { msg: m.id, token: asked } });
+    if (asked && t?.save) return aim({ way: "save", dice: "", label: t.save.name, secret: false, roller: asked, answer: { msg: m.id, token: asked, tags: t.tags } });
     // an opposed roll (a maneuver) asked of a token of yours: its pop-up opens, with the names it may be rolled with
     const opposed = t?.vs && !runsTable(s.role) && !s.aiming ? t.vs.ask.find(id => s.tokens[id]?.owner === myKey) : undefined;
-    if (opposed && t?.vs) return aim({ way: "save", dice: "", label: m.result!.label || t.vs.names.join(", "), secret: false, roller: opposed, answer: { msg: m.id, token: opposed, vs: t.vs.names } });
+    if (opposed && t?.vs) return aim({ way: "save", dice: "", label: m.result!.label || t.vs.names.join(", "), secret: false, roller: opposed, answer: { msg: m.id, token: opposed, vs: t.vs.names, tags: t.tags } });
     // an effect with a saving throw landed on a token of yours: the save pop-up opens for it
     const mine = save && !runsTable(s.role) && !s.aiming ? t!.hits.find(h => h.outcome !== "miss" && !h.saved && s.tokens[h.token]?.owner === myKey && effectsOn(t!.effects!, h.outcome === "crit").some(e => e.save)) : undefined;
     if (mine && save) aim({ way: "save", dice: "", label: save, secret: false, roller: mine.token });

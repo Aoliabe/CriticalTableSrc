@@ -330,6 +330,11 @@ export function attackWith(r: Rollable, token: string): Rollable {
   const { on, book } = changing(token);
   return { ...rollable, roll: asAttack(rollable.roll, r.label, on, book, tEvery("effects.attackRolls")) };
 }
+/** What the token's size adds to a roll that goes by these names, only for these tags and picks ("Manobra": Agarrar). */
+export function taggedBonus(token: string, names: string[], tags: string[]): Bonus {
+  const { on, book } = changing(token);
+  return effectBonus(on, book, names, tags);
+}
 const NO_LUCK: RollLuck = { better: 0, worse: 0, from: [] };
 /** What the effects on a token make better or worse of its roll that goes by these names; nothing where the table has no advantage. */
 export function rollerLuck(token: string, names: string[]): RollLuck {

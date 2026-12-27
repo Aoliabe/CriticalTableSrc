@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, effectsOn, formulasText, hitAmount, runsTable, worstOf, type Die, type Goal, type Roll, type RolledDice, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
-import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, taggedBonus, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
-import { degreeText } from "../../../shared/effectMods";
+import { degreeText, withBonus } from "../../../shared/effectMods";
 import { toast } from "../../../shared/notice";
 import { aim, mayEdit, ownResources, table } from "../../store/tableStore";
 import { serverText, t as tr } from "../../../i18n/i18n";
@@ -36,15 +36,17 @@ function goalOf({ expression, total }: { expression: string; total: number }): G
   return g ? { ...g, ...(g.op === ">=" ? { each: true as const } : {}), passed: g.op === ">=" ? total > 0 : total <= g.value } : undefined;
 }
 
-/** A token's save by its name, from its sheet: the table's dice and the save's modifier (with its effects); without it, the dice alone. */
-async function saveDice(token: string, name: string, rolls: Rolls): Promise<string> {
+/** A token's save by its name, from its sheet: the table's dice and the save's modifier (with its effects, and what its size adds against
+ *  a roll with these `tags`); without it, the dice alone. */
+async function saveDice(token: string, name: string, rolls: Rolls, tags: string[] = []): Promise<string> {
   const { rollables, numberOf } = await sheetOfToken(token).catch(() => ({ rollables: [], numberOf: () => undefined }));
   const same = (a: string, b: string) => a.trim().normalize("NFC").toLowerCase() === b.trim().normalize("NFC").toLowerCase();
   const called = rollables.filter(x => x.roll && x.kind !== "damage" && (same(x.label, name) || x.aka?.some(a => same(a, name))));
   const r = called.find(x => x.kind !== "attack") ?? called[0];              // the skill, not an attack of its name
-  if (!r) return checkRoll(rolls, numberOf(name) ?? 0, netLuck(rolls, rollerLuck(token, [name])));
+  const more = taggedBonus(token, [r?.label ?? name], tags).bonus;
+  if (!r) return checkRoll(rolls, (numberOf(name) ?? 0) + more, netLuck(rolls, rollerLuck(token, [name])));
   const w = withEffects(r, token);
-  return testOf(rolls, w.rollable.roll, netLuck(rolls, w.luck));
+  return withBonus(testOf(rolls, w.rollable.roll, netLuck(rolls, w.luck)), more);
 }
 
 /** What a reaction says: "Durão (2 PM): halves the damage". */
@@ -145,7 +147,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   const asked = t.save, rolls = useTable(s => s.system.rolls), nameOf = (tk: string) => t.hits.find(h => h.token === tk)?.name ?? "Token";
   const rollAll = async () => {
     for (const tk of asked?.ask ?? []) {
-      try { await answerSave(id, tk, await saveDice(tk, asked!.name, rolls)); }
+      try { await answerSave(id, tk, await saveDice(tk, asked!.name, rolls, t.tags)); }
       catch (err) { toast(`${nameOf(tk)}: ${(err as Error).message}`, "err"); }
     }
   };
@@ -154,7 +156,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
   const opposeAll = async () => {
     for (const tk of vs?.ask ?? []) {
       try {
-        const tries = await Promise.all(vs!.names.map(async name => ({ name, dice: await saveDice(tk, name, rolls) })));
+        const tries = await Promise.all(vs!.names.map(async name => ({ name, dice: await saveDice(tk, name, rolls, t.tags) })));
         const best = tries.reduce((a, b) => (skillOf(b.dice) > skillOf(a.dice) ? b : a));
         await answerOpposed(id, tk, best.dice, best.name);
       } catch (err) { toast(`${nameOf(tk)}: ${(err as Error).message}`, "err"); }
@@ -166,7 +168,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
     const on = tokens[h.token], r = on && ownResources(on).find(x => x.name.toLowerCase() === name.toLowerCase()), v = r && on.res?.[String(r.id)];
     return v ? v.v ?? v.m : null;
   });
-  const answerVs = (tk: string) => aim({ way: "save", dice: "", label: vs!.names.join(", "), secret: false, roller: tk, answer: { msg: id, token: tk, vs: vs!.names } });
+  const answerVs = (tk: string) => aim({ way: "save", dice: "", label: vs!.names.join(", "), secret: false, roller: tk, answer: { msg: id, token: tk, vs: vs!.names, tags: t.tags } });
   return (
     <div className={t.applied ? "chat-hits" : "chat-hits waiting"}>
       {t.second && <p className="chat-hits-attack">{t.element || tr("chat.element")}: {t.second.expression} = <strong>{Math.max(0, t.second.total)}</strong></p>}
@@ -201,7 +203,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {vs && runs && vs.ask.length > 1 && <button type="button" className="grey-button chat-hits-apply" onClick={() => void opposeAll()}>{tr("chat.rollAllOpposed")}</button>}
       {asked && <p className="chat-hits-attack">{tr("chat.saveAsked", { save: asked.name, dc: asked.dc })}{asked.ask.length > 0 && ` · ${tr("chat.saveWaiting", { names: asked.ask.map(nameOf).join(", ") })}`}</p>}
       {asked && asked.ask.filter(tk => tokens[tk] && mayEdit(tokens[tk]!)).map(tk => (
-        <button key={tk} type="button" className="grey-button chat-hits-apply" onClick={() => aim({ way: "save", dice: "", label: asked.name, secret: false, roller: tk, answer: { msg: id, token: tk } })}>{tr("chat.rollSave", { name: nameOf(tk), save: asked.name })}</button>
+        <button key={tk} type="button" className="grey-button chat-hits-apply" onClick={() => aim({ way: "save", dice: "", label: asked.name, secret: false, roller: tk, answer: { msg: id, token: tk, tags: t.tags } })}>{tr("chat.rollSave", { name: nameOf(tk), save: asked.name })}</button>
       ))}
       {asked && runs && asked.ask.length > 1 && <button type="button" className="grey-button chat-hits-apply" onClick={() => void rollAll()}>{tr("chat.rollAllSaves")}</button>}
       {(asked || save_) && !t.void && [...new Set(t.hits.filter(h => h.outcome !== "miss").map(h => h.token))].map(tk => {

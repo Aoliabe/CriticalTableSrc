@@ -77,6 +77,8 @@ describe("an action's uses", () => {
     expect(await uses()).toEqual([["◷ Rage", 1]]);
     expect(await ann.ack("effect:use", { id: nor.id, name: "Rage", n: 2, per: "round" })).toEqual({ ok: true });
     expect(await ann.ack("effect:use", { id: nor.id, name: "Rage", n: 2, per: "round" })).toMatchObject({ ok: false });
+    expect(await gm.ack("effect:use", { id: nor.id, name: "Rage", n: 2, per: "round" })).toEqual({ ok: true });                // the master has no limit
+    expect(await uses()).toEqual([["◷ Rage", 0]]);
     expect(await ann.ack("effect:use", { id: orc.id, name: "Rage", n: 2, per: "round" })).toMatchObject({ ok: false });   // not hers
     expect(await gm.ack("fight:set", { id: nor.id, init: 10 })).toEqual({ ok: true });
     expect(await gm.ack("fight:next", { turn: null })).toEqual({ ok: true });

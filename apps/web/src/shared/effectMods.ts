@@ -58,9 +58,10 @@ function grouped(changes: { group?: string; key: string; value: EffectValue }[])
 /**
  * `names`: every name the roll goes by (a damage roll's is said differently in each language). Each effect counts once,
  * however often it's on the token; of effects in one group (System -> Effects), only the biggest bonus and penalty.
+ * `tags`: instead, what counts only on rolls with one of them (a size's "only for"), each once however many names it changes.
  */
-export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], names: string[]): Bonus {
-  const these = new Set(names.map(n => n.trim().toLowerCase()));
+export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts }[], made: TableEffect[], names: string[], tags?: string[]): Bonus {
+  const these = new Set(names.map(n => n.trim().toLowerCase())), tagged = tags && new Set(tags.map(n => n.trim().toLowerCase()));
   const book = new Map(made.map(e => [e.name.toLowerCase(), e]));
   const seen = new Set<string>(), all: { e: TableEffect; group?: string; key: string; value: EffectValue }[] = [];
   for (const { name, vars, texts } of onToken) {
@@ -68,7 +69,17 @@ export function effectBonus(onToken: { name: string; vars?: Vars; texts?: Texts 
     if (!e || seen.has(key)) continue;
     seen.add(key);
     // a formula ("+%CHA"): with the values of whoever put it on, as they were then
-    for (const m of e.mods) if (!m.type && !m.set && !m.luck && these.has(m.rollable.trim().toLowerCase())) all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
+    const limits = new Set<string>();
+    for (const m of e.mods) {
+      if (m.type || m.set || m.luck || !these.has(m.rollable.trim().toLowerCase())) continue;
+      if (!tagged !== !m.only) continue;
+      if (tagged) {
+        const k = m.only!.join("|").toLowerCase();
+        if (limits.has(k) || !m.only!.some(x => tagged.has(x.trim().toLowerCase()))) continue;
+        limits.add(k);
+      }
+      all.push({ e, group: e.group, key: "", value: resolveValue(m.value, vars) });
+    }
   }
   const keep = grouped(all), counted = all.filter((_, i) => keep(i));
   const from: Bonus["from"] = [], dice: string[] = [];
@@ -186,7 +197,7 @@ export function sheetFx(onToken: { name: string; vars?: Vars; texts?: Texts; gav
     if (!e || seen.has(key)) continue;
     seen.add(key);
     for (const m of e.mods) {
-      if (m.luck) continue;                                                    // better or worse is the roll's, not a number
+      if (m.luck || m.only) continue;                                          // better or worse is the roll's, not a number; some rolls only: not the sheet's
       const v = resolveValue(m.value, vars), ref = m.rollable.trim().toLowerCase();
       if (m.set) { if (typeof v === "number") sets.push({ ref: m.rollable, part: "value", name: e.name, n: v, set: true }); continue; }
       if (!m.type && typeof v === "number" && v && !skipped.has(ref)) mods.push({ ref: m.rollable, name: e.name, group: e.group, key: ref, value: v });

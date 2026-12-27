@@ -576,6 +576,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     };
     for (const step of e.action?.steps ?? []) {
       delete step.notes;
+      delete step.tests;
       const notes = e.action ? [step.dice, step.hit, step.extra, step.formula, step.hitFormula, step.extraFormula].flatMap(f => f ? formulaNotes(f, e.action!) : []) : [];
       if (notes.length) step.notes = [...new Set(notes)];
       if (!step.formula && !step.hitFormula && !step.extraFormula) continue;
@@ -595,6 +596,8 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     for (const step of e.action?.steps ?? []) {
       delete step.fx;
+      const rolled = rolledWith.get(step);
+      if (rolled?.size) step.tests = [...rolled].map(x => x.label);
       if (!every.length || step.do !== "atk" || !step.hit || step.vs) continue;
       const adding = (on: "hit" | "damage") => {
         const mine = every.filter(f => f.every === on), dice = mine.flatMap(f => f.text ?? []);

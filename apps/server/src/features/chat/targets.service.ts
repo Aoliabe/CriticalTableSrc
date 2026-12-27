@@ -9,6 +9,7 @@ import {
   bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, effectsLeft, effectsOn, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
   act, escapes, triggerDc, type TriggerAsk, attackFor, bonusOf, luckAt, lucky, netLuck, readRoll, type AttackRoll, type Lucks,
+  sizedBy,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -256,6 +257,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
   /** `sheet`: what of it goes into the token's character sheet too. */
   async function change(sessionId: string, scene: Scene, t: Token, patch: TokenPatch, sheet?: SheetChange) {
     const relight = patch.effects ? await sight.lit(sessionId, scene, t, patch.effects) : null;      // a torch came or went
+    if (patch.effects) { const { system } = await scenes.table(sessionId); Object.assign(patch, sizedBy(t, patch, system.actions, playEffects(system), await resources(sessionId))); }
     Object.assign(t, patch);
     scenes.saveSoon(sessionId, scene);
     await views.tell(sessionId, scene.id, t, patch, sheet, sheet ? await resources(sessionId) : []);
@@ -658,14 +660,14 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // the effects it ends on its targets, by name or tag
       const remove = cleanWords(raw.remove, LIMITS.effectName);
       if (remove.length && !canAddEffects(seat.role)) throw forbidden("You can't do that at this table");
-      // kept going by the roller (concentration, sustained): one more than the table lets it is refused, or ends the oldest
+      // kept going by the roller (concentration, sustained): one more than the table lets it is refused (not to whoever runs it), or ends the oldest
       // (a cast's hold needs neither: concentration on a spell that only does damage)
       const hold = mayPay && (effects.length || area || CAST_ID.test(textOf(raw.cast))) ? holdNamed((await scenes.table(seat.sessionId)).system.holds, textOf(raw.hold)) : undefined;
       // a step of a cast: its effects are kept going with the other steps'
       const castId = CAST_ID.test(textOf(raw.cast)) && mayPay ? textOf(raw.cast) : undefined, going = castId ? roller!.effects?.find(e => e.id === castId && e.hold !== undefined) : undefined;
       const joins = !!going && (effects.length > 0 || !!area || !!hold) && going.hold!.toLowerCase() === (hold?.name ?? "").toLowerCase();
       const cast = joins || (castId && !(await scenes.table(seat.sessionId)).maps.some(m => [...m.tokens.values()].some(t => t.effects?.some(e => e.id === castId)))) ? castId : undefined;
-      if (!joins && hold?.max && hold.over === "refuse") {
+      if (!joins && hold?.max && hold.over === "refuse" && !runsTable(seat.role)) {
         const had = (roller!.effects ?? []).filter(e => e.hold?.toLowerCase() === hold.name.toLowerCase());
         if (had.length >= hold.max) throw invalid(`${nameOfToken(roller!)} already has ${hold.name}: ${had.map(e => e.name).join(", ")}. End it first`);
       }
@@ -679,8 +681,9 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       if (vs.length && !attackText) throw invalid("An opposed roll needs a test to roll");
       const { defense, first } = attackText && !vs.length ? defensesOf(rules, all, raw.defense, attackText) : { defense: undefined, first: undefined };
       // rolled and shown even with no defense to beat: everyone sees its dice
-      // attack tags (melee, magic…): each one the master named, once; and the picks of the lists pinned to the pop-up (System -> Actions)
-      const tags = noDamage ? [] : [...rules.tags, ...pinnedPicks(system.actions).filter(x => !rules.tags.some(y => y.toLowerCase() === x.toLowerCase()))].filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
+      // attack tags (melee, magic…): each one the master named, once; and the picks of the lists pinned to the pop-up (System -> Actions);
+      // an opposed roll keeps them with no damage too: a size may count for those rolls alone
+      const tags = noDamage && !vs.length ? [] : [...rules.tags, ...pinnedPicks(system.actions).filter(x => !rules.tags.some(y => y.toLowerCase() === x.toLowerCase()))].filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
       // better or worse (System -> Rolls): what of the roller's makes it so, and each target's own effects; the same dice for all of them
       const luck = luckAsked(raw.luck), mayLuck = !!attackText && lucky(system.rolls, attackText, 1) !== null;
       const netOf = (t?: Token) => (mayLuck ? netLuck(system.rolls, luck, t && !vs.length ? luckAt(working(t.effects, t.id, scene.drawings), system.effects, tags, roller?.id) : undefined) : 0), net = netOf(tokens[0]);

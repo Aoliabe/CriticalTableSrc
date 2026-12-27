@@ -234,7 +234,8 @@ export function createMapService({ scenes, access, live, sight, fight, fog, reso
     async exportScene(from: Seat | null, id: unknown): Promise<SceneFile> {
       const { sessionId } = runner(from), m = await mapOf(sessionId, id), all = await resources(sessionId), tokens: SceneFile["tokens"] = [];
       for (const x of m.tokens.values()) if (!(await isPlayers(sessionId, x))) {
-        const { id: _id, owner: _o, character: _c, fogged: _f, effects: _e, sizeGave, sizeTook, ...rest } = structuredClone(x);
+        const { id: _id, owner: _o, character: _c, fogged: _f, effects: _e, sizeGave, sizeTook, sizeOwn, ...rest } = structuredClone(x);
+        if (sizeOwn) Object.assign(rest, sizeOwn);                 // its effects stay here, and the size they gave it
         tokens.push(sizeGave ? { ...rest, res: sizeBack(rest.res, { sizeGave, sizeTook }, all) } : rest);      // its size lends them again where it's read
       }
       return {

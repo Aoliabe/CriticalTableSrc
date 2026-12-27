@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanActionRules, lendSize, sizeEffect, sizeLent, sizeNamed, tokenSizes, type Resource } from "@criticaltable/shared";
+import { cleanActionRules, cleanEffectOptions, lendSize, sizedBy, sizeEffect, sizeLent, sizeNamed, tokenSizes, type Resource } from "@criticaltable/shared";
+import { effectBonus } from "../src/shared/effectMods";
 
 // a system's own sizes: squares, and what each changes in rolls, resources and every option of a list
 const all = [{ id: 1, name: "Defesa", kind: "value" }, { id: 2, name: "PV", kind: "bar" }] as unknown as Resource[];
@@ -28,6 +29,37 @@ describe("the system's sizes", () => {
     expect(sizeEffect(rules, "Colossal", all)?.mods).toEqual([{ rollable: "Atletismo", value: 3 }]);      // Furtividade's own 0
     expect(sizeEffect(rules, "Médio", all)).toBeUndefined();
     expect(sizeEffect(rules, undefined, all)).toBeUndefined();
+  });
+
+  it("may count only for some rolls: an attack tag, or a pinned list's options", () => {
+    const some = cleanActionRules({ sizes: "Tamanho", lists: [
+      { name: "Tamanho", columns: [{ name: "Man", kind: "mod", to: "Teste", for: "Manobra" }, { name: "Longe", kind: "mod", to: "Luta", for: "Ranged" }, { name: "Luta", kind: "mod", to: "Luta" }],
+        options: [{ name: "Grande", value: 2, cells: { Man: 2, Longe: -4, Luta: 1 } }] },
+      { name: "Teste", options: [{ name: "Luta" }, { name: "Atuação" }] },
+      { name: "Manobra", pin: true, options: [{ name: "Agarrar" }, { name: "Derrubar" }] },
+    ] });
+    const size = sizeEffect(some, "Grande", all)!, on = [{ id: "s", name: size.name }] as any;
+    expect(size.mods).toContainEqual({ rollable: "Luta", value: 2, only: ["Agarrar", "Derrubar"] });
+    expect(effectBonus(on, [size], ["Luta"]).bonus).toBe(1);
+    expect(effectBonus(on, [size], ["Luta"], []).bonus).toBe(0);
+    expect(effectBonus(on, [size], ["Luta", "Atuação"], ["agarrar"]).bonus).toBe(2);
+    expect(effectBonus(on, [size], ["Luta"], ["Ranged"]).bonus).toBe(-4);
+    expect(effectBonus(on, [size], ["Vontade"], ["Agarrar"]).bonus).toBe(0);
+  });
+
+  it("are set and moved by effects, within the list", () => {
+    const book = [{ name: "Maior", size: 1 }, { name: "Dobro", size: 2, group: "g" }, { name: "Triplo", size: 3, group: "g" }, { name: "Menor", size: -1 }, { name: "Forma", size: "pequeno" }].map(e => ({ mods: [], ...e }));
+    const with_ = (names: string[], t: object = {}, a = rules) => sizedBy({ size: 1, sizeName: "Médio", res: {}, ...t } as any, { effects: names.map(name => ({ name })) as any }, a, book, all);
+    expect(with_(["Maior"])).toMatchObject({ size: 2, sizeName: "Grande", sizeOwn: { size: 1, sizeName: "Médio" } });
+    expect(with_(["Maior", "Maior", "Menor"])).toEqual({ sizeOwn: { size: 1, sizeName: "Médio" } });
+    expect(with_(["Dobro", "Triplo", "Menor", "Menor"], {}, rules)).toMatchObject({ sizeName: "Colossal" });
+    expect(with_(["Forma", "Maior"], { sizeName: "Grande", size: 2 })).toMatchObject({ size: 1, sizeName: "Médio" });
+    expect(with_(["Menor"], { sizeName: "Pequeno" })).toEqual({ sizeOwn: { size: 1, sizeName: "Pequeno" } });
+    expect(with_(["Maior"], { sizeName: undefined })).toMatchObject({ sizeName: "Grande" });              // one square: Médio, not Pequeno
+    expect(with_(["Outro"])).toEqual({});
+    expect(with_([], { size: 2, sizeName: "Grande", sizeOwn: { size: 1, sizeName: "" } })).toMatchObject({ size: 1, sizeName: "", sizeOwn: null });
+    expect(with_(["Dobro", "Forma"], { sizeName: undefined }, cleanActionRules({}))).toMatchObject({ size: 3, sizeName: "" });     // no list: squares
+    expect([1, "+1", "−2", "Grande", 0, "", 50, null].map(size => cleanEffectOptions({ size }).size)).toEqual([1, 1, -2, "Grande", undefined, undefined, 9, undefined]);
   });
 
   it("lend the resources that have a value, and take back what they lent", () => {

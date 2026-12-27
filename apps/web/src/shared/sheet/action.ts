@@ -60,6 +60,8 @@ export type ActionStep = {
   /** what the token's effects on every attack or damage roll add to an attack's roll to hit and its damage (json.ts settle):
    *  kept apart, so working the action out again never adds it twice */
   fx?: { hit?: RollFx; dice?: RollFx };
+  /** worked out: the sheet entries its roll to hit names (Luta) */
+  tests?: string[];
   /** worked out: the notes in its formulas and the fields they name ("[Arma Mágica]"), not counted, shown with the roll */
   notes?: string[];
 };
@@ -674,7 +676,7 @@ export function stepDice(s: ActionStep): string {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; extraType?: string; vs?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; extraType?: string; vs?: string[]; tests?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", said = (x?: string) => (x && !x.includes("%") ? x : ""), onHit = said(s.effect), onCrit = atk ? said(s.critEffect) : "", critType = atk ? said(s.critType) : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
@@ -686,7 +688,7 @@ export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string;
   const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(critType ? { critType } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
     ...(effects.length ? { effects } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
-  return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}),
+  return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}), ...(hit && s.tests ? { tests: s.tests } : {}),
     ...(atk && s.extra ? { extra: s.extra, ...(said(s.extraType) ? { extraType: said(s.extraType) } : {}) } : {}), ...(s.save === false ? { save: false as const } : {}),
     ...(atk && s.vs && !s.vs.includes("%") ? { vs: s.vs.split(",").map(x => x.trim()).filter(Boolean).slice(0, 6) } : {}),
     ...(atk && s.hit && a?.crit?.threat ? { threat: a.crit.threat } : {}), ...(atk && s.hit && a?.crit?.times ? { times: a.crit.times } : {}),
