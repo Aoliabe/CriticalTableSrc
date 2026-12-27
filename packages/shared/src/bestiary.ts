@@ -1,0 +1,71 @@
+// bestiary.ts — many monsters in one file of their own (docs/bestiary-file.md): each with its whole sheet, a picture, a size and
+// the keywords it's found by. A system file names one by link; the file itself never goes into a table's state. No game is named here.
+import { cleanFileLink } from "./links";
+import { LIMITS } from "./limits";
+
+export const BESTIARY_FORMAT = "criticaltable-bestiary";
+/** `bytes`: of the file, about four times the biggest there is. */
+export const BESTIARY = { bytes: 8 * 1024 * 1024, monsters: 2000, name: LIMITS.characterName, keywords: 20, keyword: 40, size: 30 } as const;
+
+export type Monster = {
+  /** each name once in a file: a token says which monster it is by it */
+  name: string;
+  /** its picture, on the web */
+  token?: string;
+  /** one of the system's sizes by name, or how many squares it takes across */
+  size?: string | number;
+  /** what else it's found by: its type, its challenge, a group of the maker's own */
+  keywords: string[];
+  /** the JSON sheet itself, checked as one where it's used ("criticaltable-sheet") */
+  sheet: Record<string, unknown>;
+};
+export type Bestiary = { format: typeof BESTIARY_FORMAT; version: 1; name: string; /** the system its sheets are for */ system: string; monsters: Monster[] };
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max).trim() : "");
+
+/** Within limits, each once, however it's cased. */
+export function cleanKeywords(raw: unknown): string[] {
+  const out = new Map<string, string>();
+  for (const k of Array.isArray(raw) ? raw : []) {
+    const word = line(typeof k === "number" ? String(k) : k, BESTIARY.keyword), key = word.toLowerCase();
+    if (word && !out.has(key) && out.size < BESTIARY.keywords) out.set(key, word);
+  }
+  return [...out.values()];
+}
+
+/** A size's name, or squares across; undefined when it's neither. */
+function cleanSize(raw: unknown): string | number | undefined {
+  if (typeof raw === "number") return Number.isFinite(raw) ? Math.min(LIMITS.tokenSize, Math.max(1, Math.round(raw))) : undefined;
+  return line(raw, BESTIARY.size) || undefined;
+}
+
+/** The monsters with a sheet, within limits. One whose name is taken gets a number after it ("Goblin 2"). */
+export function cleanMonsters(raw: unknown): Monster[] {
+  const out: Monster[] = [], taken = new Set<string>();
+  for (const m of Array.isArray(raw) ? raw : []) {
+    if (out.length >= BESTIARY.monsters) break;
+    const sheet = m?.sheet;
+    if (!isObject(sheet) || sheet.format !== "criticaltable-sheet" || !Array.isArray(sheet.sections)) continue;
+    const said = line(m.name, BESTIARY.name) || line(sheet.name, BESTIARY.name);
+    if (!said) continue;
+    let name = said;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${said.slice(0, BESTIARY.name - 1 - String(n).length)} ${n}`;
+    taken.add(name.toLowerCase());
+    const token = cleanFileLink(m.token), size = cleanSize(m.size);
+    out.push({ name, ...(token ? { token } : {}), ...(size !== undefined ? { size } : {}), keywords: cleanKeywords(m.keywords), sheet });
+  }
+  return out;
+}
+
+/** The bestiary in `text` (JSON, whether the file ends in .json or .txt); null when it isn't one. `fileName` names it when it has no name of its own. */
+export function readBestiary(text: string, fileName = ""): Bestiary | null {
+  if (text.length > BESTIARY.bytes) return null;
+  let raw: unknown;
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { return null; }
+  if (!isObject(raw) || raw.format !== BESTIARY_FORMAT || !Array.isArray(raw.monsters)) return null;
+  return {
+    format: BESTIARY_FORMAT, version: 1, name: line(raw.name, LIMITS.systemName) || line(fileName.replace(/\.(json|txt)$/i, ""), LIMITS.systemName),
+    system: line(raw.system, LIMITS.systemName), monsters: cleanMonsters(raw.monsters),
+  };
+}

@@ -586,7 +586,7 @@ the same kind, with *Legendary* filled in.
 | Frightful Presence | | | | Wisdom negates | 19 | | Frightened | |
 | Wing Attack | | | | Dexterity negates | 22 | `2d6+8` bludgeoning | Prone | 2 |
 
-The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/). Those that cast have **Spellcasting**, **Spell slots** and
+The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/), and all together in a [bestiary file](bestiary-file.md). Those that cast have **Spellcasting**, **Spell slots** and
 **Spells** too, with the DC printed in the stat block.
 
 **Save**, or **Download**, each sheet.
@@ -620,7 +620,7 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 ## The 2024 rules
 
 `dnd5e-2024-system.json` is a system of its own, built with the same steps. It has the SRD 5.2.1's spells, equipment, magic items, classes, species,
-backgrounds and feats; its monsters are in [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/). What differs from the steps above:
+backgrounds and feats; its monsters are in [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/) and in one [bestiary file](bestiary-file.md). What differs from the steps above:
 
 - **Exhaustion**: each level takes 2 from every d20 roll and 5 ft from Speed.
 - **Weapon Mastery**: each weapon names its *Mastery*. If the character has it, set the weapon's *Effect* to **Sap** or **Slow**: a hit

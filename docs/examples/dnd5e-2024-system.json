@@ -2,6 +2,7 @@
   "format": "criticaltable-system",
   "version": 1,
   "name": "D&D 5e 2024 (SRD 5.2.1)",
+  "bestiary": "https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/dnd5e-2024-bestiary.json",
   "rolls": {
     "way": "total",
     "count": 1,

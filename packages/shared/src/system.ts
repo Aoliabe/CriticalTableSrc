@@ -3,6 +3,7 @@
 // No game is named here: each table sets its own dice, criticals and measures.
 import { DIAGONALS, type Measures } from "./grid";
 import { LIMITS, clampNumber } from "./limits";
+import { cleanFileLink } from "./links";
 import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type TurnEconomy } from "./turns";
 import { TOKEN_KINDS, forKind, someKinds, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
@@ -370,7 +371,8 @@ export type System = { name: string; rolls: Rolls; criticals: Criticals; measure
   /** what casters keep going, and how many at once */ holds: Hold[];
   /** how much a token may do each turn */ turns: TurnEconomy;
   /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision;
-  /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules };
+  /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules;
+  /** where its bestiary is, on the web (bestiary.ts); the file itself is never kept here */ bestiary?: string };
 /** Whether a library file is one of the table's model sheets (everyone's: it goes by each character's name). */
 export const isModelSheet = (system: Pick<System, "models">, asset: number) => Object.values(system.models).some(m => m?.asset === asset);
 /** The converters a token of that kind tries first: those for its kind, then the others (none given: all, in order). */
@@ -553,7 +555,7 @@ export function cleanSystem(raw: any): System {
     success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), luck: r.luck === "count" ? "count" : "cancel",
     luckDice: whole(r.luckDice, 1, 5, D20.luckDice), explode: bool(r.explode, D20.explode),
   };
-  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions);
+  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions), bestiary = cleanFileLink(raw?.bestiary);
   return {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },
@@ -563,7 +565,7 @@ export function cleanSystem(raw: any): System {
     models: cleanSheetModels(raw?.models, raw?.model),
     turns: cleanTurns(raw?.turns),
     vision: cleanVision(raw?.vision),
-    actions,
+    actions, ...(bestiary ? { bestiary } : {}),
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
       defense: defenses(raw?.targets?.defense), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),

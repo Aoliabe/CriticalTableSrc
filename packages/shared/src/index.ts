@@ -33,6 +33,7 @@ export * from "./effectLists";
 export * from "./sizes";
 export * from "./effectTexts";
 export * from "./systemFile";
+export * from "./bestiary";
 export * from "./actionRules";
 export * from "./vision";
 export * from "./languages";
