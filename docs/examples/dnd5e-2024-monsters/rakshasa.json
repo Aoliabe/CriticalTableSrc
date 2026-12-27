@@ -1,0 +1,622 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Rakshasa",
+  "system": "D&D 5e 2024 (SRD 5.2.1)",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Medium Fiend"
+        },
+        {
+          "label": "Alignment",
+          "value": "Lawful Evil"
+        },
+        {
+          "label": "Challenge",
+          "value": "13 (XP 10,000)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 5
+        },
+        {
+          "label": "Initiative",
+          "roll": "+8",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17
+        },
+        {
+          "label": "HP",
+          "value": 221,
+          "max": 221,
+          "text": "26d8 + 104"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 14
+        },
+        {
+          "label": "Dexterity",
+          "value": 17
+        },
+        {
+          "label": "Constitution",
+          "value": 18
+        },
+        {
+          "label": "Intelligence",
+          "value": 13
+        },
+        {
+          "label": "Wisdom",
+          "value": 16
+        },
+        {
+          "label": "Charisma",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+%DEX"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+%WIS"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Deception",
+          "roll": "+10"
+        },
+        {
+          "label": "Insight",
+          "roll": "+8"
+        },
+        {
+          "label": "Perception",
+          "roll": "+8"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage vulnerabilities",
+          "value": "Piercing damage from weapons wielded by creatures under the effect of a Bless spell"
+        },
+        {
+          "label": "Condition immunities",
+          "value": "Charmed, Frightened"
+        },
+        {
+          "label": "Senses",
+          "value": "Truesight 60 ft.; Passive Perception 18"
+        },
+        {
+          "label": "Languages",
+          "value": "Common, Infernal"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Greater Magic Resistance",
+          "text": "The rakshasa automatically succeeds on saving throws against spells and other magical effects, and the attack rolls of spells automatically miss it. Without the rakshasa's permission, no spell can observe the rakshasa remotely or detect its thoughts, creature type, or alignment."
+        },
+        {
+          "label": "Fiendish Restoration",
+          "text": "If the rakshasa dies outside the Nine Hells, its body turns to ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The rakshasa makes three Cursed Touch attacks."
+        },
+        {
+          "label": "Cursed Touch",
+          "text": "Melee Attack Roll: +10, reach 5 ft. Hit: 12 (2d6 + 5) Slashing damage plus 19 (3d12) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target gains no benefit from finishing a Short or Long Rest.",
+          "cells": {
+            "Hit": 10,
+            "Damage": "2d6+5",
+            "Damage type": "slashing",
+            "Extra damage": "3d12",
+            "Extra type": "necrotic",
+            "Range": "Melee",
+            "Effect": "Cursed"
+          }
+        },
+        {
+          "label": "Baleful Command (Recharge 5-6)",
+          "text": "Wisdom Saving Throw: DC 18, each enemy in a 30-foot Emanation originating from the rakshasa. Failure: 28 (8d6) Psychic damage, and the target has the Frightened and Incapacitated conditions until the start of the rakshasa's next turn.",
+          "cells": {
+            "Damage type": "psychic",
+            "Range": "30 ft",
+            "Save": "Wisdom negates",
+            "DC": 18,
+            "Save damage": "8d6",
+            "Effect": "Frightened",
+            "Duration": "1 round"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18):\nAt Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion\n1/Day Each: Fly, Invisibility, Major Image, Plane Shift"
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Detect Magic",
+          "text": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Detect Thoughts",
+          "text": "You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns.\nSense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don't read the thoughts, but you know that a thinking creature is present.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.\nRead Thoughts. Target one creature you can see within 30 feet of yourself or one creature within 30 feet of yourself that you detected with the Sense Thoughts option. You learn what is most on the target's mind right now. If the target doesn't know any languages and isn't telepathic, you learn nothing.\nAs a Magic action on your next turn, you can try to probe deeper into the target's mind. If you probe deeper, the target makes a Wisdom saving throw. On a failed save, you discern the target's reasoning, emotions, and something that looms large in its mind (such as a worry, love, or hate). On a successful save, the spell ends. Either way, the target knows that you are probing into its mind, and until you shift your attention away from the target's mind, the target can take an action on its turn to make an Intelligence (Arcana) check against your spell save DC, ending the spell on a success.",
+          "cells": {
+            "Level": 2,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (1 Copper Piece)",
+            "Duration": "Concentration, up to 1 minute"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Disguise Self",
+          "text": "You make yourself—including your clothing, armor, weapons, and other belongings on your person—look different until the spell ends. You can seem 1 foot shorter or taller and can appear heavier or lighter. You must adopt a form that has the same basic arrangement of limbs as you have. Otherwise, the extent of the illusion is up to you.\nThe changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to your outfit, objects pass through the hat, and anyone who touches it would feel nothing.\nTo discern that you are disguised, a creature must take the Study action to inspect your appearance and succeed on an Intelligence (Investigation) check against your spell save DC.",
+          "cells": {
+            "Level": 1,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "1 hour"
+          }
+        },
+        {
+          "label": "Mage Hand",
+          "text": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again.\nWhen you cast the spell, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial.\nAs a Magic action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet.\nThe hand can't attack, activate magic items, or carry more than 10 pounds.",
+          "cells": {
+            "School": "Conjuration",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Minor Illusion",
+          "text": "You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again.\nIf a creature takes a Study action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.\nSound. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends.\nImage. If you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot Cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, since things can pass through it.",
+          "cells": {
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "S, M (a bit of fleece)",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Fly (1/Day)",
+          "text": "You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.",
+          "cells": {
+            "Level": 3,
+            "School": "Transmutation",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a feather)",
+            "Duration": "Concentration, up to 10 minutes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Invisibility (1/Day)",
+          "text": "A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+          "cells": {
+            "Level": 2,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (an eyelash in gum arabic)",
+            "Duration": "Concentration, up to 1 hour",
+            "Effect": "Invisible"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Major Image (1/Day)",
+          "text": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can't deal damage or cause conditions.\nIf you are within range of the illusion, you can take a Magic action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example.\nPhysical interaction with the image reveals it to be an illusion, for things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.\nUsing a Higher-Level Spell Slot. The spell lasts until dispelled, without requiring Concentration, if cast with a level 4+ spell slot.",
+          "cells": {
+            "Level": 3,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S, M (a bit of fleece)",
+            "Duration": "Concentration, up to 10 minutes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Plane Shift (1/Day)",
+          "text": "You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as a specific city on the Elemental Plane of Fire or palace on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM.\nAlternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.",
+          "cells": {
+            "Level": 7,
+            "School": "Conjuration",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a forked, metal rod worth 250+ GP and attuned to a plane of existence)",
+            "Duration": "Instantaneous"
+          }
+        }
+      ]
+    }
+  ]
+}

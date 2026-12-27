@@ -1,0 +1,618 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Djinni",
+  "system": "D&D 5e 2024 (SRD 5.2.1)",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large Elemental (Genie)"
+        },
+        {
+          "label": "Alignment",
+          "value": "Neutral"
+        },
+        {
+          "label": "Challenge",
+          "value": "11 (XP 7,200)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 4
+        },
+        {
+          "label": "Initiative",
+          "roll": "+2",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17
+        },
+        {
+          "label": "HP",
+          "value": 218,
+          "max": 218,
+          "text": "19d10 + 114"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 30
+        },
+        {
+          "label": "Other speeds",
+          "value": "Fly 90 ft. (hover)"
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 21
+        },
+        {
+          "label": "Dexterity",
+          "value": 15
+        },
+        {
+          "label": "Constitution",
+          "value": 22
+        },
+        {
+          "label": "Intelligence",
+          "value": 15
+        },
+        {
+          "label": "Wisdom",
+          "value": 16
+        },
+        {
+          "label": "Charisma",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+6"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+7"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage immunities",
+          "value": "Lightning, Thunder",
+          "text": "On the token: the effects Lightning immunity, Thunder immunity."
+        },
+        {
+          "label": "Senses",
+          "value": "Darkvision 120 ft.; Passive Perception 13"
+        },
+        {
+          "label": "Languages",
+          "value": "Primordial (Auran)"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Elemental Restoration",
+          "text": "If the djinni dies outside the Elemental Plane of Air, its body dissolves into mist, and it gains a new body in 1d4 days, reviving with all its Hit Points somewhere on the Plane of Air."
+        },
+        {
+          "label": "Magic Resistance",
+          "text": "The djinni has Advantage on saving throws against spells and other magical effects."
+        },
+        {
+          "label": "Wishes",
+          "text": "The djinni has a 30 percent chance of knowing the Wish spell. If the djinni knows it, the djinni can cast it only on behalf of a non-genie creature who communicates a wish in a way the djinni can understand. If the djinni casts the spell for the creature, the djinni suffers none of the spell's stress. Once the djinni has cast it three times, the djinni can't do so again for 365 days."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination."
+        },
+        {
+          "label": "Storm Blade",
+          "text": "Melee Attack Roll: +9, reach 5 feet. Hit: 12 (2d6 + 5) Slashing damage plus 7 (2d6) Lightning damage.",
+          "cells": {
+            "Hit": 9,
+            "Damage": "2d6+5",
+            "Damage type": "slashing",
+            "Extra damage": "2d6",
+            "Extra type": "lightning",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Storm Bolt",
+          "text": "Ranged Attack Roll: +9, range 120 feet. Hit: 13 (3d8) Thunder damage. If the target is a Large or smaller creature, it has the Prone condition.",
+          "cells": {
+            "Hit": 9,
+            "Damage": "3d8",
+            "Damage type": "thunder",
+            "Range": "120 ft",
+            "Effect": "Prone"
+          }
+        },
+        {
+          "label": "Create Whirlwind",
+          "text": "The djinni conjures a whirlwind at a point it can see within 120 feet. The whirlwind fills a 20-foot-radius, 60-foot-high Cylinder centered on that point. The whirlwind lasts until the djinni's Concentration on it ends. The djinni can move the whirlwind up to 20 feet at the start of each of its turns.\nWhenever the whirlwind enters a creature's space or a creature enters the whirlwind, that creature is subjected to the following effect. Strength Saving Throw: DC 17 (a creature makes this save only once per turn, and the djinni is unaffected). Failure: While in the whirlwind, the target has the Restrained condition and moves with the whirlwind. At the start of each of its turns, the Restrained target takes 21 (6d6) Thunder damage. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success.",
+          "cells": {
+            "Damage type": "thunder",
+            "Save": "Strength negates",
+            "DC": 17,
+            "Save damage": "6d6"
+          }
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The djinni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17):\nAt Will: Detect Evil and Good, Detect Magic\n2/Day Each: Create Food and Water (can create wine instead of water), Tongues, Wind Walk\n1/Day Each: Creation, Gaseous Form, Invisibility, Major Image, Plane Shift"
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Detect Evil and Good",
+          "text": "For the duration, you sense the location of any Aberration, Celestial, Elemental, Fey, Fiend, or Undead within 30 feet of yourself. You also sense whether the Hallow spell is active there and, if so, where.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Detect Magic",
+          "text": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Create Food and Water (2/Day, can create wine instead of water)",
+          "text": "You create 45 pounds of food and 30 gallons of fresh water on the ground or in containers within range—both useful in fending off the hazards of malnutrition and dehydration. The food is bland but nourishing and looks like a food of your choice, and the water is clean. The food spoils after 24 hours if uneaten.",
+          "cells": {
+            "Level": 3,
+            "School": "Conjuration",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous"
+          }
+        },
+        {
+          "label": "Tongues (2/Day)",
+          "text": "This spell grants the creature you touch the ability to understand any spoken or signed language that it hears or sees. Moreover, when the target communicates by speaking or signing, any creature that knows at least one language can understand it if that creature can hear the speech or see the signing.",
+          "cells": {
+            "Level": 3,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, M (a miniature ziggurat)",
+            "Duration": "1 hour"
+          }
+        },
+        {
+          "label": "Wind Walk (2/Day)",
+          "text": "You and up to ten willing creatures of your choice within range assume gaseous forms for the duration, appearing as wisps of cloud. While in this cloud form, a target has a Fly Speed of 300 feet and can hover; it has Immunity to the Prone condition; and it has Resistance to Bludgeoning, Piercing, and Slashing damage. The only actions a target can take in this form are the Dash action or a Magic action to begin reverting to its normal form. Reverting takes 1 minute, during which the target has the Stunned condition. Until the spell ends, the target can revert to cloud form, which also requires a Magic action followed by a 1-minute transformation.\nIf a target is in cloud form and flying when the effect ends, the target descends 60 feet per round for 1 minute until it lands, which it does safely. If it can't land after 1 minute, it falls the remaining distance.",
+          "cells": {
+            "Level": 6,
+            "School": "Transmutation",
+            "Casting time": "1 minute",
+            "Range": "30 ft",
+            "Components": "V, S, M (a candle)",
+            "Duration": "8 hours"
+          }
+        },
+        {
+          "label": "Creation (1/Day)",
+          "text": "You pull wisps of shadow material from the Shadowfell to create an object within range. It is either an object of vegetable matter (soft goods, rope, wood, and the like) or mineral matter (stone, crystal, metal, and the like). The object must be no larger than a 5-foot Cube, and the object must be of a form and material that you have seen.\nThe spell's duration depends on the object's material, as shown in the Materials table. If the object is composed of multiple materials, use the shortest duration. Using any object created by this spell as another spell's Material component causes the other spell to fail.\nVegetable matter: 24 hours\nStone or crystal: 12 hours\nPrecious metals: 1 hour\nGems: 10 minutes\nAdamantine or mithral: 1 minute\nUsing a Higher-Level Spell Slot. The Cube increases by 5 feet for each spell slot level above 5.",
+          "cells": {
+            "Level": 5,
+            "School": "Illusion",
+            "Casting time": "1 minute",
+            "Range": "30 ft",
+            "Components": "V, S, M (a paintbrush)",
+            "Duration": "Special"
+          }
+        },
+        {
+          "label": "Gaseous Form (1/Day)",
+          "text": "A willing creature you touch shape-shifts, along with everything it's wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.\nWhile in this form, the target's only method of movement is a Fly Speed of 10 feet, and it can hover. The target can enter and occupy the space of another creature. The target has Resistance to Bludgeoning, Piercing, and Slashing damage; it has Immunity to the Prone condition; and it has Advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through narrow openings, but it treats liquids as though they were solid surfaces.\nThe target can't talk or manipulate objects, and any objects it was carrying or holding can't be dropped, used, or otherwise interacted with. Finally, the target can't attack or cast spells.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.",
+          "cells": {
+            "Level": 3,
+            "School": "Transmutation",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a bit of gauze)",
+            "Duration": "Concentration, up to 1 hour",
+            "Effect": "Gaseous Form"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Invisibility (1/Day)",
+          "text": "A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.\nUsing a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+          "cells": {
+            "Level": 2,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (an eyelash in gum arabic)",
+            "Duration": "Concentration, up to 1 hour",
+            "Effect": "Invisible"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Major Image (1/Day)",
+          "text": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can't deal damage or cause conditions.\nIf you are within range of the illusion, you can take a Magic action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example.\nPhysical interaction with the image reveals it to be an illusion, for things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.\nUsing a Higher-Level Spell Slot. The spell lasts until dispelled, without requiring Concentration, if cast with a level 4+ spell slot.",
+          "cells": {
+            "Level": 3,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S, M (a bit of fleece)",
+            "Duration": "Concentration, up to 10 minutes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Plane Shift (1/Day)",
+          "text": "You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as a specific city on the Elemental Plane of Fire or palace on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM.\nAlternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.",
+          "cells": {
+            "Level": 7,
+            "School": "Conjuration",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (a forked, metal rod worth 250+ GP and attuned to a plane of existence)",
+            "Duration": "Instantaneous"
+          }
+        }
+      ]
+    }
+  ]
+}

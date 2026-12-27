@@ -1,0 +1,766 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Sphinx of Valor",
+  "system": "D&D 5e 2024 (SRD 5.2.1)",
+  "notes": "Legendary Action Uses: 3 (4 in Lair). Immediately after another creature's turn, the sphinx can expend a use to take one of the following actions. The sphinx regains all expended uses at the start of each of its turns.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Large Celestial"
+        },
+        {
+          "label": "Alignment",
+          "value": "Lawful Neutral"
+        },
+        {
+          "label": "Challenge",
+          "value": "17 (XP 18,000, or 20,000 in lair)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 6
+        },
+        {
+          "label": "Initiative",
+          "roll": "+12",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 17
+        },
+        {
+          "label": "HP",
+          "value": 199,
+          "max": 199,
+          "text": "19d10 + 95"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        },
+        {
+          "label": "Other speeds",
+          "value": "Fly 60 ft."
+        },
+        {
+          "label": "Legendary actions",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Legendary Resistance",
+          "value": 3,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 22
+        },
+        {
+          "label": "Dexterity",
+          "value": 10
+        },
+        {
+          "label": "Constitution",
+          "value": 20
+        },
+        {
+          "label": "Intelligence",
+          "value": 16
+        },
+        {
+          "label": "Wisdom",
+          "value": 23
+        },
+        {
+          "label": "Charisma",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+6"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+11"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+9"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+12"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Arcana",
+          "roll": "+9"
+        },
+        {
+          "label": "Perception",
+          "roll": "+12"
+        },
+        {
+          "label": "Religion",
+          "roll": "+15"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage resistances",
+          "value": "Necrotic, Radiant",
+          "text": "On the token: the effects Necrotic resistance, Radiant resistance."
+        },
+        {
+          "label": "Damage immunities",
+          "value": "Psychic",
+          "text": "On the token: the effect Psychic immunity."
+        },
+        {
+          "label": "Condition immunities",
+          "value": "Charmed, Frightened"
+        },
+        {
+          "label": "Senses",
+          "value": "Truesight 120 ft.; Passive Perception 22"
+        },
+        {
+          "label": "Languages",
+          "value": "Celestial, Common"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Inscrutable",
+          "text": "No magic can observe the sphinx remotely or detect its thoughts without its permission. Wisdom (Insight) checks made to ascertain its intentions or sincerity are made with Disadvantage."
+        },
+        {
+          "label": "Legendary Resistance (3/Day)",
+          "text": "3/Day, or 4/Day in Lair. If the sphinx fails a saving throw, it can choose to succeed instead.",
+          "action": {
+            "cost": [
+              {
+                "resource": "Legendary Resistance",
+                "formula": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The sphinx makes two Claw attacks and uses Roar."
+        },
+        {
+          "label": "Claw",
+          "text": "Melee Attack Roll: +12, reach 5 ft. Hit: 20 (4d6 + 6) Slashing damage.",
+          "cells": {
+            "Hit": 12,
+            "Damage": "4d6+6",
+            "Damage type": "slashing",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Roar (3/Day)",
+          "text": "The sphinx emits a magical roar. Whenever it roars, the roar has a different effect, as detailed below (the sequence resets when it takes a Long Rest):"
+        },
+        {
+          "label": "First Roar",
+          "text": "Wisdom Saving Throw: DC 20, each enemy in a 500-foot Emanation originating from the sphinx. Failure: The target has the Frightened condition for 1 minute.",
+          "cells": {
+            "Range": "500 ft",
+            "Save": "Wisdom negates",
+            "DC": 20,
+            "Effect": "Frightened",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Second Roar",
+          "text": "Wisdom Saving Throw: DC 20, each enemy in a 500-foot Emanation originating from the sphinx. Failure: The target has the Paralyzed condition, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+          "cells": {
+            "Range": "500 ft",
+            "Save": "Wisdom negates",
+            "DC": 20,
+            "Effect": "Paralyzed",
+            "Duration": "1 minute"
+          }
+        },
+        {
+          "label": "Third Roar",
+          "text": "Constitution Saving Throw: DC 20, each enemy in a 500-foot Emanation originating from the sphinx. Failure: 44 (8d10) Thunder damage, and the target has the Prone condition. Success: Half damage only.",
+          "cells": {
+            "Damage type": "thunder",
+            "Range": "500 ft",
+            "Save": "Constitution half",
+            "DC": 20,
+            "Save damage": "8d10",
+            "Effect": "Prone"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The sphinx casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 20):\nAt Will: Detect Evil and Good, Thaumaturgy\n1/Day Each: Detect Magic, Dispel Magic, Greater Restoration, Heroes' Feast, Zone of Truth"
+        }
+      ]
+    },
+    {
+      "title": "Legendary options",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Legendary",
+          "type": "number"
+        },
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Arcane Prowl",
+          "text": "The sphinx can teleport up to 30 feet to an unoccupied space it can see, and it makes one Claw attack.",
+          "cells": {
+            "Legendary": 1,
+            "Hit": 12,
+            "Damage": "4d6+6",
+            "Damage type": "slashing",
+            "Range": "Melee"
+          }
+        },
+        {
+          "label": "Weight of Years",
+          "text": "Constitution Saving Throw: DC 16, one creature the sphinx can see within 120 feet. Failure: The target gains 1 Exhaustion level. While the target has any Exhaustion levels, it appears 3d10 years older. Failure or Success: The sphinx can't take this action again until the start of its next turn.",
+          "cells": {
+            "Legendary": 1,
+            "Range": "120 ft",
+            "Save": "Constitution negates",
+            "DC": 16,
+            "Effect": "Exhaustion 1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Detect Evil and Good",
+          "text": "For the duration, you sense the location of any Aberration, Celestial, Elemental, Fey, Fiend, or Undead within 30 feet of yourself. You also sense whether the Hallow spell is active there and, if so, where.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Thaumaturgy",
+          "text": "You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time.\nAltered Eyes. You alter the appearance of your eyes for 1 minute.\nBooming Voice. Your voice booms up to three times as loud as normal for 1 minute. For the duration, you have Advantage on Charisma (Intimidation) checks.\nFire Play. You cause flames to flicker, brighten, dim, or change color for 1 minute.\nInvisible Hand. You instantaneously cause an unlocked door or window to fly open or slam shut.\nPhantom Sound. You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers.\nTremors. You cause harmless tremors in the ground for 1 minute.",
+          "cells": {
+            "School": "Transmutation",
+            "Casting time": "Action",
+            "Range": "30 ft",
+            "Components": "V",
+            "Duration": "Up to 1 minute"
+          }
+        },
+        {
+          "label": "Detect Magic (1/Day)",
+          "text": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Dispel Magic (1/Day)",
+          "text": "Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell's level). On a successful check, the spell ends.\nUsing a Higher-Level Spell Slot. You automatically end a spell on the target if the spell's level is equal to or less than the level of the spell slot you use.",
+          "cells": {
+            "Level": 3,
+            "School": "Abjuration",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "Instantaneous"
+          }
+        },
+        {
+          "label": "Greater Restoration (1/Day)",
+          "text": "You touch a creature and magically remove one of the following effects from it:\n• 1 Exhaustion level\n• The Charmed or Petrified condition\n• A curse, including the target's Attunement to a cursed magic item\n• Any reduction to one of the target's ability scores\n• Any reduction to the target's Hit Point maximum",
+          "cells": {
+            "Level": 5,
+            "School": "Abjuration",
+            "Casting time": "Action",
+            "Range": "Touch",
+            "Components": "V, S, M (diamond dust worth 100+ GP, which the spell consumes)",
+            "Duration": "Instantaneous",
+            "Effect": "Charmed"
+          },
+          "action": {
+            "options": [
+              {
+                "name": "Petrified",
+                "fields": {
+                  "Effect": "Petrified"
+                }
+              },
+              {
+                "name": "Curse",
+                "fields": {
+                  "Effect": "Curse"
+                }
+              },
+              {
+                "name": "Befuddlement",
+                "fields": {
+                  "Effect": "Befuddled"
+                }
+              }
+            ],
+            "steps": [
+              {
+                "do": "effect",
+                "remove": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Heroes' Feast (1/Day)",
+          "text": "You conjure a feast that appears on a surface in an unoccupied 10-foot Cube next to you. The feast takes 1 hour to consume and disappears at the end of that time, and the beneficial effects don't set in until this hour is over. Up to twelve creatures can partake of the feast.\nA creature that partakes gains several benefits, which last for 24 hours. The creature has Resistance to Poison damage, and it has Immunity to the Frightened and Poisoned conditions. Its Hit Point maximum also increases by 2d10, and it gains the same number of Hit Points.",
+          "cells": {
+            "Level": 6,
+            "School": "Conjuration",
+            "Casting time": "10 minutes",
+            "Range": "Self",
+            "Components": "V, S, M (a gem-encrusted bowl worth 1,000+ GP, which the spell consumes)",
+            "Duration": "Instantaneous",
+            "Effect": "Heroes' Feast"
+          }
+        },
+        {
+          "label": "Zone of Truth (1/Day)",
+          "text": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell's area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can't speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save.\nAn affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful.",
+          "cells": {
+            "Level": 2,
+            "School": "Enchantment",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "10 minutes",
+            "Save": "Charisma negates",
+            "Effect": "Zone of Truth",
+            "DC": 20
+          }
+        }
+      ]
+    }
+  ]
+}

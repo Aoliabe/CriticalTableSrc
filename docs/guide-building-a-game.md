@@ -14,8 +14,9 @@ The finished files are in [`docs/examples`](examples/):
 | [`dnd5e-goblin.json`](examples/dnd5e-goblin.json) | A goblin: a simple monster |
 | [`dnd5e-adult-red-dragon.json`](examples/dnd5e-adult-red-dragon.json) | An adult red dragon: two damage types, a breath, legendary actions |
 | [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/) | The SRD's 317 monsters and NPCs, one sheet each, ready to drop on a token |
-| [`dnd5e-2024-system.json`](examples/dnd5e-2024-system.json) | The 2024 rules (SRD 5.2.1), in progress: see [The 2024 rules](#the-2024-rules) |
+| [`dnd5e-2024-system.json`](examples/dnd5e-2024-system.json) | The 2024 rules (SRD 5.2.1), whole: see [The 2024 rules](#the-2024-rules) |
 | [`dnd5e-2024-fighter.json`](examples/dnd5e-2024-fighter.json), [`-wizard`](examples/dnd5e-2024-wizard.json), [`-goblin`](examples/dnd5e-2024-goblin.json), [`-adult-red-dragon`](examples/dnd5e-2024-adult-red-dragon.json) | The same four creatures by the 2024 rules |
+| [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/) | The SRD 5.2.1's 330 monsters and NPCs, one sheet each |
 
 You can open them in the workshops with **Open file** and follow along, or start from **New** and build it yourself. Every
 field is explained in [System files](system-file.md) and [Character sheets in JSON](character-sheet-json.md).
@@ -618,8 +619,8 @@ Turns count moves, actions, bonus actions and reactions, and warn you when a tok
 
 ## The 2024 rules
 
-`dnd5e-2024-system.json` is a system of its own, built with the same steps. For now it has the rules, the two sheets and what the four
-example creatures use; the full spells, items, classes and monsters come next. What differs from the steps above:
+`dnd5e-2024-system.json` is a system of its own, built with the same steps. It has the SRD 5.2.1's spells, equipment, magic items, classes, species,
+backgrounds and feats; its monsters are in [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/). What differs from the steps above:
 
 - **Exhaustion**: each level takes 2 from every d20 roll and 5 ft from Speed.
 - **Weapon Mastery**: each weapon names its *Mastery*. If the character has it, set the weapon's *Effect* to **Sap** or **Slow**: a hit
@@ -627,6 +628,11 @@ example creatures use; the full spells, items, classes and monsters come next. W
 - **Bloodied** is a mark with no numbers: put it on by hand at half HP.
 - **Heroic Inspiration** is a resource (0 or 1), and **Focus Points** take the place of Ki.
 - **Monsters** cast with no slots: *at will* or *1/day*, with the DC on each spell. They have **Bonus actions**, and Initiative as printed.
+- **Immunities, resistances and vulnerabilities** are written on the monster's sheet. For the table to count them, put the effect on the
+  token by hand (*Fire immunity*).
+- **One effect per action**: where a stat block puts two conditions on, the second is in the text. So are effects that get worse on a
+  second failure, and damage that goes on each turn.
+- **Some bonuses are text only**, such as *Potent Spellcasting* and *Innate Sorcery*'s DC. *Guidance* adds its 1d4 to every ability check.
 
 ---
 

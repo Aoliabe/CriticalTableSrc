@@ -1,14 +1,51 @@
 // The example files in docs/examples load whole: nothing they write is dropped by the app's own cleaning, and what they name exists.
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { gameLists, missingRolls, readSystemFile, withGame } from "@criticaltable/shared";
+import { gameLists, missingRolls, readSystemFile, withGame, type ActionList, type ActionRules } from "@criticaltable/shared";
 import { stepAim, actionNumbers, withOptions } from "../src/shared/sheet/action";
 import { actionsInJson } from "../src/shared/sheet/actionLibrary";
 import { liveSheet, parseSheetJson, reworkAction, type JsonSheet } from "../src/shared/sheet/json";
 import { withEdits } from "../src/shared/sheet/jsonEdits";
 
 const at = (name: string) => readFileSync(new URL(`../../../docs/examples/${name}`, import.meta.url), "utf8");
+type ReadSystem = NonNullable<ReturnType<typeof readSystemFile>>;
 const PARTS: Record<string, string> = { moves: "move", actions: "action", reactions: "reaction" };
+
+/** What's wrong in a folder of monster sheets: entries lost or changed, cells outside their lists, actions that don't build. */
+const wrongInMonsters = (dir: string, count: number, system: ReadSystem, rules: ActionRules & { game: ActionList[] }, read: (text: string) => JsonSheet) => {
+  const files = readdirSync(new URL(`../../../docs/examples/${dir}/`, import.meta.url));
+  expect(files).toHaveLength(count);
+  const lists = new Map([...rules.lists, ...rules.game].map(l => [l.name, new Set(l.options.map(o => o.name))]));
+  const spells = new Set(system.actions!.library!.filter(x => x.action?.kind === "Spell").map(x => x.label)), wrong: string[] = [];
+  for (const f of files) {
+    const text = at(`${dir}/${f}`), raw = JSON.parse(text), s = read(text), whole = liveSheet(s, []).sheet;
+    if (raw.system !== system.name) wrong.push(`${f}: system ${raw.system}`);
+    if (s.sections.length !== raw.sections.length || (raw.notes ?? "") !== (s.notes ?? "")) wrong.push(`${f}: sections or notes`);
+    for (const [i, x] of raw.sections.entries()) {
+      if (x.entries.length !== s.sections[i]!.entries.length) wrong.push(`${f} ${x.title}: entries lost`);
+      const kind = rules.kinds.find(k => k.name === x.kind);
+      for (const [j, r] of x.entries.entries()) {
+        const e = whole.sections[i]!.entries[j]!, said = `${f} ${x.title}/${r.label}`, a = e.action;
+        if (e.label !== r.label || (e.text ?? "") !== (r.text ?? "")) wrong.push(`${said}: text changed`);
+        if (/\?|NaN/.test(`${e.value ?? ""}${JSON.stringify(a?.steps ?? "")}`)) wrong.push(`${said}: ${e.value} ${JSON.stringify(a?.steps)}`);
+        if (!r.cells) continue;
+        for (const [n, v] of Object.entries<any>(r.cells)) {
+          const field = kind?.fields.find(y => y.name === n);
+          if (!field) wrong.push(`${said}: no field ${n}`);
+          else if (field.list && !lists.get(field.list)?.has(String(v))) wrong.push(`${said}: ${n} = ${v}`);
+        }
+        const c = r.cells, steps = a?.steps ?? [], hits = steps.filter(t => t.do === "atk");
+        if (steps.some(t => /%/.test([t.dice, t.hit, t.extra, t.label, t.effect].join(" ")))) wrong.push(`${said}: ${JSON.stringify(steps)}`);
+        if (x.kind !== "Monster action") { if (!spells.has(r.label.replace(/ \(.*/, ""))) wrong.push(`${said}: not a spell`); continue; }
+        if ((c.Damage || c["Save damage"] || c.Effect || c.Healing) && !steps.length) wrong.push(`${said}: no steps`);
+        if (hits.length !== (c.Damage || c.Hit !== undefined ? 1 : 0) + (c["Save damage"] ? 1 : 0) && !r.action?.steps) wrong.push(`${said}: ${JSON.stringify(steps)}`);
+        if (c.DC && c.Save && a?.resist?.n !== c.DC) wrong.push(`${said}: DC ${a?.resist?.n}`);
+        if (c.Legendary && a?.cost?.[0]?.value !== c.Legendary) wrong.push(`${said}: cost`);
+      }
+    }
+  }
+  return wrong;
+};
 
 describe.each(["dnd5e-system.json", "dnd5e-2024-system.json"])("docs/examples/%s", file => {
   const raw = JSON.parse(at(file)), read = readSystemFile(at(file), file)!;
@@ -267,38 +304,8 @@ describe("the D&D 5e example sheets with their system", () => {
     for (const n of ["Legendary actions", "Legendary Resistance"]) expect(raw.resources.find((r: any) => r.name === n).for).toEqual(["npc", "monster"]);
   });
   it("every monster of the SRD reads whole, and each of its actions builds", () => {
-    const dir = "dnd5e-2014-monsters", files = readdirSync(new URL(`../../../docs/examples/${dir}/`, import.meta.url));
-    expect(files).toHaveLength(317);
-    const lists = new Map([...rules.lists, ...rules.game].map(l => [l.name, new Set(l.options.map(o => o.name))]));
-    const spells = new Set(system.actions!.library!.filter(x => x.action?.kind === "Spell").map(x => x.label)), wrong: string[] = [];
-    for (const f of files) {
-      const text = at(`${dir}/${f}`), raw = JSON.parse(text), s = read(text), whole = liveSheet(s, []).sheet;
-      if (raw.system !== system.name) wrong.push(`${f}: system ${raw.system}`);
-      if (s.sections.length !== raw.sections.length || (raw.notes ?? "") !== (s.notes ?? "")) wrong.push(`${f}: sections or notes`);
-      for (const [i, x] of raw.sections.entries()) {
-        if (x.entries.length !== s.sections[i]!.entries.length) wrong.push(`${f} ${x.title}: entries lost`);
-        const kind = rules.kinds.find(k => k.name === x.kind);
-        for (const [j, r] of x.entries.entries()) {
-          const e = whole.sections[i]!.entries[j]!, said = `${f} ${x.title}/${r.label}`, a = e.action;
-          if (e.label !== r.label || (e.text ?? "") !== (r.text ?? "")) wrong.push(`${said}: text changed`);
-          if (/\?|NaN/.test(`${e.value ?? ""}${JSON.stringify(a?.steps ?? "")}`)) wrong.push(`${said}: ${e.value} ${JSON.stringify(a?.steps)}`);
-          if (!r.cells) continue;
-          for (const [n, v] of Object.entries<any>(r.cells)) {
-            const field = kind?.fields.find(y => y.name === n);
-            if (!field) wrong.push(`${said}: no field ${n}`);
-            else if (field.list && !lists.get(field.list)?.has(String(v))) wrong.push(`${said}: ${n} = ${v}`);
-          }
-          const c = r.cells, steps = a?.steps ?? [], hits = steps.filter(t => t.do === "atk");
-          if (steps.some(t => /%/.test([t.dice, t.hit, t.extra, t.label, t.effect].join(" ")))) wrong.push(`${said}: ${JSON.stringify(steps)}`);
-          if (x.kind !== "Monster action") { if (!spells.has(r.label.replace(/ \(.*/, ""))) wrong.push(`${said}: not a spell`); continue; }
-          if ((c.Damage || c["Save damage"] || c.Effect || c.Healing) && !steps.length) wrong.push(`${said}: no steps`);
-          if (hits.length !== (c.Damage || c.Hit !== undefined ? 1 : 0) + (c["Save damage"] ? 1 : 0) && !r.action?.steps) wrong.push(`${said}: ${JSON.stringify(steps)}`);
-          if (c.DC && c.Save && a?.resist?.n !== c.DC) wrong.push(`${said}: DC ${a?.resist?.n}`);
-          if (c.Legendary && a?.cost?.[0]?.value !== c.Legendary) wrong.push(`${said}: cost`);
-        }
-      }
-    }
-    expect(wrong).toEqual([]);
+    expect(wrongInMonsters("dnd5e-2014-monsters", 317, system, rules, read)).toEqual([]);
+    const dir = "dnd5e-2014-monsters";
     const beast = (n: string) => read(at(`${dir}/${n}.json`));
     expect(get(beast("giant-spider"), "Bite").action!.steps).toMatchObject([{ do: "atk", dice: "1d8+3", type: "piercing", save: false }, { do: "atk", dice: "2d8", type: "poison" }]);
     expect(get(beast("lich"), "Fireball").action!.resist).toMatchObject({ save: "Dexterity save", n: 20 });
@@ -372,5 +379,14 @@ describe("the D&D 5e 2024 example sheets with their system", () => {
     expect(step(dragon, "Scorching Ray")).toMatchObject({ hit: "+12", dice: "2d6" });
     for (const n of ["Commanding Presence", "Fiery Rays", "Pounce"]) expect(get(dragon, n).action!.cost, n).toMatchObject([{ resource: "Legendary actions", value: 1 }]);
     expect(get(dragon, "Commanding Presence").action).toMatchObject({ resist: { save: "Wisdom save", n: 20 }, steps: [{ do: "effect", label: "Commanded" }] });
+  });
+  it("every monster of the SRD reads whole, and each of its actions builds", () => {
+    const dir = "dnd5e-2024-monsters", beast = (n: string) => read(at(`${dir}/${n}.json`));
+    expect(wrongInMonsters(dir, 330, system, rules, read)).toEqual([]);
+    for (const [n, made] of [["goblin-warrior", goblin], ["adult-red-dragon", dragon]] as const) for (const x of beast(n).sections) if (x.title === "Actions" || x.title === "Legendary options")
+      for (const e of x.entries) expect(get(beast(n), e.label, x.title).action?.steps).toEqual(get(made, e.label, x.title).action?.steps);
+    expect(get(beast("ancient-red-dragon"), "Fireball (1/Day, level 6 version)").action!.steps).toMatchObject([{ do: "atk", dice: "11d6" }]);
+    expect(get(beast("minotaur-of-baphomet"), "Gore (Recharge 5-6)").action!.options).toMatchObject([{ name: "Moved 10+ feet", dice: "3d6" }]);
+    expect(get(beast("cultist-fanatic"), "Spiritual Weapon (2/Day)", "Bonus actions").action!.steps[0]).toMatchObject({ do: "atk", type: "force" });
   });
 });

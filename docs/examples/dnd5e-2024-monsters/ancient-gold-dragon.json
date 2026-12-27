@@ -1,0 +1,754 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Ancient Gold Dragon",
+  "system": "D&D 5e 2024 (SRD 5.2.1)",
+  "notes": "Legendary Action Uses: 3 (4 in Lair). Immediately after another creature's turn, the dragon can expend a use to take one of the following actions. The dragon regains all expended uses at the start of each of its turns.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Gargantuan Dragon (Metallic)"
+        },
+        {
+          "label": "Alignment",
+          "value": "Lawful Good"
+        },
+        {
+          "label": "Challenge",
+          "value": "24 (XP 62,000, or 75,000 in lair)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 7
+        },
+        {
+          "label": "Initiative",
+          "roll": "+16",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 22
+        },
+        {
+          "label": "HP",
+          "value": 546,
+          "max": 546,
+          "text": "28d20 + 252"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        },
+        {
+          "label": "Other speeds",
+          "value": "Fly 80 ft., Swim 40 ft."
+        },
+        {
+          "label": "Legendary actions",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Legendary Resistance",
+          "value": 4,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 30
+        },
+        {
+          "label": "Dexterity",
+          "value": 14
+        },
+        {
+          "label": "Constitution",
+          "value": 29
+        },
+        {
+          "label": "Intelligence",
+          "value": 18
+        },
+        {
+          "label": "Wisdom",
+          "value": 17
+        },
+        {
+          "label": "Charisma",
+          "value": 28
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+9"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+10"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Insight",
+          "roll": "+10"
+        },
+        {
+          "label": "Perception",
+          "roll": "+17"
+        },
+        {
+          "label": "Persuasion",
+          "roll": "+16"
+        },
+        {
+          "label": "Stealth",
+          "roll": "+9"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage immunities",
+          "value": "Fire",
+          "text": "On the token: the effect Fire immunity."
+        },
+        {
+          "label": "Senses",
+          "value": "Blindsight 60 ft., Darkvision 120 ft.; Passive Perception 27"
+        },
+        {
+          "label": "Languages",
+          "value": "Common, Draconic"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Amphibious",
+          "text": "The dragon can breathe air and water."
+        },
+        {
+          "label": "Legendary Resistance (4/Day)",
+          "text": "4/Day, or 5/Day in Lair. If the dragon fails a saving throw, it can choose to succeed instead.",
+          "action": {
+            "cost": [
+              {
+                "resource": "Legendary Resistance",
+                "formula": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 4 version) or (B) Weakening Breath."
+        },
+        {
+          "label": "Rend",
+          "text": "Melee Attack Roll: +17 to hit, reach 15 ft. Hit: 19 (2d8 + 10) Slashing damage plus 9 (2d8) Fire damage.",
+          "cells": {
+            "Hit": 17,
+            "Damage": "2d8+10",
+            "Damage type": "slashing",
+            "Extra damage": "2d8",
+            "Extra type": "fire",
+            "Range": "Reach 15"
+          }
+        },
+        {
+          "label": "Fire Breath (Recharge 5-6)",
+          "text": "Dexterity Saving Throw: DC 24, each creature in a 90-foot Cone. Failure: 71 (13d10) Fire damage. Success: Half damage.",
+          "cells": {
+            "Damage type": "fire",
+            "Range": "90 ft",
+            "Save": "Dexterity half",
+            "DC": 24,
+            "Save damage": "13d10"
+          }
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 24, +16 to hit with spell attacks):\nAt Will: Detect Magic, Guiding Bolt (level 4 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell)\n1/Day Each: Flame Strike (level 6 version), Word of Recall, Zone of Truth"
+        },
+        {
+          "label": "Weakening Breath",
+          "text": "Strength Saving Throw: DC 24, each creature that isn't currently affected by this breath in a 90-foot Cone. Failure: The target has Disadvantage on Strength-based D20 Tests and subtracts 5 (1d10) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+          "cells": {
+            "Range": "90 ft",
+            "Save": "Strength negates",
+            "DC": 24
+          }
+        }
+      ]
+    },
+    {
+      "title": "Legendary options",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Legendary",
+          "type": "number"
+        },
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Banish",
+          "text": "Charisma Saving Throw: DC 24, one creature the dragon can see within 120 feet. Failure: 24 (7d6) Force damage, and the target has the Incapacitated condition and is transported to a harmless demiplane until the start of the dragon's next turn, at which point it reappears in an unoccupied space of the dragon's choice within 120 feet of the dragon. Failure or Success: The dragon can't take this action again until the start of its next turn.",
+          "cells": {
+            "Legendary": 1,
+            "Damage type": "force",
+            "Range": "120 ft",
+            "Save": "Charisma negates",
+            "DC": 24,
+            "Save damage": "7d6",
+            "Effect": "Incapacitated",
+            "Duration": "1 round"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%{Save damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Guiding Light",
+          "text": "The dragon uses Spellcasting to cast Guiding Bolt (level 4 version).",
+          "cells": {
+            "Legendary": 1,
+            "Hit": 16,
+            "Damage": "7d6",
+            "Damage type": "radiant",
+            "Range": "120 ft",
+            "Effect": "Guiding Bolt",
+            "Duration": "1 round"
+          }
+        },
+        {
+          "label": "Pounce",
+          "text": "The dragon moves up to half its Speed, and it makes one Rend attack.",
+          "cells": {
+            "Legendary": 1,
+            "Hit": 17,
+            "Damage": "2d8+10",
+            "Damage type": "slashing",
+            "Extra damage": "2d8",
+            "Extra type": "fire",
+            "Range": "Reach 15"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 9
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+16"
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Detect Magic",
+          "text": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Guiding Bolt (level 4 version)",
+          "text": "You hurl a bolt of light toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage.\nUsing a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
+          "cells": {
+            "Level": 1,
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "120 ft",
+            "Components": "V, S",
+            "Duration": "1 round",
+            "Attack": "Spell attack",
+            "Hit damage": "7d6",
+            "Damage type": "radiant",
+            "Effect": "Guiding Bolt"
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "hit": "%Attack",
+                "dice": "%{Hit damage}",
+                "effect": "%Effect"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Shapechange",
+          "text": "Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell.\nYou shape-shift into another creature for the duration or until you take a Magic action to shape-shift into a different eligible form. The new form must be of a creature that has a Challenge Rating no higher than your level or Challenge Rating. You must have seen the sort of creature before, and it can't be a Construct or an Undead.\nWhen you cast the spell, you gain a number of Temporary Hit Points equal to the Hit Points of the first form into which you shape-shift. These Temporary Hit Points vanish if any remain when the spell ends.\nYour game statistics are replaced by the stat block of the chosen form, but you retain your creature type; alignment; personality; Intelligence, Wisdom, and Charisma scores; Hit Points; Hit Point Dice; proficiencies; and ability to communicate. If you have the Spellcasting feature, you retain it too.\nUpon shape-shifting, you determine whether your equipment drops to the ground or changes in size and shape to fit the new form while you're in it.",
+          "cells": {
+            "Level": 9,
+            "School": "Transmutation",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a jade circlet worth 1,500+ GP)",
+            "Duration": "Concentration, up to 1 hour"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Flame Strike (1/Day, level 6 version)",
+          "text": "A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one.\nUsing a Higher-Level Spell Slot. The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5.",
+          "cells": {
+            "Level": 5,
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S, M (a pinch of sulfur)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "6d6",
+            "Damage type": "fire",
+            "DC": 24
+          },
+          "action": {
+            "steps": [
+              {
+                "do": "atk",
+                "dice": "%Damage",
+                "extra": "6d6",
+                "extraType": "radiant"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Word of Recall (1/Day)",
+          "text": "You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with you appear in the nearest unoccupied space to the spot you designated when you prepared your sanctuary (see below). If you cast this spell without first preparing a sanctuary, the spell has no effect.\nYou must designate a location, such as a temple, as a sanctuary by casting this spell there.",
+          "cells": {
+            "Level": 6,
+            "School": "Conjuration",
+            "Casting time": "Action",
+            "Range": "5 ft",
+            "Components": "V",
+            "Duration": "Instantaneous"
+          }
+        },
+        {
+          "label": "Zone of Truth (1/Day)",
+          "text": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell's area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can't speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save.\nAn affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful.",
+          "cells": {
+            "Level": 2,
+            "School": "Enchantment",
+            "Casting time": "Action",
+            "Range": "60 ft",
+            "Components": "V, S",
+            "Duration": "10 minutes",
+            "Save": "Charisma negates",
+            "Effect": "Zone of Truth",
+            "DC": 24
+          }
+        }
+      ]
+    }
+  ]
+}

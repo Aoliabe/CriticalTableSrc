@@ -1,0 +1,707 @@
+{
+  "format": "criticaltable-sheet",
+  "name": "Ancient Black Dragon",
+  "system": "D&D 5e 2024 (SRD 5.2.1)",
+  "notes": "Legendary Action Uses: 3 (4 in Lair). Immediately after another creature's turn, the dragon can expend a use to take one of the following actions. The dragon regains all expended uses at the start of each of its turns.",
+  "sections": [
+    {
+      "title": "Monster",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Size and type",
+          "value": "Gargantuan Dragon (Chromatic)"
+        },
+        {
+          "label": "Alignment",
+          "value": "Chaotic Evil"
+        },
+        {
+          "label": "Challenge",
+          "value": "21 (XP 33,000, or 41,000 in lair)"
+        },
+        {
+          "label": "Proficiency",
+          "value": 7
+        },
+        {
+          "label": "Initiative",
+          "roll": "+16",
+          "kind": "initiative"
+        }
+      ]
+    },
+    {
+      "title": "Health and defense",
+      "columns": 2,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "AC",
+          "value": 22
+        },
+        {
+          "label": "HP",
+          "value": 367,
+          "max": 367,
+          "text": "21d20 + 147"
+        },
+        {
+          "label": "Temp HP",
+          "value": 0,
+          "max": 0
+        },
+        {
+          "label": "Speed",
+          "value": 40
+        },
+        {
+          "label": "Other speeds",
+          "value": "Fly 80 ft., Swim 40 ft."
+        },
+        {
+          "label": "Legendary actions",
+          "value": 3,
+          "max": 3
+        },
+        {
+          "label": "Legendary Resistance",
+          "value": 4,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "title": "Ability scores",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Strength",
+          "value": 27
+        },
+        {
+          "label": "Dexterity",
+          "value": 14
+        },
+        {
+          "label": "Constitution",
+          "value": 25
+        },
+        {
+          "label": "Intelligence",
+          "value": 16
+        },
+        {
+          "label": "Wisdom",
+          "value": 15
+        },
+        {
+          "label": "Charisma",
+          "value": 22
+        }
+      ]
+    },
+    {
+      "title": "Modifiers",
+      "columns": 3,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "STR",
+          "value": "=floor((%Strength-10)/2)",
+          "roll": "+floor((%Strength-10)/2)"
+        },
+        {
+          "label": "DEX",
+          "value": "=floor((%Dexterity-10)/2)",
+          "roll": "+floor((%Dexterity-10)/2)"
+        },
+        {
+          "label": "CON",
+          "value": "=floor((%Constitution-10)/2)",
+          "roll": "+floor((%Constitution-10)/2)"
+        },
+        {
+          "label": "INT",
+          "value": "=floor((%Intelligence-10)/2)",
+          "roll": "+floor((%Intelligence-10)/2)"
+        },
+        {
+          "label": "WIS",
+          "value": "=floor((%Wisdom-10)/2)",
+          "roll": "+floor((%Wisdom-10)/2)"
+        },
+        {
+          "label": "CHA",
+          "value": "=floor((%Charisma-10)/2)",
+          "roll": "+floor((%Charisma-10)/2)"
+        }
+      ]
+    },
+    {
+      "title": "Saving throws",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Strength save",
+          "roll": "+%STR"
+        },
+        {
+          "label": "Dexterity save",
+          "roll": "+9"
+        },
+        {
+          "label": "Constitution save",
+          "roll": "+%CON"
+        },
+        {
+          "label": "Intelligence save",
+          "roll": "+%INT"
+        },
+        {
+          "label": "Wisdom save",
+          "roll": "+9"
+        },
+        {
+          "label": "Charisma save",
+          "roll": "+%CHA"
+        }
+      ]
+    },
+    {
+      "title": "Skills",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "addable": true,
+      "entries": [
+        {
+          "label": "Perception",
+          "roll": "+16"
+        },
+        {
+          "label": "Stealth",
+          "roll": "+9"
+        }
+      ]
+    },
+    {
+      "title": "Senses and defenses",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "entries": [
+        {
+          "label": "Damage immunities",
+          "value": "Acid",
+          "text": "On the token: the effect Acid immunity."
+        },
+        {
+          "label": "Senses",
+          "value": "Blindsight 60 ft., Darkvision 120 ft.; Passive Perception 26"
+        },
+        {
+          "label": "Languages",
+          "value": "Common, Draconic"
+        }
+      ]
+    },
+    {
+      "title": "Traits",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Amphibious",
+          "text": "The dragon can breathe air and water."
+        },
+        {
+          "label": "Legendary Resistance (4/Day)",
+          "text": "4/Day, or 5/Day in Lair. If the dragon fails a saving throw, it can choose to succeed instead.",
+          "action": {
+            "cost": [
+              {
+                "resource": "Legendary Resistance",
+                "formula": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Multiattack",
+          "text": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version)."
+        },
+        {
+          "label": "Rend",
+          "text": "Melee Attack Roll: +15, reach 15 ft. Hit: 17 (2d8 + 8) Slashing damage plus 9 (2d8) Acid damage.",
+          "cells": {
+            "Hit": 15,
+            "Damage": "2d8+8",
+            "Damage type": "slashing",
+            "Extra damage": "2d8",
+            "Extra type": "acid",
+            "Range": "Reach 15"
+          }
+        },
+        {
+          "label": "Acid Breath (Recharge 5-6)",
+          "text": "Dexterity Saving Throw: DC 22, each creature in a 90-foot-long, 10-foot-wide Line. Failure: 67 (15d8) Acid damage. Success: Half damage.",
+          "cells": {
+            "Damage type": "acid",
+            "Range": "90 ft",
+            "Save": "Dexterity half",
+            "DC": 22,
+            "Save damage": "15d8"
+          }
+        },
+        {
+          "label": "Spellcasting",
+          "text": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21, +13 to hit with spell attacks):\nAt Will: Acid Arrow (level 4 version), Detect Magic, Fear\n1/Day Each: Create Undead, Speak with Dead, Vitriolic Sphere (level 5 version)"
+        }
+      ]
+    },
+    {
+      "title": "Legendary options",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Monster action",
+      "fields": [
+        {
+          "name": "Legendary",
+          "type": "number"
+        },
+        {
+          "name": "Hit",
+          "type": "number"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Extra damage",
+          "type": "text"
+        },
+        {
+          "name": "Extra type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "DC",
+          "type": "number"
+        },
+        {
+          "name": "Save damage",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        }
+      ],
+      "entries": [
+        {
+          "label": "Cloud of Insects",
+          "text": "Dexterity Saving Throw: DC 21, one creature the dragon can see within 120 feet. Failure: 33 (6d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until the end of its next turn. Failure or Success: The dragon can't take this action again until the start of its next turn.",
+          "cells": {
+            "Legendary": 1,
+            "Damage type": "poison",
+            "Range": "120 ft",
+            "Save": "Dexterity negates",
+            "DC": 21,
+            "Save damage": "6d10"
+          }
+        },
+        {
+          "label": "Frightful Presence",
+          "text": "The dragon uses Spellcasting to cast Fear. The dragon can't take this action again until the start of its next turn.",
+          "cells": {
+            "Legendary": 1,
+            "Range": "Self",
+            "Save": "Wisdom negates",
+            "DC": 21,
+            "Effect": "Frightened",
+            "Duration": "Concentration, up to 1 minute"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Pounce",
+          "text": "The dragon moves up to half its Speed, and it makes one Rend attack.",
+          "cells": {
+            "Legendary": 1,
+            "Hit": 15,
+            "Damage": "2d8+8",
+            "Damage type": "slashing",
+            "Extra damage": "2d8",
+            "Extra type": "acid",
+            "Range": "Reach 15"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Spellcasting",
+      "columns": 2,
+      "look": {
+        "width": 6
+      },
+      "entries": [
+        {
+          "label": "Spellcasting",
+          "value": 6
+        },
+        {
+          "label": "Spell attack",
+          "roll": "+13"
+        }
+      ]
+    },
+    {
+      "title": "Spells",
+      "columns": 1,
+      "look": {
+        "width": 12
+      },
+      "addable": true,
+      "kind": "Spell",
+      "fields": [
+        {
+          "name": "Level",
+          "type": "number"
+        },
+        {
+          "name": "DC",
+          "type": "text"
+        },
+        {
+          "name": "Slot",
+          "type": "choice",
+          "list": "Slot",
+          "options": []
+        },
+        {
+          "name": "Casting time",
+          "type": "choice",
+          "list": "Activation",
+          "options": []
+        },
+        {
+          "name": "Range",
+          "type": "choice",
+          "list": "Range",
+          "options": []
+        },
+        {
+          "name": "Components",
+          "type": "text"
+        },
+        {
+          "name": "Duration",
+          "type": "text"
+        },
+        {
+          "name": "Save",
+          "type": "choice",
+          "list": "Save",
+          "options": []
+        },
+        {
+          "name": "Attack",
+          "type": "choice",
+          "list": "@attacks",
+          "options": []
+        },
+        {
+          "name": "Hit damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage",
+          "type": "text"
+        },
+        {
+          "name": "Damage type",
+          "type": "choice",
+          "list": "@damage",
+          "options": []
+        },
+        {
+          "name": "Healing",
+          "type": "text"
+        },
+        {
+          "name": "Effect",
+          "type": "choice",
+          "list": "@effects",
+          "options": []
+        }
+      ],
+      "entries": [
+        {
+          "label": "Acid Arrow (level 4 version)",
+          "text": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.\nUsing a Higher-Level Spell Slot. The damage (both initial and later) increases by 1d4 for each spell slot level above 2.",
+          "cells": {
+            "Level": 2,
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "90 ft",
+            "Components": "V, S, M (powdered rhubarb leaf)",
+            "Duration": "Instantaneous",
+            "Attack": "Spell attack",
+            "Hit damage": "6d4",
+            "Damage type": "acid"
+          }
+        },
+        {
+          "label": "Detect Magic",
+          "text": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell's school of magic.\nThe spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+          "cells": {
+            "Level": 1,
+            "School": "Divination",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S",
+            "Duration": "Concentration, up to 10 minutes",
+            "Ritual": "Yes"
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Fear",
+          "text": "Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the Frightened condition for the duration.\nA Frightened creature takes the Dash action and moves away from you by the safest route on each of its turns unless there is nowhere to move. If the creature ends its turn in a space where it doesn't have line of sight to you, the creature makes a Wisdom saving throw. On a successful save, the spell ends on that creature.",
+          "cells": {
+            "Level": 3,
+            "School": "Illusion",
+            "Casting time": "Action",
+            "Range": "Self",
+            "Components": "V, S, M (a white feather)",
+            "Duration": "Concentration, up to 1 minute",
+            "Save": "Wisdom negates",
+            "Effect": "Frightened",
+            "DC": 21
+          },
+          "action": {
+            "hold": "Concentration"
+          }
+        },
+        {
+          "label": "Create Undead (1/Day)",
+          "text": "You can cast this spell only at night. Choose up to three corpses of Medium or Small Humanoids within range. Each one becomes a Ghoul under your control (see \"Monsters\" for its stat block).\nAs a Bonus Action on each of your turns, you can mentally command any creature you animated with this spell if the creature is within 120 feet of you (if you control multiple creatures, you can command any of them at the same time, issuing the same command to them). You decide what action the creature will take and where it will move on its next turn, or you can issue a general command, such as to guard a particular place. If you issue no commands, the creature takes the Dodge action and moves only to avoid harm. Once given an order, the creature continues to follow the order until its task is complete.\nThe creature is under your control for 24 hours, after which it stops obeying any command you've given it. To maintain control of the creature for another 24 hours, you must cast this spell on the creature before the current 24-hour period ends. This use of the spell reasserts your control over up to three creatures you have animated with this spell rather than animating new ones.\nUsing a Higher-Level Spell Slot. If you use a level 7 spell slot, you can animate or reassert control over four Ghouls. If you use a level 8 spell slot, you can animate or reassert control over five Ghouls or two Ghasts or Wights. If you use a level 9 spell slot, you can animate or reassert control over six Ghouls, three Ghasts or Wights, or two Mummies. See \"Monsters\" for these stat blocks.",
+          "cells": {
+            "Level": 6,
+            "School": "Necromancy",
+            "Casting time": "1 minute",
+            "Range": "10 ft",
+            "Components": "V, S, M (one 150+ GP black onyx stone for each corpse)",
+            "Duration": "Instantaneous"
+          }
+        },
+        {
+          "label": "Speak with Dead (1/Day)",
+          "text": "You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days.\nUntil the spell ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn't return the creature's soul to its body, only its animating spirit. Thus, the corpse can't learn new information, doesn't comprehend anything that has happened since it died, and can't speculate about future events.",
+          "cells": {
+            "Level": 3,
+            "School": "Necromancy",
+            "Casting time": "Action",
+            "Range": "10 ft",
+            "Components": "V, S, M (burning incense)",
+            "Duration": "10 minutes"
+          }
+        },
+        {
+          "label": "Vitriolic Sphere (1/Day, level 5 version)",
+          "text": "You point at a location within range, and a glowing, 1-foot-diameter ball of acid streaks there and explodes in a 20-foot-radius Sphere. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes 10d4 Acid damage and another 5d4 Acid damage at the end of its next turn. On a successful save, a creature takes half the initial damage only.\nUsing a Higher-Level Spell Slot. The initial damage increases by 2d4 for each spell slot level above 4.",
+          "cells": {
+            "Level": 4,
+            "School": "Evocation",
+            "Casting time": "Action",
+            "Range": "150 ft",
+            "Components": "V, S, M (a drop of bile)",
+            "Duration": "Instantaneous",
+            "Save": "Dexterity half",
+            "Damage": "12d4",
+            "Damage type": "acid",
+            "DC": 21
+          }
+        }
+      ]
+    }
+  ]
+}
