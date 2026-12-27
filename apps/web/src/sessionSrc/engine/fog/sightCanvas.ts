@@ -47,8 +47,8 @@ function maskImage(m: FogMask) {
 }
 
 /** Where each light is (an effect's zone, painted darkness, then twilight, then the map's), on canvases as big as this one; kept while they
- *  don't change. `lamps`: the master's lights brighten it (not inside a zone). */
-type Region = { level: Light; c: HTMLCanvasElement; lamps: boolean };
+ *  don't change. `zone`: its strength, if it's an effect's zone: only stronger lights brighten it. */
+type Region = { level: Light; c: HTMLCanvasElement; zone?: number };
 let regions: { key: unknown[]; of: Region[] } | null = null;
 function regionsOf(base: Light, shades: Shades, zones: LightZone[], scale: number, map: Area): Region[] {
   const key = [base, shades.twilight, shades.dark, JSON.stringify(zones), scale, map.x, map.y, canvas.width, canvas.height];
@@ -83,16 +83,16 @@ function regionsOf(base: Light, shades: Shades, zones: LightZone[], scale: numbe
     if (level === "dark" && dk) at(dk, ctx);
     of.set(level, c);
   }
-  const out: Region[] = [...of].map(([level, c]) => ({ level, c, lamps: true }));
+  const out: Region[] = [...of].map(([level, c]) => ({ level, c }));
   if (zones.length) {
     for (const r of out) { const ctx = r.c.getContext("2d")!; ctx.globalCompositeOperation = "destination-out"; zones.forEach(z => zone(ctx, z)); }
     for (const [i, z] of zones.entries()) {                                     // a later zone wins where they overlap
-      let r = out.find(x => !x.lamps && x.level === z.level);
-      if (!r) out.push(r = { level: z.level, c: Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }), lamps: false });
+      let r = out.find(x => x.zone === z.strength && x.level === z.level);
+      if (!r) out.push(r = { level: z.level, c: Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }), zone: z.strength });
       const ctx = r.c.getContext("2d")!;
       ctx.globalCompositeOperation = "source-over";
       zone(ctx, z);
-      for (const other of out) if (other !== r && !other.lamps) {
+      for (const other of out) if (other !== r && other.zone !== undefined) {
         const octx = other.c.getContext("2d")!;
         octx.globalCompositeOperation = "destination-out";
         zone(octx, zones[i]!);
@@ -161,11 +161,11 @@ function paint() {
   const reachIn = (c: Circle, level: Light) => (level === base ? c.cells : c.lit?.[level] ?? c.cells);
   Object.assign(scratch, { width: canvas.width, height: canvas.height });
   const tmp = scratch.getContext("2d")!;
-  for (const { level, c: region, lamps } of regionsOf(base, shades, zones, scale, map)) {
+  for (const { level, c: region, zone } of regionsOf(base, shades, zones, scale, map)) {
     tmp.setTransform(1, 0, 0, 1, 0, 0);
     tmp.globalCompositeOperation = "source-over";
     tmp.clearRect(0, 0, scratch.width, scratch.height);
-    seen(tmp, c => reachIn(c, level), lamps ? lights.filter(l => brighter(l.level, level)) : [], (c, l) => reachIn(c, l.level));
+    seen(tmp, c => reachIn(c, level), lights.filter(l => (zone === undefined || (l.strength ?? 0) > zone) && brighter(l.level, level)), (c, l) => reachIn(c, l.level));
     tmp.setTransform(1, 0, 0, 1, 0, 0);
     tmp.globalCompositeOperation = "destination-in";                             // only where it's that light
     tmp.drawImage(region, 0, 0);

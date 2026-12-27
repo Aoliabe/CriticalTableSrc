@@ -149,7 +149,8 @@ More an effect may have:
 | `symbol` | one character shown for it on tokens and kept areas, a letter, emoji or kanji (`"🔥"`, `"毒"`); without it, its picture or its name's first letter |
 | `start` | `true`: its `"turn"` changes come at the start of its bearer's turn, not the end |
 | `self` | another effect (by name) put on whoever puts this one on, for as long (a trade-off: −Defense for +Attack) |
-| `light` | a light around its bearer while it lasts: `{ "level": "normal" \| "twilight" \| "dark", "range": 1–1000 (grid unit), "color": "#rrggbb" }` (no color on `dark`) |
+| `light` | a light around its bearer while it lasts: `{ "level": "normal" \| "twilight" \| "dark", "range": 1–1000 (grid unit), "color": "#rrggbb", "strength": 0–20 }` (no color on `dark`). Where effects' lights and darkness meet, the stronger wins, and the darker of equals; `strength` is 0 if left out (a torch), a spell's circle fits it well |
+| `vision` | how far its bearer sees at least while it lasts, in each light named: `{ "twilight": 60, "dark": 60 }` (grid unit). Its own number stays when that's farther, or without limit |
 | `size` | its bearer's size while it lasts: one of the system's sizes by name (`"Grande"`), or steps up or down their list (`1`, `-2`, up to 9); see **Token sizes** |
 | `group` | effects of the same group don't add up: on each roll only the biggest bonus and the biggest penalty count, and of their damage rules only the biggest of each kind (two blessings) |
 | `tags` | up to 8 words others call it by (`["Poison", "Magic"]`): what ends or keeps off a tag reaches every effect that has it |

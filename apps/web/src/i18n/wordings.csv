@@ -1533,6 +1533,23 @@ sheets.addMod,Modification…,Modificação…
 sheets.takeMod,Take {name} off,Tirar {name}
 sheets.addFromSystem,From the system…,Do sistema…
 sheets.addFromSystem.hint,"A saved action of this kind (System → Actions). It follows changes made there; what you type here wins.","Uma ação salva deste tipo (Sistema → Ações). Segue as mudanças feitas lá; o que você digitar aqui vale mais."
+sheets.match.open,Match with the system ({n}),Associar ao sistema ({n})
+sheets.match.title,Match with the system,Associar ao sistema
+sheets.match.hint,"Each takes the system's fields and text. Bonuses come turned off: a finished sheet already has them.","Cada um passa a usar os campos e o texto do sistema. Os bônus vêm desligados: uma ficha pronta já os tem."
+sheets.match.do,Match {n},Associar {n}
+sheets.match.clear,Leave all as they are,Deixar todos como estão
+sheets.match.leave,(leave as is),(deixar como está)
+sheets.match.none,(not matched),(sem associação)
+sheets.match.one,Match with the system,Associar ao sistema
+sheets.match.is,In the system: {name},No sistema: {name}
+sheets.match.confirm,Confirm,Confirmar
+sheets.match.undo,Undo the matching,Desfazer a associação
+sheets.match.pick,What {name} is in the system,O que {name} é no sistema
+sheets.match.closest,Closest,Mais parecidos
+sheets.match.all,All,Todos
+sheets.match.text,new description,nova descrição
+sheets.match.off,off,desligado
+sheets.match.same,nothing changes,nada muda
 sheets.newEntry,New,Novo
 sheets.notes,Notes,Notas
 sheets.notesHint,"About the character: its story, where things came from, what's next.","Sobre o personagem: história, de onde veio cada coisa, o que vem a seguir."
@@ -2718,6 +2735,10 @@ effects.light,Light,Luz
 effects.lightHint,"Light, twilight or darkness: around whoever bears it, or in the area of the roll that puts it. It overrides the map's light.","Luz, penumbra ou escuridão: em volta de quem o tem, ou na área da rolagem que o põe. Vale mais que a luz do mapa."
 effects.noLight,No light,Sem luz
 effects.lightRange,Light reach,Alcance da luz
+effects.lightStrength,Strength,Força
+effects.lightStrengthHint,"Where light and darkness meet, the stronger wins; the darker of equals. Empty: 0","Onde luz e escuridão se encontram, a mais forte vence; das iguais, a mais escura. Vazio: 0"
+effects.vision,Sees at least,Vê ao menos
+effects.visionHint,"How far its bearer sees while it lasts, if farther than their own. Empty: no change","Até onde quem o tem vê enquanto dura, se for mais longe que a visão própria. Vazio: não muda"
 effects.badLight,"Give the light a reach.","Dê um alcance à luz."
 effects.size,Size,Tamanho
 effects.sizeHint,"Its bearer's size while it lasts: a size's name, or steps (+1, -1)","O tamanho de quem o tem enquanto dura: o nome de um tamanho, ou passos (+1, -1)"
@@ -2850,3 +2871,16 @@ macros.shareWith,For which tokens,Para quais tokens
 macros.isShared,(shared with the table),(compartilhada com a mesa)
 macros.fromRoll,Make a macro,Criar uma macro
 srv.onlyThoseWhoRunSharedMacros,Only those who run the table change shared macros,Só quem conduz a mesa altera as macros compartilhadas
+log.title,Last changes,Últimas mudanças
+log.none,Nothing to undo yet,Nada para desfazer ainda
+log.redo,Redo,Refazer
+log.moved,moved,moveu
+log.changed,changed,mudou
+log.roll,Roll,Rolagem
+log.deleted,deleted,excluído
+srv.isnTOnThatMap,{name} isn't on that map any more,{name} não está mais nesse mapa
+srv.movedAgainSinceThen,{name} moved again since then,{name} se moveu de novo desde então
+srv.changedAgainSinceThen,{name} changed again since then,{name} mudou de novo desde então
+srv.thatChangeIsnTThere,That change isn't there any more,Essa mudança não está mais aqui
+srv.thatTokenIsAlreadyOn,That token is already on the table,Esse token já está na mesa
+srv.couldNotRedoIt,Could not redo it,Não foi possível refazer

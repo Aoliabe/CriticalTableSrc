@@ -1,6 +1,6 @@
 // How far characters see: each player only gets the monsters within their own sight, or the party's.
 import { describe, expect, it } from "vitest";
-import { MOST_VISION, cellsSeen, cleanVision, DEFAULT_GRID, effectZones, inSight, lightAt } from "@criticaltable/shared";
+import { MOST_VISION, carriedLights, cleanEffectLight, cleanEffectVision, cellsSeen, cleanVision, DEFAULT_GRID, effectZones, inSight, lightAt } from "@criticaltable/shared";
 import { flushScenes, Person, guest, member, pause, query, table, useServer, user } from "./support/server";
 
 useServer();
@@ -303,5 +303,30 @@ describe("light, twilight and darkness from effects", () => {
     expect(dark.length).toBe(1);
     expect(sees("normal", dark)).toBe(false);
     expect(lightAt("normal", null, { x: 385, y: 35 }, effectZones([area], [{ id: "r", ...rat, effects: [{ name: "Gloom" }] } as any], book, grid))).toBe("dark");
+  });
+
+  it("where they meet, the stronger wins, and the darker of equals; a strong light carried into darkness brightens it", () => {
+    const grid = { ...DEFAULT_GRID, width: 70, height: 70, perCell: 5 }, rat = { x: 350, y: 0, size: 1 }, at = { x: 385, y: 35 };
+    const L = (level: "normal" | "dark", range: number, strength?: number) => ({ light: { level, range, ...(strength ? { strength } : {}) } });
+    const book = [{ name: "Torch", ...L("normal", 20) }, { name: "Darkness", ...L("dark", 15, 2) }, { name: "Glow", ...L("normal", 60, 2) }, { name: "Daylight", ...L("normal", 60, 3) }];
+    const area = (name: string) => ({ kind: "circle" as const, points: [{ x: 385, y: 35 }, { x: 595, y: 35 }], effects: [name] });
+    const at2 = (...names: string[]) => lightAt("normal", null, at, effectZones(names.map(area), [], book, grid));
+    expect([at2("Darkness", "Torch"), at2("Darkness", "Glow"), at2("Darkness", "Daylight"), at2("Daylight", "Darkness")]).toEqual(["dark", "dark", "normal", "normal"]);
+    // the rat stands in darkness; someone beside it carries a light
+    const eye = [{ id: "d", cells: MOST_VISION, lit: { dark: 0.5 } }], zones = effectZones([area("Darkness")], [], book, grid);
+    const sees = (...names: string[]) => {
+      const bearer = { id: "b", x: 280, y: 0, size: 1, effects: names.map(name => ({ name })) } as any;
+      return inSight(eye, () => ({ x: 0, y: 0, size: 1 }), grid, rat, [], carriedLights([bearer], book, grid), "normal", null, zones);
+    };
+    expect([sees(), sees("Torch"), sees("Glow"), sees("Daylight"), sees("Torch", "Daylight")]).toEqual([false, false, false, true, true]);
+    expect(cleanEffectLight({ level: "dark", range: 10, strength: 99 })).toEqual({ level: "dark", range: 10, strength: 20 });
+    expect(cleanEffectLight({ level: "dark", range: 10, strength: 0 })).toEqual({ level: "dark", range: 10 });
+  });
+
+  it("an effect lets its bearer see farther, never less far", () => {
+    const grid = { ...DEFAULT_GRID, perCell: 5 }, book = [{ name: "Darkvision", vision: { twilight: 30, dark: 60 } }], effects = [{ name: "darkvision" }] as any;
+    const far = (vision: any, l: "normal" | "twilight" | "dark", standard?: any) => cellsSeen({ size: 1, vision, effects }, l, grid, standard, book);
+    expect([far({ twilight: 10, dark: 90 }, "twilight"), far({ twilight: 10, dark: 90 }, "dark"), far(undefined, "dark"), far(undefined, "dark", { normal: null, twilight: null, dark: 5 }), far({ normal: 20 }, "normal")]).toEqual([6.5, 18.5, null, 12.5, 4.5]);
+    expect([cleanEffectVision({ twilight: "30", dark: 0, x: 3 }), cleanEffectVision({}), cleanEffectVision(null)]).toEqual([{ twilight: 30 }, undefined, undefined]);
   });
 });

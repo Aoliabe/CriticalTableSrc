@@ -626,6 +626,21 @@ export async function ensureSchema() {
       CONSTRAINT fk_macrohidden_macro FOREIGN KEY (macro_id) REFERENCES session_macros (macro_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
 
+  // 055: the last changes at each table, to undo or redo.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS session_logs (
+      log_id      BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      session_id  CHAR(36)     NOT NULL,
+      who         VARCHAR(120) NOT NULL,
+      kind        VARCHAR(10)  NOT NULL,
+      done        TINYINT(1)   NOT NULL DEFAULT 1,
+      message_id  BIGINT       NULL,
+      entry_data  JSON         NOT NULL,
+      created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_logs_session (session_id, log_id),
+      CONSTRAINT fk_logs_session FOREIGN KEY (session_id) REFERENCES sessions (session_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

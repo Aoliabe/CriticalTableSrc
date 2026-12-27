@@ -62,7 +62,7 @@ export function identifySocket(socket: AppSocket, next: () => void) {
   next();
 }
 
-const GUEST_EVENTS = /^(room:|background:change$|asset:|token:|members:list$|session:get_details$|resources:list$|fight:|effect:|settings:|map:|fog:|chat:|music:|draw:|tool:|area:|wall:door$)/;   // wall:door: maps.door lets a player only open a door beside their token
+const GUEST_EVENTS = /^(room:|background:change$|asset:|token:|members:list$|session:get_details$|resources:list$|fight:|effect:|settings:|map:|fog:|chat:|log:|music:|draw:|tool:|area:|wall:door$)/;   // wall:door: maps.door lets a player only open a door beside their token
 const OPEN_EVENTS = /^access:watch$/;   // waiting at the door, before any identity exists
 
 /** Which events someone may send at all, by who they are; each feature checks the rest. */

@@ -1389,6 +1389,11 @@ body.fog-tool #tokenLayer, body.fog-tool #tokenLayer * { pointer-events: none !i
 .token.fogged .token-face { opacity: 0.6; }
 .fog { display: flex; flex-direction: column; gap: 10px; }
 .fog-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.log-entry { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.log-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.log-what small { display: block; opacity: 0.7; }
+.log-entry.undone .log-what > strong { text-decoration: line-through; }
 .fog-layers .icon-button.active.fog-layer-twilight { box-shadow: 0 0 0 2px #5b7fd6; }
 .fog-layers .icon-button.active.fog-layer-dark { box-shadow: 0 0 0 2px #8a5cc4; }
 .fog-mode { display: flex; gap: 4px; margin-left: auto; }

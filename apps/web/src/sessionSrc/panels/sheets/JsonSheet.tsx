@@ -105,6 +105,8 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   const actionRules = useTable(s => tableRules(s));                       // its kinds' sections and the columns on the system's lists
   const sheet = useMemo(() => (file && values ? withEdits(file, values, actionRules) : null), [file, values, actionRules]);
 
+  const matching = useMemo(() => (file && values ? { values, tried: (change: Change) => withEdits(file, over(values, change), actionRules) } : undefined), [file, values, actionRules]);
+
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (k: string) => setOpen(o => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
   const drag = useEntryDrag(save);
@@ -160,7 +162,7 @@ export function JsonSheet({ base, url, asset, character: c, token, luck, rolled,
   };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
-  if (editing) return <SheetForm sheet={sheet} name={name} save={save} rules={actionRules} tabs={tabs} />;
+  if (editing) return <SheetForm sheet={sheet} name={name} save={save} rules={actionRules} tabs={tabs} matching={matching} />;
   return (
     <div {...sheetDrawn(view)}>
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>

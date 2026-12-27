@@ -7,7 +7,7 @@ import { DEFAULT_TURNS, cleanTurnChanges, cleanTurns, type TurnChange, type Turn
 import { TOKEN_KINDS, forKind, someKinds, type TokenKind } from "./tokens";
 import { cleanMath, mathOf } from "./formula";
 import { DEFAULT_ACTIONS, cleanActionRules, pinnedPicks, type ActionRules } from "./actionRules";
-import { cleanEffectLight, cleanVision, type EffectLight, type Vision } from "./vision";
+import { cleanEffectLight, cleanEffectVision, cleanVision, type EffectLight, type EffectVision, type Vision } from "./vision";
 import { EFFECT_TRIGGERS, EFFECT_WHEN, EFFECT_WORDS, type TriggerSave, adds, cleanEffectRes, cleanEffectValue, cleanWords, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
 import { modKey, withTexts } from "./effectTexts";
@@ -106,6 +106,8 @@ export type EffectOptions = { duration?: string;
   turn?: TurnChange[];
   /** a light around its bearer while it lasts (a torch, a light spell) */
   light?: EffectLight;
+  /** how far its bearer sees at least, in each light it names (darkvision from a spell) */
+  vision?: EffectVision;
   /** its bearer's size while it lasts: one of the system's by name ("Large"), or steps up or down their list (1, -2) */
   size?: string | number;
   /** effects of the same group don't add up (two blessings): on each roll only the biggest bonus and the biggest penalty count,
@@ -223,7 +225,7 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const duration = line(typeof r.duration === "number" ? String(r.duration) : r.duration, 12).replace(/\s/g, ""), symbol = cleanSymbol(r.symbol);
   const res = cleanEffectRes(r.res, LIMITS.resourceName), spent = r.spent === true && res.some(x => x.when === "while" && adds(x.value));
   const start = r.start === true && res.some(x => x.when === "turn");
-  const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light), size = cleanEffectSize(r.size);
+  const self = line(r.self, LIMITS.effectName), turn = cleanTurnChanges(r.turn), light = cleanEffectLight(r.light), vision = cleanEffectVision(r.vision), size = cleanEffectSize(r.size);
   const group = line(r.group, LIMITS.effectName);
   const includes = (Array.isArray(r.includes) ? r.includes : []).map(x => line(x, LIMITS.effectName))
     .filter((x, i, all) => x && all.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, EFFECT_LIFE.includes);
@@ -233,7 +235,7 @@ export function cleanEffectOptions(raw: unknown): EffectOptions {
   const count = params.find(p => p.text === undefined && p.name.toLowerCase() === line(r.count, EFFECT_PARAMS.name).replace(/^%/, "").toLowerCase())?.name;
   const step = count ? Math.round(clampNumber(r.step, 1, EFFECT_TRIGGERS.step, 1)) : 1, keep = !!count && r.keep === true, on = cleanTriggers(r.on, !!count);
   return { ...(isDuration(duration.toLowerCase()) && duration !== "0" ? { duration: duration.toLowerCase() } : {}), ...(symbol ? { symbol } : {}),
-    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}), ...(size !== undefined ? { size } : {}),
+    ...(res.length ? { res } : {}), ...(spent ? { spent } : {}), ...(start ? { start } : {}), ...(self ? { self } : {}), ...(turn.length ? { turn } : {}), ...(light ? { light } : {}), ...(vision ? { vision } : {}), ...(size !== undefined ? { size } : {}),
     ...(group ? { group } : {}), ...(includes.length ? { includes } : {}), ...(repeat ? { repeat } : {}), ...(tags.length ? { tags } : {}), ...(immune.length ? { immune } : {}), ...(turnRoll ? { turnRoll } : {}), ...(miss ? { miss } : {}),
     ...(params.length ? { params } : {}), ...(count ? { count } : {}), ...(step > 1 ? { step } : {}), ...(keep ? { keep } : {}), ...(on.length ? { on } : {}) };
 }

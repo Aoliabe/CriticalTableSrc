@@ -4,7 +4,7 @@ import { createStore } from "zustand/vanilla";
 import {
   DEFAULT_SYSTEM, gameLists, withGame, type SaveOutcomeSaid,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
-  type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
+  type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type LogEntry, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
   forKind, plays, type Exit, type ResourceValue,
 } from "@criticaltable/shared";
 import type { AttackSetup } from "../../shared/sheet/types";
@@ -162,6 +162,8 @@ export type TableState = {
   sheets: OpenSheet[];
   /** the handouts this person sees (those who run the table: all) */
   handouts: Handout[];
+  /** the last changes at the table, newest first (those who run it) */
+  log: LogEntry[];
   openHandouts: OpenHandout[];
   /** a map about to be shown to the players */
   showing: string | null;
@@ -212,7 +214,7 @@ export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
   messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, macroDraft: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, exits: [], fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
-  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], openHandouts: [], showing: null,
+  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], log: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicStopped: false, videosOpen: 0, musicProblem: null, musicError: "",
 }));

@@ -123,7 +123,7 @@ async function fill(id: string, pages: Pages[], all: boolean): Promise<Resource[
   if (!t || t.blur || !mayEdit(t)) return [];
   const wanted = ownResources(t).filter(r => all || empty(t.res?.[r.id])), found = valuesOn(pages, wanted);
   for (const r of wanted) if (found[r.id]) found[r.id] = withSize(found[r.id]!, t, r);
-  if (Object.keys(found).length) await changeToken(id, { res: { ...table.getState().tokens[id]?.res, ...found } }, true);
+  if (Object.keys(found).length) await changeToken(id, { res: { ...table.getState().tokens[id]?.res, ...found } }, "auto");
   return wanted.filter(r => found[r.id]);
 }
 

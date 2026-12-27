@@ -17,6 +17,7 @@ import { COLORS, DRAW_WIDTHS, chooseColor, myColor, openSide, pickTool, table, t
 import { useLight, useTable } from "../../store/useTable";
 import { t as tr } from "../../../i18n/i18n";
 import { phone } from "../sheetSwipe";
+import { LastChanges } from "./LastChanges";
 
 const TOOLS: Record<Exclude<Tool, "spot">, { icon: string; title: string }> = {   // the master's ping is in Scene → Perception
   ruler: { icon: rulerIcon, title: tr("adventure.rulerSpaceRightButton") },
@@ -91,6 +92,7 @@ export function Tools() {
         <ActionButton className="grey-button btn-compact" disabled={!mine} act={() => clearDrawings(false)}>{tr("adventure.clearMine")}</ActionButton>
         {runs && <ActionButton className="red-button btn-compact" disabled={!any} confirm={{ question: "Everyone's?", yes: tr("common.clear") }} act={() => clearDrawings(true)}>{tr("adventure.clearAll")}</ActionButton>}
       </div>
+      {runs && <LastChanges />}
     </div>
   );
 }

@@ -13,7 +13,8 @@
 //   <entry>|new    on an added entry: its kind ("" or "attack")
 //   <entry>|from   on an added entry: the system's saved action it is (System -> Actions, by name): its fields, options, when hit
 //                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins. An entry of
-//                  the file may name one too (its `from`): then the saved action's fields and text take the place of the file's
+//                  the file may name one too (its `from`), or be matched to one here (matching.ts; "" is none): then the saved
+//                  action's fields and text take the place of the file's
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
 //   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
 //                  in a section of an action kind, the action's field of that name
@@ -138,6 +139,7 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
     if (values[`${id}|gone`] === true) return null;
     const out: any = { ...e, id, ...(e.formulas ? { formulas: { ...e.formulas } } : {}) };
     const from = text(`${id}|from`) ?? e.from, saved = from ? libraryNamed(rules?.library, from, kind) : undefined;
+    if (from) out.from = from; else delete out.from;
     if (saved) {                                                 // the system's action: its fields first, then what's typed
       const a = saved.action as Record<string, unknown>, fields = { ...(a.fields as Record<string, unknown> | undefined) };
       out.action = { ...a, fields };

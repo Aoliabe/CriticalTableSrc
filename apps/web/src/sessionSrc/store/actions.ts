@@ -17,7 +17,7 @@ import { liveSheet, withMissing, type JsonSheet, type SheetFx } from "../../shar
 
 const { getState: get, setState: set } = table;
 
-type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:outside" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
+type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:outside" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "log:undo" | "log:redo" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
   | `map:${"look" | "add" | "rename" | "move" | "copy" | "remove" | "show" | "light" | "lights" | "import"}`
   | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance" | "scene:exits"
   | `music:${"add" | "rename" | "move" | "remove" | "play" | "pause" | "stop" | "seek" | "skip" | "set"}`
@@ -32,12 +32,12 @@ async function ask<E extends Asked>(event: E, data: Parameters<ClientToServerEve
 }
 
 // ------------------------------------------------------------------ tokens
-/** Shown at once; if it's refused, the tokens come back as they are. `fromSheet`: the numbers came from its sheet, not back into it. */
-export async function changeToken(id: string, patch: TokenPatch, fromSheet = false) {
+/** Shown at once; if it's refused, the tokens come back as they are. `fromSheet`: the numbers came from its sheet, not back into it ("auto": by themselves, nobody's change to undo). */
+export async function changeToken(id: string, patch: TokenPatch, fromSheet: boolean | "auto" = false) {
   const before = get().tokens[id];
   patchToken(id, patch);
   try {
-    await ask("token:update", { id, patch });
+    await ask("token:update", { id, patch, ...(fromSheet === "auto" ? { auto: true } : {}) });
   } catch (err) {
     socket.emit("token:list", { session_id: get().sessionId });
     throw err;
@@ -175,6 +175,10 @@ export const enterArea = (area: string, token: string) => ask("area:enter", { ar
 export const insideArea = (area: string, tokens: string[]) => ask("area:inside", { area, tokens });
 /** One's own, or everyone's. */
 export const clearDrawings = (all: boolean) => ask("draw:clear", { all });
+/** One of the last changes, back or again (those who run the table). */
+export const undoChange = (id: number) => ask("log:undo", { id });
+export const redoChange = (id: number) => ask("log:redo", { id });
+
 /** Takes back what one drew last. */
 export async function undoDrawing() {
   const { drawings, myKey } = get(), last = drawings.filter(d => d.owner === myKey).pop();

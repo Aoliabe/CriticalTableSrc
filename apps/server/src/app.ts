@@ -114,6 +114,9 @@ import { createTokenService } from "./features/tokens/tokens.service";
 import { createTokenViews } from "./features/tokens/tokens.view";
 import { tokenSockets } from "./features/tokens/tokens.sockets";
 import { transferSockets } from "./features/transfers/transfers.sockets";
+import { createUndoRepository } from "./features/undo/undo.repository";
+import { createUndoService, type UndoService } from "./features/undo/undo.service";
+import { undoSockets } from "./features/undo/undo.sockets";
 
 const PAGES = "http://localhost:5173";
 
@@ -197,7 +200,7 @@ export function createServerApp({
   const tutorial = createTutorialService({ repo: createTutorialRepository(db), maps: sceneRepo, store: scenes, access, log: moderationRepo.log, library: libraryRepo, dir: tutorialFiles });
   const sessions = createSessionService({ repo: sessionRepo, access, live, scheduled: channel.scheduled, leaving: channel.leaving,
     clearing: async id => {
-      const stood = (await scenes.allTokensOf(id)).map(t => t.character);
+      const stood = [...(await scenes.allTokensOf(id)).map(t => t.character), ...await log.charactersOf(id)];
       return async () => { scenes.forget(id); await characters.tidy(stood); };
     },
     lightStart: (id, lang) => resourceRepo.addLight(id, lang === "pt" ? "PV" : "HP") });
@@ -211,8 +214,8 @@ export function createServerApp({
     repo: createCharacterRepository(db), library: libraryRepo, access, live,
     scenes: { tokensOf: scenes.tokensOf, allTokensOf: scenes.allTokensOf, tablesWith: sceneRepo.tablesWith, system: async id => (await scenes.table(id)).system,
       standing: async ids => {
-        const now = scenes.inMemory(), saved = await sceneRepo.tablesWith(ids);
-        return new Set(ids.filter(id => now.characters.has(id) || saved.get(id)?.some(s => !now.tables.has(s.id))));
+        const now = scenes.inMemory(), saved = await sceneRepo.tablesWith(ids), waiting = await log.waiting(ids);      // a deleted token may come back
+        return new Set(ids.filter(id => now.characters.has(id) || waiting.has(id) || saved.get(id)?.some(s => !now.tables.has(s.id))));
       } },
   });
   const resourceRepo = createResourceRepository(db);
@@ -240,7 +243,9 @@ export function createServerApp({
   hooks.on("chat", ({ sessionId, message }) => channel.said(sessionId, message));
   const board = createBoard({ repo: chatRepo, live, hooks });
   startExtensions(process.env.EXTENSIONS, { hooks, announce: (sessionId, body) => board.announce(sessionId, body) });
-  const fight: FightService = createFightService({ scenes, access, live, roll, views, sight, announce: board.announce, hooks, resources: id => resourceRepo.list(id),
+  const fight: FightService = createFightService({ scenes, access, live, roll, sight,
+    views: { ...views, tell: (...a) => { log.heard(a[2].id, a[4]); return views.tell(...a); } },
+    announce: board.announce, hooks, resources: id => resourceRepo.list(id),
     dropArea: (...a) => drawings.drop(...a), ask: (...a) => targets.ask(...a), unask: (...a) => targets.unask(...a) });
   const fog: FogService = createFogService({ scenes, access, live, sight });
   const maps = createMapService({ scenes, access, live, sight, fight, fog, cleanAsset: scene.cleanAsset, resources: id => resourceRepo.list(id), tidy: characters.tidy });
@@ -257,8 +262,18 @@ export function createServerApp({
     left: (...a) => fight.left(...a),
     turn: (...a) => fight.take(...a),
   });
-  const targets = createTargetService({ scenes, sight, views, board, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
+  // an applied roll is one of the last changes too
+  const told: typeof board = {
+    ...board,
+    post: async (...a) => { const m = await board.post(...a); log.rolled(a[0], m); return m; },
+    changed: async (id, m) => { await board.changed(id, m); log.rolled(id, m); },
+  };
+  const targets = createTargetService({ scenes, sight, views, board: told, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
+  const log: UndoService = createUndoService({
+    repo: createUndoRepository(db), scenes, access, live, resources: id => resourceRepo.list(id), views, sight, fog, fight,
+    removeTokens: tokens.remove, setRoll: targets.set, tidy: characters.tidy,
+  });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: async id => { await sight.refresh(id); await views.resettle(id); } });
   const macros = createMacroService({ repo: createMacroRepository(db), access, live });
   const notes = createNoteService({ repo: createNoteRepository(db), access, live, people: accountRepo, mode: sessions.mode });
@@ -301,12 +316,13 @@ export function createServerApp({
     sceneSockets({ scene, maps, sight, access, sessions }),
     mapSockets({ maps, nameOf }),
     fogSockets({ fog }),
-    tokenSockets({ tokens, views, sight, live, nameOf, tidy: characters.tidy }),
+    tokenSockets({ tokens, views, sight, live, nameOf, log, tidy: characters.tidy }),
     resourceSockets({ resources }),
-    fightSockets({ fight, nameOf, post: board.post }),
+    fightSockets({ fight, nameOf, log, post: board.post }),
     drawingSockets({ drawings, nameOf }),
     musicSockets({ music }),
     chatSockets({ chat, targets, nameOf }),
+    undoSockets({ log }),
     transferSockets({ io }),
   ];
   io.use(identifySocket);

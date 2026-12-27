@@ -17,7 +17,7 @@ async function dropMax() {
     if (!stale.length) continue;
     const res = { ...tk.res };
     for (const id of stale) res[id] = { ...res[id]!, m: null };
-    await changeToken(tk.id, { res }, true).catch(() => {});
+    await changeToken(tk.id, { res }, "auto").catch(() => {});
   }
 }
 

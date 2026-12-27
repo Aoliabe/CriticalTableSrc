@@ -822,6 +822,45 @@
       ]
     },
     {
+      "name": "Darkvision",
+      "mods": [],
+      "duration": "scene",
+      "vision": {
+        "twilight": 150,
+        "dark": 150
+      },
+      "tags": [
+        "Magic"
+      ]
+    },
+    {
+      "name": "Darkness",
+      "mods": [],
+      "duration": "scene",
+      "light": {
+        "level": "dark",
+        "range": 15,
+        "strength": 2
+      },
+      "tags": [
+        "Magic"
+      ]
+    },
+    {
+      "name": "Daylight",
+      "mods": [],
+      "duration": "scene",
+      "light": {
+        "level": "normal",
+        "range": 60,
+        "color": "#fff8e1",
+        "strength": 3
+      },
+      "tags": [
+        "Magic"
+      ]
+    },
+    {
       "name": "Light",
       "mods": [],
       "light": {
@@ -11961,6 +12000,7 @@
             "Range": "60 ft",
             "Components": "V, M (bat fur and a piece of coal)",
             "Duration": "Concentration, up to 10 minutes",
+            "Effect": "Darkness",
             "Classes": "Sorcerer, Warlock, Wizard"
           },
           "steps": []
@@ -11979,6 +12019,7 @@
             "Range": "Touch",
             "Components": "V, S, M (a dried carrot)",
             "Duration": "8 hours",
+            "Effect": "Darkvision",
             "Classes": "Druid, Ranger, Sorcerer, Wizard"
           },
           "steps": []
@@ -11997,6 +12038,7 @@
             "Range": "60 ft",
             "Components": "V, S",
             "Duration": "1 hour",
+            "Effect": "Daylight",
             "Classes": "Cleric, Druid, Paladin, Ranger, Sorcerer"
           },
           "steps": []

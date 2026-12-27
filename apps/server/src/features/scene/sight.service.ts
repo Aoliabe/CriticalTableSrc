@@ -1,8 +1,8 @@
 // sight.service.ts — which tokens each player sees: not the hidden ones, nor monsters under the fog, nor (if their characters don't
 // see without limit) monsters out of sight. It knows what's on each player's screen, and tells them what comes and goes.
 import {
-  MOST_VISION, carriedLights, effectZones, cellsSeen, identityOf, inSight, litFor, shadesIn, isMonster, personKey, seesHidden, sightStoppedBy, unseen,
-  type Eye, type Fight, type Role, type Token,
+  LIGHTS, MOST_VISION, carriedLights, effectZones, cellsSeen, identityOf, inSight, litFor, shadesIn, isMonster, personKey, seesHidden, sightStoppedBy, unseen, visionOf,
+  type Eye, type Fight, type Light, type Role, type Token,
 } from "@criticaltable/shared";
 import type { Live, Player } from "../../core/live";
 import type { Seat } from "../../core/socket";
@@ -68,9 +68,9 @@ export function createSightService({ scenes, access, live, views, order }: Sight
     const zones = zonesOf(sessionId, scene), painted = [...new Set([...shadesIn(scene.shades), ...zones.map(z => z.level)])].filter(l => l !== scene.light);
     const eyes: Eye[] = [], lights = lightsOf(sessionId, scene);
     for (const t of mine.length ? mine : party) {
-      const standard = scenes.peek(sessionId)?.system.vision, cells = cellsSeen(t, scene.light, scene.grid, standard);
-      if (cells === null && !sightStoppedBy(scene.walls).length && painted.every(l => cellsSeen(t, l, scene.grid, standard) === null)) return null;
-      const lit = litFor(t, scene.light, lights, scene.grid, standard, painted);
+      const { vision: standard, effects: book = [] } = scenes.peek(sessionId)?.system ?? {}, far = (l: Light) => cellsSeen(t, l, scene.grid, standard, book), cells = far(scene.light);
+      if (cells === null && !sightStoppedBy(scene.walls).length && painted.every(l => far(l) === null)) return null;
+      const lit = litFor(t, scene.light, lights, scene.grid, standard, painted, book);
       eyes.push({ id: t.id, cells: cells ?? MOST_VISION, ...(lit && { lit }) });       // walls: nobody sees through them, however far they see
     }
     return eyes.length ? eyes : null;
@@ -141,16 +141,16 @@ export function createSightService({ scenes, access, live, views, order }: Sight
     };
   }
 
-  /** The lights its effects give a token (a torch), to tell whether who sees what may change with them. */
+  /** The lights (a torch) and the vision its effects give a token, to tell whether who sees what may change with them. */
   const carriedBy = (sessionId: string, scene: Scene, t: Token) => {
     const book = scenes.peek(sessionId)?.system.effects ?? [], at = { ...t, x: 0, y: 0 };
-    return JSON.stringify([carriedLights([at], book, scene.grid), effectZones([], [at], book, scene.grid)]);
+    return JSON.stringify([LIGHTS.map(l => visionOf(t, l, scenes.peek(sessionId)?.system.vision, book)), carriedLights([at], book, scene.grid), effectZones([], [at], book, scene.grid)]);
   };
 
   const service = {
     check, tellFight, isCharacter,
 
-    /** A token's effects are about to change by `patch`: after it, who sees what again, when a light came or went with them. */
+    /** A token's effects are about to change by `patch`: after it, who sees what again, when a light or their vision came or went with them. */
     async lit(sessionId: string, scene: Scene, t: Token, effects: Token["effects"]) {
       if (carriedBy(sessionId, scene, t) === carriedBy(sessionId, scene, { ...t, effects })) return () => Promise.resolve();
       return () => check(sessionId, scene).finish();

@@ -8,6 +8,7 @@ import type { Fight } from "./fight";
 import type { Fog, FogOp, Shade } from "./fog";
 import type { Grid } from "./grid";
 import type { Handout } from "./handouts";
+import type { LogEntry } from "./log";
 import type { MapList, MapState } from "./maps";
 import type { AssetMeta, Background } from "./media";
 import type { HpView } from "./monsters";
@@ -133,7 +134,8 @@ export interface ClientToServerEvents {
   // tokens
   "token:list": (d: OfSession) => void;
   "token:add": (d: NewToken, answer?: Answer) => void;
-  "token:update": (d: { id: string; patch: TokenPatch }, answer?: Answer) => void;
+  /** `auto`: filled in from its sheet, not by hand: not one of the last changes (log) */
+  "token:update": (d: { id: string; patch: TokenPatch; auto?: boolean }, answer?: Answer) => void;
   "token:remove": (d: { id: string }, answer?: Answer) => void;
   /** several at once, on the map they look at */
   "token:removeMany": (d: { ids: string[] }, answer?: Answer) => void;
@@ -228,6 +230,11 @@ export interface ClientToServerEvents {
   /** a hit target takes it without a reaction, when hits wait for them */
   "chat:take": (d: { id: number; token: string }, answer?: Answer) => void;
   "chat:reroll": (d: { id: number }, answer?: Answer) => void;
+
+  // the last changes, for those who run the table
+  "log:get": (d: Record<string, never>) => void;
+  "log:undo": (d: { id: number }, answer?: Answer) => void;
+  "log:redo": (d: { id: number }, answer?: Answer) => void;
 
   // files, browser to browser
   "asset:have": (d: { assetId: string }) => void;
@@ -356,6 +363,8 @@ export interface ServerToClientEvents {
   "chat:removed": (d: { id: number }) => void;
   /** a roll on targets was applied or undone */
   "chat:changed": (d: ChatMessage) => void;
+  /** the last changes, newest first */
+  "log:state": (d: { entries: LogEntry[] }) => void;
 
   "asset:send": (d: { assetId: string; to: string }) => void;
   "asset:unavailable": (d: { assetId: string }) => void;

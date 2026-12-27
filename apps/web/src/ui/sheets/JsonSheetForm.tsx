@@ -10,6 +10,8 @@ import type { FormulaWhy } from "../../shared/sheet/formula";
 import type { SheetTabs } from "./SheetTabs";
 import { SheetNotes } from "./SheetNotes";
 import { ModsEdit, type ModRules } from "./Mods";
+import { MatchAll, MatchButton, MatchRow, type Matching } from "./MatchSystem";
+import { matchOf } from "../../shared/sheet/matching";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
 
@@ -87,14 +89,16 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
   );
 }
 
-/** `rules`: the system's kinds and saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown. */
-export function SheetForm({ sheet, name, save, rules, tabs }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs }) {
+/** `rules`: the system's kinds and saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown.
+ *  `matching`: at a table, for matching its entries to the system's. */
+export function SheetForm({ sheet, name, save, rules, tabs, matching }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching }) {
   const drag = useEntryDrag(save);
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
       <p className="json-form-hint">{tr("sheets.formHint")}</p>
+      {matching && !!rules?.library?.length && <MatchAll sheet={sheet} library={rules.library} matching={matching} save={save} />}
       {tabs.bar}
       {sheet.sections.map((s, i) => {
         const shown = tabs.rows(s);
@@ -104,7 +108,8 @@ export function SheetForm({ sheet, name, save, rules, tabs }: { sheet: EditedShe
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
             <ul className="json-edit-list">
-              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} mods={<ModsEdit e={e} kind={s.kind} rules={rules} save={save} />} />)}
+              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} mods={<ModsEdit e={e} kind={s.kind} rules={rules} save={save} />}
+                match={matching && s.kind && libraryOfKind(rules?.library, s.kind).length ? { kind: s.kind, library: rules!.library!, matching } : undefined} />)}
             </ul>
             {grow && !tabs.looking && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
                                  saved={libraryOfKind(rules?.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
@@ -157,7 +162,8 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
  *  for every entry of a section, so their fields stay lined up. */
 const wideField = (f: JsonField) => f.type === "text" || (f.type === "choice" && !!f.options?.some(o => o.length > 14));
 
-function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mods }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[]; mods: ReactNode }) {
+function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mods, match }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[]; mods: ReactNode; match?: { kind: string; library: LibraryAction[]; matching: Matching } }) {
+  const [linking, setLinking] = useState(false);
   const [about, setAbout] = useState(false), [using, setUsing] = useState(false), [giving, setGiving] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
   const now = (v: unknown) => (v === undefined ? "" : String(v));
@@ -188,6 +194,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mo
           </span>
         )}
         <span className="je-tools">
+        {match && <MatchButton on={matchOf(match.library, e, match.kind)?.label} open={linking} flip={() => setLinking(!linking)} />}
         <button type="button" className={e.check ? "je-tool on" : "je-tool"} aria-pressed={!!e.check} title={tr("sheets.canTurnOff")}
                 onClick={() => void save(e.check ? { [`${e.id}|check`]: false, [`${e.id}|on`]: null } : { [`${e.id}|check`]: true, [`${e.id}|on`]: true })}>⏻</button>
         <button type="button" className={e.use || e.formulas?.use || using ? "je-tool on" : "je-tool"} aria-pressed={using} title={tr("sheets.fieldUse")} onClick={() => setUsing(!using)}>/r</button>
@@ -196,6 +203,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mo
         {grow && <RemoveEntry id={e.id} save={save} />}
         </span>
       </div>
+      {match && linking && <MatchRow e={e} {...match} save={save} close={() => setLinking(false)} />}
       {!!fields?.length && (
         <div className="je-cells">
           {fields.map(f => {

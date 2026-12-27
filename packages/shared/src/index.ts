@@ -23,6 +23,7 @@ export * from "./notes";
 export * from "./outside";
 export * from "./events";
 export * from "./limits";
+export * from "./log";
 export * from "./names";
 export * from "./sheets";
 export * from "./system";

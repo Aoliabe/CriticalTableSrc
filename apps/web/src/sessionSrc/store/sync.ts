@@ -184,6 +184,7 @@ export function syncTable() {
   socket.on("entrance:state", ({ at }) => set({ entrance: at }));
   socket.on("exits:state", ({ exits }) => set({ exits }));
   socket.on("fight:state", fight => set({ fight }));
+  socket.on("log:state", ({ entries }) => set({ log: entries }));
   socket.on("settings:state", ({ monsterHp, sharedSight, spectatorsSeeAll }) => set({ monsterHp, sharedSight, spectatorsSeeAll }));
   socket.on("system:state", ({ system }) => putSystem(system));
   socket.on("light:state", ({ light }) => set({ light }));

@@ -32,10 +32,10 @@ describe("what a token is, and who controls it", () => {
     const [zed, npc, pc] = [await put(gm, "Zed", { kind: "monster", character: character.id, res }), await put(gm, "Keeper", { kind: "npc", res, notes: "a spy" }), await put(gm, "Hero", { kind: "pc", res })];
     for (const x of [zed, npc]) expect(await seen(ann, t, x.id)).toMatchObject({ res: {}, notes: "", blur: { condition: "Wounded" } });
     expect(await seen(ann, t, pc.id)).toMatchObject({ kind: "pc", res });
-    // of a player's, it's nothing else
+    // a player's is a character, whatever they ask
     const mine = await put(ann, "Mine", { kind: "monster", owner: `u:${gm.id}` });
     expect(mine).toMatchObject({ owner: `u:${ann.id}` });
-    expect(mine.kind).toBeUndefined();
+    expect(mine.kind).toBe("pc");
     await update(ann, mine.id, { kind: "npc", owner: `u:${gm.id}` });         // not theirs to say
     expect(await seen(gm, t, mine.id)).toEqual(mine);
     expect(await update(gm, npc.id, { kind: "everything" })).toEqual({ ok: true });

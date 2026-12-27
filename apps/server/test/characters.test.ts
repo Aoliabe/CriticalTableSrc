@@ -226,11 +226,20 @@ describe("a monster's character", () => {
     return { gm, t, characters, all: await tokens(gm, t) };
   }
 
-  it("goes with its token, and an ordinary one stays", async () => {
-    const { gm, t } = await lair();
+  /** Ten more tokens deleted: the ones before them can't come back any more (undo.service.ts). */
+  async function forgotten(gm: Person, t: string) {
+    for (let i = 0; i < 10; i++) expect(await gm.ack("token:add", { asset, name: `Rat ${i}`, x: 0, y: 0, kind: "monster" })).toEqual({ ok: true });
+    for (const rat of (await tokens(gm, t)).filter(x => x.name.startsWith("Rat"))) expect(await gm.ack("token:remove", { id: rat.id })).toEqual({ ok: true });
+  }
+
+  it("goes with its token, once that can't be undone any more, and an ordinary one stays", async () => {
+    const { gm, t, characters } = await lair();
     const aria = await create(gm);
     await gm.ack("token:add", { asset, name: "Aria", x: 0, y: 0, kind: "monster", character: aria.id });
     expect(await gm.ack("token:removeMany", { ids: (await tokens(gm, t)).map(x => x.id) })).toEqual({ ok: true });
+    await pause(100);
+    expect((await ids(gm)).sort()).toEqual([...characters, aria.id].sort());
+    await forgotten(gm, t);
     await vi.waitFor(async () => expect(await ids(gm)).toEqual([aria.id]));
   });
 
@@ -243,11 +252,13 @@ describe("a monster's character", () => {
     await pause(100);
     expect(await ids(gm)).toEqual(characters);
     expect(await gm.ack("map:remove", { map: (await maps()).find(m => m.id !== first.id).id })).toEqual({ ok: true });
+    await forgotten(gm, t);
     await vi.waitFor(async () => expect(await ids(gm)).toEqual([]));
   });
 
   it("goes with its table", async () => {
-    const { gm, t } = await lair(2);
+    const { gm, t, all } = await lair(2);
+    expect(await gm.ack("token:remove", { id: all[0].id })).toEqual({ ok: true });       // the one deleted before, too
     await gm.ask("session:delete", { session_id: t }, "session:delete:success");
     expect(await ids(gm)).toEqual([]);
   });
