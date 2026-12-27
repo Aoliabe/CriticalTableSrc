@@ -4,7 +4,7 @@ import { useT } from "../../i18n/i18n";
 import { DOCS_REPO as REPO } from "../../shared/docs";
 import sheetWorkshopIcon from "../../../assets/sheetWorkshopIcon.png";
 import systemWorkshopIcon from "../../../assets/systemWorkshopIcon.png";
-import bestiaryIcon from "../../../assets/monsterIconV2.png";
+import bestiaryIcon from "../../../assets/monsterWorkshopIcon.png";
 import characterSheetsIcon from "../../../assets/characterSheetsIcon.png";
 import converterIcon from "../../../assets/converterIcon.png";
 import configIcon from "../../../assets/config.png";
