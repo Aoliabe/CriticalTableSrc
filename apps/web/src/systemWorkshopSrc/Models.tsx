@@ -1,6 +1,6 @@
 // Models.tsx — System workshop → Sheets → model sheets: the sheets new characters start from, carried inside the system file (a
-// table that loads it keeps them in its master's cloud). Taken from the sample tried above, one of your JSON files, or the sheet
-// shelf; emptied first: the maker says which sections keep their entries (emptied) and which are each character's own lists.
+// table that loads it keeps them in its master's cloud). Taken from the sample tried above, a JSON file dropped or of yours, or the
+// sheet shelf; emptied first: the maker says which sections keep their entries (emptied) and which are each character's own lists.
 import { useState } from "react";
 import { TOKEN_KINDS, type SystemModel, type TokenKind } from "@criticaltable/shared";
 import { useT } from "../i18n/i18n";
@@ -9,8 +9,7 @@ import { convertWith } from "../shared/sheet/convert";
 import { emptySheet, keptByDefault } from "../shared/sheet/emptySheet";
 import type { JsonSheet } from "../shared/sheet/json";
 import { InlineNotice } from "../ui/InlineNotice";
-import { LibraryRow } from "../ui/files/LibraryRow";
-import { ShelfPick } from "../ui/files/ShelfPick";
+import { FileSource } from "../ui/files/FileSource";
 import type { Notice } from "../ui/useAction";
 import { KindToggles } from "../sessionSrc/panels/tokens/KindToggles";
 import { useSystem } from "../sessionSrc/panels/master/systemSource";
@@ -31,6 +30,7 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
     setNotice(null);
     setDraft({ sheet, keep: keptByDefault(sheet), name: t("sheetModel.defaultName", { system: sheet.system || system.name || "" }).trim() });
   };
+  const dropped = async (f: File) => start((await convertWith(system.converters, await f.text())).sheet);
   /** The file `title` (from the library: named in what went wrong, for files with near names) as the model to start from. */
   const read = async (id: number, title?: string) => {
     try { start((await convertWith(system.converters, await libText(id))).sheet); }
@@ -53,9 +53,10 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
   });
 
   return (
-    <div className="model-sheet">
-      <strong>{t("sheetModel.title")}</strong>
-      <small className="drawer-hint">{t("systemShop.modelsHint")}</small>
+    <FileSource title={t("sheetModel.title")} hint={t("systemShop.modelsHint")} closed={!!draft}
+                accept="application/json,.json,text/plain,.txt" dropText={t("sheetStd.drop")} onFile={dropped}
+                library={{ kinds: ["json"], onPick: read, shelf: { kind: "sheet", label: t("systemShop.fromShelf"), empty: t("workshop.shelfEmpty"), pick: a => read(a.asset_id) } }}
+                list={<>
       {models.map((m, i) => (
         <div key={`${m.title}-${i}`} className="td-sheet-file">
           <span className="asset-type">JSON</span><span>{m.title}</span>
@@ -63,11 +64,8 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
           <button type="button" className="drawer-close" title={t("common.remove")} aria-label={t("sheetModel.remove")} onClick={() => { setNotice(null); setKinds(i, []); }}>×</button>
         </div>
       ))}
-      {!draft && (<>
-        {sample && <button type="button" className="grey-button" onClick={() => start(sample)}>{t("sheetModel.fromSample", { name: sample.name })}</button>}
-        <LibraryRow kinds={["json"]} onPick={read} />
-        <ShelfPick kind="sheet" label={t("systemShop.fromShelf")} empty={t("workshop.shelfEmpty")} pick={a => read(a.asset_id)} />
-      </>)}
+      {sample && !draft && <button type="button" className="grey-button" onClick={() => start(sample)}>{t("sheetModel.fromSample", { name: sample.name })}</button>}
+    </>}>
       {draft && (
         <div className="system-files-ask" role="group" aria-label={t("sheetModel.title")}>
           <label>{t("sheetModel.name")} <input className="session-input-text" maxLength={80} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
@@ -87,6 +85,6 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
         </div>
       )}
       <InlineNotice notice={notice} />
-    </div>
+    </FileSource>
   );
 }

@@ -1,10 +1,14 @@
 // LibraryRow.tsx — a file that's already somewhere: in your library, Google Drive, OneDrive, or behind a link; used at once.
+// With `shelf`, also what others put on a workshop's shelf.
 import { useEffect, useState } from "react";
-import { isScript, kindName, myLibrary, nameOf, takeTutorial, tutorialLibrary, tutorialShelf, type JsonKind, type Kind, type LibItem, type TutorialItem } from "../../shared/library";
+import shelfIcon from "../../../assets/shelfIcon.png";
+import { isScript, kindName, myLibrary, nameOf, takeTutorial, tutorialLibrary, tutorialShelf, type JsonKind, type Kind, type TutorialItem } from "../../shared/library";
+import { IconButton } from "../IconButton";
 import { InlineNotice } from "../InlineNotice";
 import { useAction } from "../useAction";
 import { useLoad } from "../useLoad";
 import { ImportButtons } from "./ImportButtons";
+import { ShelfPick, type ShelfProps } from "./ShelfPick";
 import { t } from "../../i18n/i18n";
 
 type Props = {
@@ -22,8 +26,8 @@ type Props = {
   scripts?: boolean;
   /** what a JSON file is here: those marked as something else are left out */
   made?: JsonKind;
-  /** only files others can open too: links, and those of yours on `made`'s shelf */
-  open?: boolean;
+  /** a workshop's shelf to pick from too */
+  shelf?: ShelfProps;
   /** a guest's row (no library of their own): only the tutorial's files, handed to this */
   onTutorial?: (item: TutorialItem) => Promise<void>;
 };
@@ -39,10 +43,7 @@ export function useTutorialShelf(): boolean {
   return shelf;
 }
 
-/** Whether anyone can open it: behind a link, or on the shelf of files made as `made`. */
-const forAll = (a: LibItem, made?: JsonKind) => a.provider === "link" || (a.share_rule === "all" && !!made && a.json_kind === made);
-
-export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scripts = false, made, open = false, onTutorial }: Props) {
+export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scripts = false, made, shelf, onTutorial }: Props) {
   const { data: library, reload } = useLoad(() => (onTutorial ? Promise.resolve([]) : myLibrary()), [!onTutorial]);
   useEffect(() => {
     const added = () => void reload();
@@ -50,12 +51,12 @@ export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scr
     return () => window.removeEventListener("media:added", added);
   }, [reload]);
   // at a tutorial table, the tutorial library's files too (shared/library.ts)
-  const shelf = useTutorialShelf();
-  const { data: tutorial } = useLoad(() => (shelf && !open ? tutorialLibrary().catch(() => []) : Promise.resolve([])), [shelf, open]);
+  const tutorialOn = useTutorialShelf(), [shelfOpen, setShelfOpen] = useState(false);
+  const { data: tutorial } = useLoad(() => (tutorialOn ? tutorialLibrary().catch(() => []) : Promise.resolve([])), [tutorialOn]);
   const fits = (type: string, name: string) => kinds.includes(type as Kind) && (type !== "json" || isScript(name) === scripts);
   const given = (tutorial ?? []).filter(a => fits(a.type, a.file));
   // your copy of a tutorial file shows once: in the tutorial's list
-  const items = (library ?? []).filter(a => fits(a.file_type, nameOf(a)) && !exclude.includes(a.asset_id) && !(made && a.json_kind && a.json_kind !== made) && (!open || forAll(a, made))
+  const items = (library ?? []).filter(a => fits(a.file_type, nameOf(a)) && !exclude.includes(a.asset_id) && !(made && a.json_kind && a.json_kind !== made)
     && !(a.provider === "site" && given.some(g => g.file === a.link)));
   const { run, busy, notice } = useAction(async (id: number, type: string, title: string) => {
     const item = onTutorial && id < 0 ? given.find(g => g.id === -id) : undefined;
@@ -80,9 +81,11 @@ export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scr
             ? <optgroup label={t("files.yourLibrary")}>{items.map(a => <option key={a.asset_id} value={a.asset_id}>{nameOf(a)}</option>)}</optgroup>
             : items.map(a => <option key={a.asset_id} value={a.asset_id}>{nameOf(a)}</option>)}
         </select>
-        {!onTutorial && <ImportButtons verb="Pick" kinds={kinds} linksOnly={open} onImported={(id, f) => void run(id, f.file_type, f.title)} onYoutube={onYoutube} onText={onText} />}
+        {!onTutorial && <ImportButtons verb="Pick" kinds={kinds} onImported={(id, f) => void run(id, f.file_type, f.title)} onYoutube={onYoutube} onText={onText} />}
+        {shelf && <IconButton icon={shelfIcon} title={shelf.label} aria-expanded={shelfOpen} className={shelfOpen ? "icon-button active" : "icon-button"} onClick={() => setShelfOpen(!shelfOpen)} />}
       </div>
       <InlineNotice notice={notice} />
+      {shelf && shelfOpen && <ShelfPick kind={shelf.kind} empty={shelf.empty} pick={shelf.pick} />}
     </>
   );
 }

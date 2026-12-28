@@ -1389,7 +1389,9 @@ systems.part.macros,Macros,Macros
 systems.part.bestiaries,Bestiaries,Bestiários
 systems.macrosNote,Macros are added. Those with a name the table already has stay out.,As macros são adicionadas. Ficam de fora as que têm um nome que a mesa já usa.
 sheetStd.title,Sheets,Fichas
-sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha
+sheetStd.scripts,Converters,Conversores
+sheetStd.try,Try a sheet,Testar uma ficha
+sheetStd.hint,The sheet format,O formato de ficha
 sheetStd.drop,"Drop a .json or .txt file here, or click to choose one","Solte um arquivo .json ou .txt aqui, ou clique para escolher um"
 sheetStd.notSheet,That file holds no sheet.,Esse arquivo não tem uma ficha.
 sheetStd.couldNotRead,Couldn't read the sheet file.,Não deu para ler o arquivo da ficha.
@@ -1400,7 +1402,7 @@ sheetStd.withMax,With a max: {names}.,Com máximo: {names}.
 sheetStd.lists,"Lists: {names}.","Listas: {names}."
 sheetStd.rolls,{n} rolls.,{n} rolagens.
 sheetStd.noScriptYet,"No converter script yet: add one above to turn files like this into sheets.","Ainda não há script conversor: adicione um acima para transformar arquivos assim em fichas."
-sheetStd.scriptHint,Converter scripts: how they work and how to write one,Scripts conversores: como funcionam e como criar um
+sheetStd.scriptHint,How they work and how to write one,Como funcionam e como criar um
 sheetStd.scriptDrop,"Drop a converter .js here, or click to choose it","Solte um .js conversor aqui, ou clique para escolhê-lo"
 sheetStd.scriptAdd,"Drop another converter .js here to add it, or click to choose it","Solte outro .js conversor aqui para adicioná-lo, ou clique para escolhê-lo"
 sheetStd.scriptList,"Converters, in the order they are tried","Conversores, na ordem em que são tentados"
@@ -2915,8 +2917,10 @@ bestiary.notOne,That file isn't a bestiary.,Esse arquivo não é um bestiário.
 bestiaries.hint,The files the monsters come from,Os arquivos de onde vêm os monstros
 bestiaries.added,{name} added.,{name} adicionado.
 bestiaries.full,Up to {n} bestiaries.,Até {n} bestiários.
-bestiaries.onlyOpen,Others can't open that file. Share it on the shelf first.,Outros não podem abrir esse arquivo. Compartilhe na estante primeiro.
-bestiaries.openHint,Links and your files on the shelf,Links e seus arquivos na estante
+bestiaries.needsCloud,Link Google Drive or OneDrive in Profile → Assets: the file has to be there.,Vincule o Google Drive ou o OneDrive em Perfil → Arquivos: o arquivo precisa estar lá.
+bestiaries.shareAsk,Share {name} on the shelf?,Compartilhar {name} na estante?
+bestiaries.shareHint,"It becomes public. Without that, others can't open it, and it stays out of the system.","Ele fica público. Sem isso, outros não podem abri-lo, e ele fica fora do sistema."
+bestiaries.share,Share and add,Compartilhar e adicionar
 bestiaries.fromShelf,From the bestiary shelf,Da estante de bestiários
 bestiaries.gone,No longer shared,Não está mais compartilhado
 bestiaries.inFile,In the system file,No arquivo do sistema

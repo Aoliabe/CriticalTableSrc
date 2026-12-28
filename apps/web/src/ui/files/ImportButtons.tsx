@@ -58,8 +58,6 @@ type Props = {
   verb?: "Import" | "Pick";
   /** only these */
   kinds?: Kind[];
-  /** no Google Drive or OneDrive: only what others can open too */
-  linksOnly?: boolean;
   onImported?: (assetId: number, file: NewFile) => void;
   /** YouTube links are taken, and go here instead of the library */
   onYoutube?: (videoId: string) => Promise<void>;
@@ -67,7 +65,7 @@ type Props = {
   onText?: (title: string, text: string) => Promise<void>;
 };
 
-export function ImportButtons({ linkTitle, verb = "Import", kinds, linksOnly = false, onImported, onYoutube, onText }: Props) {
+export function ImportButtons({ linkTitle, verb = "Import", kinds, onImported, onYoutube, onText }: Props) {
   const t = useT();
   const how = verb === "Import" ? "import" : "pick";
   const [link, setLink] = useState(false);
@@ -87,10 +85,8 @@ export function ImportButtons({ linkTitle, verb = "Import", kinds, linksOnly = f
 
   return (
     <>
-      {!linksOnly && (<>
-        <IconButton icon={googleIcon} title={t(`import.${how}From`, { name: "Google Drive" })} onClick={() => void openGoogle()} />
-        <IconButton icon={oneDriveIcon} title={t(`import.${how}From`, { name: "OneDrive" })} onClick={() => void openOneDrive()} />
-      </>)}
+      <IconButton icon={googleIcon} title={t(`import.${how}From`, { name: "Google Drive" })} onClick={() => void openGoogle()} />
+      <IconButton icon={oneDriveIcon} title={t(`import.${how}From`, { name: "OneDrive" })} onClick={() => void openOneDrive()} />
       <IconButton icon={linkIcon} title={linkTitle ?? t("import.fromLink")} onClick={() => setLink(true)} />
       {link && <LinkDialog kinds={kinds} onClose={() => setLink(false)} onPicked={async f => { await add(f); setLink(false); }}
                               onYoutube={onYoutube && (async id => { await onYoutube(id); setLink(false); })}

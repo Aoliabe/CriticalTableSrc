@@ -1,17 +1,17 @@
 // Bestiaries.tsx — System -> Sheets -> Bestiaries: the files the game's monsters come from, never kept on our server. The system
-// names some that anyone can open (a link, or one on the bestiary shelf); a table adds its own, which loading the system again
-// leaves alone. Finding and placing monsters is the Bestiary tab's.
+// names some that anyone can open (a link, or one on the bestiary shelf: a private file of yours goes there if you say so); a table
+// adds its own, which loading the system again leaves alone. A dropped file is kept in your cloud. Finding and placing monsters is
+// the Bestiary tab's.
 import { useState } from "react";
-import { MAX_BESTIARIES, bestiariesOf, bestiaryKey, cleanSystem, sharedOf, sourceOf, type BestiarySource, type System } from "@criticaltable/shared";
+import { BESTIARY, MAX_BESTIARIES, bestiariesOf, bestiaryKey, cleanSystem, readBestiary, sharedOf, sourceOf, type BestiarySource, type System } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { bestiaryStates, linkedBestiary, otherSystem, ownBestiary, sourceOfItem, whereIs } from "../../../shared/bestiaryFile";
-import { saveToCloud } from "../../../shared/cloudSave";
+import { saveToCloud, saveToCloudOnce } from "../../../shared/cloudSave";
 import { docUrl } from "../../../shared/docs";
-import { titleOfLink } from "../../../shared/library";
+import { myLibrary, titleOfLink } from "../../../shared/library";
 import { ActionButton } from "../../../ui/ActionButton";
 import { InlineNotice } from "../../../ui/InlineNotice";
-import { LibraryRow } from "../../../ui/files/LibraryRow";
-import { ShelfPick } from "../../../ui/files/ShelfPick";
+import { FileSource } from "../../../ui/files/FileSource";
 import type { Notice } from "../../../ui/useAction";
 import { useLoad } from "../../../ui/useLoad";
 import { Section } from "../drawer/Section";
@@ -23,9 +23,12 @@ const nameIn = (b: BestiarySource) => ("link" in b ? titleOfLink(b.link) : b.tit
 const butOwn = (s: System, key: string) => (s.ownBestiaries ?? []).filter(b => bestiaryKey(b) !== key);
 const butShared = (s: System, key: string) => (s.bestiaries ?? []).filter(b => bestiaryKey(sourceOf(b)) !== key);
 
+type Own = Extract<BestiarySource, { asset: number }>;
+
 export function Bestiaries() {
   const { system, get, setSystem, atTable, session } = useSystem();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [ask, setAsk] = useState<Own | null>(null);            // a private file of yours, to share or leave out
   const shared = system.bestiaries ?? [], own = system.ownBestiaries ?? [], all = bestiariesOf(system);
   const change = (f: (s: System) => Partial<System>) => { const now = get().system; return setSystem(cleanSystem({ ...now, ...f(now) })); };
   const has = (list: BestiarySource[] | undefined, key: string) => !!list?.some(b => bestiaryKey(b) === key);
@@ -34,16 +37,46 @@ export function Bestiaries() {
   const assets = all.flatMap(b => ("asset" in b ? [b.asset] : []));
   const { data: states } = useLoad(() => (assets.length ? bestiaryStates(assets, session) : Promise.resolve([])), [assets.join(","), session]);
 
+  const room = () => {
+    const now = get().system;
+    if (((atTable ? now.ownBestiaries : now.bestiaries)?.length ?? 0) >= MAX_BESTIARIES) throw new Error(t("bestiaries.full", { n: MAX_BESTIARIES }));
+  };
   const add = async (at: BestiarySource) => {
     setNotice(null);
-    const now = get().system, key = bestiaryKey(at);
-    if (has(bestiariesOf(now), key)) return;
-    if (((atTable ? now.ownBestiaries : now.bestiaries)?.length ?? 0) >= MAX_BESTIARIES) throw new Error(t("bestiaries.full", { n: MAX_BESTIARIES }));
-    if (!atTable && "asset" in at && !(await bestiaryStates([at.asset]))[0]?.shelf) throw new Error(t("bestiaries.onlyOpen"));     // others can't open it
+    if (has(bestiariesOf(get().system), bestiaryKey(at))) return setAsk(null);
+    room();
+    if (!atTable && "asset" in at) {                           // everyone who loads the system has to be able to open it
+      const state = (await bestiaryStates([at.asset]))[0];
+      if (!state?.shelf) {
+        if (!state?.mine) throw new Error(t("bestiaries.gone"));
+        await ownBestiary(at.asset, at.title);                 // it says so when it isn't one
+        return setAsk(at);
+      }
+    }
     const file = "link" in at ? await linkedBestiary(at.link, true) : await ownBestiary(at.asset, at.title);     // it says so when it isn't one
     await change(s => (atTable ? { ownBestiaries: [...(s.ownBestiaries ?? []), at] } : { bestiaries: [...(s.bestiaries ?? []), sharedOf(at)] }));
+    setAsk(null);
     const name = file.name || nameIn(at);
     setNotice(otherSystem(file, get().system.name) ? { kind: "info", ms: 10000, text: t("bestiary.madeFor", { name, system: file.system }) } : { kind: "ok", text: t("bestiaries.added", { name }) });
+  };
+  /** One of your library: the server reads it, so one kept only in this browser can't be used. */
+  const pick = async (id: number) => {
+    if ((await myLibrary()).find(a => a.asset_id === id)?.provider === "browser") throw new Error(t("bestiaries.needsCloud"));
+    await add(await whereIs(id));
+  };
+  const dropped = async (f: File): Promise<Notice | void> => {
+    setNotice(null);
+    room();
+    if (f.size > BESTIARY.bytes * 4 || !readBestiary(await f.text(), f.name)) throw new Error(t("bestiary.notOne"));
+    const asset = await saveToCloudOnce(f, true);
+    if (!asset) return { kind: "info", ms: 8000, text: t("bestiaries.needsCloud") };
+    await api.post("/api/media/json-kind", { asset_id: asset, kind: "bestiary" });
+    await add({ asset, title: f.name });
+  };
+  const share = async (at: Own) => {
+    await api.post("/api/media/json-kind", { asset_id: at.asset, kind: "bestiary" });
+    await api.post("/api/media/updateShareRule", { asset_id: at.asset, share_rule: "all" });
+    await add(at);
   };
   const without = (b: BestiarySource) => { const key = bestiaryKey(b); return change(s => ({ ownBestiaries: butOwn(s, key), bestiaries: butShared(s, key) })); };
   /** Whether the system's file names it too, for the next table that loads it. */
@@ -67,8 +100,12 @@ export function Bestiaries() {
   return (
     <Section id="system-bestiaries" title={t("systems.part.bestiaries")}>
       <div className="system-form system-files">
-        <p className="drawer-hint"><a href={docUrl("bestiary-file.md")} target="_blank" rel="noopener">{t("bestiaries.hint")}</a></p>
-        {all.map(b => {
+        <FileSource help={{ href: docUrl("bestiary-file.md"), text: t("bestiaries.hint") }}
+                    closed={!!ask || (atTable ? own : shared).length >= MAX_BESTIARIES}
+                    accept="application/json,.json,text/plain,.txt" dropText={t("sheetStd.drop")} onFile={dropped}
+                    library={{ kinds: ["json"], made: "bestiary", onPick: pick,
+                               shelf: { kind: "bestiary", label: t("bestiaries.fromShelf"), empty: t("bestiaryShop.shelfEmpty"), pick: a => add(sourceOfItem(a)) } }}
+                    list={all.map(b => {
           const key = bestiaryKey(b), title = nameIn(b), state = "asset" in b ? states?.find(x => x.asset === b.asset) : undefined;
           const named = shared.some(x => bestiaryKey(sourceOf(x)) === key), gone = state?.open === false;
           return (
@@ -83,13 +120,19 @@ export function Bestiaries() {
                       onClick={() => { setNotice(null); void without(b); }}>×</button>
             </div>
           );
-        })}
-        {(atTable ? own : shared).length < MAX_BESTIARIES && (<>
-          <LibraryRow kinds={["json"]} made="bestiary" open={!atTable} onPick={async id => add(await whereIs(id))} />
-          {!atTable && <small className="drawer-hint">{t("bestiaries.openHint")}</small>}
-          <ShelfPick kind="bestiary" label={t("bestiaries.fromShelf")} empty={t("bestiaryShop.shelfEmpty")} pick={a => add(sourceOfItem(a))} />
-        </>)}
-        <InlineNotice notice={notice} />
+        })}>
+          {ask && (
+            <div className="system-files-ask" role="group" aria-label={ask.title}>
+              <p>{t("bestiaries.shareAsk", { name: ask.title })}</p>
+              <small>{t("bestiaries.shareHint")}</small>
+              <div className="modal-actions">
+                <button type="button" className="grey-button" onClick={() => setAsk(null)}>{t("common.no")}</button>
+                <ActionButton className="gold-button" act={() => share(ask)}>{t("bestiaries.share")}</ActionButton>
+              </div>
+            </div>
+          )}
+          <InlineNotice notice={notice} />
+        </FileSource>
         <a className="drawer-hint" href="/bestiary-workshop.html" target="_blank" rel="noopener">{t("bestiary.makeOne")}</a>
       </div>
     </Section>

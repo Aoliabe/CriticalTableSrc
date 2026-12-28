@@ -3,10 +3,12 @@
 // on it. A JSON sheet (or any file the table's converters read, or the sample tried above) is emptied first: the master says which
 // sections keep their entries (emptied) and which are the character's own lists, and the empty copy is saved in their cloud.
 import { useState } from "react";
-import { saveToCloud } from "../../../shared/cloudSave";
+import { saveToCloud, saveToCloudOnce } from "../../../shared/cloudSave";
 import { emptySheet, keptByDefault } from "../../../shared/sheet/emptySheet";
 import type { JsonSheet } from "../../../shared/sheet/json";
-import { FilePicker } from "../../../ui/files/FilePicker";
+import { convertWith } from "../../../shared/sheet/convert";
+import { kindList, kindOfFile, nameOf } from "../../../shared/library";
+import { FileSource } from "../../../ui/files/FileSource";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { ActionButton } from "../../../ui/ActionButton";
 import type { Notice } from "../../../ui/useAction";
@@ -57,6 +59,16 @@ export function ModelSheet({ sample }: { sample: JsonSheet | null }) {
       setNotice({ kind: "ok", text: t("sheetModel.set", { name: title }) });
     } catch (err) { setNotice({ kind: "err", text: (err as Error).message || t("sheetStd.couldNotRead") }); }
   };
+  /** A dropped JSON is only read (its emptied copy is what's saved); a PDF is the model itself, so it's saved first. */
+  const dropped = async (f: File): Promise<Notice | void> => {
+    setNotice(null);
+    const kind = kindOfFile(f);
+    if (kind === "json") return start((await convertWith(table.getState().system.converters, await f.text())).sheet);
+    if (kind !== "pdf") throw new Error(t("files.fileDoesnTFitUse", { kinds: kindList(["pdf", "json"]) }));
+    const id = await saveToCloudOnce(f);
+    if (!id) return { kind: "info", ms: 8000, text: t("files.connectGoogleDriveOnedrive") };
+    await picked(id, f.name, kind);
+  };
   const save = async (): Promise<Notice | void> => {
     if (!draft) return;
     const file = new File([JSON.stringify(emptySheet(draft.sheet, draft.name, draft.keep), null, 2)], fileName(draft.name), { type: "application/json" });
@@ -74,9 +86,11 @@ export function ModelSheet({ sample }: { sample: JsonSheet | null }) {
   });
 
   return (
-    <div className="model-sheet">
-      <strong>{t("sheetModel.title")}</strong>
-      <small className="drawer-hint">{t("sheetModel.hint")}</small>
+    <FileSource title={t("sheetModel.title")} hint={t("sheetModel.hint")} closed={!!draft || !loggedIn}
+                accept="application/pdf,application/json,.json,text/plain,.txt" dropText={t("sheetModel.drop")} onFile={dropped}
+                library={{ kinds: ["pdf", "json"], exclude: files.map(m => m.asset), onPick: picked,
+                           shelf: { kind: "sheet", label: t("systemShop.fromShelf"), empty: t("workshop.shelfEmpty"), pick: a => picked(a.asset_id, nameOf(a), "json") } }}
+                list={<>
       {files.map(m => (
         <div key={m.asset} className="td-sheet-file">
           <span className="asset-type">{m.type.toUpperCase()}</span><span>{m.title}</span>
@@ -87,7 +101,7 @@ export function ModelSheet({ sample }: { sample: JsonSheet | null }) {
       {sample && !draft && (
         <button type="button" className="grey-button" onClick={() => start(sample)}>{t("sheetModel.fromSample", { name: sample.name })}</button>
       )}
-      {!draft && loggedIn && <FilePicker compact kinds={["pdf", "json"]} dropText={t("sheetModel.drop")} exclude={files.map(m => m.asset)} onPick={picked} />}
+    </>}>
       {draft && (
         <div className="system-files-ask" role="group" aria-label={t("sheetModel.title")}>
           <label>{t("sheetModel.name")} <input className="session-input-text" maxLength={80} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
@@ -107,6 +121,6 @@ export function ModelSheet({ sample }: { sample: JsonSheet | null }) {
         </div>
       )}
       <InlineNotice notice={notice} />
-    </div>
+    </FileSource>
   );
 }

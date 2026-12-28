@@ -64,9 +64,12 @@ The D&D files have type, subtype, size and challenge (`CR 1/4`).
 Up to 5, in the system's **Sheets** tab, in the workshop and at the table:
 
 - **A public `https://` link.** A GitHub page's link works as it is.
-- **One from the bestiary shelf**, yours or someone else's. To put yours there, share it with everyone.
+- **One from the bestiary shelf**, yours or someone else's.
+- **A file of yours**, dropped there or picked from your library, Google Drive or OneDrive. A dropped file is saved to your Google Drive or
+  OneDrive, so one of them has to be linked.
 
-A private file of your Google Drive or OneDrive can't go in a system file: others couldn't open it. At your own table it can be used.
+In the workshop, a private file has to go on the shelf first, since others couldn't open it: the page asks, and **Share and add** makes it
+public. At your own table it stays private.
 
 ## In the workshop
 
@@ -78,7 +81,7 @@ A private file of your Google Drive or OneDrive can't go in a system file: other
 ## At the table
 
 Only those who run the table see the page. It shows the monsters of all the table's bestiaries: the system's, and up to 5 more
-added in **System -> Sheets -> Bestiaries**, from your library, the bestiary shelf or by link. A filter shows one file's only; a name that's in two files says which it's from.
+added in **System -> Sheets -> Bestiaries**, by dropping a file, from your library, the bestiary shelf or by link. A filter shows one file's only; a name that's in two files says which it's from.
 
 - Search by name and keywords: `goblinoid cr 1`.
 - The monsters in the scene come first, then those that share keywords with them.

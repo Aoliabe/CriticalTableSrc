@@ -9,11 +9,11 @@
 //     sheet, or the file tried here, emptied.
 import { useState, type ReactNode } from "react";
 import { docUrl } from "../../../shared/docs";
+import { isScript } from "../../../shared/library";
 import { CONVERTER_CHARS, CONVERTERS, TOKEN_KINDS, cleanConverter, cleanConverters, type SheetConverter } from "@criticaltable/shared";
 import { KindToggles } from "../tokens/KindToggles";
-import { DropZone } from "../../../ui/files/DropZone";
+import { FileSource } from "../../../ui/files/FileSource";
 import { InlineNotice } from "../../../ui/InlineNotice";
-import { LibraryRow } from "../../../ui/files/LibraryRow";
 import type { JsonSheet } from "../../../shared/sheet/json";
 import { Section } from "../drawer/Section";
 import { convertWith } from "../../../shared/sheet/convert";
@@ -43,11 +43,12 @@ export function SheetStandard({ model }: { model: (sample: JsonSheet | null) => 
       setTried({ kind: "ok", text: t("sheetStd.converted", { name: sheet.name, sections: sheet.sections.length, entries, by: by ?? "" }) });
     } catch (err) { setTried({ kind: "err", text: (err as Error).message }); }
   };
-  const got = (s: SheetShape) => { setNotice(null); setShape(s); void tryOn(s); };
-  const failed = (err: unknown) => { setShape(null); setTried(null); setSample(null); setNotice({ kind: "err", text: (err as Error).message || t("sheetStd.couldNotRead") }); };
+  const got = (s: SheetShape) => { setShape(s); void tryOn(s); };
+  const failed = (err: unknown) => { setShape(null); setSample(null); setTried({ kind: "err", text: (err as Error).message || t("sheetStd.couldNotRead") }); };
 
   const setScript = async (file: File) => {
     setNotice(null);
+    if (!isScript(file.name)) return setNotice({ kind: "err", text: t("sheetStd.notScript") });
     if (file.size > CONVERTER_CHARS * 4) return setNotice({ kind: "err", text: t("sheetStd.scriptTooBig") });
     takeScript(file.name, await file.text());
   };
@@ -74,7 +75,10 @@ export function SheetStandard({ model }: { model: (sample: JsonSheet | null) => 
   return (
     <Section id="system-sheets" title={t("sheetStd.title")}>
       <div className="system-form system-files">
-        <p className="drawer-hint"><a href={docUrl("sheet-converter-script.md")} target="_blank" rel="noopener">{t("sheetStd.scriptHint")}</a></p>
+        <FileSource title={t("sheetStd.scripts")} help={{ href: docUrl("sheet-converter-script.md"), text: t("sheetStd.scriptHint") }}
+                    accept={SCRIPT} dropText={t(converters.length ? "sheetStd.scriptAdd" : "sheetStd.scriptDrop")} onFile={setScript}
+                    library={{ kinds: ["json"], scripts: true, onPick: async (id, title) => takeScript(title, await readScriptFromLibrary(id, title)) }}
+                    list={<>
         {converters.length > 0 && (
           <ol className="drawer-list converter-list" aria-label={t("sheetStd.scriptList")}>
             {converters.map((c, i) => (
@@ -94,18 +98,13 @@ export function SheetStandard({ model }: { model: (sample: JsonSheet | null) => 
           </ol>
         )}
         {converters.length > 1 && <small className="drawer-hint">{t("sheetStd.scriptOrder")}</small>}
-        <DropZone className="system-drop" accept={SCRIPT} aria-label={t("sheetStd.scriptDrop")} onFile={f => void setScript(f)}>
-          <span>{t(converters.length ? "sheetStd.scriptAdd" : "sheetStd.scriptDrop")}</span>
-        </DropZone>
-        <LibraryRow kinds={["json"]} scripts onPick={async (id, title) => takeScript(title, await readScriptFromLibrary(id, title))} />
-        <InlineNotice notice={notice} />
+        </>}>
+          <InlineNotice notice={notice} />
+        </FileSource>
 
-        <p className="drawer-hint"><a href={docUrl("character-sheet-json.md")} target="_blank" rel="noopener">{t("sheetStd.hint")}</a></p>
-        <DropZone className="system-drop" accept={ACCEPT} aria-label={t("sheetStd.drop")}
-                  onFile={f => void readSheetDropped(f).then(got, failed)}>
-          <span>{t("sheetStd.drop")}</span>
-        </DropZone>
-        <LibraryRow kinds={["json"]} onPick={async (id, title) => got(await readSheetFromLibrary(id, title))} />
+        <FileSource title={t("sheetStd.try")} help={{ href: docUrl("character-sheet-json.md"), text: t("sheetStd.hint") }}
+                    accept={ACCEPT} dropText={t("sheetStd.drop")} onFile={f => readSheetDropped(f).then(got, failed)}
+                    library={{ kinds: ["json"], onPick: async (id, title) => got(await readSheetFromLibrary(id, title)) }}>
         {shape && (
           <div className="system-files-ask" role="status">
             <p>{t(shape.from === "roll20" ? "sheetStd.readRoll20" : "sheetStd.readPlain", { name: shape.name })}</p>
@@ -119,6 +118,7 @@ export function SheetStandard({ model }: { model: (sample: JsonSheet | null) => 
           </div>
         )}
         <InlineNotice notice={tried} />
+        </FileSource>
 
         {model(sample)}
       </div>

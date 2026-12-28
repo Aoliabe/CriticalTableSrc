@@ -2065,7 +2065,7 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .target-roll-words { width: 9em; }
 .target-roll-effect > .select-dropdown { flex: 1 1 0; min-width: 0; width: auto; margin: 0; }
 .target-roll-effect > .target-roll-turns, .target-roll-effect > .grey-button { flex: none; }
-.model-sheet .td-sheet-file, .sheet-scripts-row { gap: 6px; }
+.file-source .td-sheet-file, .sheet-scripts-row { gap: 6px; }
 
 /* the guided tour (panels/tour/Tour.tsx): above everything, clicks stay on it */
 .tour { position: fixed; inset: 0; z-index: 3000; }

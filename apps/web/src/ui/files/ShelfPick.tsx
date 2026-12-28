@@ -1,6 +1,5 @@
-// ShelfPick.tsx — a button that opens a workshop's shelf (what people made public there), found by name: one is used as it is,
-// nothing is cloned.
-import { useState } from "react";
+// ShelfPick.tsx — a workshop's shelf (what people made public there), found by name: one is used as it is, nothing is cloned.
+// LibraryRow's shelf button opens it.
 import { useT } from "../../i18n/i18n";
 import { useShelf } from "../../profileSrc/assets/AssetFilter";
 import { nameOf, type JsonKind, type LibItem } from "../../shared/library";
@@ -9,23 +8,15 @@ import { FindBox } from "../FindBox";
 import { Pagination } from "../Pagination";
 import type { Notice } from "../useAction";
 
-type Props = {
+export type ShelfProps = {
   kind: JsonKind;
-  /** the button's words, and what an empty shelf says */
+  /** the button's name, and what an empty shelf says */
   label: string; empty: string;
   /** Throws what to tell people when it didn't work. */
   pick: (a: LibItem) => Promise<Notice | void>;
 };
 
-export function ShelfPick({ label, ...shelf }: Props) {
-  const [open, setOpen] = useState(false);
-  return (<>
-    <button type="button" className="grey-button" aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>
-    {open && <Rows {...shelf} />}
-  </>);
-}
-
-function Rows({ kind, empty, pick }: Omit<Props, "label">) {
+export function ShelfPick({ kind, empty, pick }: Omit<ShelfProps, "label">) {
   const t = useT();
   const shelf = useShelf("public", kind), { rows, error, page, totalPages, setPage } = shelf.list;
   return (

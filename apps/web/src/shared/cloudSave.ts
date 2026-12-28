@@ -203,26 +203,29 @@ async function fingerprint(file: Blob) {
   const d = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-/** Whether library item `id` still exists (it may have been deleted since). */
-async function inLibrary(id: number) {
+/** Where library item `id` is kept; undefined when it's gone (it may have been deleted since). */
+async function keptAt(id: number): Promise<string | undefined> {
   for (let page = 1; page <= 20; page++) {
     const r = await fetch(`/api/media/list?page=${page}&limit=50`);
-    if (!r.ok) return false;
+    if (!r.ok) return undefined;
     const d = await r.json();
-    if ((d.assets ?? []).some((a: { asset_id: number }) => a.asset_id === id)) return true;
-    if (page >= (d.totalPages ?? 1)) return false;
+    const there = (d.assets ?? []).find((a: { asset_id: number }) => a.asset_id === id);
+    if (there) return there.provider ?? "";
+    if (page >= (d.totalPages ?? 1)) return undefined;
   }
-  return false;
+  return undefined;
 }
 
 /** Like saveToCloud, but a file that's already in your cloud (saved from this browser) isn't uploaded again. With no cloud
- *  linked, it's kept in this browser (still in your library); null for guests. */
-export async function saveToCloudOnce(file: File): Promise<number | null> {
+ *  linked, it's kept in this browser (still in your library); null for guests. `cloudOnly`: a file the server has to read, so
+ *  never kept in the browser; null when no cloud is linked. */
+export async function saveToCloudOnce(file: File, cloudOnly = false): Promise<number | null> {
   if (!localStorage.getItem("ownerId")) return null;
   const sha = await fingerprint(file);
   const known = copies()[sha];
-  if (known && await inLibrary(known)) return known;
-  const id = (await saveToCloud(file)) ?? await saveToBrowser(file, sha);
+  const at = known ? await keptAt(known) : undefined;
+  if (known && at !== undefined && !(cloudOnly && at === "browser")) return known;
+  const id = (await saveToCloud(file)) ?? (cloudOnly ? null : await saveToBrowser(file, sha));
   if (id) {
     try { localStorage.setItem(COPIES, JSON.stringify({ ...copies(), [sha]: id })); } catch { /* fine */ }
     try { await putAsset(`lib:${id}`, file); } catch { /* the browser cache is a bonus */ }
