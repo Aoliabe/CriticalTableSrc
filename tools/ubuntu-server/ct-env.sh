@@ -1,7 +1,7 @@
 # Shared settings for the scripts in this folder (sourced, not run).
 # Production and homolog on the Ubuntu server, the same pair as on the Windows PC (memory.md → Production).
 
-CT_USER="${SUDO_USER:-${USER:-root}}"   # the login that owns the code and runs the services (ctserver); a systemd timer has neither
+CT_USER="${SUDO_USER:-${USER:-root}}"   # the login that owns the code and runs the services (ctserver); root if neither is set
 export HOME="${HOME:-/root}"
 CT_HOME="$(getent passwd "$CT_USER" | cut -d: -f6)"
 CT_SRC_URL="https://github.com/Aoliabe/CriticalTableSrc.git"
