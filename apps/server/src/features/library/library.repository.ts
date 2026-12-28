@@ -78,11 +78,18 @@ return {
     const r = await db.row(
       `SELECT a.* FROM user_assets a
         WHERE a.asset_id = ? AND ${SHOWN} AND (a.user_id = ? OR a.share_rule = 'all' OR (a.share_rule = 'friends' AND ${ARE_FRIENDS})
-              -- a table's model sheet, given to one of their own characters
+              -- a table's model sheet, given to one of their own characters (of a bestiary they get one monster, not the file)
               OR EXISTS (SELECT 1 FROM character_files f JOIN user_characters c ON c.character_id = f.character_id
-                          WHERE f.asset_id = a.asset_id AND c.user_id = ?))`,
+                          WHERE f.asset_id = a.asset_id AND f.part IS NULL AND c.user_id = ?))`,
       [id, userId, userId, userId, userId]);
     return r ? toItem(r) : null;
+  },
+
+  /** Of these, those on the public shelf of files made as `kind`: anyone may open them, while their owner shares them. */
+  async onShelf(ids: number[], kind: JsonKind): Promise<Set<number>> {
+    if (!ids.length) return new Set();
+    return new Set((await db.rows(`SELECT a.asset_id FROM user_assets a WHERE a.asset_id IN (?) AND a.json_kind = ? AND a.share_rule = 'all' AND a.hidden_at IS NULL AND ${SHOWN}`,
+      [ids, kind])).map((r: any) => r.asset_id));
   },
 
   /** Also one that was taken down, or removed while in use. */

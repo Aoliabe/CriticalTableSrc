@@ -372,7 +372,7 @@ export type System = { name: string; rolls: Rolls; criticals: Criticals; measure
   /** how much a token may do each turn */ turns: TurnEconomy;
   /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision;
   /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules;
-  /** where its bestiaries are, on the web (bestiary.ts); the files themselves are never kept here */ bestiaries?: string[];
+  /** where its bestiaries are: on the web, or on the bestiary shelf (bestiary.ts); the files themselves are never kept here */ bestiaries?: SharedBestiary[];
   /** those the table adds: its own, never in a system file */ ownBestiaries?: BestiarySource[] };
 /** Whether a library file is one of the table's model sheets (everyone's: it goes by each character's name). */
 export const isModelSheet = (system: Pick<System, "models">, asset: number) => Object.values(system.models).some(m => m?.asset === asset);
@@ -524,27 +524,43 @@ export function cleanSheetModel(raw: any): SheetModel | null {
 
 /** How many bestiaries a system names, and how many a table adds. */
 export const MAX_BESTIARIES = 5;
-/** Where a bestiary is: on the web, or in the library of someone who runs the table (`of`: the link it's a copy of, not read any more). */
+/** One anyone can open, as a system file names it: a link, or a library file its owner shares on the bestiary shelf. */
+export type SharedBestiary = string | { asset: number; title: string };
+/** Where a bestiary is: on the web, or in a library: of someone who runs the table, or any on the shelf (`of`: the key of the one it's a copy of, not read any more). */
 export type BestiarySource = { link: string } | { asset: number; title: string; of?: string };
 export const bestiaryKey = (b: BestiarySource) => ("link" in b ? b.link : `#${b.asset}`);
 
-/** Links, each once; older systems had one, `bestiary`. */
-function cleanBestiaries(raw: unknown, legacy?: unknown): string[] {
-  return [...new Set((Array.isArray(raw) ? raw : [raw ?? legacy]).map(cleanFileLink).filter(Boolean))].slice(0, MAX_BESTIARIES);
+export const sourceOf = (b: SharedBestiary): BestiarySource => (typeof b === "string" ? { link: b } : b);
+/** As a system file names it. */
+export const sharedOf = (b: BestiarySource): SharedBestiary => ("link" in b ? b.link : { asset: b.asset, title: b.title });
+
+/** A library file, by its number. */
+function cleanAsset(b: any): { asset: number; title: string } | null {
+  const asset = Number(b?.asset);
+  return Number.isSafeInteger(asset) && asset > 0 ? { asset, title: line(b.title, 200) || "bestiary" } : null;
+}
+/** Each once; older systems had one link, `bestiary`. */
+function cleanBestiaries(raw: unknown, legacy?: unknown): SharedBestiary[] {
+  const out = new Map<string, SharedBestiary>();
+  for (const b of Array.isArray(raw) ? raw : [raw ?? legacy]) {
+    const one = cleanFileLink(b) || cleanAsset(b);
+    if (one && out.size < MAX_BESTIARIES && !out.has(bestiaryKey(sourceOf(one)))) out.set(bestiaryKey(sourceOf(one)), one);
+  }
+  return [...out.values()];
 }
 function cleanOwnBestiaries(raw: unknown, legacy?: unknown): BestiarySource[] {
   const out = new Map<string, BestiarySource>();
   for (const b of Array.isArray(raw) ? raw : legacy ? [legacy] : []) {
-    const link = cleanFileLink(b?.link), of = cleanFileLink(b?.of), asset = Number(b?.asset);
-    const one: BestiarySource | null = link ? { link } : Number.isSafeInteger(asset) && asset > 0 ? { asset, title: line(b?.title, 200) || "bestiary", ...(of ? { of } : {}) } : null;
+    const link = cleanFileLink(b?.link), of = /^#[1-9]\d{0,15}$/.test(b?.of) ? b.of as string : cleanFileLink(b?.of), asset = cleanAsset(b);
+    const one: BestiarySource | null = link ? { link } : asset && { ...asset, ...(of ? { of } : {}) };
     if (one && out.size < MAX_BESTIARIES && !out.has(bestiaryKey(one))) out.set(bestiaryKey(one), one);
   }
   return [...out.values()];
 }
 /** The bestiaries a table plays with, each once: its system's (but for those it has a copy of), then its own. */
 export function bestiariesOf(system: Pick<System, "bestiaries" | "ownBestiaries">): BestiarySource[] {
-  const own = system.ownBestiaries ?? [], had = new Set(own.map(b => ("link" in b ? b.link : b.of)));
-  return [...(system.bestiaries ?? []).filter(l => !had.has(l)).map(link => ({ link })), ...own];
+  const own = system.ownBestiaries ?? [], had = new Set(own.flatMap(b => ("link" in b || !b.of ? [bestiaryKey(b)] : [bestiaryKey(b), b.of])));
+  return [...(system.bestiaries ?? []).map(sourceOf).filter(b => !had.has(bestiaryKey(b))), ...own];
 }
 
 /** The model sheets by kind; `legacy`, the one model systems kept before there was one for each kind, serves them all. */

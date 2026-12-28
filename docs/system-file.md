@@ -383,11 +383,14 @@ Buttons shared with everyone who plays at the table (up to 30, each name once). 
 
 ## bestiaries
 
-Links to the game's monsters, up to 5, each kept in a file of its own: see [bestiary files](bestiary-file.md). They must be public and start with `https://`.
+Where the game's monsters are, up to 5, each kept in a file of its own: see [bestiary files](bestiary-file.md).
 In the System workshop and at the table: **Sheets** -> **Bestiaries**.
 
 ```json
-"bestiaries": ["https://github.com/me/my-game/blob/main/bestiary.json"]
+"bestiaries": ["https://github.com/me/my-game/blob/main/bestiary.json", { "asset": 123, "title": "My monsters" }]
 ```
+
+- A public link, starting with `https://`. It works anywhere.
+- One on CriticalTable's bestiary shelf, by its number: the workshop fills it in. It works on this site, while its owner shares it.
 
 Older files have one link in `"bestiary"`: it's still read.

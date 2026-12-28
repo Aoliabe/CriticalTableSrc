@@ -1,7 +1,7 @@
 // characters.service.ts — characters live with their user (Level 1: a name, a picture, sheet files).
 // Who may open a sheet at a table: its owner; the session's owner, admins and master; and everyone at the
 // table when the owner switched "visible to everyone" on.
-import { BESTIARY, LIMITS, MARKS, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanMonsterId, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type CharacterSystem, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
+import { BESTIARY, LIMITS, MARKS, MAX_BESTIARIES, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanMonsterId, cleanSheetChange, bestiariesOf, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type CharacterSystem, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
@@ -12,7 +12,9 @@ import type { CharacterChanges, CharacterRepository, CharacterRow, SheetFile } f
 /** What characters need from the rest of the server. */
 export type CharacterNeeds = {
   repo: CharacterRepository;
-  library: { find(assetId: number): Promise<{ id: number; owner: number; type: string; provider: string; link: string } | null> };
+  library: { find(assetId: number): Promise<{ id: number; owner: number; type: string; provider: string; link: string } | null>;
+    /** of these, those anyone may open on the bestiary shelf */
+    onShelf(ids: number[], kind: "bestiary"): Promise<Set<number>> };
   /** a kept file's bytes; null when there's no such file, or it's over `max` */
   read(file: StoredFile, max: number): Promise<{ bytes: Uint8Array } | null>;
   access: { roleOf(sessionId: string, who: Identity): Promise<Role | null> };
@@ -32,6 +34,7 @@ export type CharacterNeeds = {
 
 /** A bestiary kept on the web, as a file to fetch. */
 const onTheWeb = (owner: number, link: string): StoredFile => ({ owner, provider: "link", link });
+const UNSHARED = "This bestiary is no longer shared";
 /** How often one account may: 30 goblins at once is nothing, a page gone mad is stopped. */
 const PACE = { ms: 60_000, characters: 200, writes: 300 };
 const PICTURES = ["image", "video"], SHEETS = ["pdf", "json", "image"];
@@ -80,16 +83,33 @@ export function createCharacterService({ repo, library, read, access, live, scen
 
   /**
    * The model sheet of a table `userId` is at (shared/system.ts), or a bestiary of one they run, when that's the file asked for:
-   * a file of the library of someone who runs the table (so no one can name another person's private file as a model to get it).
+   * a file of the library of someone who runs the table (so no one can name another person's private file as a model to get it),
+   * or, a bestiary, of anyone who shares it on the shelf.
    */
   async function tableModel(userId: number, sessionId: unknown, assetId: unknown): Promise<number | null> {
     const id = idOf(assetId), session = textOf(sessionId);
     const role = id && session ? await access.roleOf(session, { userId }) : null;
     if (!id || !role) return null;
     const system = await scenes.system(session);
-    if (!isModelSheet(system, id) && !(runsTable(role) && system.ownBestiaries?.some(b => "asset" in b && b.asset === id))) return null;
+    const bestiary = runsTable(role) && bestiariesOf(system).some(b => "asset" in b && b.asset === id);
+    if (!isModelSheet(system, id) && !bestiary) return null;
     const a = await library.find(id);
-    return a && a.provider !== "copy" && (a.type === "pdf" || a.type === "json") && runsTable(await access.roleOf(session, { userId: a.owner })) ? a.id : null;
+    if (!a || a.provider === "copy" || (a.type !== "pdf" && a.type !== "json")) return null;
+    return runsTable(await access.roleOf(session, { userId: a.owner })) || (bestiary && await onShelf(id)) ? a.id : null;
+  }
+  const onShelf = async (asset: number) => (await library.onShelf([asset], "bestiary")).has(asset);
+
+  /**
+   * Where one of the character's files is. A monster of someone else's bestiary opens while they share it on the shelf, or run a
+   * table the character is at (`sessionId`, or any where a token of it was saved).
+   */
+  async function sheetFileOf(c: { id: number; owner: number }, assetId: unknown, sessionId?: string): Promise<SheetFile> {
+    const asset = idOf(assetId), file = asset ? await repo.storedFile(c.id, asset) : null;
+    if (!asset || !file) throw notFound("That file isn't part of this sheet");
+    if (!file.part || file.owner === c.owner || await onShelf(asset)) return file;
+    for (const table of new Set([...(sessionId ? [sessionId] : []), ...await tablesOf(c.id)]))
+      if (runsTable(await access.roleOf(table, { userId: file.owner }))) return file;
+    throw notFound(UNSHARED);
   }
 
   /** The game a character is of: a system file of their library, or a table they're at; null: none. */
@@ -303,7 +323,7 @@ export function createCharacterService({ repo, library, read, access, live, scen
       const { id } = await mine(userId, characterId);
       await roomForFile(id);
       const asset = await ownItem(userId, assetId, SHEETS) ?? await tableModel(userId, sessionId, assetId);
-      if (!asset) throw invalid("Pick a PDF or an image from your library");
+      if (!asset) throw invalid(part ? UNSHARED : "Pick a PDF or an image from your library");
       await repo.attach(id, asset, nameLine(part, BESTIARY.name) || null, cleanMonsterId(partId) ?? null);
       return whole(id);
     },
@@ -331,13 +351,26 @@ export function createCharacterService({ repo, library, read, access, live, scen
     },
 
     // ---------------------------------------------------------------- bestiaries (shared/bestiary.ts)
-    /** One kept in a master's library that a table uses, for whoever runs the table. */
+    /** One of a library (a master's, or on the shelf) that a table uses, for whoever runs the table. */
     async tableBestiary(userId: number, rawSession: unknown, rawAsset: unknown): Promise<StoredFile> {
       const sessionId = textOf(rawSession);
       await runs(sessionId, userId);
       const asset = await tableModel(userId, sessionId, rawAsset), file = asset ? await library.find(asset) : null;
-      if (!file) throw notFound("The bestiary is no longer in the library it was in");
+      if (!file) throw notFound(UNSHARED);
       return { owner: file.owner, provider: file.provider, link: file.link };
+    },
+    /**
+     * How these library files stand as bestiaries: `shelf`, anyone may open it; `open`, it can be used, in a system file or, with a
+     * table given (whoever asks runs it), there; `mine`, it's in the asker's library.
+     */
+    async bestiaryStates(userId: number, rawAssets: unknown, rawSession: unknown): Promise<{ asset: number; shelf: boolean; open: boolean; mine: boolean }[]> {
+      const ids = [...new Set(textOf(rawAssets).split(",").map(idOf).filter((id): id is number => !!id))].slice(0, 2 * MAX_BESTIARIES), session = textOf(rawSession);
+      if (session) await runs(session, userId);
+      const shelf = await library.onShelf(ids, "bestiary");
+      return Promise.all(ids.map(async asset => {
+        const a = await library.find(asset), here = !!a && !!session && runsTable(await access.roleOf(session, { userId: a.owner }));
+        return { asset, shelf: shelf.has(asset), open: shelf.has(asset) || here, mine: a?.owner === userId };
+      }));
     },
     /** One on the web. */
     linkedBestiary(userId: number, raw: unknown): StoredFile {
@@ -349,9 +382,7 @@ export function createCharacterService({ repo, library, read, access, live, scen
     // ---------------------------------------------------------------- the owner, in the profile
     /** One of your character's files, to open it. */
     async ownFile(userId: number, characterId: unknown, assetId: unknown): Promise<SheetFile> {
-      const { id } = await mine(userId, characterId), asset = idOf(assetId), file = asset ? await repo.storedFile(id, asset) : null;
-      if (!file) throw notFound("That file isn't part of this sheet");
-      return file;
+      return sheetFileOf(await mine(userId, characterId), assetId);
     },
     /** What's typed in one of your character's PDFs. */
     async ownValues(userId: number, characterId: unknown, assetId: unknown): Promise<SheetValues> {
@@ -430,12 +461,8 @@ export function createCharacterService({ repo, library, read, access, live, scen
 
     /** Where to fetch one of the sheet's files from. */
     async sheetFile(sessionId: string, who: Identity, characterId: unknown, assetId: unknown): Promise<SheetFile> {
-      const asset = idOf(assetId);
-      if (!asset) throw invalid("Bad request");
-      const { character } = await sheetAccess(sessionId, who, characterId);
-      const file = await repo.storedFile(character.id, asset);
-      if (!file) throw notFound("That file isn't part of this sheet");
-      return file;
+      if (!idOf(assetId)) throw invalid("Bad request");
+      return sheetFileOf((await sheetAccess(sessionId, who, characterId)).character, assetId, sessionId);
     },
 
     /** What was said about the fields of that model: at this table, and by the character's owner (who has the last word). */

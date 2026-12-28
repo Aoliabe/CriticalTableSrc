@@ -22,6 +22,8 @@ export type SystemSource = SystemNow & {
   light: boolean;
   /** a table's, saved for everyone at once */
   atTable: boolean;
+  /** that table's id */
+  session?: string;
 };
 
 const Source = createContext<SystemSource | null>(null);

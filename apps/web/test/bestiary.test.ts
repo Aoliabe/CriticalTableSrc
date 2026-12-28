@@ -61,6 +61,13 @@ describe("a system's links to its bestiaries", () => {
   it("are played each once; a copy of one stands for it", () => {
     expect(bestiariesOf({ bestiaries: [link], ownBestiaries: [{ link }] })).toEqual([{ link }]);
     expect(bestiariesOf({ bestiaries: [link], ownBestiaries: [{ asset: 7, title: "Copy", of: link }] })).toEqual([{ asset: 7, title: "Copy", of: link }]);
+    const shelf = { asset: 5, title: "Shelf" }, copy = { asset: 7, title: "Copy", of: "#5" };
+    expect(bestiariesOf(cleanSystem({ bestiaries: [link, shelf], ownBestiaries: [copy] }))).toEqual([{ link }, copy]);
+  });
+  it("may name one on the shelf, each once", () => {
+    const shelf = { asset: 5, title: "Shelf" }, table = cleanSystem({ bestiaries: [link, { ...shelf, of: link }, { asset: 5 }, { asset: -1 }, 5] });
+    expect(table.bestiaries).toEqual([link, shelf]);
+    expect(readSystemFile(JSON.stringify(systemFile("Mine", table, [])))!.bestiaries).toEqual([link, shelf]);
   });
 });
 

@@ -1,6 +1,6 @@
 // A bestiary: one file with many monsters, each a character's sheet by its name.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Person, libraryItem, member, query, table, unique, useServer, user } from "./support/server";
+import { Person, flushScenes, libraryItem, member, query, table, unique, useServer, user } from "./support/server";
 
 useServer();
 
@@ -83,6 +83,56 @@ describe("a table's bestiary from a library", () => {
     await gm.enter(t);
     await gm.ack("settings:set", { system: { ownBestiaries: [{ link: WEB }, { asset, title: "His" }] } });
     expect((await gm.http("GET", `/api/session-bestiary/${t}?asset=${asset}`)).status).toBe(404);
+  });
+});
+
+describe("a bestiary on the shelf", () => {
+  const share = (id: number, rule: string) => query("UPDATE user_assets SET share_rule = ?, json_kind = 'bestiary' WHERE asset_id = ?", [rule, id]);
+  async function shelved() {
+    const bob = await user("bob"), gm = await user("gm"), t = await table(gm), asset = await own(bob);
+    await share(asset, "all");
+    await gm.enter(t);
+    await gm.ack("settings:set", { system: { bestiaries: [{ asset, title: "His" }] } });
+    return { bob, gm, t, asset };
+  }
+  it("is read and placed by whoever runs the table, while it's shared", async () => {
+    const { gm, t, asset } = await shelved(), id = await character(gm);
+    const read = () => gm.http("GET", `/api/session-bestiary/${t}?asset=${asset}`), sheet = () => gm.http("GET", `/api/characters/${id}/files/${asset}`);
+    expect((await read()).body.monsters).toHaveLength(2);
+    expect((await gm.http("POST", `/api/characters/${id}/files`, { asset, session: t, part: "Orc" })).status).toBe(200);
+    expect((await sheet()).body).toMatchObject({ title: "Orc" });
+    await share(asset, "private");
+    expect(await read()).toMatchObject({ status: 404, body: { error: "This bestiary is no longer shared" } });
+    expect((await sheet()).status).toBe(404);
+    expect((await gm.http("GET", `/api/media/asset/${asset}/preview`)).status).toBe(404);      // nor the whole file, for having one of its monsters
+    const other = await character(gm);
+    expect((await gm.http("POST", `/api/characters/${other}/files`, { asset, session: t, part: "Orc" })).status).toBe(400);
+  });
+  it("isn't the players'", async () => {
+    const { gm, t, asset } = await shelved(), ann = await member(gm, t, "player"), id = await character(ann);
+    await ann.enter(t);
+    expect((await ann.http("GET", `/api/session-bestiary/${t}?asset=${asset}`)).status).toBe(403);
+    expect((await ann.http("POST", `/api/characters/${id}/files`, { asset, session: t, part: "Orc" })).status).toBe(400);
+    expect((await ann.http("GET", `/api/bestiary-states?assets=${asset}&session=${t}`)).status).toBe(403);
+  });
+  it("says how each stands", async () => {
+    const { bob, gm, t, asset } = await shelved(), mine = await own(gm);
+    const states = async (p: Person, more = "") => (await p.http("GET", `/api/bestiary-states?assets=${asset},${mine},x${more}`)).body.states;
+    expect(await states(gm)).toEqual([{ asset, shelf: true, open: true, mine: false }, { asset: mine, shelf: false, open: false, mine: true }]);
+    expect(await states(gm, `&session=${t}`)).toMatchObject([{ open: true }, { shelf: false, open: true }]);
+    await share(asset, "friends");
+    expect(await states(gm, `&session=${t}`)).toMatchObject([{ shelf: false, open: false }, { open: true }]);
+    expect(await states(bob)).toMatchObject([{ open: false, mine: true }, { mine: false }]);
+  });
+  it("a co-master's private file keeps working for the other's monsters", async () => {
+    const gm = await user("gm"), t = await table(gm), co = await member(gm, t, "master"), asset = await own(gm), id = await character(co);
+    for (const p of [gm, co]) await p.enter(t);
+    await gm.ack("settings:set", { system: { ownBestiaries: [{ asset, title: "Mine" }] } });
+    expect((await co.http("POST", `/api/characters/${id}/files`, { asset, session: t, part: "Orc" })).status).toBe(200);
+    await co.ack("token:add", { asset: { assetId: "a".repeat(64), name: "a", mime: "image/png", size: 1 }, character: id });
+    expect((await co.http("GET", `/api/session-character/${t}/${id}/file/${asset}`)).body).toMatchObject({ title: "Orc" });
+    await flushScenes();
+    expect((await co.http("GET", `/api/characters/${id}/files/${asset}`)).body).toMatchObject({ title: "Orc" });      // in the profile too
   });
 });
 

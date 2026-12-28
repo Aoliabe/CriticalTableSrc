@@ -590,7 +590,7 @@ The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/
 **Spells** too, with the DC printed in the stat block.
 
 **Save**, or **Download**, each sheet. To keep many together, bring them to the **Bestiary workshop** (Profile -> Create): the table's
-**Bestiary** page then finds them by name or keyword and adds as many as you choose. The system names its bestiaries in **Sheets -> Bestiaries**.
+**Bestiary** page then finds them by name or keyword and adds as many as you choose. The system names its bestiaries in **Sheets -> Bestiaries**: links, or files shared on the bestiary shelf.
 
 ---
 

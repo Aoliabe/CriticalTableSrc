@@ -31,10 +31,10 @@ async function saveForEveryone(list: ResourceDraft[]): Promise<string> {
 const now = () => { const s = table.getState(); return { system: s.system, resources: s.resources }; };
 
 export function useTableSystem(): SystemSource {
-  const system = useTable(s => s.system), resources = useTable(s => s.resources), unit = useTable(s => s.grid.unit), light = useLight();
+  const system = useTable(s => s.system), resources = useTable(s => s.resources), unit = useTable(s => s.grid.unit), light = useLight(), session = useTable(s => s.sessionId);
   return useMemo(() => ({
-    system, resources, unit, light, atTable: true, get: now,
+    system, resources, unit, light, atTable: true, session, get: now,
     setSystem: chooseSystem, setResources: saveForEveryone, setEffects,
     rollables: rollablesOnTable, numbers: numbersOnTable,
-  }), [system, resources, unit, light]);
+  }), [system, resources, unit, light, session]);
 }

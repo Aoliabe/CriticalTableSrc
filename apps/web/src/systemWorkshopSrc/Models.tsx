@@ -4,16 +4,13 @@
 import { useState } from "react";
 import { TOKEN_KINDS, type SystemModel, type TokenKind } from "@criticaltable/shared";
 import { useT } from "../i18n/i18n";
-import { useShelf } from "../profileSrc/assets/AssetFilter";
 import { libText } from "../shared/libCache";
-import { nameOf } from "../shared/library";
 import { convertWith } from "../shared/sheet/convert";
 import { emptySheet, keptByDefault } from "../shared/sheet/emptySheet";
 import type { JsonSheet } from "../shared/sheet/json";
-import { ActionButton } from "../ui/ActionButton";
-import { FindBox } from "../ui/FindBox";
 import { InlineNotice } from "../ui/InlineNotice";
 import { LibraryRow } from "../ui/files/LibraryRow";
+import { ShelfPick } from "../ui/files/ShelfPick";
 import type { Notice } from "../ui/useAction";
 import { KindToggles } from "../sessionSrc/panels/tokens/KindToggles";
 import { useSystem } from "../sessionSrc/panels/master/systemSource";
@@ -26,14 +23,12 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
   const { system } = useSystem();
   const [draft, setDraft] = useState<Emptying | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [shelf, setShelf] = useState(false);
 
   /** Its kinds; the others lose them. */
   const setKinds = (at: number, kinds: TokenKind[]) =>
     set(models.map((m, i) => (i === at ? { ...m, for: kinds } : { ...m, for: m.for.filter(k => !kinds.includes(k)) })).filter(m => m.for.length));
   const start = (sheet: JsonSheet) => {
     setNotice(null);
-    setShelf(false);
     setDraft({ sheet, keep: keptByDefault(sheet), name: t("sheetModel.defaultName", { system: sheet.system || system.name || "" }).trim() });
   };
   /** The file `title` (from the library: named in what went wrong, for files with near names) as the model to start from. */
@@ -71,8 +66,7 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
       {!draft && (<>
         {sample && <button type="button" className="grey-button" onClick={() => start(sample)}>{t("sheetModel.fromSample", { name: sample.name })}</button>}
         <LibraryRow kinds={["json"]} onPick={read} />
-        <button type="button" className="grey-button" aria-expanded={shelf} onClick={() => setShelf(!shelf)}>{t("systemShop.fromShelf")}</button>
-        {shelf && <ShelfSheets pick={read} />}
+        <ShelfPick kind="sheet" label={t("systemShop.fromShelf")} empty={t("workshop.shelfEmpty")} pick={a => read(a.asset_id)} />
       </>)}
       {draft && (
         <div className="system-files-ask" role="group" aria-label={t("sheetModel.title")}>
@@ -93,27 +87,6 @@ export function Models({ sample, models, set }: { sample: JsonSheet | null; mode
         </div>
       )}
       <InlineNotice notice={notice} />
-    </div>
-  );
-}
-
-/** The public sheets of the sheet workshop, found by name: one is read in as it is (nothing is cloned). */
-function ShelfSheets({ pick }: { pick: (id: number) => Promise<void> }) {
-  const t = useT();
-  const shelf = useShelf("public", "sheet"), rows = shelf.list.rows ?? [];
-  return (
-    <div className="shelf-sheets">
-      <FindBox value={shelf.name} onChange={shelf.setName} />
-      {rows.length ? (
-        <ul className="drawer-list">
-          {rows.map(a => (
-            <li key={a.asset_id} className="drawer-row">
-              <span>{nameOf(a).replace(/\.json$/i, "")} · {a.mine ? t("assets.you") : a.display_name}</span>
-              <ActionButton className="grey-button btn-compact" act={() => pick(a.asset_id)}>{t("systemShop.use")}</ActionButton>
-            </li>
-          ))}
-        </ul>
-      ) : <small className="drawer-hint">{t(shelf.asked ? "assets.noMatch" : "workshop.shelfEmpty")}</small>}
     </div>
   );
 }

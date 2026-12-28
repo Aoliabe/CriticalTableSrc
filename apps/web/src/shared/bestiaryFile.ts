@@ -1,10 +1,10 @@
 // bestiaryFile.ts — opening bestiaries (shared/bestiary.ts): one behind a link, or a file of your library. What was read stays in
 // this page's memory, so it's fetched once.
-import { cleanFileLink, readBestiary, type Bestiary } from "@criticaltable/shared";
+import { cleanFileLink, readBestiary, type Bestiary, type BestiarySource } from "@criticaltable/shared";
 import { t } from "../i18n/i18n";
 import { api } from "./api";
 import { libText } from "./libCache";
-import { kindOfLinkAsked, myLibrary, nameOf } from "./library";
+import { kindOfLinkAsked, myLibrary, nameOf, type LibItem } from "./library";
 
 const kept = new Map<string, Promise<Bestiary>>();
 /** `fresh`: not what was read before. */
@@ -22,18 +22,28 @@ export function keep(key: string, open: () => Promise<Bestiary>, fresh = false):
 export const linkedBestiary = (link: string, fresh = false) =>
   keep(link, () => api.get<Bestiary>(`/api/bestiary?link=${encodeURIComponent(link)}${fresh ? "&fresh=1" : ""}`), fresh);
 
-/** A file of your library. */
+/** A file of your library, or one on the shelf. */
 export async function ownBestiary(asset: number, title = ""): Promise<Bestiary> {
   const b = readBestiary(await libText(asset), title);
   if (!b) throw new Error(t("bestiary.notOne"));
   return b;
 }
 
-/** Where a file of your library is: behind a link (then the link is enough), or only there. */
-export async function whereIs(asset: number): Promise<{ link: string } | { asset: number; title: string }> {
-  const a = (await myLibrary()).find(x => x.asset_id === asset), link = a?.provider === "link" ? cleanFileLink(a.link) : undefined;
-  return link ? { link } : { asset, title: a ? nameOf(a) : `#${asset}` };
+/** Where a library file is: behind a link (then the link is enough), or only there. */
+export function sourceOfItem(a: LibItem): BestiarySource {
+  const link = a.provider === "link" ? cleanFileLink(a.link) : undefined;
+  return link ? { link } : { asset: a.asset_id, title: nameOf(a) };
 }
+/** The same, of one of your library. */
+export async function whereIs(asset: number): Promise<BestiarySource> {
+  const a = (await myLibrary()).find(x => x.asset_id === asset);
+  return a ? sourceOfItem(a) : { asset, title: `#${asset}` };
+}
+
+/** How a library file stands as a bestiary: on the shelf for anyone, still to be opened (at a table: also when its owner runs it), yours. */
+export type BestiaryState = { asset: number; shelf: boolean; open: boolean; mine: boolean };
+export const bestiaryStates = async (assets: number[], session?: string) =>
+  (await api.get<{ states: BestiaryState[] }>(`/api/bestiary-states?assets=${assets.join(",")}${session ? `&session=${encodeURIComponent(session)}` : ""}`)).states;
 
 /** Whether its sheets are for another system than `name` (either may not say). */
 export function otherSystem(b: Bestiary, name: string): boolean {

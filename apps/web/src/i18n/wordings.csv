@@ -2902,8 +2902,6 @@ srv.thatChangeIsnTThere,That change isn't there any more,Essa mudança não est�
 srv.thatTokenIsAlreadyOn,That token is already on the table,Esse token já está na mesa
 srv.couldNotRedoIt,Could not redo it,Não foi possível refazer
 gm.bestiary,Bestiary,Bestiário
-gm.bestiaryLink,Bestiary link,Link do bestiário
-gm.bestiaryLink.hint,An https link to a JSON or TXT file,Um link https de um arquivo JSON ou TXT
 bestiary.again,Reload,Recarregar
 bestiary.againHint,Read the files again,Ler os arquivos de novo
 bestiary.files,Files,Arquivos
@@ -2917,7 +2915,10 @@ bestiary.notOne,That file isn't a bestiary.,Esse arquivo não é um bestiário.
 bestiaries.hint,The files the monsters come from,Os arquivos de onde vêm os monstros
 bestiaries.added,{name} added.,{name} adicionado.
 bestiaries.full,Up to {n} bestiaries.,Até {n} bestiários.
-bestiaries.onlyLinks,A system file only takes links.,Um arquivo de sistema só aceita links.
+bestiaries.onlyOpen,Others can't open that file. Share it on the shelf first.,Outros não podem abrir esse arquivo. Compartilhe na estante primeiro.
+bestiaries.openHint,Links and your files on the shelf,Links e seus arquivos na estante
+bestiaries.fromShelf,From the bestiary shelf,Da estante de bestiários
+bestiaries.gone,No longer shared,Não está mais compartilhado
 bestiaries.inFile,In the system file,No arquivo do sistema
 bestiaries.inFileHint,Saved with the system. Otherwise only this table has it,Salvo com o sistema. Senão só esta mesa tem
 bestiaries.keep,Keep a copy,Guardar uma cópia
@@ -2943,7 +2944,7 @@ srv.couldNotReadTheBestiary,Could not read the bestiary,Não foi possível ler o
 srv.couldNotReadTheBestiaryLink,Could not read the bestiary: is its link public?,Não foi possível ler o bestiário: o link é público?
 srv.thatFileIsntABestiary,That file isn't a bestiary,Esse arquivo não é um bestiário
 srv.isNoLongerInTheBestiary,{name} is no longer in the bestiary,{name} não está mais no bestiário
-srv.theBestiaryIsNoLonger,The bestiary is no longer in the library it was in,O bestiário não está mais na biblioteca em que estava
+srv.bestiaryNoLongerShared,This bestiary is no longer shared,Este bestiário não está mais compartilhado
 create.bestiaryWorkshop,Bestiary workshop,Oficina de bestiários
 create.bestiaryWorkshopHint,A game's monsters in one file,Os monstros de um jogo em um arquivo
 bestiaryShop.title,Bestiary workshop,Oficina de bestiários

@@ -75,6 +75,8 @@
 .td-sheet-file.new { color: #ffd54f; }
 .bestiary-source { flex-wrap: wrap; }
 .bestiary-source > span:nth-child(2) { flex-basis: 140px; }
+.shelf-pick { display: flex; flex-direction: column; gap: 6px; }
+.shelf-pick .drawer-row > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* collapsible sections (Tokens tab, Grid tab) */
 .drawer-section { border-top: 1px solid #333; padding-top: 8px; }

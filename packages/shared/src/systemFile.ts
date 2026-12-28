@@ -34,8 +34,8 @@ export type SystemFile = {
   actions?: System["actions"];
   /** the macros shared with the table, when it has some */
   macros?: SystemMacro[];
-  /** the links to its bestiaries, when it has some (bestiary.ts: files of their own); older files have one, `bestiary` */
-  bestiaries?: string[];
+  /** where its bestiaries are, when it has some (bestiary.ts: files of their own); older files have one link, `bestiary` */
+  bestiaries?: System["bestiaries"];
 };
 /**
  * What a file read in actually said, as it said it: only the sections and fields this version knows, and only those the file has.

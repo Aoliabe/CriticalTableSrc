@@ -6,7 +6,6 @@
 .system-workshop .profile-panel.system { max-width: 760px; color: #ddd; display: flex; flex-direction: column; gap: 8px; }
 .system-workshop .profile-panel[hidden] { display: none; }
 .system-workshop .shop-name { flex: 1; max-width: 320px; }
-.system-workshop .shelf-sheets { display: flex; flex-direction: column; gap: 6px; }
 
 @media (max-width: 640px) {
   .system-workshop .profile-tabs.system-shop-tabs { grid-template-columns: repeat(4, 1fr); }

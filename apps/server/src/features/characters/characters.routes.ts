@@ -53,7 +53,7 @@ export function characterRoutes({ characters, monsters, sendFile }: { characters
     res.json({ character: await characters.copySheet(userOf(res), req.params.id, bodyOf(req)) });
   }, "Could not add the sheet"));
 
-  // bestiaries: one on the web, or one of a master's library a table uses
+  // bestiaries: one on the web, or one of a library a table uses (a master's, or on the shelf)
   r.get("/bestiary", requireAuth, route(async (req, res) => {
     (req.query.fresh === "1" ? reloading : asking)(userOf(res));
     res.json(await monsters.bestiary(characters.linkedBestiary(userOf(res), req.query.link), req.query.fresh === "1"));
@@ -61,6 +61,10 @@ export function characterRoutes({ characters, monsters, sendFile }: { characters
   r.get("/session-bestiary/:sessionId", requireAuth, route(async (req, res) => {
     (req.query.fresh === "1" ? reloading : asking)(userOf(res));
     res.json(await monsters.bestiary(await characters.tableBestiary(userOf(res), req.params.sessionId, req.query.asset), req.query.fresh === "1"));
+  }, "Could not read the bestiary"));
+
+  r.get("/bestiary-states", requireAuth, route(async (req, res) => {
+    res.json({ states: await characters.bestiaryStates(userOf(res), req.query.assets, req.query.session) });
   }, "Could not read the bestiary"));
 
   r.delete("/characters/:id/files/:asset", requireAuth, route(async (req, res) => {

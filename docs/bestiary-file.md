@@ -61,7 +61,12 @@ The D&D files have type, subtype, size and challenge (`CR 1/4`).
 "bestiaries": ["https://github.com/me/my-game/blob/main/bestiary.json"]
 ```
 
-Public `https://` links, up to 5. A GitHub page's link works as it is. In the workshop and at the table, they're in the system's **Sheets** tab.
+Up to 5, in the system's **Sheets** tab, in the workshop and at the table:
+
+- **A public `https://` link.** A GitHub page's link works as it is.
+- **One from the bestiary shelf**, yours or someone else's. To put yours there, share it with everyone.
+
+A private file of your Google Drive or OneDrive can't go in a system file: others couldn't open it. At your own table it can be used.
 
 ## In the workshop
 
@@ -73,13 +78,16 @@ Public `https://` links, up to 5. A GitHub page's link works as it is. In the wo
 ## At the table
 
 Only those who run the table see the page. It shows the monsters of all the table's bestiaries: the system's, and up to 5 more
-added in **System -> Sheets -> Bestiaries**, from your library or by link. A filter shows one file's only; a name that's in two files says which it's from.
+added in **System -> Sheets -> Bestiaries**, from your library, the bestiary shelf or by link. A filter shows one file's only; a name that's in two files says which it's from.
 
 - Search by name and keywords: `goblinoid cr 1`.
 - The monsters in the scene come first, then those that share keywords with them.
 - Choose how many of each with − and +, then **Add**. **Hidden** adds them unseen by players.
 - **Reload** reads the files again after you change them.
-- **Keep a copy**, in Bestiaries, saves a linked file to your own cloud, so it can't disappear.
+- **Keep a copy**, in Bestiaries, saves a linked or shelf file to your own cloud, so it can't disappear.
 
 Each token has its own HP. Its sheet is read from the bestiary: a monster removed there, or renamed when it has no `id`, loses its sheet on the
 tokens already placed. Taking a bestiary off the table, or removing its file from your library, doesn't.
+
+A shelf bestiary stays in its owner's cloud. When they stop sharing it, the section says **No longer shared**, and its monsters' sheets
+no longer open. The tokens stay, with their HP.
