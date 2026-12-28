@@ -300,6 +300,12 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                     </optgroup>
                   </select>
                 )}
+                {f.type === "formula" && lists.length > 0 && (
+                  <select className="select-dropdown" aria-label={t("gm.actions.dieSteps")} title={t("gm.actions.dieSteps.hint")} value={f.list ?? ""} onChange={e => putField(j, { list: e.target.value || undefined })}>
+                    <option value="">{t("gm.actions.dieSteps.none")}</option>
+                    {lists.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
+                  </select>
+                )}
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.default")} placeholder={t(f.type === "formula" ? "gm.actions.formula" : "gm.actions.default")}
                             value={f.default ?? ""} onSave={v => putField(j, { default: v || undefined })} />
                 <select className="select-dropdown" aria-label={t("gm.actions.role")} title={t("gm.actions.role.hint")} value={f.role ?? ""}

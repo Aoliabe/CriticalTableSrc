@@ -275,7 +275,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 
 | Field | What it is |
 |---|---|
-| `lists` | Up to 24 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
+| `lists` | Up to 30 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
 | `sizes` | The name of the list that is the game's token sizes (below); left out, the standard squares |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps", "mods", "check" }`. `mods` and `check` are below, under **Mods** |
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive" }` (a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
@@ -334,6 +334,7 @@ A kind's `steps` (up to 6) are what its actions do when they give no steps of th
 ```
 
 - A mod's `passive.fields` change the entry it's on, and only that one: `"+1"`, `"-1"`, `"+1d6"` or `"+2[frio]"` add; a plain number or a formula (`"=…"`) takes the field's place, and a formula that names its own field means what it was (`"=max(1,%Espaços-1)"`). A field the entry doesn't have is skipped.
+- **Dice steps:** a `formula` field may name a `list`: there `"+1"` and `"-1"`, from a mod or an option, move its first die that many steps instead of adding 1 (`"+1d6"` still adds). Each option of the list is a die, and its text columns `"-2"`, `"-1"`, `"+1"`, `"+2"`, `"+3"` what it becomes: `{ "name": "1d8", "cells": { "-1": "1d6", "+1": "1d10" } }`. A list without such columns is a ladder: `"+1"` is the next option. Steps are added up first, then looked up from the weapon's own die; past the last column they go on from the die reached, if it's on the list. A die that isn't on it stays as it is.
 - Its `passive.changes` change the rest of the sheet (`Fortitude +1`) while the entry counts. A mod with no `passive` is only its text.
 - The entry stays as written: taking the mod off undoes it. An entry holds up to 12.
 - `"check": true` on a kind gives each of its entries a box, ticked at first: off, its bonuses don't count (its `"total": "all"` columns still do). `"check": false` on an entry takes the box off.

@@ -4,6 +4,7 @@
 // words. The entry stays as it's written: json.ts puts the mods in on the sheet as it's played (liveSheet).
 import { actionKind, type ActionRules, type LibraryAction } from "@criticaltable/shared";
 import { cleanPassive, type Passive } from "./action";
+import { stepsIn, steppedDice } from "./dieSteps";
 import { calc, formulaLike, nameKey, num, sumHasDice, sumText } from "./formula";
 import type { JsonEntry, JsonSection } from "./json";
 
@@ -52,7 +53,8 @@ function ownField(name: string, was: string | number | undefined, change: string
 /** The mods' changes put in the entry's fields (its action's, in a kind's section; its columns' numbers elsewhere), once. */
 export function applyMods(e: JsonEntry, s: Pick<JsonSection, "fields" | "kind">) {
   if (!e.mods?.some(m => m.passive?.fields) || e.action?.modded) return;
-  const written: Record<string, string | number> = {};
+  const written: Record<string, string | number> = {}, steps: Record<string, number> = {};
+  const ladder = (name: string) => Object.entries(e.action?.ladders ?? {}).find(([x]) => nameKey(x) === nameKey(name))?.[1];
   const column = (name: string) => s.fields?.find(f => nameKey(f.name) === nameKey(name));
   for (const m of e.mods) for (const [name, change] of Object.entries(m.passive?.fields ?? {})) {
     const f = column(name);
@@ -60,7 +62,8 @@ export function applyMods(e: JsonEntry, s: Pick<JsonSection, "fields" | "kind">)
     if (s.kind && e.action) {
       const k = Object.keys(e.action.fields ?? {}).find(x => nameKey(x) === nameKey(name)) ?? f?.name;
       if (k === undefined) continue;                                          // it has no such field
-      const was = e.action.fields?.[k];
+      const was = e.action.fields?.[k], by = ladder(k) && stepsIn(change);
+      if (by !== undefined) { steps[k] = (steps[k] ?? 0) + by; continue; }     // its dice move, once every other change is in
       written[f?.name ?? k] ??= was ?? "";
       e.action.fields = { ...e.action.fields, [k]: modded(was, ownField(k, was, change)) };
     } else if (f?.type === "number") {
@@ -69,6 +72,15 @@ export function applyMods(e: JsonEntry, s: Pick<JsonSection, "fields" | "kind">)
       if (formulaLike(now)) e.cellFormulas = { ...e.cellFormulas, [f.name]: String(now) };
       else { e.cells = { ...e.cells, [f.name]: now }; if (e.cellFormulas) delete e.cellFormulas[f.name]; }
     }
+  }
+  for (const [k, by] of Object.entries(steps)) {
+    const from = e.action!.fields?.[k];
+    if (from === undefined || !by) continue;
+    const now = steppedDice(from, by, ladder(k)!);
+    e.action!.moved = { ...e.action!.moved, [k]: { from, by } };
+    if (now === from) continue;
+    written[column(k)?.name ?? k] ??= from;
+    e.action!.fields = { ...e.action!.fields, [k]: now };
   }
   if (e.action) e.action.modded = true;
   if (Object.keys(written).length) e.written = written;

@@ -5,8 +5,9 @@
 // Passives (sheet entries that change the actions they fit) are worked out with the sheet. Options (enhancements: aprimoramentos,
 // upcasting, metamagic) are ticked when it's cast (`withOptions`): each adds cost, dice, DC or sets fields. Nothing here knows of the table.
 import { withEffectsRoll } from "../effectMods";
-import { cleanWords, LIMITS, MAX_DEGREES, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
+import { cleanWords, LIMITS, MAX_DEGREES, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionList, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { cleanChanges, type PassiveChange } from "./changes";
+import { stepsIn, steppedDice } from "./dieSteps";
 import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
@@ -126,6 +127,10 @@ export type Action = {
   crit?: { threat?: number; times?: number };
   /** worked out: its mods' changes are in its fields already (mods.ts), so that working it out again doesn't add them twice */
   modded?: true;
+  /** filled from its kind: the lists its formula fields' dice move along, by field (dieSteps.ts) */
+  ladders?: Record<string, ActionList>;
+  /** worked out: the fields so moved, as they were and by how many steps in all, for an option to add its own */
+  moved?: Record<string, { from: string | number; by: number }>;
 };
 
 /**
@@ -445,6 +450,16 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
     for (const [f, v] of Object.entries(o.fields ?? {})) {
       const name = Object.keys(out.fields ?? {}).find(x => same(x, f)) ?? f, add = addsTo(v);
       const list = kind && how.rules ? listOf(how.rules, kind.fields.find(d => same(d.name, name))) : undefined, now = out.fields?.[name];
+      const ladder = Object.entries(out.ladders ?? {}).find(([x]) => same(x, name))?.[1];
+      if (ladder && now !== undefined) {                        // steps are added up and taken from the first die; the rest changes that one
+        const was = out.moved?.[name] ?? { from: now, by: 0 }, up = stepsIn(v), more = typeof v === "string" && /^\s*[+-]/.test(v) ? v.replace(/\s+/g, "").repeat(k) : undefined;
+        const next = up !== undefined ? { from: was.from, by: was.by + up * k } : { from: more === undefined ? v : `${was.from === 0 || was.from === "0" ? "" : was.from}${more}`.replace(/^\+/, ""), by: was.by };
+        out.moved = { ...out.moved, [name]: next };
+        out.fields = { ...out.fields, [name]: steppedDice(next.from, next.by, ladder) };
+        if (out.worked) delete out.worked[name];
+        if (!changed.includes(name)) changed.push(name);
+        continue;
+      }
       const at = list && add !== undefined && typeof now === "string" ? list.options.findIndex(x => same(x.name, now)) : -1;
       // dice (or a number) added to a dice field: written after it ("6d6" + "+1d6" twice → "6d6+1d6+1d6")
       const dice = typeof v === "string" && /^\s*[+-]/.test(v) && (/\d*d\d/i.test(v) || (typeof now === "string" && /\d*d\d/i.test(now)));
@@ -841,8 +856,9 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const roles: NonNullable<Action["roles"]> = {};
   for (const r of ["threat", "times"] as const) { const k = named(r); if (k) roles[r] = k; }
   const { picked, cells } = listPicks(kind, fields, rules);
+  const ladders = Object.fromEntries(kind.fields.flatMap(f => { const l = f.type === "formula" && f.list && rules.lists ? actionList({ lists: rules.lists }, f.list) : undefined; return l ? [[f.name, l]] : []; }));
   const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
-  return { ...rest, kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(degrees?.length ? { degrees } : {}), ...(whenHit ? { whenHit } : {}),
+  return { ...rest, ...(Object.keys(ladders).length ? { ladders } : {}), kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(degrees?.length ? { degrees } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
     ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };

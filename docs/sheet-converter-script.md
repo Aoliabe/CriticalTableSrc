@@ -97,3 +97,5 @@ another table.
   notes.
 - **Tormenta20 Ficha Básica (PDF)**: `tools/pdf-tormenta20/tormenta20-ficha-basica-PDF-converter.js`, for the fillable PDF 1.2
   (see its README).
+- **Tormenta20 Ficha T20 (Discord app)**: `tools/ficha-t20-discord/ficha-t20-converter.js`, for the app's `.json`. That file
+  has choices, not totals, so the script works out the rules (see its README).

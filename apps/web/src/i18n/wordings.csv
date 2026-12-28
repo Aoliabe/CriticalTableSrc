@@ -1181,6 +1181,9 @@ gm.actions.effects.none,None,Nenhum
 gm.actions.effects.all,All,Todos
 gm.actions.effects.half,"All, half the turns","Todos, metade dos turnos"
 gm.actions.list,List,Lista
+gm.actions.dieSteps,Dice steps,Passos de dado
+gm.actions.dieSteps.none,No dice steps,Sem passos
+gm.actions.dieSteps.hint,"+1 moves the die along this list","+1 move o dado nesta lista"
 gm.actions.option,Option,Opção
 gm.actions.number,Number,Número
 gm.actions.number.hint,"Optional, such as a distance","Opcional, como uma distância"

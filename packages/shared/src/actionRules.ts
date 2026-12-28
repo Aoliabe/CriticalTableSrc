@@ -108,7 +108,7 @@ export const renamedInMissing = (formula: string, was: string, now: string) =>
 export type ActionFieldDef = {
   name: string;
   type: FieldType;
-  /** a choice's list, by name */
+  /** a choice's list, by name; a formula's, the dice its "+1" moves along ("Passos de Dano": apps/web dieSteps.ts) */
   list?: string;
   /** what a new action starts with (a formula field's formula: "10+floor(%Nível/2)+%Sabedoria") */
   default?: string;
@@ -155,7 +155,7 @@ export function gameLists(targets: { types: string[]; elements: string[]; saveFr
 /** Rules with the game's own lists at hand. */
 export const withGame = <R extends Pick<ActionRules, "lists">>(rules: R, game: ActionList[]): R & { game: ActionList[] } => ({ ...rules, game });
 export const DEFAULT_ACTIONS: ActionRules = { lists: [], kinds: [], library: [] };
-export const ACTION_RULES = { lists: 24, options: 60, kinds: 12, fields: 20, mods: 4, costs: 4, word: 30, text: 80, formula: 120, value: 9999, columns: 6,
+export const ACTION_RULES = { lists: 30, options: 60, kinds: 12, fields: 20, mods: 4, costs: 4, word: 30, text: 80, formula: 120, value: 9999, columns: 6,
   library: 5000, label: 80, ruleText: 4000, action: 4000, steps: 6 } as const;
 
 const word = (v: unknown, max: number = ACTION_RULES.word) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -231,6 +231,9 @@ export function cleanActionRules(raw: unknown): ActionRules {
         const list = game ?? actionList({ lists }, word(f.list))?.name;
         if (!list) return undefined;
         def.list = list;
+      } else if (type === "formula" && f.list) {
+        const list = actionList({ lists }, word(f.list))?.name;
+        if (list) def.list = list;
       }
       const d = word(typeof f.default === "number" ? String(f.default) : f.default, type === "formula" ? ACTION_RULES.formula : ACTION_RULES.text);
       if (d) def.default = d;
