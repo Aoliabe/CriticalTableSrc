@@ -14,6 +14,12 @@ export const LIMITS = {
   resources: 50,
   resourceName: 20,
   characters: 300,
+  /** tables of one account */
+  tables: 100,
+  /** what all the sheets of an account take here: what's typed in them, versions, converted and copied sheets (bytes) */
+  accountSheets: 25 * 1024 * 1024,
+  /** one sheet copied into a character (bytes) */
+  copiedSheet: 300_000,
   /** made for a monster's token or its copies: they go with it, and aren't among those */
   tokenCharacters: 2000,
   characterName: 60,

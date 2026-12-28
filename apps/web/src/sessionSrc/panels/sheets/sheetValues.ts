@@ -52,13 +52,13 @@ export function convertersMark(converters: { name: string; code: string; for?: T
 // ------------------------------------------------------------------ reading, once for each file
 const read = new Map<string, Promise<Pages>>();
 const converterMark = () => convertersMark(table.getState().system.converters);
-function pagesOf(id: number, open: () => Promise<string>, json = false, kind?: TokenKind, part?: string | null): Promise<Pages> {
-  let key = `lib:${id}${part ? `#${part}` : ""}`;               // of a bestiary, each monster is a sheet of its own
+function pagesOf(id: number, open: () => Promise<string>, json = false, kind?: TokenKind, { part, partId }: { part?: string | null; partId?: string | null } = {}): Promise<Pages> {
+  let key = `lib:${id}${part ? `#${partId ?? part}` : ""}`;               // of a bestiary, each monster is a sheet of its own
   if (json) key += `@${converterMark()}:${kind ?? ""}`;
   let p = read.get(key);
   if (!p) {
     p = (async () => {
-      if (json) return { fields: [], words: [], json: await readJsonSheet(await libText(id, await open(), part), kind) };
+      if (json) return { fields: [], words: [], json: await readJsonSheet(await libText(id, await open(), part, partId), kind) };
       const doc = await openPdf(await open());
       try { return await readSheet(doc); } finally { void doc.loadingTask.destroy(); }
     })();
@@ -72,7 +72,7 @@ export const pagesInLibrary = (id: number, title: string, type = "pdf") =>
   pagesOf(id, async () => URL.createObjectURL(await libFile(id, title)), type === "json");
 /** A file of your own character's; of a bestiary, its monster. */
 export const pagesOfMine = (character: number, f: CharacterFile) =>
-  (f.part ? pagesOf(f.id, async () => ownSheetUrl(character, f), true, undefined, f.part) : pagesInLibrary(f.id, f.title, f.type));
+  (f.part ? pagesOf(f.id, async () => ownSheetUrl(character, f), true, undefined, f) : pagesInLibrary(f.id, f.title, f.type));
 /** A sheet's rollables: a PDF's are found on it, a JSON sheet says them. */
 /** `token`: as its effects leave a JSON sheet's formulas. */
 export const rollablesOf = (p: Pages, token?: string) => (p.json ? jsonRollables(liveOf(p.json, token).sheet, mainDice(table.getState().system.rolls)) : detect(p.fields, p.words, TORMENTA20, {}, detectPrinted(p.words)));
@@ -93,7 +93,7 @@ async function sheetsOfCharacter(character: number): Promise<{ name: string; pag
 }
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
-    const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`, true, kind, f.part), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
+    const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`, true, kind, f), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
     return { ...pages, json: withEdits(pages.json!, values, tableRules()) };
   }
   const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);

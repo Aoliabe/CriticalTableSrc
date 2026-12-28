@@ -1,24 +1,28 @@
 // characters.repository.ts — characters and their files in the database.
-import type { CharacterFile, Crop, Marks, SheetShadow, SheetValue, SheetValues } from "@criticaltable/shared";
+import { randomUUID } from "crypto";
+import type { CharacterFile, CharacterSystem, Crop, Marks, SheetShadow, SheetValue, SheetValues } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 import type { StoredFile } from "../../core/files";
 
 /** A character by itself, without its files. */
 export type CharacterRow = {
   id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean; forToken: boolean;
+  system: CharacterSystem | null;
 };
 /** A character's file, and which monster of it when it's a bestiary. */
-export type SheetFile = StoredFile & { part: string | null };
+export type SheetFile = StoredFile & { part: string | null; partId: string | null };
 export type SheetVersion = { id: number; asset: number; draft: boolean; created: string; updated: string };
-export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet">>;
+export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet" | "system">>;
 
-const SELECT = `SELECT character_id, user_id, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet, for_token
-  FROM user_characters`;
+const SELECT = `SELECT c.character_id, c.user_id, c.name, c.portrait_asset, c.portrait_scale, c.portrait_x, c.portrait_y, c.public_sheet, c.for_token,
+    c.system_asset, a.title AS system_title, c.system_session, s.name AS table_name
+  FROM user_characters c LEFT JOIN user_assets a ON a.asset_id = c.system_asset LEFT JOIN sessions s ON s.session_id = c.system_session`;
 
 const toCharacter = (r: any): CharacterRow => ({
   id: r.character_id, owner: r.user_id, name: r.name, portrait: r.portrait_asset,
   portraitCrop: { scale: Number(r.portrait_scale) || 1, x: Number(r.portrait_x) || 0, y: Number(r.portrait_y) || 0 },
   publicSheet: !!r.public_sheet, forToken: !!r.for_token,
+  system: r.system_asset ? { asset: r.system_asset, title: r.system_title ?? "" } : r.system_session ? { session: r.system_session, title: r.table_name ?? "" } : null,
 });
 
 /** The columns each change is written to. */
@@ -27,15 +31,16 @@ const COLUMNS: { [K in keyof CharacterChanges]-?: (v: NonNullable<CharacterChang
   portrait: v => ({ portrait_asset: v }),
   portraitCrop: v => ({ portrait_scale: v!.scale, portrait_x: v!.x, portrait_y: v!.y }),
   publicSheet: v => ({ public_sheet: v ? 1 : 0 }),
+  system: v => ({ system_asset: v && "asset" in v ? v.asset : null, system_session: v && "session" in v ? v.session : null }),
 };
 
 export const createCharacterRepository = (db: Db) => ({
   async ofUser(userId: number): Promise<CharacterRow[]> {
-    return (await db.rows(`${SELECT} WHERE user_id = ? ORDER BY name`, [userId])).map(toCharacter);
+    return (await db.rows(`${SELECT} WHERE c.user_id = ? ORDER BY c.name`, [userId])).map(toCharacter);
   },
 
   async find(id: number): Promise<CharacterRow | null> {
-    const r = await db.row(`${SELECT} WHERE character_id = ?`, [id]);
+    const r = await db.row(`${SELECT} WHERE c.character_id = ?`, [id]);
     return r ? toCharacter(r) : null;
   },
 
@@ -44,9 +49,9 @@ export const createCharacterRepository = (db: Db) => ({
     return (await db.row("SELECT COUNT(*) AS n FROM user_characters WHERE user_id = ? AND for_token = ?", [userId, forToken ? 1 : 0])).n;
   },
 
-  async create(userId: number, c: { name: string; portrait: number | null; publicSheet: boolean; forToken: boolean }): Promise<number> {
-    const r = await db.run("INSERT INTO user_characters (user_id, name, portrait_asset, public_sheet, for_token) VALUES (?, ?, ?, ?, ?)",
-      [userId, c.name, c.portrait, c.publicSheet ? 1 : 0, c.forToken ? 1 : 0]);
+  async create(userId: number, c: { name: string; portrait: number | null; publicSheet: boolean; forToken: boolean; system: CharacterSystem | null }): Promise<number> {
+    const r = await db.run("INSERT INTO user_characters (user_id, name, portrait_asset, public_sheet, for_token, system_asset, system_session) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [userId, c.name, c.portrait, c.publicSheet ? 1 : 0, c.forToken ? 1 : 0, ...Object.values(COLUMNS.system(c.system))]);
     return r.insertId;
   },
 
@@ -57,6 +62,29 @@ export const createCharacterRepository = (db: Db) => ({
     if (columns.length)
       await db.run(`UPDATE user_characters SET ${columns.map(c => `${c} = ?`).join(", ")} WHERE character_id = ?`,
         [...Object.values(set), id]);
+  },
+
+  /** Sheets copied into these characters go with them (one taken down stays, as evidence). */
+  async removeCopies(ids: number[], assetId?: number) {
+    await db.run(`DELETE a FROM user_assets a JOIN character_files f ON f.asset_id = a.asset_id
+        JOIN user_characters c ON c.character_id = f.character_id AND c.user_id = a.user_id
+      WHERE a.provider = 'copy' AND a.taken_down_at IS NULL AND f.character_id IN (?)${assetId ? " AND a.asset_id = ?" : ""}`, assetId ? [ids, assetId] : [ids]);
+  },
+  /** A sheet of the character's own (058): a hidden file of its owner's, with its text here. */
+  async attachCopy(id: number, owner: number, title: string, sheet: string): Promise<number> {
+    return db.transaction(async tx => {
+      const { insertId } = await tx.run(
+        `INSERT INTO user_assets (user_id, provider, link, file_type, share_rule, title, created_at, updated_at, is_user_token, file_extension, json_kind, hidden_at)
+         VALUES (?, 'copy', ?, 'json', 'private', ?, NOW(), NOW(), 0, 'json', 'sheet', NOW())`, [owner, randomUUID(), title]);
+      await tx.run("INSERT INTO asset_sheets (asset_id, sheet) VALUES (?, ?)", [insertId, sheet]);
+      await tx.run("INSERT INTO character_files (character_id, asset_id) VALUES (?, ?)", [id, insertId]);
+      return insertId;
+    });
+  },
+  /** The text of a copied sheet, by its link. */
+  async copiedSheet(owner: number, link: string): Promise<string | null> {
+    return (await db.row(`SELECT t.sheet FROM asset_sheets t JOIN user_assets a ON a.asset_id = t.asset_id
+      WHERE a.provider = 'copy' AND a.user_id = ? AND a.link = ?`, [owner, link]))?.sheet ?? null;
   },
 
   async remove(id: number) { await db.run("DELETE FROM user_characters WHERE character_id = ?", [id]); },
@@ -79,22 +107,22 @@ export const createCharacterRepository = (db: Db) => ({
     const by = new Map<number, CharacterFile[]>(ids.map(id => [id, []]));
     if (!ids.length) return by;
     const rows = await db.rows(
-      `SELECT f.character_id, f.part, a.asset_id, a.title, a.file_type FROM character_files f
+      `SELECT f.character_id, f.part, f.part_id, a.asset_id, a.title, a.file_type, a.provider FROM character_files f
          JOIN user_assets a ON a.asset_id = f.asset_id
         WHERE f.character_id IN (?) ORDER BY f.added_at`, [ids]);
-    for (const r of rows) by.get(r.character_id)!.push({ id: r.asset_id, title: r.part ?? r.title, type: r.file_type, ...(r.part ? { part: r.part } : {}) });
+    for (const r of rows) by.get(r.character_id)!.push({ id: r.asset_id, title: r.part ?? r.title, type: r.file_type, ...(r.provider === "copy" ? { copy: true as const } : {}), ...(r.part ? { part: r.part } : {}), ...(r.part_id ? { partId: r.part_id } : {}) });
     return by;
   },
 
   /** Where to fetch a file of this character from; `part`: which monster of it. */
   async storedFile(id: number, assetId: number): Promise<SheetFile | null> {
     return (await db.row<SheetFile>(
-      `SELECT a.user_id AS owner, a.provider, a.link, f.part FROM character_files f JOIN user_assets a ON a.asset_id = f.asset_id
+      `SELECT a.user_id AS owner, a.provider, a.link, f.part, f.part_id AS partId FROM character_files f JOIN user_assets a ON a.asset_id = f.asset_id
         WHERE f.character_id = ? AND f.asset_id = ? AND a.taken_down_at IS NULL`, [id, assetId])) ?? null;
   },
 
-  async attach(id: number, assetId: number, part: string | null = null) {
-    await db.run("INSERT IGNORE INTO character_files (character_id, asset_id, part) VALUES (?, ?, ?)", [id, assetId, part]);
+  async attach(id: number, assetId: number, part: string | null = null, partId: string | null = null) {
+    await db.run("INSERT IGNORE INTO character_files (character_id, asset_id, part, part_id) VALUES (?, ?, ?, ?)", [id, assetId, part, part ? partId : null]);
   },
   // ---------------------------------------------------------------- corrections of a sheet's model
   /** A person's own, or a table's. */
@@ -132,6 +160,12 @@ export const createCharacterRepository = (db: Db) => ({
   async keepShadow(id: number, assetId: number, s: SheetShadow) {
     await db.run(`INSERT INTO character_sheet_shadows (character_id, asset_id, sheet, made_by) VALUES (?, ?, ?, ?)
       ON DUPLICATE KEY UPDATE sheet = VALUES(sheet), made_by = VALUES(made_by)`, [id, assetId, s.sheet, s.by]);
+  },
+  /** How much what an account's sheets keep here takes: what's typed, its versions, what converters made, copied sheets. */
+  async bytesOf(userId: number): Promise<number> {
+    const of = (table: string) => `(SELECT COALESCE(SUM(t.bytes), 0) FROM ${table} t JOIN user_characters c ON c.character_id = t.character_id WHERE c.user_id = ?)`;
+    const copies = "(SELECT COALESCE(SUM(t.bytes), 0) FROM asset_sheets t JOIN user_assets a ON a.asset_id = t.asset_id WHERE a.user_id = ?)";
+    return Number((await db.row(`SELECT ${[...["character_sheet_values", "character_sheet_versions", "character_sheet_shadows"].map(of), copies].join(" + ")} AS n`, [userId, userId, userId, userId])).n);
   },
   /** The characters whose sheet has this file. */
   async charactersWith(assetId: number): Promise<number[]> {

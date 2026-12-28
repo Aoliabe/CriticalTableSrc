@@ -644,6 +644,27 @@ export async function ensureSchema() {
   // 056: which monster of a bestiary a character's file is, by name (NULL: the file is the sheet itself).
   await addColumnIfMissing("character_files", "part", "VARCHAR(80) NULL AFTER asset_id");
 
+  // 057: a file removed from the library while something uses it is only hidden; a monster's permanent id; how much room sheets take.
+  await addColumnIfMissing("user_assets", "hidden_at", "DATETIME NULL");
+  await addColumnIfMissing("character_files", "part_id", "VARCHAR(40) NULL AFTER part");
+  await addColumnIfMissing("character_sheet_values", "bytes", "INT UNSIGNED GENERATED ALWAYS AS (LENGTH(field_values)) STORED");
+  await addColumnIfMissing("character_sheet_versions", "bytes", "INT UNSIGNED GENERATED ALWAYS AS (LENGTH(field_values)) STORED");
+  await addColumnIfMissing("character_sheet_shadows", "bytes", "INT UNSIGNED GENERATED ALWAYS AS (LENGTH(sheet)) STORED");
+
+  // 058: the game a character is of (a system file, or a table), and sheets copied into characters.
+  if (!(await hasColumn("user_characters", "system_asset"))) await pool.query(`ALTER TABLE user_characters
+    ADD COLUMN system_asset INT NULL, ADD COLUMN system_session CHAR(36) NULL,
+    ADD CONSTRAINT fk_characters_system FOREIGN KEY (system_asset) REFERENCES user_assets (asset_id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_characters_game FOREIGN KEY (system_session) REFERENCES sessions (session_id) ON DELETE SET NULL`);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS asset_sheets (
+      asset_id INT          NOT NULL,
+      sheet    MEDIUMTEXT   NOT NULL,
+      bytes    INT UNSIGNED GENERATED ALWAYS AS (LENGTH(sheet)) STORED,
+      PRIMARY KEY (asset_id),
+      CONSTRAINT fk_asset_sheets FOREIGN KEY (asset_id) REFERENCES user_assets (asset_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

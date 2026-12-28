@@ -22,6 +22,7 @@ import { ActionsSection, KindsSection, ListsSection } from "../sessionSrc/panels
 import { TurnsSection } from "../sessionSrc/panels/master/TurnsSection";
 import { TokensSection } from "../sessionSrc/panels/master/TokensSection";
 import { EffectsSection } from "../sessionSrc/panels/master/EffectsSection";
+import { Bestiaries } from "../sessionSrc/panels/master/Bestiaries";
 import { SheetStandard } from "../sessionSrc/panels/master/SheetStandard";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "../sessionSrc/panels/master/systemParts";
 import { readDropped } from "../sessionSrc/panels/master/systemRead";
@@ -133,6 +134,7 @@ function Workshop({ me }: { me: Me }) {
           <SheetStandard model={sample => (
             <Models sample={sample} models={state.draft.models} set={(models: SystemModel[]) => change(d => ({ ...d, models }))} />
           )} />
+          <Bestiaries />
         </section>
         <section {...pane("rolls")}><RollsPart /></section>
         <section {...pane("damage")}><DamagePart /></section>

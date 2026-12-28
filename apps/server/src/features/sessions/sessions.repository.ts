@@ -12,6 +12,11 @@ export const createSessionRepository = (db: Db) => ({
     await db.run("INSERT INTO sessions (session_id, name, user_id, mode) VALUES (?, ?, ?, ?)", [id, name, ownerId, mode]);
   },
 
+  /** How many tables someone owns. */
+  async owned(userId: number): Promise<number> {
+    return (await db.row("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?", [userId])).n;
+  },
+
   async modeOf(id: string): Promise<TableMode | null> {
     return (await db.row("SELECT mode FROM sessions WHERE session_id = ?", [id]))?.mode ?? null;
   },

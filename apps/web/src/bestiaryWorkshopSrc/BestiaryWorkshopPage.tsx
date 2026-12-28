@@ -18,7 +18,8 @@ import { Modal } from "../ui/Modal";
 import { useAction } from "../ui/useAction";
 import { useHash } from "../ui/useHash";
 import { useLoad } from "../ui/useLoad";
-import { NO_ORIGIN, downloadBestiary, emptyDraft, fromBestiary, keptDraft, readBestiaryFile, readGame, readLibraryBestiary, saveBestiary, withMore, type Draft, type Origin } from "./files";
+import { readGame, type Game } from "../shared/game";
+import { NO_ORIGIN, downloadBestiary, emptyDraft, fromBestiary, keptDraft, readBestiaryFile, readLibraryBestiary, saveBestiary, withMore, type Draft, type Origin } from "./files";
 import { MonsterEditor } from "./MonsterEditor";
 import { Monsters } from "./Monsters";
 import { Shelf } from "./Shelf";
@@ -82,7 +83,7 @@ function Workshop({ me, left }: { me: Me; left: Kept }) {
 
   const { draft, origin, dirty } = state;
   const change = useCallback((f: (d: Draft) => Draft) => setState(s => ({ ...s, draft: f(s.draft), dirty: true })), []);
-  const game = useLoad(async () => (draft.rules ? readGame(draft.rules.assetId, draft.rules.title) : null), [draft.rules?.assetId]);
+  const game = useLoad(async () => (draft.rules ? monstersFirst(await readGame(draft.rules.assetId, draft.rules.title)) : null), [draft.rules?.assetId]);
   const close = () => { setEditing(null); setNext(null); setTyping(false); };
   // the system it was being made with stays, when it's for the same one
   const put = (d: Draft, o: Origin) => {
@@ -98,7 +99,7 @@ function Workshop({ me, left }: { me: Me; left: Kept }) {
   const done = (made: unknown) => {
     const was = editing?.monster ?? null;
     change(d => {
-      const i = was ? d.monsters.indexOf(was) : -1, others = d.monsters.filter(m => m !== was), [m] = withMore(others, [made]);
+      const i = was ? d.monsters.indexOf(was) : -1, others = d.monsters.filter(m => m !== was), [m] = withMore(others, [{ ...(made as object), id: was?.id }]);         // a new name, the same monster
       if (!m) return d;
       return { ...d, monsters: i < 0 ? [...others, m] : [...others.slice(0, i), m, ...others.slice(i)] };
     });
@@ -165,6 +166,9 @@ function Workshop({ me, left }: { me: Me; left: Kept }) {
     </div>
   );
 }
+
+/** The monsters' model sheet before the others. */
+const monstersFirst = (g: Game): Game => ({ ...g, models: [...g.models].sort((a, b) => Number(b.for.includes("monster")) - Number(a.for.includes("monster"))) });
 
 /** The system file of your library whose model sheets, lists and saved actions the monsters are made with. */
 function SystemPick({ draft, pick }: { draft: Draft; pick: (r: Draft["rules"]) => Promise<void> }) {

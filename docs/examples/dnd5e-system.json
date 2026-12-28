@@ -2,7 +2,7 @@
   "format": "criticaltable-system",
   "version": 1,
   "name": "D&D 5e (SRD 5.1)",
-  "bestiary": "https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/dnd5e-2014-bestiary.json",
+  "bestiaries": ["https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/dnd5e-2014-bestiary.json"],
   "rolls": {
     "way": "total",
     "count": 1,

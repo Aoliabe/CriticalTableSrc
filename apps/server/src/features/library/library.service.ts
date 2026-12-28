@@ -35,8 +35,8 @@ const listOf = ({ total, rows }: { total: number; rows: any[] }, p: Page) =>
 export function createLibraryService({ repo, files }: LibraryNeeds) {
   const linkOf = (provider: unknown, raw: unknown): { provider: string; link: string } => {
     const link = textOf(raw);
-    // "site": the site's own files, put in libraries only by the tutorial (tutorial.service.ts)
-    if (!files.supports(provider) || provider === "site" || !link) throw invalid("Missing or invalid parameters");
+    // "site": the site's own files, put in libraries only by the tutorial (tutorial.service.ts); "copy": a character's own sheet
+    if (!files.supports(provider) || provider === "site" || provider === "copy" || !link) throw invalid("Missing or invalid parameters");
     if (link.length > MAX_LINK) throw invalid("That link is too long");
     return { provider, link };
   };
@@ -71,11 +71,13 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
           ...file, type, shareRule, asPicture, crop, jsonKind,
           title: oneLine(data.title, 255), extension: oneLine(data.file_extension, 10),
         });
+      if (had.hidden) await repo.unhide(had.id, userId, shareRule);
       if (asPicture) await repo.usePicture(had.id, userId, crop);
       if (jsonKind && !had.jsonKind) await repo.markKind(had.id, userId, jsonKind);
       return had.id;
     },
 
+    /** Off the library; what a character or a table uses stays where it's used (adding the same file brings it back). */
     async remove(userId: number, assetId: unknown) {
       const id = idOf(assetId);
       if (!id || !(await repo.remove(id, userId))) throw notFound("Asset not found");
@@ -107,11 +109,15 @@ export function createLibraryService({ repo, files }: LibraryNeeds) {
       const a = await visible(userId, assetId);
       if (a.owner === userId) throw notFound("Asset not found");
       if (a.provider === "link") {
-        if (await repo.findFile(userId, a.provider, a.link)) return "already";
+        const had = await repo.findFile(userId, a.provider, a.link);
+        if (had?.hidden && !had.takenDown) { await repo.unhide(had.id, userId, "private"); return "done"; }
+        if (had) return "already";
         await repo.add({ ...a, owner: userId, shareRule: "private", asPicture: false, crop: cleanCrop({}) });
         return "done";
       }
-      if ((await repo.clonedOf(userId, a.id)) !== null) return "already";
+      const had = await repo.clonedOf(userId, a.id);
+      if (had?.hidden && !had.takenDown) { await repo.unhide(had.id, userId, "private"); return "done"; }
+      if (had) return "already";
       if (copy === undefined || copy === null) return "needsCopy";
       const copyId = idOf(copy), mine = copyId === null ? null : await repo.find(copyId);
       if (!mine || mine.owner !== userId) throw notFound("Asset not found");

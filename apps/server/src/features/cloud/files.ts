@@ -6,7 +6,7 @@ import { pipeline } from "stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import type { Response as ExpressResponse } from "express";
 import { BESTIARY, LIMITS, musicType } from "@criticaltable/shared";
-import { conflict, invalid, tooLarge, unsupported, upstream } from "../../core/errors";
+import { conflict, invalid, notFound, tooLarge, unsupported, upstream } from "../../core/errors";
 import type { SendFile, StoredFile } from "../../core/files";
 import { safeFetch } from "../../core/safeFetch";
 import type { CloudProvider } from "./providers";
@@ -20,6 +20,16 @@ export interface FileSource {
   open(owner: number, link: string): Promise<Response>;
 }
 
+const OURS = "https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/", OURS_DIR = path.resolve(__dirname, "../../../../../docs/examples");
+/** One of the examples we publish on GitHub, from this server's own copy; null when it isn't one of those (then it's asked of the web).
+ *  Systems and tables link to them: one that was published is never renamed or taken out of docs/examples. */
+async function ourExample(link: string): Promise<Response | null> {
+  const name = link.startsWith(OURS) ? link.slice(OURS.length) : "";
+  if (!/^[a-z0-9-]+\.json$/.test(name)) return null;
+  const bytes = await fs.readFile(path.join(OURS_DIR, name)).catch(() => null);
+  return bytes && new Response(new Uint8Array(bytes), { headers: { "content-type": "application/json", "content-length": String(bytes.length) } });
+}
+
 /** A link to a file on the web. */
 export const linkSource: FileSource = {
   name: "link",
@@ -27,7 +37,7 @@ export const linkSource: FileSource = {
     try { if (new URL(link).protocol === "https:") return true; } catch { /* not an address */ }
     throw invalid("Only https links are allowed");
   },
-  open: (_owner, link) => safeFetch(link),
+  open: async (_owner, link) => (await ourExample(link)) ?? safeFetch(link),
 };
 
 /** A file kept only in its owner's browser (no cloud linked): named by its SHA-256; the table shares it from there, player to
@@ -37,6 +47,18 @@ export const browserSource: FileSource = {
   async check(_owner, link) { return /^[0-9a-f]{64}$/.test(link); },
   async open() { throw conflict("This file is kept in its owner's browser"); },
 };
+
+/** A sheet copied into a character: its text is in our database. */
+export const copySource = (find: (owner: number, link: string) => Promise<string | null>): FileSource => ({
+  name: "copy",
+  check: async (owner, link) => (await find(owner, link)) !== null,
+  async open(owner, link) {
+    const text = await find(owner, link);
+    if (text === null) throw notFound("That file no longer exists");
+    const bytes = new TextEncoder().encode(text);
+    return new Response(bytes, { headers: { "content-type": "application/json", "content-length": String(bytes.length) } });
+  },
+});
 
 /** What a file kept with the site is, by its ending; null if not one we serve. */
 export const siteType = (name: string): { mime: string; kind: string } | null => {

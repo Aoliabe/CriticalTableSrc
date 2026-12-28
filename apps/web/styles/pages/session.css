@@ -2133,6 +2133,8 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .bestiary-bar { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: #111; }
 .bestiary-place { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bestiary-error { color: #e57373; }
+.bestiary-head .select-dropdown { flex: 1; min-width: 0; margin-left: 0; }
+.bestiary-of { color: #999; font-weight: normal; }
 .bestiary-list .turn-row { flex-wrap: nowrap; padding: 4px 6px; }
 .bestiary-face { flex: none; cursor: default; overflow: hidden; padding: 0; }
 .bestiary-face img { width: 100%; height: 100%; object-fit: cover; }

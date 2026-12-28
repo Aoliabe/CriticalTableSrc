@@ -590,7 +590,7 @@ The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/
 **Spells** too, with the DC printed in the stat block.
 
 **Save**, or **Download**, each sheet. To keep many together, bring them to the **Bestiary workshop** (Profile -> Create): the table's
-**Bestiary** page then finds them by name or keyword and adds as many as you choose.
+**Bestiary** page then finds them by name or keyword and adds as many as you choose. The system names its bestiaries in **Sheets -> Bestiaries**.
 
 ---
 
@@ -599,7 +599,7 @@ The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/
 ### 13. At the table
 
 1. Load the system: **Game master panel → System → Saved systems → Load**, or drop `dnd5e-system.json` there.
-2. Make a token for each character and drop its sheet on it. HP, AC, Speed and slots fill in from the sheet.
+2. Make a token for each character and drop its sheet on it. A player can also make theirs first, in **Profile -> Characters**, from this table's rules. HP, AC, Speed and slots fill in from the sheet.
 3. Add the goblin and the dragon the same way: drop the sheet, **then** pick *Monster*, and check the size (the dragon is *Huge*).
 4. **Bruna attacks.** Open her sheet and click the Longsword. The pop-up rolls +5 to hit against the goblin's AC 15, and on a hit
    `1d8+3+2` slashing. On a 19 or 20 the dice roll twice.

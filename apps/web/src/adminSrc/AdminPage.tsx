@@ -23,6 +23,11 @@ type Report = {
   takenDown: boolean; takedownReason: string | null; reports: number;
 };
 type Ban = { email: string; reason: string; createdAt: string; bannedBy: string | null };
+type Copy = { id: number; how: "copy" | "original" | "link"; title: string | null; type: string; ownerName: string; ownerEmail: string; shareRule: string; createdAt: string; takenDown: boolean };
+type Storage = {
+  database: number; biggest: { table: string; bytes: number }[]; disk: { total: number; free: number } | null; full: boolean; sheetsMax: number;
+  accounts: { id: number; name: string; email: string; sheets: number; maps: number; characters: number; tables: number }[];
+};
 type Online = { people: number; guests: number; connections: number; tables: { id: string; name: string; people: number }[]; at: number };
 type Action = { at: string; admin: string | null; action: string; target: string; note: string };
 
@@ -73,12 +78,13 @@ function Unlock({ done }: { done: () => Promise<void> }) {
   );
 }
 
-const TABS = { reports: "Reports", bans: "Bans", newsletter: "Newsletter", news: "News", terms: "Terms", privacy: "Privacy", online: "Online", restart: "Restart", tutorial: "Tutorial", diceSkins: "Dice skins", log: "Log" } as const;
+const TABS = { reports: "Reports", bans: "Bans", newsletter: "Newsletter", news: "News", terms: "Terms", privacy: "Privacy", online: "Online", storage: "Storage", restart: "Restart", tutorial: "Tutorial", diceSkins: "Dice skins", log: "Log" } as const;
 type Tab = keyof typeof TABS;
 
 function Admin({ lock }: { lock: () => Promise<void> }) {
   const hash = useHash();
   const tab: Tab = hash in TABS ? (hash as Tab) : "reports";
+  const { data: storage, reload: reloadStorage } = useLoad(() => adminGet<Storage>("storage"), []);
   return (
     <div className="page-container">
       <nav className="profile-buttons-row" aria-label="Admin">
@@ -88,6 +94,7 @@ function Admin({ lock }: { lock: () => Promise<void> }) {
         <ActionButton className="grey-button" act={async () => { await api.post("/api/admin/lock"); await lock(); }}>Lock</ActionButton>
         <a className="grey-button" href="profile.html">Profile</a>
       </nav>
+      {storage?.full && tab !== "storage" && <p role="alert">⚠ The server's disk is {usedPart(storage.disk!)}% full. <a href="#storage">Storage</a></p>}
       {tab === "reports" && <Reports />}
       {tab === "bans" && <Bans />}
       {tab === "newsletter" && <Newsletter />}
@@ -95,6 +102,7 @@ function Admin({ lock }: { lock: () => Promise<void> }) {
       {tab === "terms" && <Terms doc="terms" />}
       {tab === "privacy" && <Terms doc="privacy" />}
       {tab === "online" && <OnlineNow />}
+      {tab === "storage" && <StorageTab s={storage} reload={reloadStorage} />}
       {tab === "restart" && <Restart />}
       {tab === "tutorial" && <Tutorial />}
       {tab === "diceSkins" && <DiceSkins />}
@@ -152,8 +160,40 @@ function ReportRow({ r, cybertip, changed }: { r: Report; cybertip: { configured
                         act={async () => { await adminPost("ban", { email: r.ownerEmail, reason: note || r.reason }); await changed(); }}>Ban the owner</ActionButton>
         )}
       </div>
+      <Copies r={r} note={note} />
       {child && <CyberTip r={r} cybertip={cybertip} changed={changed} />}
     </section>
+  );
+}
+
+const HOW: Record<Copy["how"], string> = { copy: "copied from it", original: "it was copied from this", link: "same link" };
+/** The other library items with the same file, for you to choose which go too. */
+function Copies({ r, note }: { r: Report; note: string }) {
+  const { data, error, reload } = useLoad(() => adminGet<{ copies: Copy[] }>(`reports/${r.id}/copies`), [r.id, r.takenDown]);
+  const [chosen, setChosen] = useState<number[]>([]);
+  if (error) return <p role="alert">{error.message}</p>;
+  if (!data?.copies.length) return null;
+  const up = data.copies.filter(c => !c.takenDown), all = up.length > 0 && up.every(c => chosen.includes(c.id));
+  return (
+    <details className="admin-copies" open={r.takenDown && up.length > 0}>
+      <summary>{data.copies.length} other{data.copies.length === 1 ? "" : "s"} with this file{up.length < data.copies.length ? ` · ${data.copies.length - up.length} taken down` : ""}</summary>
+      {up.length > 1 && <label><input type="checkbox" checked={all} onChange={() => setChosen(all ? [] : up.map(c => c.id))} /> All</label>}
+      <ul className="profile-list">
+        {data.copies.map(c => (
+          <li key={c.id}>
+            <label>
+              <input type="checkbox" disabled={c.takenDown} checked={chosen.includes(c.id)} onChange={() => setChosen(chosen.includes(c.id) ? chosen.filter(x => x !== c.id) : [...chosen, c.id])} />{" "}
+              {c.title || "(no title)"} [{c.type}] · {c.ownerName} &lt;{c.ownerEmail}&gt; · {HOW[c.how]} · {c.shareRule} · {when(c.createdAt)}{c.takenDown ? " · TAKEN DOWN" : ""}
+            </label>{" "}
+            {r.reason !== "child" && <a href={`/api/admin/reports/${r.id}/copies/${c.id}/file`} target="_blank" rel="noopener">Open</a>}
+          </li>
+        ))}
+      </ul>
+      {up.length > 0 && (
+        <ActionButton className="red-button" disabled={!chosen.length} confirm={{ question: `Take down ${chosen.length}?`, yes: "Take down" }}
+                      act={async () => { await adminPost(`reports/${r.id}/copies/takedown`, { ids: chosen, note }); setChosen([]); await reload(); }}>Take down the chosen</ActionButton>
+      )}
+    </details>
   );
 }
 
@@ -447,6 +487,31 @@ function OnlineNow() {
 function OnlineLine() {
   const { data } = useLoad(() => adminGet<Online>("online"), []);
   return data ? <p className="admin-online">Online now: <strong>{peopleText(data.people)}</strong> at {data.tables.length} table{data.tables.length === 1 ? "" : "s"}.</p> : null;
+}
+
+// ---------------------------------------------------------------- storage
+const sizeText = (bytes: number) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
+const usedPart = (d: { total: number; free: number }) => Math.round((1 - d.free / d.total) * 100);
+
+/** How full the server is, and who takes the most of it. */
+function StorageTab({ s, reload }: { s: Storage | null; reload: () => Promise<unknown> }) {
+  return (
+    <div className="profile-wrapper">
+      <h2>Storage</h2>
+      {s && <>
+        {s.disk && <p role={s.full ? "alert" : undefined}>{s.full ? "⚠ " : ""}Disk: <strong>{usedPart(s.disk)}% full</strong> · {sizeText(s.disk.free)} free of {sizeText(s.disk.total)}</p>}
+        <p>Database: <strong>{sizeText(s.database)}</strong> <small>({s.biggest.map(b => `${b.table} ${sizeText(b.bytes)}`).join(", ")})</small></p>
+        <h3>Largest accounts</h3>
+        <table className="admin-storage">
+          <thead><tr><th>Account</th><th>Sheets (max {sizeText(s.sheetsMax)})</th><th>Maps</th><th>Characters</th><th>Tables</th></tr></thead>
+          <tbody>
+            {s.accounts.map(a => <tr key={a.id}><td>{a.name} &lt;{a.email}&gt;</td><td>{sizeText(a.sheets)}</td><td>{sizeText(a.maps)}</td><td>{a.characters}</td><td>{a.tables}</td></tr>)}
+          </tbody>
+        </table>
+      </>}
+      <div className="profile-buttons-row"><button type="button" className="grey-button" onClick={() => void reload()}>Refresh</button></div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- the tutorial

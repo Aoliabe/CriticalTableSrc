@@ -448,6 +448,14 @@ characters.public,"By default, everyone at a table can open the sheet","Por padr
 characters.publicHint,"Off: only you and the table's owner, admins and master. A table's master can still change it for their table.","Desligado: só você e o dono, os admins e o mestre da mesa. O mestre ainda pode mudar isso na mesa dele."
 characters.deleteAsk,Delete {name}? Its tokens lose their sheet; the files stay in your library.,Excluir {name}? Os tokens perdem a ficha; os arquivos ficam na sua biblioteca.
 characters.delete,Delete character,Excluir personagem
+characters.system,System,Sistema
+characters.systemHint,Its sheet is written with this game's rules and lists,A ficha é escrita com as regras e listas desse jogo
+characters.noSystem,No system,Sem sistema
+characters.yourSystems,Your systems,Seus sistemas
+characters.yourTables,Your tables,Suas mesas
+characters.otherFiles,Unmarked files,Arquivos não marcados
+characters.addSheet,New sheet from the system,Nova ficha do sistema
+characters.noModel,This system has no sheet for characters: add a file later.,Este sistema não tem ficha para personagens: adicione um arquivo depois.
 characters.select,Select…,Selecionar…
 characters.selected.one,{n} selected,{n} selecionado
 characters.selected.other,{n} selected,{n} selecionados
@@ -642,6 +650,7 @@ files.dropSheetPdfImage,"Drop the sheet (PDF, JSON or image)","Solte a ficha (PD
 files.file2,File #{id},Arquivo nº {id}
 files.putAnotherFileNewer,Put another file (or a newer version) in its place,Colocar outro arquivo (ou uma versão mais nova) no lugar
 files.replace,Replace,Substituir
+files.removeCopy,Delete this sheet and all that's written in it?,Excluir esta ficha e tudo o que está escrito nela?
 files.removeFromSheetStays,Remove from the sheet? (It stays in your library.),Remover da ficha? (Ele continua na sua biblioteca.)
 files.eGSecondPage,e.g. a second page as an image,ex.: uma segunda página como imagem
 files.addAnotherFile,+ Add another file,+ Adicionar outro arquivo
@@ -1377,7 +1386,7 @@ systems.part.converters,Sheet converters,Conversores de ficha
 systems.part.actions,Actions (spells and powers),Ações (magias e poderes)
 systems.part.models,Model sheets,Fichas modelo
 systems.part.macros,Macros,Macros
-systems.part.bestiary,Bestiary,Bestiário
+systems.part.bestiaries,Bestiaries,Bestiários
 systems.macrosNote,Macros are added. Those with a name the table already has stay out.,As macros são adicionadas. Ficam de fora as que têm um nome que a mesa já usa.
 sheetStd.title,Sheets,Fichas
 sheetStd.hint,Try a character file: the sheet format,Teste um arquivo de personagem: o formato de ficha
@@ -1809,6 +1818,8 @@ srv.thisSheetIsPrivateOnly,This sheet is private: only its owner and the table's
 srv.thatFileIsntPartOf,That file isn't part of this sheet,Esse arquivo não faz parte desta ficha
 srv.badSheet,Bad sheet,Ficha inválida
 srv.youCanKeepUpTo,You can keep up to {n} characters,Você pode ter até {n} personagens
+srv.accountSheetsFull,Your characters' sheets are full: up to {n} MB for each account,As fichas dos seus personagens estão cheias: até {n} MB por conta
+srv.tablesMax,You can have up to {n} tables,Você pode ter até {n} mesas
 srv.pickAnImageFromYour,Pick an image from your library,Escolha uma imagem da sua biblioteca
 srv.upToFilesPerCharacter,Up to {n} files per character,Até {n} arquivos por personagem
 srv.pickAPdfOrAn,Pick a PDF or an image from your library,Escolha um PDF ou uma imagem da sua biblioteca
@@ -2414,7 +2425,7 @@ drawer.whoHas,Which tokens have {name},Quais tokens têm {name}
 drawer.toSheet,"Damage, heals and effects on {name} change the sheet too (click: only the token)","Dano, curas e efeitos em {name} mudam a ficha também (clique: só o token)"
 drawer.notToSheet,"Damage, heals and effects on {name} change only the token (click: the sheet too)","Dano, curas e efeitos em {name} mudam só o token (clique: a ficha também)"
 srv.naturalFor,Natural {n} for {name}!,{n} natural para {name}!
-assets.removeUsed,"Remove? {who} lose this sheet or portrait, and tables lose the file.","Remover? {who} perdem esta ficha ou retrato, e as mesas perdem o arquivo."
+assets.removeUsed,"Remove from the library? {who} and your tables keep it.","Remover da biblioteca? {who} e suas mesas continuam com o arquivo."
 assets.othersCharacters,{n} of other people's characters,{n} personagens de outras pessoas
 register.agreeTo,I have read and agree to the,Li e aceito os
 srv.agreeToTheTermsOfServiceFirst,Agree to the terms of service first,Aceite os termos de serviço primeiro
@@ -2828,6 +2839,11 @@ convert.convert,Convert,Converter
 convert.again,Convert again,Converter de novo
 convert.noTables,"Join a table first: its rules do the converting.",Entre em uma mesa primeiro: são as regras dela que convertem.
 convert.seeFile,See the file,Ver o arquivo
+srv.pickASystemFromYourLibrary,Pick a system from your library,Escolha um sistema da sua biblioteca
+srv.thatSheetIsTooBig,That sheet is too big: up to {n} KB,Essa ficha é grande demais: até {n} KB
+srv.thisTableHasNoSheet,This table has no sheet for characters,Esta mesa não tem ficha para personagens
+srv.couldNotAddTheSheet,Could not add the sheet,Não foi possível adicionar a ficha
+srv.couldNotLoadTheTablesRules,Could not load the table's rules,Não foi possível carregar as regras da mesa
 srv.thatIsnTASheet,That isn't a sheet,Isso não é uma ficha
 convert.loading,Loading your tables…,Carregando suas mesas…
 macros.macros,Macros,Macros
@@ -2887,14 +2903,26 @@ srv.thatTokenIsAlreadyOn,That token is already on the table,Esse token já está
 srv.couldNotRedoIt,Could not redo it,Não foi possível refazer
 gm.bestiary,Bestiary,Bestiário
 gm.bestiaryLink,Bestiary link,Link do bestiário
-gm.bestiaryLink.hint,The file its monsters come from (JSON or TXT),O arquivo de onde vêm os monstros (JSON ou TXT)
+gm.bestiaryLink.hint,An https link to a JSON or TXT file,Um link https de um arquivo JSON ou TXT
 bestiary.again,Reload,Recarregar
-bestiary.againHint,Read the file again,Ler o arquivo de novo
-bestiary.another,Change,Trocar
-bestiary.systems,Use the system's,Usar o do sistema
+bestiary.againHint,Read the files again,Ler os arquivos de novo
+bestiary.files,Files,Arquivos
+bestiary.filesHint,The bestiaries this table uses,Os bestiários que esta mesa usa
+bestiary.which,Show the monsters of,Mostrar os monstros de
+bestiary.all,All bestiaries,Todos os bestiários
+bestiary.madeFor,{name} is for {system}.,{name} é para {system}.
 bestiary.makeOne,Bestiary workshop,Oficina de bestiários
-bestiary.none,This system has no bestiary. Change picks one.,Este sistema não tem bestiário. Trocar escolhe um.
+bestiary.none,This table has no bestiary. Files adds one.,Esta mesa não tem bestiário. Arquivos adiciona um.
 bestiary.notOne,That file isn't a bestiary.,Esse arquivo não é um bestiário.
+bestiaries.hint,The files the monsters come from,Os arquivos de onde vêm os monstros
+bestiaries.added,{name} added.,{name} adicionado.
+bestiaries.full,Up to {n} bestiaries.,Até {n} bestiários.
+bestiaries.onlyLinks,A system file only takes links.,Um arquivo de sistema só aceita links.
+bestiaries.inFile,In the system file,No arquivo do sistema
+bestiaries.inFileHint,Saved with the system. Otherwise only this table has it,Salvo com o sistema. Senão só esta mesa tem
+bestiaries.keep,Keep a copy,Guardar uma cópia
+bestiaries.keepHint,Saves the file to your cloud and uses it from there,Salva o arquivo na sua nuvem e usa de lá
+bestiaries.kept,{name} is in your cloud.,{name} está na sua nuvem.
 bestiary.search,Name or keywords,Nome ou palavras-chave
 bestiary.notFound,No monster with those words.,Nenhum monstro com essas palavras.
 bestiary.add.one,Add {n},Adicionar {n}

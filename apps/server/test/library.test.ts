@@ -456,3 +456,38 @@ describe("a file in the cloud", () => {
 
 /** The full address of a page of the test server. */
 async function urlOf(path: string) { return address() + path; }
+
+describe("removing a file that's in use", () => {
+  const sheet = async (p: Person) => {
+    const asset = await add(p, { file_type: "json", file_extension: "json" });
+    const { body } = await p.http("POST", "/api/characters", { name: "Lia" });
+    await p.http("POST", `/api/characters/${body.character.id}/files`, { asset });
+    return { asset, character: body.character.id as number };
+  };
+  it("only takes it off the library; the sheet stays, and adding it again brings it back", async () => {
+    const p = await user(), link = `https://example.test/${unique("f")}.json`;
+    const asset = await add(p, { file_type: "json", file_extension: "json", link, share_rule: "all" });
+    const id = (await p.http("POST", "/api/characters", { name: "Lia" })).body.character.id;
+    await p.http("POST", `/api/characters/${id}/files`, { asset });
+    await p.http("PATCH", `/api/characters/${id}/values/${asset}`, { values: { a: "1" } });
+    expect((await p.http("POST", "/api/media/delete", { asset_id: asset })).status).toBe(200);
+    expect(await list(p)).toEqual([]);
+    const mine = (await p.http("GET", "/api/characters")).body.characters;
+    expect(mine[0].files).toMatchObject([{ id: asset }]);
+    expect((await p.http("GET", `/api/characters/${id}/values/${asset}`)).body.values).toEqual({ a: "1" });
+    expect(await query("SELECT share_rule FROM user_assets WHERE asset_id = ?", [asset])).toEqual([{ share_rule: "private" }]);
+    expect(await add(p, { file_type: "json", file_extension: "json", link })).toBe(asset);
+    expect((await list(p)).map(a => a.asset_id)).toEqual([asset]);
+  });
+  it("one a table of theirs mentions too; one nothing uses is gone", async () => {
+    const p = await user(), used = await add(p), free = await add(p), t = await table(p);
+    await query("INSERT INTO session_handouts (session_id, title, body, asset) VALUES (?, 'x', '', ?)", [t, JSON.stringify({ lib: used })]);
+    for (const id of [used, free]) expect((await p.http("POST", "/api/media/delete", { asset_id: id })).status).toBe(200);
+    expect(await query("SELECT asset_id FROM user_assets WHERE user_id = ?", [p.id])).toEqual([{ asset_id: used }]);
+  });
+  it("someone else's character isn't enough to touch it", async () => {
+    const p = await user(), other = await user(), { asset } = await sheet(p);
+    expect((await other.http("POST", "/api/media/delete", { asset_id: asset })).status).toBe(404);
+    expect(await list(p)).toHaveLength(1);
+  });
+});

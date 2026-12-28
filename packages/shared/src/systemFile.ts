@@ -34,8 +34,8 @@ export type SystemFile = {
   actions?: System["actions"];
   /** the macros shared with the table, when it has some */
   macros?: SystemMacro[];
-  /** the link to its bestiary, when it has one (bestiary.ts: a file of its own) */
-  bestiary?: string;
+  /** the links to its bestiaries, when it has some (bestiary.ts: files of their own); older files have one, `bestiary` */
+  bestiaries?: string[];
 };
 /**
  * What a file read in actually said, as it said it: only the sections and fields this version knows, and only those the file has.
@@ -49,7 +49,7 @@ export type SystemGiven = {
 export type ReadSystem = SystemFile & { given: SystemGiven };
 
 /** The parts a file may have: a file without `format` is taken when it has one of them. */
-const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "holds", "turns", "converters", "models", "actions", "macros", "bestiary"] as const;
+const PARTS = ["rolls", "criticals", "measures", "targets", "resources", "effects", "holds", "turns", "converters", "models", "actions", "macros", "bestiary", "bestiaries"] as const;
 const SECTIONS = ["rolls", "criticals", "measures", "targets", "turns"] as const;
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const pick = (from: Record<string, unknown>, known: object) => Object.fromEntries(Object.keys(known).filter(k => k in from).map(k => [k, from[k]]));
@@ -100,7 +100,7 @@ export function systemFile(name: string, system: System, resources: (Resource | 
     ...(sheets.length ? { models: sheets } : {}),
     ...(hasActionRules(system.actions) ? { actions: system.actions } : {}),
     ...(shared.length ? { macros: shared } : {}),
-    ...(system.bestiary ? { bestiary: system.bestiary } : {}),
+    ...(system.bestiaries?.length ? { bestiaries: system.bestiaries } : {}),
   };
 }
 
@@ -207,12 +207,12 @@ export function systemOf(file: SystemFile & { given?: SystemGiven }, table: Syst
     holds: withHolds(table.holds, file.holds ?? []),
     models: table.models,                                                      // a file of the master's library: the table keeps its own
     actions: file.actions && hasActionRules(file.actions) ? file.actions : table.actions,   // a whole block: the file's, when it has one
-    bestiary: file.bestiary ?? table.bestiary, bestiaryFile: file.bestiary ? undefined : table.bestiaryFile,
+    bestiaries: file.bestiaries?.length ? file.bestiaries : table.bestiaries, ownBestiaries: table.ownBestiaries,   // what the table added stays
   });
 }
 
 /** The sections a system file may bring, in the System tab's order. */
-export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "holds", "converters", "models", "actions", "macros", "bestiary"] as const;
+export const SYSTEM_PARTS = ["rolls", "targets", "criticals", "measures", "turns", "resources", "effects", "holds", "converters", "models", "actions", "macros", "bestiaries"] as const;
 export type SystemPart = (typeof SYSTEM_PARTS)[number];
 
 /** The sections `file` really has: those it wrote, and the lists that aren't empty. */
@@ -224,7 +224,7 @@ export function partsOf(file: ReadSystem): SystemPart[] {
     : p === "converters" ? (file.converters?.length ?? 0) > 0
     : p === "models" ? (file.models?.length ?? 0) > 0
     : p === "macros" ? (file.macros?.length ?? 0) > 0
-    : p === "bestiary" ? !!file.bestiary
+    : p === "bestiaries" ? (file.bestiaries?.length ?? 0) > 0
     : p === "actions" ? !!file.actions && hasActionRules(file.actions)
     : !!file.given[p] && Object.keys(file.given[p]!).length > 0);
 }
@@ -243,6 +243,6 @@ export function onlyParts(file: ReadSystem, keep: Iterable<SystemPart>): ReadSys
     models: k.has("models") ? file.models : [],
     actions: k.has("actions") ? file.actions : undefined,
     macros: k.has("macros") ? file.macros : [],
-    bestiary: k.has("bestiary") ? file.bestiary : undefined,
+    bestiaries: k.has("bestiaries") ? file.bestiaries : [],
   };
 }

@@ -1,5 +1,5 @@
 // JsonSheetViewer.tsx — a character's JSON sheet (docs/character-sheet-json.md), opened from the profile: shown as at the tables,
-// without rolling or effects. ✎ makes it the same form as at the tables; changes are the character's (the same values the tables
+// without rolling or effects. ✎ makes it the same form as at the tables, with the rules of the character's system; changes are the character's (the same values the tables
 // see). A Roll20 export (or other JSON) shows as a table's converter last made it a sheet (shadow.ts); never converted, a window
 // offers to (ConvertFile). A .txt shows as text (DocWindow).
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,10 +18,12 @@ import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
 import { SheetNotes } from "../../ui/sheets/SheetNotes";
 import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
+import { useGame } from "./CharacterGame";
 import { ConvertFile } from "./ConvertFile";
 
 type Foreign = { text: string; from: "roll20" | "other" };
-type Props = { character: Character; file: CharacterFile; onClose: () => void };
+/** `edit`: opens as the form (a sheet just made). */
+type Props = { character: Character; file: CharacterFile; edit?: boolean; onClose: () => void };
 /** `from`: the file's own text, when it isn't one of ours. */
 type Read = { sheet: JsonSheet; from?: Foreign } | { convert: Foreign } | { text: true } | { failed: true };
 
@@ -32,13 +34,13 @@ const over = (values: SheetValues, change: Change) => {
   return out;
 };
 
-export function JsonSheetViewer({ character: c, file, onClose }: Props) {
+export function JsonSheetViewer({ character: c, file, edit = false, onClose }: Props) {
   const t = useT();
   const title = `${c.name} — ${file.title || t("files.file2", { id: file.id })}`;
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
     let live = true;
-    libText(file.id, ownSheetUrl(c.id, file), file.part)
+    libText(file.id, ownSheetUrl(c.id, file), file.part, file.partId)
       .then(async text => {
         let raw: any = null;
         try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { /* not JSON: as text */ }
@@ -71,8 +73,13 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
       api.get<{ values: SheetValues }>(valuesUrl).then(r => setValues(r.values), () => undefined);
     }
   };
-  const sheet = useMemo(() => (read && "sheet" in read && values ? withEdits(read.sheet, values) : null), [read, values]);
-  const [writing, setWriting] = useState(false);
+  // its game's lists, kinds and saved actions; without them (a table they left, a file that's gone) it's written as plain text
+  const { data: game, error } = useGame(c.system), rules = game?.rules;
+  useEffect(() => { if (error) console.warn("The sheet's system:", error); }, [error]);
+  const base = read && "sheet" in read ? read.sheet : null;
+  const sheet = useMemo(() => (base && values ? withEdits(base, values, rules) : null), [base, values, rules]);
+  const matching = useMemo(() => (base && values && rules ? { values, tried: (change: Change) => withEdits(base, over(values, change), rules) } : undefined), [base, values, rules]);
+  const [writing, setWriting] = useState(edit);
   const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing: true });
 
   const [asText, setAsText] = useState(false), from = read && "sheet" in read ? read.from : undefined;
@@ -100,7 +107,7 @@ export function JsonSheetViewer({ character: c, file, onClose }: Props) {
                          converted={made => { void keepShadow(c.id, file.id, made); setRead({ sheet: made.sheet, from: read.convert }); }} />
           )
           : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
-          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} tabs={tabs} />
+          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} rules={rules} tabs={tabs} matching={matching} />
           : <SheetView sheet={sheet} save={save} tabs={tabs} />}
       </div>
     </Modal>

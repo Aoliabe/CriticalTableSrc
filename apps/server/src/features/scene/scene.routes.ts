@@ -1,7 +1,7 @@
 // scene.routes.ts — a file that's on a table, fetched from its owner's library (Google Drive, OneDrive or a link); and the table's
 // system and standard sheet, chosen from the session's Manage window (away from the table).
 import { Router } from "express";
-import { LIMITS, TOKEN_KINDS, cleanSheetModel, matchResources, readSystemFile, seesHidden, systemOf, type SheetModels } from "@criticaltable/shared";
+import { LIMITS, TOKEN_KINDS, cleanSheetModel, gameLists, matchResources, readSystemFile, seesHidden, systemOf, withGame, type SheetModels } from "@criticaltable/shared";
 import { forbidden, invalid } from "../../core/errors";
 import type { SendFile } from "../../core/files";
 import { bodyOf, fileRoute, identify, paramOf, requireAuth, route } from "../../core/http";
@@ -25,6 +25,14 @@ export function sceneRoutes({ scene, sendFile, access, resources, macros }: Need
     const { name, models } = await scene.system(sessionId);
     res.json({ name, sheet: models.pc?.title ?? null });
   }));
+
+  /** The table's rules, as a character's sheet is filled in with away from it; for everyone who belongs to it. */
+  r.get("/session-rules/:sessionId", requireAuth, route(async (req, res) => {
+    const sessionId = paramOf(req, "sessionId"), who = identify(req);
+    if (!(await access.roleOf(sessionId, who))) throw forbidden("You're not at this table");
+    const { name, models, actions, targets, effects } = await scene.system(sessionId);
+    res.json({ name, sheet: models.pc?.title ?? null, rules: withGame(actions, gameLists(targets, await resources.list(sessionId, who), effects)) });
+  }, "Could not load the table's rules"));
 
   /**
    * `text`: a system file the table plays by from now on (as the System tab loads one: its rules, effects, converters and

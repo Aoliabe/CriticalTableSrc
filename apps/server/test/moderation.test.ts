@@ -205,3 +205,32 @@ describe("the newsletter", () => {
     expect((await a.http("POST", "/api/admin/newsletter", { subject: "", text: "x" })).status).toBe(400);
   });
 });
+
+describe("others with the reported file", () => {
+  it("are listed for the admin, who takes down the chosen ones", async () => {
+    const a = await admin(), owner = await user(), first = await user(), second = await user(), linked = await user(), other = await user();
+    const id = await add(owner), [{ link }] = await query("SELECT link FROM user_assets WHERE asset_id = ?", [id]) as any;
+    const copy = await add(first), copyOfCopy = await add(second), unrelated = await add(other);
+    await query("UPDATE user_assets SET cloned_from = ? WHERE asset_id = ?", [id, copy]);
+    await query("UPDATE user_assets SET cloned_from = ? WHERE asset_id = ?", [copy, copyOfCopy]);
+    const same = (await linked.http("POST", "/api/media/add", { provider: "link", link, file_type: "image", share_rule: "all", title: "x", file_extension: "png" })).body.asset_id;
+    await report(first, id);
+    const r = await reportOf(a, id), copies = async () => (await a.http("GET", `/api/admin/reports/${r.id}/copies`)).body.copies as any[];
+    expect((await copies()).map(c => [c.id, c.how])).toEqual([[copy, "copy"], [copyOfCopy, "copy"], [same, "link"]]);
+    expect((await first.http("GET", `/api/admin/reports/${r.id}/copies`)).status).toBe(404);
+    expect((await a.http("POST", `/api/admin/reports/${r.id}/copies/takedown`, { ids: [] })).status).toBe(400);
+    expect((await a.http("POST", `/api/admin/reports/${r.id}/copies/takedown`, { ids: [copyOfCopy, same, unrelated] })).body).toEqual({ taken: 2 });
+    expect((await copies()).map(c => c.takenDown)).toEqual([false, true, true]);
+    expect(await ids(second, "list")).toEqual([]);
+    expect(await ids(other, "list")).toEqual([unrelated]);
+    expect(await ids(first, "list")).toEqual([copy]);
+  });
+});
+
+describe("storage", () => {
+  it("says how full the server is, to admins", async () => {
+    const a = await admin(), r = await a.http("GET", "/api/admin/storage");
+    expect(r.body).toMatchObject({ database: expect.any(Number), accounts: expect.any(Array), disk: { total: expect.any(Number), free: expect.any(Number) } });
+    expect((await (await user()).http("GET", "/api/admin/storage")).status).toBe(404);
+  });
+});

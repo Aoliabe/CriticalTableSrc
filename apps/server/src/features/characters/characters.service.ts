@@ -1,17 +1,20 @@
 // characters.service.ts — characters live with their user (Level 1: a name, a picture, sheet files).
 // Who may open a sheet at a table: its owner; the session's owner, admins and master; and everyone at the
 // table when the owner switched "visible to everyone" on.
-import { BESTIARY, LIMITS, MARKS, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
+import { BESTIARY, LIMITS, MARKS, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanMonsterId, cleanSheetChange, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type CharacterSystem, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
 import type { Live } from "../../core/live";
+import { createPaces } from "../../core/pace";
 import type { CharacterChanges, CharacterRepository, CharacterRow, SheetFile } from "./characters.repository";
 
 /** What characters need from the rest of the server. */
 export type CharacterNeeds = {
   repo: CharacterRepository;
   library: { find(assetId: number): Promise<{ id: number; owner: number; type: string; provider: string; link: string } | null> };
+  /** a kept file's bytes; null when there's no such file, or it's over `max` */
+  read(file: StoredFile, max: number): Promise<{ bytes: Uint8Array } | null>;
   access: { roleOf(sessionId: string, who: Identity): Promise<Role | null> };
   live: Pick<Live, "toTable">;
   scenes: {
@@ -29,9 +32,25 @@ export type CharacterNeeds = {
 
 /** A bestiary kept on the web, as a file to fetch. */
 const onTheWeb = (owner: number, link: string): StoredFile => ({ owner, provider: "link", link });
+/** How often one account may: 30 goblins at once is nothing, a page gone mad is stopped. */
+const PACE = { ms: 60_000, characters: 200, writes: 300 };
 const PICTURES = ["image", "video"], SHEETS = ["pdf", "json", "image"];
 
-export function createCharacterService({ repo, library, access, live, scenes }: CharacterNeeds) {
+export function createCharacterService({ repo, library, read, access, live, scenes }: CharacterNeeds) {
+  const making = createPaces(PACE.characters, PACE.ms), writing = createPaces(PACE.writes, PACE.ms);
+  /** How much each account's sheets took when last counted, and what was written since. */
+  const taken = new Map<number, { at: number; bytes: number }>();
+  /** Refuses what would take `owner`'s sheets over what an account may keep here; every write passes here, whichever way it comes in. */
+  async function makeRoom(owner: number, text: unknown) {
+    writing(owner);
+    const extra = Buffer.byteLength(typeof text === "string" ? text : JSON.stringify(text)), now = Date.now(), had = taken.get(owner);
+    if (taken.size > 500) for (const [k, v] of taken) if (now - v.at > PACE.ms) taken.delete(k);
+    const known = had && now - had.at < PACE.ms && had.bytes + extra <= LIMITS.accountSheets ? had : { at: now, bytes: await repo.bytesOf(owner) };
+    if (known.bytes + extra > LIMITS.accountSheets) throw invalid(`Your characters' sheets are full: up to ${LIMITS.accountSheets / 1024 / 1024} MB for each account`);
+    known.bytes += extra;
+    taken.set(owner, known);
+  }
+
   /** Characters with everything their owner sees. */
   async function complete(rows: CharacterRow[]): Promise<Character[]> {
     const ids = rows.map(c => c.id);
@@ -52,15 +71,15 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     return c;
   }
 
-  /** An item of `userId`'s own library, of one of these kinds, or null. */
+  /** An item of `userId`'s own library, of one of these kinds, or null. A character's copied sheet isn't one. */
   async function ownItem(userId: number, assetId: unknown, types: string[]): Promise<number | null> {
     const id = idOf(assetId);
     const a = id ? await library.find(id) : null;
-    return a && a.owner === userId && types.includes(a.type) ? a.id : null;
+    return a && a.owner === userId && a.provider !== "copy" && types.includes(a.type) ? a.id : null;
   }
 
   /**
-   * The model sheet of a table `userId` is at (shared/system.ts), or the bestiary of one they run, when that's the file asked for:
+   * The model sheet of a table `userId` is at (shared/system.ts), or a bestiary of one they run, when that's the file asked for:
    * a file of the library of someone who runs the table (so no one can name another person's private file as a model to get it).
    */
   async function tableModel(userId: number, sessionId: unknown, assetId: unknown): Promise<number | null> {
@@ -68,9 +87,34 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     const role = id && session ? await access.roleOf(session, { userId }) : null;
     if (!id || !role) return null;
     const system = await scenes.system(session);
-    if (!isModelSheet(system, id) && !(runsTable(role) && system.bestiaryFile?.asset === id)) return null;
+    if (!isModelSheet(system, id) && !(runsTable(role) && system.ownBestiaries?.some(b => "asset" in b && b.asset === id))) return null;
     const a = await library.find(id);
-    return a && (a.type === "pdf" || a.type === "json") && runsTable(await access.roleOf(session, { userId: a.owner })) ? a.id : null;
+    return a && a.provider !== "copy" && (a.type === "pdf" || a.type === "json") && runsTable(await access.roleOf(session, { userId: a.owner })) ? a.id : null;
+  }
+
+  /** The game a character is of: a system file of their library, or a table they're at; null: none. */
+  async function systemOf(userId: number, raw: unknown): Promise<CharacterSystem | null> {
+    const v = (raw && typeof raw === "object" ? raw : null) as { asset?: unknown; session?: unknown } | null;
+    if (!v) return null;
+    if (v.session !== undefined) {
+      const session = textOf(v.session);
+      if (!session || !(await access.roleOf(session, { userId }))) throw forbidden("You're not at this table");
+      return { session, title: "" };
+    }
+    const asset = await ownItem(userId, v.asset, ["json"]);
+    if (!asset) throw invalid("Pick a system from your library");
+    return { asset, title: "" };
+  }
+  const roomForFile = async (id: number) => {
+    if ((await repo.files([id])).get(id)!.length >= LIMITS.characterFiles) throw invalid(`Up to ${LIMITS.characterFiles} files per character`);
+  };
+  /** A sheet's text as it's kept in a character. */
+  function sheetText(raw: unknown): string {
+    const v = raw as { format?: unknown; sections?: unknown } | null;
+    if (!v || typeof v !== "object" || v.format !== "criticaltable-sheet" || !Array.isArray(v.sections)) throw invalid("That isn't a sheet");
+    const text = JSON.stringify(v);
+    if (Buffer.byteLength(text) > LIMITS.copiedSheet) throw invalid(`That sheet is too big: up to ${LIMITS.copiedSheet / 1000} KB`);
+    return text;
   }
 
   const cleanName = (v: unknown) => {
@@ -109,14 +153,18 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
   }
 
   /** Writes `data.values` over what's typed in one of the character's PDFs, and tells the tables where it stands. */
-  async function writeValues(characterId: number, assetId: unknown, data: Record<string, unknown>, tables: string[]): Promise<SheetValues> {
+  async function writeValues(owner: number, characterId: number, assetId: unknown, data: Record<string, unknown>, tables: string[]): Promise<SheetValues> {
     const asset = await sheetAsset(characterId, assetId), change = cleanChange(data);
     const before = await repo.sheetValues(characterId, asset), next = applied(before, change);
+    const versions = (await repo.controlledOf(tables)).length > 0;
+    if (grows(change)) await makeRoom(owner, versions ? [change, next] : change);
     await repo.changeSheetValues(characterId, asset, change);
-    if ((await repo.controlledOf(tables)).length) await keepVersion(characterId, asset, before, next);
+    if (versions) await keepVersion(characterId, asset, before, next);
     tellTables(characterId, asset, tables);
     return repo.sheetValues(characterId, asset);
   }
+  /** Emptying fields is let through, however full it is. */
+  const grows = (change: Record<string, SheetValue | null>) => Object.values(change).some(v => v !== null);
   const cleanChange = (data: Record<string, unknown>) => {
     const change = cleanSheetChange(data.values);
     if (!change) throw invalid("Bad request");
@@ -178,10 +226,11 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
 
     async create(userId: number, data: Record<string, unknown>): Promise<Character> {
       const name = cleanName(data.name);
+      making(userId);
       const forToken = data.forToken === true, most = forToken ? LIMITS.tokenCharacters : LIMITS.characters;
       if (await repo.count(userId, forToken) >= most) throw invalid(forToken ? `Your monsters can have up to ${most} sheets` : `You can keep up to ${most} characters`);
       const portrait = data.portrait ? await ownItem(userId, data.portrait, PICTURES) : null;
-      return whole(await repo.create(userId, { name, portrait, publicSheet: !!data.publicSheet, forToken }));
+      return whole(await repo.create(userId, { name, portrait, publicSheet: !!data.publicSheet, forToken, system: await systemOf(userId, data.system) }));
     },
 
     async update(userId: number, characterId: unknown, data: Record<string, unknown>): Promise<Character> {
@@ -195,11 +244,41 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
       }
       if (data.portraitCrop && typeof data.portraitCrop === "object") changes.portraitCrop = cleanCrop(data.portraitCrop);
       if ("publicSheet" in data) changes.publicSheet = !!data.publicSheet;
+      if ("system" in data) changes.system = await systemOf(userId, data.system);
       await repo.update(id, changes);
       return whole(id);
     },
 
-    async remove(userId: number, characterId: unknown) { await repo.remove((await mine(userId, characterId)).id); },
+    async remove(userId: number, characterId: unknown) {
+      const { id } = await mine(userId, characterId);
+      await repo.removeCopies([id]);
+      await repo.remove(id);
+      taken.delete(userId);
+    },
+
+    /**
+     * A blank sheet of its own for the character, copied into it: `sheet`, from a system file its owner opened, or the one the
+     * table `session` they're at gives characters (a PDF is attached as any file).
+     */
+    async copySheet(userId: number, characterId: unknown, data: Record<string, unknown>): Promise<Character> {
+      const { id } = await mine(userId, characterId);
+      await roomForFile(id);
+      let raw = data.sheet, title = data.title;
+      if (data.session !== undefined) {
+        const session = textOf(data.session), role = session ? await access.roleOf(session, { userId }) : null;
+        if (!role) throw forbidden("You're not at this table");
+        const model = (await scenes.system(session)).models.pc, asset = model && await tableModel(userId, session, model.asset), file = asset ? await library.find(asset) : null;
+        if (!model || !file) throw notFound("This table has no sheet for characters");
+        if (file.type === "pdf") { await repo.attach(id, file.id); return whole(id); }
+        const got = await read(file, LIMITS.copiedSheet);
+        try { raw = got && JSON.parse(Buffer.from(got.bytes).toString("utf8").replace(/^\uFEFF/, "")); } catch { raw = null; }
+        title = model.title;
+      }
+      const text = sheetText(raw);
+      await makeRoom(userId, text);
+      await repo.attachCopy(id, userId, nameLine(title, 100) || "Sheet", text);
+      return whole(id);
+    },
 
     /**
      * Tokens standing for these characters left a table: those made for tokens go, once no token anywhere stands for them. `null`:
@@ -210,7 +289,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
         const made = ids ? await repo.madeForTokens([...new Set(ids.filter((id): id is number => !!id))]) : await repo.oldForTokens();
         if (!made.length) return;
         const standing = await scenes.standing(made), free = made.filter(id => !standing.has(id));
-        if (free.length) await repo.removeForTokens(free);
+        if (free.length) { await repo.removeCopies(free); await repo.removeForTokens(free); }
       } catch (err) { console.error("Tokens' characters:", err); }
     },
     /** One made for a token becomes its owner's like any other. */
@@ -218,15 +297,14 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
 
     /**
      * Adds a file to the sheet: one of `userId`'s own, or the model sheet or bestiary of the table `sessionId` (when given)
-     * they're at. `part`: which monster of it, by name, when it's a bestiary.
+     * they're at. `part`: which monster of it, by name, when it's a bestiary; `partId`: its id there, if it has one.
      */
-    async attach(userId: number, characterId: unknown, assetId: unknown, sessionId?: unknown, part?: unknown): Promise<Character> {
+    async attach(userId: number, characterId: unknown, assetId: unknown, sessionId?: unknown, part?: unknown, partId?: unknown): Promise<Character> {
       const { id } = await mine(userId, characterId);
-      if ((await repo.files([id])).get(id)!.length >= LIMITS.characterFiles)
-        throw invalid(`Up to ${LIMITS.characterFiles} files per character`);
+      await roomForFile(id);
       const asset = await ownItem(userId, assetId, SHEETS) ?? await tableModel(userId, sessionId, assetId);
       if (!asset) throw invalid("Pick a PDF or an image from your library");
-      await repo.attach(id, asset, nameLine(part, BESTIARY.name) || null);
+      await repo.attach(id, asset, nameLine(part, BESTIARY.name) || null, cleanMonsterId(partId) ?? null);
       return whole(id);
     },
 
@@ -247,17 +325,17 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
       const choosing = await repo.choosing(id, asset), runBy = await ran(choosing);
       if (runBy.length < choosing.length) throw forbidden("A table uses this file as the character's sheet: its master has to pick another first");
       await repo.unchoose(runBy, id);
+      await repo.removeCopies([id], asset);
       await repo.detach(id, asset);
       return whole(id);
     },
 
     // ---------------------------------------------------------------- bestiaries (shared/bestiary.ts)
-    /** The one kept in a master's library that a table uses, for whoever runs the table. */
-    async tableBestiary(userId: number, rawSession: unknown): Promise<StoredFile> {
+    /** One kept in a master's library that a table uses, for whoever runs the table. */
+    async tableBestiary(userId: number, rawSession: unknown, rawAsset: unknown): Promise<StoredFile> {
       const sessionId = textOf(rawSession);
       await runs(sessionId, userId);
-      const chosen = (await scenes.system(sessionId)).bestiaryFile;
-      const file = chosen && await tableModel(userId, sessionId, chosen.asset) ? await library.find(chosen.asset) : null;
+      const asset = await tableModel(userId, sessionId, rawAsset), file = asset ? await library.find(asset) : null;
       if (!file) throw notFound("The bestiary is no longer in the library it was in");
       return { owner: file.owner, provider: file.provider, link: file.link };
     },
@@ -282,7 +360,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     },
     async changeOwnValues(userId: number, characterId: unknown, assetId: unknown, data: Record<string, unknown>): Promise<SheetValues> {
       const { id } = await mine(userId, characterId);
-      return writeValues(id, assetId, data, await tablesOf(id));
+      return writeValues(userId, id, assetId, data, await tablesOf(id));
     },
     /** One of your characters' files as a converter made it a sheet, the last time (null: never). */
     async shadow(userId: number, characterId: unknown, assetId: unknown): Promise<SheetShadow | null> {
@@ -295,6 +373,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
       let raw: any;
       try { raw = JSON.parse(sheet); } catch { throw invalid("That isn't a sheet"); }
       if (raw?.format !== "criticaltable-sheet") throw invalid("That isn't a sheet");
+      await makeRoom(userId, sheet);
       await repo.keepShadow(id, asset, { sheet, by: nameLine(data.by, SHEET_SHADOW.by) });
     },
     /** The converters of a table you belong to, to read a file of yours with its rules. */
@@ -342,7 +421,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
     // ---------------------------------------------------------------- at a table
     async sheet(sessionId: string, who: Identity, characterId: unknown): Promise<SheetCharacter> {
       const { character, ...seen } = await sheetAccess(sessionId, who, characterId);
-      const whole = (await complete([character]))[0]!;
+      const whole = (await complete([{ ...character, system: seen.mine ? character.system : null }]))[0]!;
       if (!(await repo.controlled(sessionId))) return { ...whole, ...seen };
       const choice = await repo.choice(sessionId, character.id);
       const files = choice ? whole.files.filter(f => f.id === choice.asset) : whole.files;
@@ -391,6 +470,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
         if (!manager) throw forbidden("This table controls sheet changes: write in it from your profile, and the master picks the version to use");
         // the master writes in the version the table uses (the sheet as it is becomes one, if there's none yet)
         const asset = await sheetAsset(character.id, assetId), change = cleanChange(data);
+        if (grows(change)) await makeRoom(character.owner, change);
         const version = await tableVersion(sessionId, character.id, asset)
           ?? await repo.addVersion(character.id, asset, await repo.sheetValues(character.id, asset), false);
         applied((await repo.version(version))!.values, change);
@@ -398,7 +478,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
         tellTables(character.id, asset, [sessionId]);
         return (await repo.version(version))!.values;
       }
-      return writeValues(character.id, assetId, data, [...new Set([sessionId, ...await tablesOf(character.id)])]);
+      return writeValues(character.owner, character.id, assetId, data, [...new Set([sessionId, ...await tablesOf(character.id)])]);
     },
 
     // ---------------------------------------------------------------- auditing a table's characters (owner, admins, master)
@@ -408,7 +488,7 @@ export function createCharacterService({ repo, library, access, live, scenes }: 
       const ids = [...new Set((await scenes.allTokensOf(sessionId)).map(t => t.character).filter((c): c is number => typeof c === "number"))];
       const rows = (await Promise.all(ids.map(id => repo.find(id)))).filter((c): c is CharacterRow => !!c);
       const owners = new Map(rows.map(r => [r.id, r.owner]));
-      const characters = (await complete(rows)).map(c => ({ ...c, owner: owners.get(c.id)! })).sort((a, b) => a.name.localeCompare(b.name));
+      const characters = (await complete(rows)).map(c => ({ ...c, system: null, owner: owners.get(c.id)! })).sort((a, b) => a.name.localeCompare(b.name));
       return { control: await repo.controlled(sessionId), manages, characters };
     },
     async setControl(userId: number, rawSession: unknown, on: unknown) {

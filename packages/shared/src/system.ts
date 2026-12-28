@@ -372,8 +372,8 @@ export type System = { name: string; rolls: Rolls; criticals: Criticals; measure
   /** how much a token may do each turn */ turns: TurnEconomy;
   /** how far a character sees in each light when its own number is empty; null: no limit */ vision: Vision;
   /** what actions (spells, powers…) are in this game: their words, ranges and kinds (actionRules.ts) */ actions: ActionRules;
-  /** where its bestiary is, on the web (bestiary.ts); the file itself is never kept here */ bestiary?: string;
-  /** a bestiary of a master's library, used instead of the link: the table's own, never in a system file */ bestiaryFile?: { asset: number; title: string } };
+  /** where its bestiaries are, on the web (bestiary.ts); the files themselves are never kept here */ bestiaries?: string[];
+  /** those the table adds: its own, never in a system file */ ownBestiaries?: BestiarySource[] };
 /** Whether a library file is one of the table's model sheets (everyone's: it goes by each character's name). */
 export const isModelSheet = (system: Pick<System, "models">, asset: number) => Object.values(system.models).some(m => m?.asset === asset);
 /** The converters a token of that kind tries first: those for its kind, then the others (none given: all, in order). */
@@ -522,10 +522,29 @@ export function cleanSheetModel(raw: any): SheetModel | null {
   return { asset, title: line(raw?.title, 200) || "sheet", type: raw.type };
 }
 
-/** A bestiary kept in someone's library, by its item there. */
-function cleanBestiaryFile(raw: any): System["bestiaryFile"] {
-  const asset = Number(raw?.asset);
-  return Number.isSafeInteger(asset) && asset > 0 ? { asset, title: line(raw?.title, 200) || "bestiary" } : undefined;
+/** How many bestiaries a system names, and how many a table adds. */
+export const MAX_BESTIARIES = 5;
+/** Where a bestiary is: on the web, or in the library of someone who runs the table (`of`: the link it's a copy of, not read any more). */
+export type BestiarySource = { link: string } | { asset: number; title: string; of?: string };
+export const bestiaryKey = (b: BestiarySource) => ("link" in b ? b.link : `#${b.asset}`);
+
+/** Links, each once; older systems had one, `bestiary`. */
+function cleanBestiaries(raw: unknown, legacy?: unknown): string[] {
+  return [...new Set((Array.isArray(raw) ? raw : [raw ?? legacy]).map(cleanFileLink).filter(Boolean))].slice(0, MAX_BESTIARIES);
+}
+function cleanOwnBestiaries(raw: unknown, legacy?: unknown): BestiarySource[] {
+  const out = new Map<string, BestiarySource>();
+  for (const b of Array.isArray(raw) ? raw : legacy ? [legacy] : []) {
+    const link = cleanFileLink(b?.link), of = cleanFileLink(b?.of), asset = Number(b?.asset);
+    const one: BestiarySource | null = link ? { link } : Number.isSafeInteger(asset) && asset > 0 ? { asset, title: line(b?.title, 200) || "bestiary", ...(of ? { of } : {}) } : null;
+    if (one && out.size < MAX_BESTIARIES && !out.has(bestiaryKey(one))) out.set(bestiaryKey(one), one);
+  }
+  return [...out.values()];
+}
+/** The bestiaries a table plays with, each once: its system's (but for those it has a copy of), then its own. */
+export function bestiariesOf(system: Pick<System, "bestiaries" | "ownBestiaries">): BestiarySource[] {
+  const own = system.ownBestiaries ?? [], had = new Set(own.map(b => ("link" in b ? b.link : b.of)));
+  return [...(system.bestiaries ?? []).filter(l => !had.has(l)).map(link => ({ link })), ...own];
 }
 
 /** The model sheets by kind; `legacy`, the one model systems kept before there was one for each kind, serves them all. */
@@ -562,7 +581,7 @@ export function cleanSystem(raw: any): System {
     success: whole(r.success, 2, die, Math.ceil(die / 2)), advantage: bool(r.advantage, D20.advantage), luck: r.luck === "count" ? "count" : "cancel",
     luckDice: whole(r.luckDice, 1, 5, D20.luckDice), explode: bool(r.explode, D20.explode),
   };
-  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions), bestiary = cleanFileLink(raw?.bestiary), bestiaryFile = cleanBestiaryFile(raw?.bestiaryFile);
+  const [from, to] = threats(rolls), m = raw?.measures ?? {}, actions = cleanActionRules(raw?.actions), bestiaries = cleanBestiaries(raw?.bestiaries, raw?.bestiary), ownBestiaries = cleanOwnBestiaries(raw?.ownBestiaries, raw?.bestiaryFile);
   return {
     name: line(raw?.name, LIMITS.systemName),
     rolls, measures: { unit: m.unit === "m" ? "m" : "ft", diagonals: DIAGONALS.includes(m.diagonals) ? m.diagonals : "one" },
@@ -572,7 +591,7 @@ export function cleanSystem(raw: any): System {
     models: cleanSheetModels(raw?.models, raw?.model),
     turns: cleanTurns(raw?.turns),
     vision: cleanVision(raw?.vision),
-    actions, ...(bestiary ? { bestiary } : {}), ...(bestiaryFile ? { bestiaryFile } : {}),
+    actions, ...(bestiaries.length ? { bestiaries } : {}), ...(ownBestiaries.length ? { ownBestiaries } : {}),
     targets: {
       players: PLAYER_TARGETS.includes(raw?.targets?.players) ? raw.targets.players : "apply",
       defense: defenses(raw?.targets?.defense), beats: raw?.targets?.beats === "gt" ? "gt" : "ge", margin: whole(raw?.targets?.margin, 0, 99, 0),

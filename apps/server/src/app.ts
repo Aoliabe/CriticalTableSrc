@@ -46,7 +46,7 @@ import { roll } from "./features/chat/dice";
 import { createCloudRepository } from "./features/cloud/cloud.repository";
 import { cloudRoutes } from "./features/cloud/cloud.routes";
 import { createCloudService } from "./features/cloud/cloud.service";
-import { browserSource, cloudSource, createFiles, linkSource, siteSource } from "./features/cloud/files";
+import { browserSource, cloudSource, copySource, createFiles, linkSource, siteSource } from "./features/cloud/files";
 import { createGoogle } from "./features/cloud/google";
 import { createOneDrive } from "./features/cloud/onedrive";
 import { createChannelRepository } from "./features/discord/channel.repository";
@@ -71,6 +71,7 @@ import { moderationRoutes } from "./features/moderation/moderation.routes";
 import { createModerationService } from "./features/moderation/moderation.service";
 import { createCyberTip, type CyberTip } from "./features/moderation/ncmec";
 import { createRestartAlerts } from "./features/moderation/restart";
+import { createServerStorage } from "./features/moderation/storage";
 import { createOnline } from "./features/moderation/online";
 import { createTermsRepository } from "./features/terms/terms.repository";
 import { termsRoutes } from "./features/terms/terms.routes";
@@ -139,6 +140,7 @@ export function createServerApp({
   app.use("/api/admin/newsletter", express.json({ limit: "5mb" }));     // it may carry attachments
   app.use("/api/session-system", express.json({ limit: "5mb" }));        // a system file (up to 4 MB)
   app.use("/api/character-shadows", express.json({ limit: "3mb" }));     // a whole sheet (SHEET_SHADOW), in UTF-8
+  app.use("/api/character-sheets", express.json({ limit: "1mb" }));      // a sheet to copy (LIMITS.copiedSheet)
   app.use(express.json());
   app.use(cookieParser());
 
@@ -177,7 +179,8 @@ export function createServerApp({
   const providers = [createGoogle(), createOneDrive()];       // the cloud storages people can link
   const cloud = createCloudService({ repo: createCloudRepository(db), providers });
   const tutorialFiles = path.resolve(__dirname, "../../web/assets/Tutorial");    // the tutorial library's files (tutorial.service.ts)
-  const files = createFiles([linkSource, browserSource, siteSource(tutorialFiles), ...providers.map(p => cloudSource(p, cloud))]);
+  const characterRepo = createCharacterRepository(db);
+  const files = createFiles([linkSource, browserSource, copySource(characterRepo.copiedSheet), siteSource(tutorialFiles), ...providers.map(p => cloudSource(p, cloud))]);
   const sendFile = files.send;
   const library = createLibraryService({ repo: libraryRepo, files });
 
@@ -185,6 +188,7 @@ export function createServerApp({
   const accounts = createAccountService({ repo: accountRepo, mail: mailer, endLogins: signOut });
   const moderationRepo = createModerationRepository(db);
   const restart = createRestartAlerts({ io, log: moderationRepo.log });
+  const storage = createServerStorage(db);
   const online = createOnline({ io, tableName: async id => (await sessionRepo.find(id))?.name ?? null });
   const terms = createTermsService({ repo: createTermsRepository(db), log: moderationRepo.log });
   const moderation = createModerationService({
@@ -212,7 +216,7 @@ export function createServerApp({
     blocks: { ownerOf: sessionRepo.ownerOf, blocks: friends.blocks },
   });
   const characters = createCharacterService({
-    repo: createCharacterRepository(db), library: libraryRepo, access, live,
+    repo: characterRepo, library: libraryRepo, read: files.read, access, live,
     scenes: { tokensOf: scenes.tokensOf, allTokensOf: scenes.allTokensOf, tablesWith: sceneRepo.tablesWith, system: async id => (await scenes.table(id)).system,
       standing: async ids => {
         const now = scenes.inMemory(), saved = await sceneRepo.tablesWith(ids), waiting = await log.waiting(ids);      // a deleted token may come back
@@ -304,7 +308,7 @@ export function createServerApp({
   app.use("/api", noteRoutes({ notes }));
   app.use("/api", macroRoutes({ macros }));
   app.use("/api", handoutRoutes({ handouts }));
-  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }));
+  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins, storage }));
   app.use("/api", termsRoutes({ terms }));
   app.use("/api", tutorialRoutes({ tutorial }));
 

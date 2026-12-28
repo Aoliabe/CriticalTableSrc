@@ -2,7 +2,12 @@
 import type { Crop } from "./media";
 
 /** `part`: which monster of the file it is, when that's a bestiary (bestiary.ts); its sheet is that monster's, and so is the title. */
-export type CharacterFile = { id: number; title: string; type: string; part?: string };
+export type CharacterFile = { id: number; title: string; type: string; part?: string; partId?: string;
+  /** a sheet of the character's own, kept here: removed, it's gone */
+  copy?: true };
+
+/** The game a character is of: a system file of its owner's library, or a table they're at. Its sheet uses that game's rules in the profile. */
+export type CharacterSystem = { asset: number; title: string } | { session: string; title: string };
 
 /** A character as its owner sees it. */
 export type Character = {
@@ -14,6 +19,7 @@ export type Character = {
   publicSheet: boolean;
   /** made for a monster's token (or its copies): not among their characters, and gone with its last token */
   forToken: boolean;
+  system: CharacterSystem | null;
   files: CharacterFile[];
   /** the tables where a token stands for it */
   sessions: { id: string; name: string }[];

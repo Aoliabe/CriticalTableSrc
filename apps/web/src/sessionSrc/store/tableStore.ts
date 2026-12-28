@@ -131,6 +131,8 @@ export type TableState = {
   side: Side | null;
   tab: TabName;
   masterTab: MasterTab;
+  /** a part of the System tab to show next */
+  systemAsked: string | null;
   sceneTab: SceneTab;
   /** the map of the scene being changed, in the Maps tab */
   picked: string | null;
@@ -214,7 +216,7 @@ export const table = createStore<TableState>(() => ({
   sessionId: "", myKey: "", loggedIn: false, role: "spectator", name: "", scheduledAt: null,
   members: [], requests: [], links: [], discord: null, membersProblem: "",
   messages: null, tokens: {}, resources: [], fight: noFight(), monsterHp: null, sharedSight: null, spectatorsSeeAll: null, system: DEFAULT_SYSTEM, pointed: null, aiming: null, casting: null, macroDraft: null, aimHidden: false, aimArea: null, castArea: null, targets: [], mapId: null, pictures: [], walls: [], entrance: null, exits: [], fog: null, shades: noShades(), fogLayer: "fog", light: "normal", lights: [], eyes: null, fogTool: null, fogCover: false, fogSize: 2, fogPreview: false, maps: [], activeMap: null, grid: DEFAULT_GRID, gridWaiting: false, map: { x: 0, y: 0, w: 0, h: 0 }, mode: "full",
-  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], log: [], openHandouts: [], showing: null,
+  chatOpen: false, unread: 0, side: null, tab: "members", masterTab: "tokens", systemAsked: null, sceneTab: "scenes", picked: null, moving: false, wallTool: null, wallSnap: "corner", wallBlocks: "all", areaPick: null, lightPick: false, adventureTab: "turns", gridAsked: false, details: null, card: null, tour: null, quick: null, sheetInit: {}, newToken: null, dropped: null, sheets: [], handouts: [], log: [], openHandouts: [], showing: null,
   drawings: [], tool: null, areaKind: "circle", coneAngle: 53, areaFollows: false, followToken: null, drawWidth: 6, toolColor: savedColor(), wallColor: savedWallColor(), toolSecret: false,
   tracks: [], music: null, musicTold: 0, myVolume: savedVolume(), muted: false, musicStopped: false, videosOpen: 0, musicProblem: null, musicError: "",
 }));

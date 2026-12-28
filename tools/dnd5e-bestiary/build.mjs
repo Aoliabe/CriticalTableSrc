@@ -16,16 +16,17 @@ function sizeAndType(text) {
   return { size, keywords: [...types.map(capital), size, ...(other ? [other] : [])] };
 }
 
-function monster(sheet) {
+/** `id`: the name of its file, that never changes: tokens find their monster by it. */
+function monster(id, sheet) {
   const said = label => sheet.sections.find(s => s.title === "Monster").entries.find(e => e.label === label).value;
   const { size, keywords } = sizeAndType(said("Size and type")), cr = /^(\d+(?:\/\d+)?) \([^()]+\)$/.exec(said("Challenge"));
   if (!cr) throw new Error(`${sheet.name}: not a challenge: ${said("Challenge")}`);
-  return { name: sheet.name, size, keywords: [...keywords, `CR ${cr[1]}`], sheet };
+  return { id, name: sheet.name, size, keywords: [...keywords, `CR ${cr[1]}`], sheet };
 }
 
 for (const year of ["2014", "2024"]) {
   const dir = new URL(`dnd5e-${year}-monsters/`, examples);
-  const monsters = readdirSync(dir).map(f => monster(JSON.parse(readFileSync(new URL(f, dir), "utf8")))).sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const monsters = readdirSync(dir).map(f => monster(f.replace(/\.json$/, ""), JSON.parse(readFileSync(new URL(f, dir), "utf8")))).sort((a, b) => a.name.localeCompare(b.name, "en"));
   const head = { format: "criticaltable-bestiary", version: 1, name: `D&D 5e ${year} monsters`, system: monsters[0].sheet.system };
   const text = `${JSON.stringify(head).slice(0, -1)},"monsters":[\n${monsters.map(m => JSON.stringify(m)).join(",\n")}\n]}\n`;
   writeFileSync(new URL(`dnd5e-${year}-bestiary.json`, examples), text);

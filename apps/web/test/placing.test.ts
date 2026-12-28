@@ -1,7 +1,7 @@
 // Monsters of a bestiary onto the table: their names, those already there, and where they go.
 import { describe, expect, it } from "vitest";
 import { DEFAULT_GRID, type Character, type Grid, type Monster } from "@criticaltable/shared";
-import { baseName, freeSpots, monstersHere, namesFor, sizeOf } from "../src/sessionSrc/panels/bestiary/placing";
+import { baseName, freeSpots, monstersHere, monstersOf, namesFor, repeated, sizeOf, type Opened } from "../src/sessionSrc/panels/bestiary/placing";
 
 const monster = (name: string, more: Partial<Monster> = {}) => ({ name, keywords: [], sheet: {}, ...more }) as unknown as Monster;
 
@@ -18,10 +18,17 @@ describe("names", () => {
 });
 
 describe("monsters here", () => {
-  const all = [monster("Goblin"), monster("Orc")];
+  const opened = (link: string, ...monsters: Monster[]) => ({ from: { link }, file: { monsters } }) as unknown as Opened;
+  const all = monstersOf([opened("a", monster("Goblin"), monster("Orc", { id: "orc" }))]);
   it("by the token's name, or by the sheet it brought", () => {
     const renamed = { id: 7, files: [{ part: "Orc" }] } as unknown as Character;
-    expect([...monstersHere(all, [{ name: "Goblin 2" }, { name: "Bruna" }, { name: "The brute", character: 7 }], [renamed])]).toEqual(["Goblin", "Orc"]);
+    expect([...monstersHere(all, [{ name: "Goblin 2" }, { name: "Bruna" }, { name: "The brute", character: 7 }], [renamed])]).toEqual(["a Goblin", "a Orc"]);
+  });
+  it("one with the same name in another file is another monster, and is told apart", () => {
+    const two = monstersOf([opened("a", monster("Goblin"), monster("Orc")), opened("b", monster("goblin"))]);
+    expect(two.map(m => m.key)).toEqual(["a Goblin", "a Orc", "b goblin"]);
+    expect([...repeated(two)]).toEqual(["goblin"]);
+    expect([...monstersHere(two, [{ name: "Goblin" }], [])]).toEqual(["a Goblin", "b goblin"]);
   });
 });
 

@@ -12,7 +12,7 @@ import { ActionButton } from "../ui/ActionButton";
 import { SheetForm } from "../ui/sheets/JsonSheetForm";
 import { useSheetTabs } from "../ui/sheets/SheetTabs";
 import { SheetPreview } from "../workshopSrc/SheetPreview";
-import type { Game } from "./files";
+import type { Game } from "../shared/game";
 
 /** `monster`: the one being changed; null: a new one, from one of the system's model sheets. `dirty`: it has something to lose. */
 export function MonsterEditor({ monster, game, done, cancel, dirty }: {

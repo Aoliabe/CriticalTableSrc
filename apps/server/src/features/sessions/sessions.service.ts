@@ -1,9 +1,10 @@
 // sessions.service.ts — creating, listing, scheduling and deleting sessions.
 import crypto from "crypto";
-import { modeOf, type Identity, type SessionDetails, type SessionSummary, type TableMode } from "@criticaltable/shared";
+import { LIMITS, modeOf, type Identity, type SessionDetails, type SessionSummary, type TableMode } from "@criticaltable/shared";
 import { nameLine, pageOf, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
+import { createPaces } from "../../core/pace";
 import type { Access } from "./access";
 import type { SessionRepository } from "./sessions.repository";
 
@@ -21,11 +22,13 @@ export type SessionNeeds = {
 };
 
 export function createSessionService({ repo, access, live, scheduled, leaving, clearing, lightStart }: SessionNeeds) {
-  const modes = new Map<string, TableMode>();
+  const modes = new Map<string, TableMode>(), making = createPaces(20, 10 * 60_000);
   return {
     async create(userId: number, rawName: unknown, rawMode?: unknown, rawLang?: unknown) {
       const name = nameLine(rawName, NAME_MAX);
       if (!name) throw invalid("Give the table a name");
+      if (await repo.owned(userId) >= LIMITS.tables) throw invalid(`You can have up to ${LIMITS.tables} tables`);
+      making(userId);
       const session_id = crypto.randomUUID(), mode = modeOf(rawMode);
       await repo.create(session_id, name, userId, mode);
       if (mode === "light") await lightStart?.(session_id, rawLang === "pt" ? "pt" : "en");

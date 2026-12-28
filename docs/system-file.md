@@ -41,11 +41,11 @@ Every part, and every field in a part, is optional. Loading a file changes only 
 - **A newer file** (with rules this version doesn't know yet) loads fine too: the fields it knows are taken, the others are ignored. `version` isn't checked.
 - **A small file** written by hand can change one thing only, like `{ "targets": { "save": "none" } }` or a list of effects.
 
-When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models, Actions, Macros, Bestiary); the parts left unticked stay as they are.
+When a file has more than one part, the table asks which parts to take (Rolls, Targets, Criticals, Measuring, Turns, Resources, Effects, Converters, Models, Actions, Macros, Bestiaries); the parts left unticked stay as they are.
 
 Macros are only added: one whose name the table already has is left as it is, so loading a file again never undoes the master's changes.
 
-A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources`, `effects`, `actions` or `bestiary`; one with another `format` (an effects file, say) isn't a system file.
+A field that's there but not allowed (a wrong word, a number out of range) takes the value shown in the tables below. A list (`types`, `rules`, `soak`, `marks.steps`…) is taken whole: the file's list replaces the table's. A file without `format` works too, as long as it has `rolls`, `criticals`, `measures`, `targets`, `resources`, `effects`, `actions` or `bestiaries`; one with another `format` (an effects file, say) isn't a system file.
 
 When a file changes the main dice (`count`, `die` or `way`) without saying `criticals.threat`, the critical becomes the best the new dice show, as in the System tab.
 
@@ -381,11 +381,13 @@ Buttons shared with everyone who plays at the table (up to 30, each name once). 
 
 `name` and `lines` (1 to 10) are needed; `icon` and `color` are optional. `for` lists the kinds of token it shows for (`"pc"`, `"npc"`, `"monster"`); without it, all.
 
-## bestiary
+## bestiaries
 
-A link to the game's monsters, kept in a file of their own: see [bestiary files](bestiary-file.md). It must be public and start with `https://`.
-In the System workshop and at the table: **Tokens** -> **Bestiary link**.
+Links to the game's monsters, up to 5, each kept in a file of its own: see [bestiary files](bestiary-file.md). They must be public and start with `https://`.
+In the System workshop and at the table: **Sheets** -> **Bestiaries**.
 
 ```json
-"bestiary": "https://github.com/me/my-game/blob/main/bestiary.json"
+"bestiaries": ["https://github.com/me/my-game/blob/main/bestiary.json"]
 ```
+
+Older files have one link in `"bestiary"`: it's still read.

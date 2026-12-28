@@ -14,7 +14,7 @@ describe("your own characters", () => {
     const p = await user();
     const c = await create(p, "  Aria <b>  ");
     expect(c).toEqual({ id: expect.any(Number), name: "Aria b", portrait: null, portraitCrop: { scale: 1, x: 0, y: 0 },
-      publicSheet: false, forToken: false, files: [], sessions: [] });
+      publicSheet: false, forToken: false, system: null, files: [], sessions: [] });
     expect(await mine(p)).toEqual([c]);
     expect((await patch(p, c.id, { name: "Bela" })).body.character.name).toBe("Bela");
     expect((await p.http("DELETE", `/api/characters/${c.id}`)).status).toBe(200);
@@ -270,5 +270,75 @@ describe("a monster's character", () => {
     await gm.ack("token:removeMany", { ids: all.map(x => x.id) });
     await pause(100);
     expect((await mine(gm)).map(c => [c.id, c.forToken]).sort()).toEqual(characters.map(c => [c, false]).sort());
+  });
+});
+
+describe("a character's system", () => {
+  const SHEET = { format: "criticaltable-sheet", version: 1, name: "Hero", sections: [{ title: "Skills", entries: [{ label: "Stealth", roll: "1d20+2" }] }] };
+  const EXAMPLE = "https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/character-sheet.json";
+  const copy = (p: Person, id: number, body: object) => p.http("POST", `/api/character-sheets/${id}`, body);
+  const kept = async (asset: number) => (await query("SELECT COUNT(*) AS n FROM asset_sheets WHERE asset_id = ?", [asset]))[0].n;
+
+  it("is a JSON file of their own library, or a table they're at; it can be changed and cleared", async () => {
+    const p = await user(), other = await user(), t = await table(other);
+    const mineToo = await libraryItem(p, "json", "Pulp.json"), theirs = await libraryItem(other, "json", "Theirs"), pdf = await libraryItem(p, "pdf");
+    const c = (await p.http("POST", "/api/characters", { name: "Aria", system: { asset: mineToo } })).body.character;
+    expect(c.system).toEqual({ asset: mineToo, title: "Pulp.json" });
+    expect((await patch(p, c.id, { name: "Bela" })).body.character.system).toEqual(c.system);
+    for (const system of [{ asset: theirs }, { asset: pdf }, { session: t }, { session: "nope" }]) expect((await patch(p, c.id, { system })).status).not.toBe(200);
+    const ann = await member(other, t, "player"), hers = await create(ann);
+    expect((await patch(ann, hers.id, { system: { session: t } })).body.character.system).toMatchObject({ session: t });
+    expect((await patch(ann, hers.id, { system: null })).body.character.system).toBeNull();
+    // taken off the library, the file is only hidden: the character still has it
+    await p.http("POST", "/api/media/delete", { asset_id: mineToo });
+    expect((await mine(p))[0].system).toEqual(c.system);
+  });
+
+  it("gives a sheet of the character's own: read and written like any other, and gone with it", async () => {
+    const p = await user(), other = await user(), c = await create(p);
+    const { status, body } = await copy(p, c.id, { sheet: SHEET, title: "Hero" });
+    expect(status).toBe(200);
+    const [f] = body.character.files;
+    expect(f).toEqual({ id: expect.any(Number), title: "Hero", type: "json", copy: true });
+    for (const url of [`/api/characters/${c.id}/files/${f.id}`, `/api/media/asset/${f.id}/preview`]) {
+      const got = await p.http("GET", url);
+      expect([url, got.status, got.body]).toEqual([url, 200, SHEET]);
+      expect((await other.http("GET", url)).status).not.toBe(200);
+    }
+    const values = `/api/characters/${c.id}/values/${f.id}`;
+    expect((await p.http("PATCH", values, { values: { x: "y" } })).body.values).toEqual({ x: "y" });
+    expect((await copy(other, c.id, { sheet: SHEET })).status).toBe(404);
+    // it's no file of the library, nor another character's
+    const second = await create(p);
+    expect((await p.http("POST", `/api/characters/${second.id}/files`, { asset: f.id })).status).not.toBe(200);
+    expect((await p.http("POST", "/api/media/add", { provider: "copy", link: "x", file_type: "json", title: "x" })).status).not.toBe(200);
+    expect((await p.http("DELETE", `/api/characters/${c.id}/files/${f.id}`)).body.character.files).toEqual([]);
+    expect(await kept(f.id)).toBe(0);
+    const again = (await copy(p, c.id, { sheet: SHEET })).body.character.files[0].id;
+    expect(await kept(again)).toBe(1);
+    await p.http("DELETE", `/api/characters/${c.id}`);
+    expect(await kept(again)).toBe(0);
+  });
+
+  it("only takes sheets, of a size", async () => {
+    const p = await user(), c = await create(p);
+    for (const sheet of [null, "x", {}, { format: "criticaltable-sheet" }]) expect((await copy(p, c.id, { sheet })).status).toBe(400);
+    const big = await copy(p, c.id, { sheet: { ...SHEET, notes: "x".repeat(LIMITS.copiedSheet) } });
+    expect([big.status, big.body.error]).toEqual([400, `That sheet is too big: up to ${LIMITS.copiedSheet / 1000} KB`]);
+  });
+
+  it("a table's: its rules and its sheet for characters, for those at it", async () => {
+    const gm = await user("gm"), t = await table(gm), ann = await member(gm, t, "player"), out = await user(), c = await create(ann);
+    await gm.enter(t);
+    expect((await copy(ann, c.id, { session: t })).status).toBe(404);                 // it has none yet
+    const asset = await libraryItem(gm, "json", "Model");
+    await query("UPDATE user_assets SET link = ? WHERE asset_id = ?", [EXAMPLE, asset]);
+    expect(await gm.ack("settings:set", { system: { model: { asset, title: "Model.json", type: "json" } } })).toEqual({ ok: true });
+    expect((await ann.http("GET", `/api/session-rules/${t}`)).body).toMatchObject({ sheet: "Model.json", rules: { kinds: expect.any(Array) } });
+    expect((await out.http("GET", `/api/session-rules/${t}`)).status).toBe(403);
+    const made = (await copy(ann, c.id, { session: t })).body.character;
+    expect(made.files).toMatchObject([{ title: "Model.json", copy: true }]);
+    expect((await ann.http("GET", `/api/characters/${c.id}/files/${made.files[0].id}`)).body.format).toBe("criticaltable-sheet");
+    expect((await copy(out, (await create(out)).id, { session: t })).status).toBe(403);
   });
 });

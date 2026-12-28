@@ -35,6 +35,12 @@ export async function whereIs(asset: number): Promise<{ link: string } | { asset
   return link ? { link } : { asset, title: a ? nameOf(a) : `#${asset}` };
 }
 
+/** Whether its sheets are for another system than `name` (either may not say). */
+export function otherSystem(b: Bestiary, name: string): boolean {
+  const plain = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+  return !!b.system && !!name && plain(b.system) !== plain(name);
+}
+
 /** A picture behind a link, through our server: some sites don't show theirs elsewhere. */
 export const linkPicture = (link: string) => `/api/media/preview?provider=link&link=${encodeURIComponent(link)}`;
 export const isPictureLink = async (link: string) => { const k = await kindOfLinkAsked(link); return k === "image" || k === "video" ? k : null; };

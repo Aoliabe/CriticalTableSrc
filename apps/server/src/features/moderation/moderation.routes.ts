@@ -8,12 +8,13 @@ import { bodyOf, fileRoute, requireAuth, route, userOf } from "../../core/http";
 import type { TermsService } from "../terms/terms.service";
 import type { ModerationService } from "./moderation.service";
 import type { RestartAlerts } from "./restart";
+import type { ServerStorage } from "./storage";
 import type { OnlineNow } from "./online";
 import type { TutorialService } from "../tutorial/tutorial.service";
 import type { DiceSkins } from "../diceSkins/diceSkins";
 
-export function moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins }: {
-  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; tutorial: TutorialService; skins: DiceSkins;
+export function moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins, storage }: {
+  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; tutorial: TutorialService; skins: DiceSkins; storage: ServerStorage;
 }) {
   const r = Router();
 
@@ -88,6 +89,17 @@ export function moderationRoutes({ moderation, terms, sendFile, restart, online,
     await moderation.restore(userOf(res), req.params.id);
     res.json({ ok: true });
   }));
+  // the others with the same file
+  admin.get("/reports/:id/copies", route(async (req, res) => { res.json(await moderation.copies(req.params.id)); }));
+  admin.get("/reports/:id/copies/:asset/file", fileRoute(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    await sendFile(res, await moderation.copyFile(req.params.id, req.params.asset), { allowPdf: true, allowJson: true });
+  }, "Could not open the file"));
+  admin.post("/reports/:id/copies/takedown", route(async (req, res) => {
+    res.json(await moderation.takeDownCopies(userOf(res), req.params.id, bodyOf(req)));
+  }));
+  // how full the server is (storage.ts)
+  admin.get("/storage", route(async (_req, res) => { res.json(await storage()); }));
   admin.get("/reports/:id/cybertip", route(async (req, res) => { res.json(await moderation.cybertipText(req.params.id)); }));
   admin.post("/reports/:id/cybertip", route(async (req, res) => { res.json(await moderation.sendCybertip(userOf(res), req.params.id)); }));
 

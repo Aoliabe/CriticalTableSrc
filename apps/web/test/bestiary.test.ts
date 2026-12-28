@@ -1,7 +1,7 @@
 // Bestiary files: what's read, what's cleaned, the link a system file has to one, and the two D&D ones.
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BESTIARY, BESTIARY_FORMAT, DEFAULT_SYSTEM, cleanSystem, onlyParts, partsOf, readBestiary, readSystemFile, systemFile, systemOf } from "@criticaltable/shared";
+import { BESTIARY, BESTIARY_FORMAT, DEFAULT_SYSTEM, MAX_BESTIARIES, bestiariesOf, cleanSystem, onlyParts, partsOf, readBestiary, readSystemFile, systemFile, systemOf } from "@criticaltable/shared";
 import { parseSheetJson } from "../src/shared/sheet/json";
 
 const sheet = (name = "Goblin") => ({ format: "criticaltable-sheet", name, sections: [{ title: "A", entries: [{ label: "HP", value: 7 }] }] });
@@ -36,18 +36,32 @@ describe("a bestiary file", () => {
   });
 });
 
-describe("a system's link to its bestiary", () => {
+describe("a system's links to its bestiaries", () => {
   const link = "https://example.com/bestiary.json";
   it("is read, written, and can be left unticked", () => {
     const read = readSystemFile(JSON.stringify({ bestiary: link }))!;
-    expect(partsOf(read)).toEqual(["bestiary"]);
+    expect(partsOf(read)).toEqual(["bestiaries"]);
     const table = systemOf(read, DEFAULT_SYSTEM);
-    expect(table.bestiary).toBe(link);
-    expect(systemFile("Mine", table, []).bestiary).toBe(link);
-    expect(systemOf(onlyParts(read, []), DEFAULT_SYSTEM).bestiary).toBeUndefined();
-    expect(systemOf(readSystemFile(JSON.stringify({ rolls: { die: 12 } }))!, table).bestiary).toBe(link);
+    expect(table.bestiaries).toEqual([link]);
+    expect(systemFile("Mine", table, []).bestiaries).toEqual([link]);
+    expect(systemOf(onlyParts(read, []), DEFAULT_SYSTEM).bestiaries).toBeUndefined();
+    expect(systemOf(readSystemFile(JSON.stringify({ rolls: { die: 12 } }))!, table).bestiaries).toEqual([link]);
   });
-  it("is dropped when it isn't a link", () => expect(cleanSystem({ bestiary: "monsters.json" })).not.toHaveProperty("bestiary"));
+  it("is dropped when it isn't a link", () => expect(cleanSystem({ bestiary: "monsters.json", bestiaries: ["x.json"] })).not.toHaveProperty("bestiaries"));
+  it("may be several, each once and up to a number; what the table added stays its own when a system is loaded", () => {
+    const many = Array.from({ length: 9 }, (_, i) => `https://example.com/${i}.json`);
+    expect(cleanSystem({ bestiaries: [many[0], ...many] }).bestiaries).toEqual(many.slice(0, MAX_BESTIARIES));
+    const mine = cleanSystem({ bestiaries: [link], ownBestiaries: [{ link: many[1] }, { asset: 7, title: "Mine" }, { asset: 7 }, { asset: "x" }] });
+    expect(mine.ownBestiaries).toEqual([{ link: many[1] }, { asset: 7, title: "Mine" }]);
+    const loaded = systemOf(readSystemFile(JSON.stringify({ bestiaries: [many[2]] }))!, mine);
+    expect(loaded).toMatchObject({ bestiaries: [many[2]], ownBestiaries: mine.ownBestiaries });
+    expect(systemFile("Mine", mine, [])).not.toHaveProperty("ownBestiaries");
+    expect(cleanSystem({ bestiaryFile: { asset: 3, title: "Old" } }).ownBestiaries).toEqual([{ asset: 3, title: "Old" }]);     // how it was kept before
+  });
+  it("are played each once; a copy of one stands for it", () => {
+    expect(bestiariesOf({ bestiaries: [link], ownBestiaries: [{ link }] })).toEqual([{ link }]);
+    expect(bestiariesOf({ bestiaries: [link], ownBestiaries: [{ asset: 7, title: "Copy", of: link }] })).toEqual([{ asset: 7, title: "Copy", of: link }]);
+  });
 });
 
 describe.each([["2014", "dnd5e-system.json"], ["2024", "dnd5e-2024-system.json"]])("the D&D 5e %s bestiary", (year, systemName) => {
@@ -57,7 +71,7 @@ describe.each([["2014", "dnd5e-system.json"], ["2024", "dnd5e-2024-system.json"]
   it("is read whole, and its system points to it", () => {
     expect(read).toEqual(raw);
     expect(read.system).toBe(system.name);
-    expect(system.bestiary).toMatch(new RegExp(`/docs/examples/dnd5e-${year}-bestiary\\.json$`));
+    expect(system.bestiaries![0]).toMatch(new RegExp(`/docs/examples/dnd5e-${year}-bestiary\\.json$`));
   });
   it("has every example monster as it is in its own file (tools/dnd5e-bestiary/build.mjs)", () => {
     const own = readdirSync(at(`dnd5e-${year}-monsters/`)).map(f => JSON.parse(text(`dnd5e-${year}-monsters/${f}`)));

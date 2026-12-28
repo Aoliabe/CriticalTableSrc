@@ -6,12 +6,12 @@ import type { StoredFile } from "../../core/files";
 
 /** What a JSON file is made as, when the page that saved it said so: a character sheet (the sheet workshop's shelf lists these). */
 export type JsonKind = "sheet" | "system" | "bestiary";
-export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean; jsonKind: JsonKind | null };
-export type NewItem = Omit<LibraryItem, "id" | "takenDown" | "jsonKind"> & { shareRule: string; asPicture: boolean; crop: Crop; jsonKind?: JsonKind | null };
+export type LibraryItem = StoredFile & { id: number; type: string; title: string | null; extension: string | null; takenDown: boolean; /** removed from the library while something still uses it */ hidden: boolean; jsonKind: JsonKind | null };
+export type NewItem = Omit<LibraryItem, "id" | "takenDown" | "hidden" | "jsonKind"> & { shareRule: string; asPicture: boolean; crop: Crop; jsonKind?: JsonKind | null };
 
 const toItem = (r: any): LibraryItem => ({
   id: r.asset_id, owner: r.user_id, provider: r.provider, link: r.link,
-  type: r.file_type, title: r.title, extension: r.file_extension, takenDown: !!r.taken_down_at, jsonKind: r.json_kind ?? null,
+  type: r.file_type, title: r.title, extension: r.file_extension, takenDown: !!r.taken_down_at, hidden: !!r.hidden_at, jsonKind: r.json_kind ?? null,
 });
 
 /** Not taken down by an admin, and its owner isn't banned: only such files are shown or passed on. */
@@ -25,11 +25,22 @@ const named = (name: string): { sql: string; args: string[] } => name
   ? { sql: " AND COALESCE(NULLIF(a.title, ''), a.link) LIKE ?", args: [`%${name.replace(/[\\%_]/g, "\\$&")}%`] }
   : { sql: "", args: [] };
 
-/** The characters a file is a sheet or portrait of: its owner's by name, other people's only counted. Removing it takes their sheet away. */
-const USES = `FROM user_characters c WHERE (c.portrait_asset = a.asset_id
+/** The characters a file is a sheet, portrait or system of: its owner's by name, other people's only counted. Removing it takes their sheet away. */
+const USES = `FROM user_characters c WHERE (c.portrait_asset = a.asset_id OR c.system_asset = a.asset_id
   OR EXISTS (SELECT 1 FROM character_files f WHERE f.character_id = c.character_id AND f.asset_id = a.asset_id))`;
 const USED_MINE = `(SELECT GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') ${USES} AND c.user_id = a.user_id)`;
 const USED_OTHERS = `(SELECT COUNT(*) ${USES} AND c.user_id <> a.user_id)`;
+
+/** The tables of the file's owner where its id is written: a picture, a token, a handout, a track, the system's files. */
+const AT_TABLES = (() => {
+  const says = (column: string) => ["lib", "asset"].flatMap(key => ["", " "].flatMap(gap => [",", "}"].map(end =>
+    `${column} LIKE CONCAT('%"${key}":${gap}', a.asset_id, '${end}%')`))).join(" OR ");
+  const from = (table: string, columns: string[]) => `EXISTS (SELECT 1 FROM ${table} t JOIN sessions s ON s.session_id = t.session_id
+    WHERE (s.user_id = a.user_id OR EXISTS (SELECT 1 FROM session_invites i WHERE i.session_id = s.session_id AND i.user_id = a.user_id))
+      AND (${columns.map(c => says(`t.${c}`)).join(" OR ")}))`;
+  return [from("session_maps", ["tokens", "background", "pictures"]), from("session_scenes", ["settings"]), from("session_handouts", ["asset"]),
+    from("session_tracks", ["asset"])].join(" OR ");
+})();
 
 /** How a list is ordered: by name, where the file is (Drive, OneDrive, a link), when it was added, or who sees it. */
 export type Order = { by: "name" | "source" | "date" | "share"; desc: boolean };
@@ -47,7 +58,7 @@ const NEWEST: Order = { by: "date", desc: true };
 export const createLibraryRepository = (db: Db) => {
 const shared = async (userId: number, where: string, whereArgs: unknown[], p: Page, name: string, o: Order): Promise<{ total: number; rows: any[] }> => {
   const n = named(name);
-  const from = `FROM user_assets a JOIN users u ON u.user_id = a.user_id WHERE ${where} AND a.taken_down_at IS NULL AND u.banned_at IS NULL${n.sql}`;
+  const from = `FROM user_assets a JOIN users u ON u.user_id = a.user_id WHERE ${where} AND a.taken_down_at IS NULL AND a.hidden_at IS NULL AND u.banned_at IS NULL${n.sql}`;
   const args = [...whereArgs, ...n.args];
   const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
   const rows = await db.rows(
@@ -74,7 +85,7 @@ return {
     return r ? toItem(r) : null;
   },
 
-  /** Also one that was taken down. */
+  /** Also one that was taken down, or removed while in use. */
   async findFile(userId: number, provider: string, link: string): Promise<LibraryItem | null> {
     const r = await db.row("SELECT * FROM user_assets WHERE user_id = ? AND provider = ? AND link = ?", [userId, provider, link]);
     return r ? toItem(r) : null;
@@ -83,7 +94,7 @@ return {
   /** The rows as the pages read them, newest first unless ordered; `name` narrows them to titles that hold it. */
   async ofUser(userId: number, p: Page, name = "", o: Order = NEWEST): Promise<{ total: number; rows: any[] }> {
     const n = named(name);
-    const from = `FROM user_assets a WHERE a.user_id = ? AND a.taken_down_at IS NULL${n.sql}`;
+    const from = `FROM user_assets a WHERE a.user_id = ? AND a.taken_down_at IS NULL AND a.hidden_at IS NULL${n.sql}`;
     const args = [userId, ...n.args];
     const { total } = await db.row(`SELECT COUNT(*) AS total ${from}`, args);
     const rows = await db.rows(`SELECT a.*, ${USED_MINE} AS used_by, ${USED_OTHERS} AS used_others ${from}
@@ -114,9 +125,9 @@ return {
   },
 
   /** `userId`'s copy of the item `sourceId` (a cloud file copied into their own cloud), also one taken down. */
-  async clonedOf(userId: number, sourceId: number): Promise<number | null> {
-    const r = await db.row("SELECT asset_id FROM user_assets WHERE user_id = ? AND cloned_from = ?", [userId, sourceId]);
-    return r ? r.asset_id : null;
+  async clonedOf(userId: number, sourceId: number): Promise<LibraryItem | null> {
+    const r = await db.row("SELECT * FROM user_assets WHERE user_id = ? AND cloned_from = ?", [userId, sourceId]);
+    return r ? toItem(r) : null;
   },
 
   /** Marks `id` (of `userId`) as copied from `sourceId`. */
@@ -131,18 +142,24 @@ return {
       [kind, id, userId])).affectedRows > 0;
   },
 
-  /** One taken down stays, as evidence. */
+  /** What a character or a table uses is only hidden from the library: sheets and tables keep it. One taken down stays, as evidence. */
   async remove(id: number, userId: number): Promise<boolean> {
-    return (await db.run("DELETE FROM user_assets WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL", [id, userId])).affectedRows > 0;
+    const hid = await db.run(`UPDATE user_assets a SET a.hidden_at = NOW(), a.share_rule = 'private', a.is_user_token = 0
+      WHERE a.asset_id = ? AND a.user_id = ? AND a.taken_down_at IS NULL AND a.hidden_at IS NULL AND (EXISTS (SELECT 1 ${USES}) OR ${AT_TABLES})`, [id, userId]);
+    return hid.affectedRows > 0 || (await db.run("DELETE FROM user_assets WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL AND hidden_at IS NULL", [id, userId])).affectedRows > 0;
+  },
+  /** Back in the library, as it's added again. */
+  async unhide(id: number, userId: number, shareRule: string) {
+    await db.run("UPDATE user_assets SET hidden_at = NULL, share_rule = ?, created_at = NOW() WHERE asset_id = ? AND user_id = ?", [shareRule, id, userId]);
   },
 
   async rename(id: number, userId: number, title: string): Promise<boolean> {
-    return (await db.run("UPDATE user_assets SET title = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL",
+    return (await db.run("UPDATE user_assets SET title = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL AND hidden_at IS NULL",
       [title, id, userId])).affectedRows > 0;
   },
 
   async share(id: number, userId: number, rule: string): Promise<boolean> {
-    return (await db.run("UPDATE user_assets SET share_rule = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL",
+    return (await db.run("UPDATE user_assets SET share_rule = ? WHERE asset_id = ? AND user_id = ? AND taken_down_at IS NULL AND hidden_at IS NULL",
       [rule, id, userId])).affectedRows > 0;
   },
 

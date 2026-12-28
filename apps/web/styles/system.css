@@ -73,6 +73,8 @@
 .td-sheet-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .td-sheet-file > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-sheet-file.new { color: #ffd54f; }
+.bestiary-source { flex-wrap: wrap; }
+.bestiary-source > span:nth-child(2) { flex-basis: 140px; }
 
 /* collapsible sections (Tokens tab, Grid tab) */
 .drawer-section { border-top: 1px solid #333; padding-top: 8px; }

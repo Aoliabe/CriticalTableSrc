@@ -1,6 +1,6 @@
 // LibraryRow.tsx — a file that's already somewhere: in your library, Google Drive, OneDrive, or behind a link; used at once.
 import { useEffect, useState } from "react";
-import { isScript, kindName, myLibrary, nameOf, takeTutorial, tutorialLibrary, tutorialShelf, type Kind, type TutorialItem } from "../../shared/library";
+import { isScript, kindName, myLibrary, nameOf, takeTutorial, tutorialLibrary, tutorialShelf, type JsonKind, type Kind, type TutorialItem } from "../../shared/library";
 import { InlineNotice } from "../InlineNotice";
 import { useAction } from "../useAction";
 import { useLoad } from "../useLoad";
@@ -20,6 +20,8 @@ type Props = {
   onText?: (title: string, text: string) => Promise<void>;
   /** sheet converters (.js/.mjs, kept with the text files) instead of the text files */
   scripts?: boolean;
+  /** what a JSON file is here: those marked as something else are left out */
+  made?: JsonKind;
   /** a guest's row (no library of their own): only the tutorial's files, handed to this */
   onTutorial?: (item: TutorialItem) => Promise<void>;
 };
@@ -35,7 +37,7 @@ export function useTutorialShelf(): boolean {
   return shelf;
 }
 
-export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scripts = false, onTutorial }: Props) {
+export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scripts = false, made, onTutorial }: Props) {
   const { data: library, reload } = useLoad(() => (onTutorial ? Promise.resolve([]) : myLibrary()), [!onTutorial]);
   useEffect(() => {
     const added = () => void reload();
@@ -48,7 +50,7 @@ export function LibraryRow({ kinds, exclude = [], onPick, onYoutube, onText, scr
   const fits = (type: string, name: string) => kinds.includes(type as Kind) && (type !== "json" || isScript(name) === scripts);
   const given = (tutorial ?? []).filter(a => fits(a.type, a.file));
   // your copy of a tutorial file shows once: in the tutorial's list
-  const items = (library ?? []).filter(a => fits(a.file_type, nameOf(a)) && !exclude.includes(a.asset_id)
+  const items = (library ?? []).filter(a => fits(a.file_type, nameOf(a)) && !exclude.includes(a.asset_id) && !(made && a.json_kind && a.json_kind !== made)
     && !(a.provider === "site" && given.some(g => g.file === a.link)));
   const { run, busy, notice } = useAction(async (id: number, type: string, title: string) => {
     const item = onTutorial && id < 0 ? given.find(g => g.id === -id) : undefined;

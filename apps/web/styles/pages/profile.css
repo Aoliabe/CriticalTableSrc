@@ -491,6 +491,8 @@
 .char-head h2 { margin-bottom: 4px; }
 .char-new { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0 16px; }
 .char-new input { flex: 1; min-width: 180px; }
+.char-new .char-portrait { width: 48px; height: 48px; font-size: 1.2em; }
+.char-new > p { flex-basis: 100%; margin: 0; }
 .char-new .select-dropdown, .char-card .select-dropdown { margin-left: 0; }
 .char-list { display: flex; flex-direction: column; gap: 12px; }
 .char-card {

@@ -53,9 +53,9 @@ export function SheetFiles({ characterId, files, openUrl, view, changed, adds = 
               ? <button type="button" className="link-button char-file-open" title={t("sheets.openSheet")} onClick={() => view(f)}>{f.title || t("files.file2", { id: f.id })}</button>
               : <a href={openUrl(f)} target="_blank" rel="noopener" title={t("common.openNewTab")}>{f.title || t("files.file2", { id: f.id })}</a>}
             <IconButton className="icon-button char-file-icon" icon={characterSheetsIcon} title={t("sheets.openSheet")} onClick={() => open(f)} />
-            <IconButton className="icon-button char-file-icon" icon={rotateLeftIcon} title={t("files.putAnotherFileNewer")} onClick={() => setDialog(f)} />
+            {!f.copy && <IconButton className="icon-button char-file-icon" icon={rotateLeftIcon} title={t("files.putAnotherFileNewer")} onClick={() => setDialog(f)} />}
             <ActionButton className="icon-button char-file-icon btn-compact" title={t("common.remove")} aria-label={t("common.remove")}
-                          confirm={{ question: t("files.removeFromSheetStays"), yes: t("common.remove") }}
+                          confirm={{ question: t(f.copy ? "files.removeCopy" : "files.removeFromSheetStays"), yes: t(f.copy ? "common.delete" : "common.remove") }}
                           act={async () => changed(await remove(f))}><img src={removeIcon} alt="" /></ActionButton>
           </li>
         ))}

@@ -107,6 +107,30 @@ export function createModerationService({ repo, visible, checkPassword, endLogin
       await repo.log(adminId, "restore", `asset ${r.assetId} (report ${r.id})`);
     },
 
+    /** The other items with the reported file, for the admin to decide on each. */
+    async copies(rawId: unknown) {
+      const r = await reportOf(rawId);
+      return { copies: await repo.copies({ id: r.assetId, provider: r.provider, link: r.link }) };
+    },
+    async copyFile(rawId: unknown, rawAsset: unknown): Promise<StoredFile> {
+      const id = idOf(rawAsset), it = (await this.copies(rawId)).copies.find(c => c.id === id);
+      if (!it) throw notFound("Asset not found");
+      return { owner: it.ownerId, provider: it.provider, link: it.link };
+    },
+    /** Takes down those of the list that were chosen; how many. */
+    async takeDownCopies(adminId: number, rawId: unknown, data: { ids?: unknown; note?: unknown }) {
+      const r = await reportOf(rawId), note = noteOf(data.note) || r.takedownReason || r.reason;
+      const ids = new Set(Array.isArray(data.ids) ? data.ids.map(idOf) : []);
+      const chosen = (await repo.copies({ id: r.assetId, provider: r.provider, link: r.link })).filter(c => ids.has(c.id) && !c.takenDown);
+      if (!chosen.length) throw invalid("Choose which to take down");
+      for (const c of chosen) {
+        await repo.takeDown(c.id, note);
+        await repo.handleAsset(c.id, "actioned", adminId);
+        await repo.log(adminId, "takedown", `asset ${c.id} of ${c.ownerEmail} (same file as report ${r.id})`, note);
+      }
+      return { taken: chosen.length };
+    },
+
     ban,
     async unban(adminId: number, rawEmail: unknown) {
       const email = emailOf(rawEmail);

@@ -1,7 +1,7 @@
 // libCache.ts — pictures from your library (character portraits) kept in this browser's IndexedDB,
 // so they show instantly and aren't fetched from Google Drive / OneDrive every time. Same store
 // the table uses for map and token images; entries are keyed "lib:<asset id>".
-import { readBestiary } from "@criticaltable/shared";
+import { monsterIn, readBestiary } from "@criticaltable/shared";
 import { getAsset, putAsset } from "./assetStore";
 import { t } from "../i18n/i18n";
 
@@ -32,9 +32,9 @@ export function libBlob(id: number): Promise<Blob> {
 
 /**
  * A library file's text, fresh from `url` (the server); when the server can't give it (a file kept only in its owner's browser,
- * no cloud linked), the copy in this browser. `part`: that monster's sheet, of a bestiary (what `url` gives by itself).
+ * no cloud linked), the copy in this browser. `part`, `partId`: that monster's sheet, of a bestiary (what `url` gives by itself).
  */
-export async function libText(id: number, url: string = libPreview(id), part?: string | null): Promise<string> {
+export async function libText(id: number, url: string = libPreview(id), part?: string | null, partId?: string | null): Promise<string> {
   try {
     const r = await fetch(url, { cache: "no-store", credentials: "include" });
     if (r.ok) return await r.text();
@@ -42,7 +42,7 @@ export async function libText(id: number, url: string = libPreview(id), part?: s
   const b = await getAsset(key(id)).catch(() => undefined);
   if (!b) throw new Error(t("sheets.couldNotOpen"));
   if (!part) return b.text();
-  const monster = readBestiary(await b.text())?.monsters.find(m => m.name.toLowerCase() === part.toLowerCase());
+  const monster = monsterIn(readBestiary(await b.text())?.monsters ?? [], part, partId);
   if (!monster) throw new Error(t("sheets.couldNotOpen"));
   return JSON.stringify(monster.sheet);
 }

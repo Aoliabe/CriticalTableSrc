@@ -19,6 +19,7 @@ JSON, in a file ending in `.json` or `.txt`, up to 8 MB.
   "system": "D&D 5e (SRD 5.1)",
   "monsters": [
     {
+      "id": "goblin",
       "name": "Goblin",
       "token": "https://example.com/goblin.png",
       "size": "Small",
@@ -41,6 +42,7 @@ Each monster:
 | Key | Required | What it is |
 |---|---|---|
 | `sheet` | yes | A whole [character sheet](character-sheet-json.md). A monster without one is left out. |
+| `id` | no | Its permanent id: small letters, numbers and dashes, up to 40. With one, the monster can be renamed and the tokens already placed still find it. The workshop gives one to each. |
 | `name` | no | Up to 60 characters; the sheet's name when there's none. Each name is used once: a second *Goblin* is read as *Goblin 2*. |
 | `token` | no | A link to its picture (`https://`). It must be public. |
 | `size` | no | One of the system's sizes by name (`"Large"`), or how many squares it takes across (`2`). |
@@ -56,10 +58,10 @@ The D&D files have type, subtype, size and challenge (`CR 1/4`).
 ## From a system file
 
 ```json
-"bestiary": "https://github.com/me/my-game/blob/main/bestiary.json"
+"bestiaries": ["https://github.com/me/my-game/blob/main/bestiary.json"]
 ```
 
-A public `https://` link. A GitHub page's link works as it is. In the workshop and at the table, it's in the system's **Tokens** tab.
+Public `https://` links, up to 5. A GitHub page's link works as it is. In the workshop and at the table, they're in the system's **Sheets** tab.
 
 ## In the workshop
 
@@ -70,11 +72,14 @@ A public `https://` link. A GitHub page's link works as it is. In the workshop a
 
 ## At the table
 
-Only those who run the table see the page. It opens the system's bestiary; **Change** picks another, from your library or by link.
+Only those who run the table see the page. It shows the monsters of all the table's bestiaries: the system's, and up to 5 more
+added in **System -> Sheets -> Bestiaries**, from your library or by link. A filter shows one file's only; a name that's in two files says which it's from.
 
 - Search by name and keywords: `goblinoid cr 1`.
 - The monsters in the scene come first, then those that share keywords with them.
 - Choose how many of each with − and +, then **Add**. **Hidden** adds them unseen by players.
-- **Reload** reads the file again after you change it.
+- **Reload** reads the files again after you change them.
+- **Keep a copy**, in Bestiaries, saves a linked file to your own cloud, so it can't disappear.
 
-Each token has its own HP. Its sheet is read from the bestiary: a monster renamed or removed there loses its sheet on the tokens already placed.
+Each token has its own HP. Its sheet is read from the bestiary: a monster removed there, or renamed when it has no `id`, loses its sheet on the
+tokens already placed. Taking a bestiary off the table, or removing its file from your library, doesn't.

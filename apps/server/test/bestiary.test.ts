@@ -73,15 +73,71 @@ describe("a table's bestiary from a library", () => {
     const gm = await user("gm"), t = await table(gm), ann = await member(gm, t, "player"), asset = await own(gm);
     for (const p of [gm, ann]) await p.enter(t);
     expect(await gm.ack("settings:set", { system: { bestiaryFile: { asset, title: "Mine" } } })).toEqual({ ok: true });
-    expect((await gm.http("GET", `/api/session-bestiary/${t}`)).body.monsters).toHaveLength(2);
-    expect((await ann.http("GET", `/api/session-bestiary/${t}`)).status).toBe(403);
+    expect((await gm.http("GET", `/api/session-bestiary/${t}?asset=${asset}`)).body.monsters).toHaveLength(2);
+    expect((await ann.http("GET", `/api/session-bestiary/${t}?asset=${asset}`)).status).toBe(403);
     const id = await character(ann);
     expect((await ann.http("POST", `/api/characters/${id}/files`, { asset, session: t, part: "Orc" })).status).toBe(400);
   });
   it("can't be someone else's private file", async () => {
     const gm = await user("gm"), t = await table(gm), bob = await user("bob"), asset = await own(bob);
     await gm.enter(t);
-    await gm.ack("settings:set", { system: { bestiaryFile: { asset, title: "His" } } });
-    expect((await gm.http("GET", `/api/session-bestiary/${t}`)).status).toBe(404);
+    await gm.ack("settings:set", { system: { ownBestiaries: [{ link: WEB }, { asset, title: "His" }] } });
+    expect((await gm.http("GET", `/api/session-bestiary/${t}?asset=${asset}`)).status).toBe(404);
+  });
+});
+
+describe("our own bestiaries, and monsters' ids", () => {
+  const OURS = "https://raw.githubusercontent.com/Aoliabe/CriticalTableSrc/main/docs/examples/dnd5e-2024-bestiary.json";
+  it("are read from this server, not from GitHub", async () => {
+    const p = await user(), r = await p.http("GET", `/api/bestiary?link=${encodeURIComponent(OURS)}`);
+    expect(r.body.monsters.length).toBeGreaterThan(300);
+    expect(r.body.monsters[0]).toMatchObject({ id: "aboleth", name: "Aboleth" });
+    expect(asked).toBe(0);
+  });
+  it("a renamed monster is still found by its id, one without an id by its name", async () => {
+    const p = await user(), link = `${WEB}?${unique("i")}`;
+    const text = (name: string) => JSON.stringify({ ...JSON.parse(file([name])), monsters: [{ ...JSON.parse(file([name])).monsters[0], id: "goblin" }] });
+    served = text("Goblin");
+    const asset = (await p.http("POST", "/api/media/add", { provider: "link", link, file_type: "json", share_rule: "private", title: "B", file_extension: "json" })).body.asset_id;
+    const c = await character(p), old = await character(p);
+    await p.http("POST", `/api/characters/${c}/files`, { asset, part: "Goblin", partId: "goblin" });
+    await p.http("POST", `/api/characters/${old}/files`, { asset, part: "Goblin" });
+    served = text("Goblin Warrior");
+    await p.http("GET", `/api/bestiary?link=${encodeURIComponent(link)}&fresh=1`);
+    expect((await p.http("GET", `/api/characters/${c}/files/${asset}`)).body).toMatchObject({ title: "Goblin Warrior" });
+    expect((await p.http("GET", `/api/characters/${old}/files/${asset}`)).status).not.toBe(200);
+  });
+  it("Reload has a pace", async () => {
+    const p = await user(), codes: number[] = [];
+    for (let i = 0; i < 12; i++) codes.push((await p.http("GET", `/api/bestiary?link=${encodeURIComponent(WEB)}&fresh=1`)).status);
+    expect(codes[0]).toBe(200);
+    expect(codes.at(-1)).toBe(429);
+  });
+});
+
+describe("how much an account may keep", () => {
+  it("refuses more once its sheets are full, but lets fields be emptied", async () => {
+    const p = await user(), asset = await libraryItem(p, "json", "S"), id = (await p.http("POST", "/api/characters", { name: "Big" })).body.character.id;
+    await p.http("POST", `/api/characters/${id}/files`, { asset });
+    const save = (values: object) => p.http("PATCH", `/api/characters/${id}/values/${asset}`, { values });
+    expect((await save({ a: "1" })).status).toBe(200);
+    const other = await libraryItem(p, "json", "Full");
+    await p.http("POST", `/api/characters/${id}/files`, { asset: other });
+    await query("INSERT INTO character_sheet_shadows (character_id, asset_id, sheet, made_by) VALUES (?, ?, REPEAT('x', 14000000), 'x')", [id, other]);
+    await query("INSERT INTO character_sheet_shadows (character_id, asset_id, sheet, made_by) VALUES (?, ?, REPEAT('x', 14000000), 'x')", [id, asset]);
+    const q = await user();                                   // counted anew: another account isn't touched
+    expect((await q.http("POST", "/api/characters", { name: "Other" })).status).toBe(200);
+    vi.setSystemTime(Date.now() + 120_000);
+    const full = await save({ b: "2" });
+    vi.useRealTimers();
+    expect(full.status).toBe(400);
+    expect(full.body.error).toMatch(/up to 25 MB/);
+    expect((await save({ a: null })).status).toBe(200);
+  });
+  it("up to 100 tables; those there already stay", async () => {
+    const p = await user();
+    await query(`INSERT INTO sessions (session_id, name, user_id) VALUES ${Array.from({ length: 100 }, () => `(UUID(), 'T', ${p.id})`).join(",")}`);
+    expect((await p.attempt("session:create", { name: "One more" })).error).toMatch(/up to 100 tables/);
+    expect((await query("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?", [p.id]))[0].n).toBe(100);
   });
 });

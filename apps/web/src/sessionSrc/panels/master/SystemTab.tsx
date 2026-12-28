@@ -1,11 +1,12 @@
 // SystemTab.tsx — the table's own rules (and the files they're kept in, SystemFiles.tsx), as far as its rolls and distances go, and what its tokens track. No game is named: the master sets them.
-// One part at a time: basics (files, sheets, map, turns), rolls (dice, attacks and saves, criticals), damage, health, effects, lists, kinds, actions, resources, tokens.
+// One part at a time: basics (files, map, turns), sheets (converters, model sheets, bestiaries), rolls (dice, attacks and saves, criticals), damage, health, effects, lists, kinds, actions, resources, tokens.
 // The parts (systemParts.tsx and the sections) edit the table's rules through tableSystem.ts; the system workshop shows them on a draft.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ResourceEditor } from "../drawer/ResourceEditor";
 import { ActionsSection, KindsSection, ListsSection } from "./ActionsSection";
 import { TurnsSection } from "./TurnsSection";
 import { EffectsSection } from "./EffectsSection";
+import { Bestiaries } from "./Bestiaries";
 import { CellDistance } from "./GridTab";
 import { ModelSheet } from "./ModelSheet";
 import { SheetStandard } from "./SheetStandard";
@@ -13,14 +14,16 @@ import { SystemFiles } from "./SystemFiles";
 import { DamagePart, HealthPart, MeasuresSection, RollsPart } from "./systemParts";
 import { SystemProvider } from "./systemSource";
 import { useTableSystem } from "./tableSystem";
+import { table } from "../../store/tableStore";
+import { useTable } from "../../store/useTable";
 import { TokensSection } from "./TokensSection";
 import { t } from "../../../i18n/i18n";
 
 /** The System tab's parts, one shown at a time; each person's last one is remembered in their browser. */
-const SYSTEM_PARTS = ["basics", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "tokens"] as const;
+const SYSTEM_PARTS = ["basics", "sheets", "rolls", "damage", "health", "effects", "lists", "kinds", "actions", "resources", "tokens"] as const;
 type SystemPart = (typeof SYSTEM_PARTS)[number];
 const PART_NAMES: Record<SystemPart, string> = {
-  basics: "gm.sysBasics", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", tokens: "gm.tokens",
+  basics: "gm.sysBasics", sheets: "sheetStd.title", rolls: "common.rolls", damage: "gm.damageSection", health: "gm.sysHealth", effects: "gm.effects", lists: "gm.actions.lists", kinds: "gm.actions.kinds", actions: "gm.actions", resources: "common.resources", tokens: "gm.tokens",
 };
 const PART_KEY = "ct-system-part";
 function lastPart(): SystemPart {
@@ -43,6 +46,8 @@ const LightSystem = () => (
 function Parts() {
   const [part, setPart] = useState<SystemPart>(lastPart);
   const choose = (id: SystemPart) => { setPart(id); try { localStorage.setItem(PART_KEY, id); } catch { /* private mode etc. */ } };
+  const asked = useTable(s => s.systemAsked);
+  useEffect(() => { if (asked) { choose(asked as SystemPart); table.setState({ systemAsked: null }); } }, [asked]);
   const pane = (id: SystemPart) => ({ className: "system", role: "tabpanel", id: `system-${id}-pane`, hidden: part !== id });
   return (<>
     <nav className="system-tabs" role="tablist" aria-label={t("gm.system")}>
@@ -53,9 +58,12 @@ function Parts() {
     </nav>
     <div {...pane("basics")}>
       <SystemFiles />
-      <SheetStandard model={sample => <ModelSheet sample={sample} />} />
       <MeasuresSection more={<CellDistance row />} />
       <TurnsSection />
+    </div>
+    <div {...pane("sheets")}>
+      <SheetStandard model={sample => <ModelSheet sample={sample} />} />
+      <Bestiaries />
     </div>
     <div {...pane("rolls")}><RollsPart /></div>
     <div {...pane("damage")}><DamagePart /></div>

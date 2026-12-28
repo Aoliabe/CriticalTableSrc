@@ -1,9 +1,10 @@
 // files.ts — where the workshop's sheets live: the maker's Google Drive or OneDrive (through their library), a file on the
 // computer, or the shelf (sheets others made public, cloned into your own cloud). Saved sheets are marked "sheet" in the library,
 // so the shelf can list them once they're public.
-import { gameLists, readSystemFile, withGame, type ActionRules } from "@criticaltable/shared";
+import type { ActionRules } from "@criticaltable/shared";
 import { api } from "../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../shared/cloudSave";
+import { readGame } from "../shared/game";
 import { libText } from "../shared/libCache";
 import { isScript, myLibrary, nameOf, type LibItem } from "../shared/library";
 import { cleanSheet, parseSheetJson, type JsonSheet } from "../shared/sheet/json";
@@ -59,15 +60,10 @@ export function downloadSheet(d: Draft) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The JSON files of your library that may be sheets (not converter scripts). */
 /** The action kinds and lists of a system in your library, for the sheet's sections and columns; throws when it isn't a system. */
-export async function readLibraryRules(assetId: number, title = ""): Promise<ActionRules> {
-  const file = readSystemFile(await libText(assetId), title);
-  if (!file) throw new Error(t("systems.notSystemFile"));
-  // with the game's own lists (resources, damage types…), for columns that choose from them
-  return withGame(file.actions ?? { lists: [], kinds: [], library: [] }, gameLists(file.targets, file.resources, file.effects));
-}
+export const readLibraryRules = async (assetId: number, title = ""): Promise<ActionRules> => (await readGame(assetId, title)).rules;
 
+/** The JSON files of your library that may be sheets (not converter scripts). */
 export const myJsonFiles = async () => (await myLibrary()).filter(a => a.file_type === "json" && !isScript(nameOf(a)));
 
 /** A library file's sheet; throws what to tell people when it isn't one. */

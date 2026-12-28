@@ -1,14 +1,16 @@
 // CharactersPanel.tsx — your characters live with you and go to any table (Level 1): a name, a picture and sheet files.
 // The tab shows them all (and deletes several at once: Select); a character's own page is profile.html#characters/12.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { LIMITS, type Character } from "@criticaltable/shared";
+import { LIMITS, type Character, type CharacterSystem } from "@criticaltable/shared";
 import { tn, useT } from "../../i18n/i18n";
 import { api } from "../../shared/api";
 import { ActionButton } from "../../ui/ActionButton";
 import { useHash } from "../../ui/useHash";
 import { useLoad } from "../../ui/useLoad";
+import { toast } from "../../shared/notice";
+import { SystemSelect, addSheet, useGame } from "./CharacterGame";
 import { CharacterPage } from "./CharacterPage";
-import { Portrait } from "../../ui/files/Portrait";
+import { ChangeablePortrait, Portrait, portraitPatch, type Pictured } from "../../ui/files/Portrait";
 
 const go = (id: number | null) => { location.hash = id ? `characters/${id}` : "characters"; };
 
@@ -18,9 +20,11 @@ export function CharactersPanel() {
   const open = Number(/^characters\/(\d+)$/.exec(useHash())?.[1]);
   const c = data?.find(x => x.id === open), one = !!c;
   // back from a character, the list is where it was (the page scrolls inside <body>)
+  const [fresh, setFresh] = useState<number | null>(null);                     // just made: its sheet opens to be written, once
   const at = useRef(0), wasOne = useRef(false);
   useLayoutEffect(() => {
     if (one !== wasOne.current) document.body.scrollTop = one ? 0 : at.current;
+    if (wasOne.current && !one) setFresh(null);
     wasOne.current = one;
   }, [one]);
   const [picked, setPicked] = useState<ReadonlySet<number> | null>(null);      // selecting: those ticked
@@ -29,7 +33,7 @@ export function CharactersPanel() {
 
   if (c) return (
     <Panel>
-      <CharacterPage key={c.id} character={c} onBack={() => go(null)}
+      <CharacterPage key={c.id} character={c} fresh={fresh === c.id} onBack={() => go(null)}
                      changed={n => setData(list => list!.map(x => (x.id === n.id ? n : x)))}
                      removed={() => { setData(list => list!.filter(x => x.id !== c.id)); go(null); }} />
     </Panel>
@@ -40,8 +44,8 @@ export function CharactersPanel() {
       <div className="char-head">
         <h2>{t("characters.mine")}</h2>
       </div>
-      {/* straight to its page, to add a picture and a sheet */}
-      <NewCharacter created={n => { setData(list => [...list!, n]); go(n.id); }} />
+      {/* straight to its page, its sheet open */}
+      <NewCharacter created={n => { setFresh(n.id); setData(list => [...list!, n]); go(n.id); }} />
       {!!own.length && <Selecting characters={own} picked={picked} pick={setPicked} removed={id => setData(list => list!.filter(x => x.id !== id))} />}
       <div className="char-grid">
         {!own.length && <p className="empty-tab-msg">{t("characters.none")}</p>}
@@ -63,15 +67,27 @@ const Panel = ({ children }: { children?: ReactNode }) => <div id="charactersPan
 function NewCharacter({ created }: { created: (c: Character) => void }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null), button = useRef<HTMLDivElement>(null);
+  const [picture, setPicture] = useState<Omit<Pictured, "name">>({ portrait: null });
+  const [system, setSystem] = useState<CharacterSystem | null>(null), { data: game, error } = useGame(system);
+  const [name, setName] = useState("");
   return (
     <div className="char-new" ref={button}>
-      <input ref={input} className="session-input-text" placeholder={t("characters.newName")} maxLength={LIMITS.characterName}
+      <ChangeablePortrait character={{ name: name.trim() || "?", ...picture }} className="char-portrait" onSave={async choice => setPicture(p => ({ ...p, ...portraitPatch(choice) }))} />
+      <input ref={input} className="session-input-text" onChange={e => setName(e.target.value)} placeholder={t("characters.newName")} maxLength={LIMITS.characterName}
              onKeyDown={e => { if (e.key === "Enter") button.current!.querySelector("button")!.click(); }} />
-      <ActionButton className="gold-button" act={async () => {
-        const name = input.current!.value;
+      <SystemSelect value={system} pick={setSystem} />
+      <ActionButton className="gold-button" disabled={!!system && !game} act={async () => {
         if (!name.trim()) return { kind: "info", text: t("characters.giveName") };
-        created((await api.post<{ character: Character }>("/api/characters", { name })).character);
+        type Answer = { character: Character };
+        let made = (await api.post<Answer>("/api/characters", { name, portrait: picture.portrait, system })).character;
+        try {                                                      // it's made: what fails now can be done on its page
+          if (picture.portrait && picture.portraitCrop) made = (await api.patch<Answer>(`/api/characters/${made.id}`, { portraitCrop: picture.portraitCrop })).character;
+          if (system && game?.sheet) made = await addSheet(made.id, system, game.sheet);
+        } catch (err) { toast((err as Error).message, "err"); }
+        created(made);
       }}>{t("common.create")}</ActionButton>
+      {system && error && <p className="error-msg" role="alert">{error.message}</p>}
+      {system && game && !game.sheet && <p className="drawer-hint">{t("characters.noModel")}</p>}
     </div>
   );
 }

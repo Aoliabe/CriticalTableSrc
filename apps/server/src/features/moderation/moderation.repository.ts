@@ -15,6 +15,9 @@ export type Report = {
 /** The asset as it is now, to copy into a report. */
 export type Reported = { id: number; ownerId: number; ownerName: string; ownerEmail: string; title: string | null; link: string; provider: string; type: string };
 export type NewReport = { asset: Reported; reporterId: number; reason: string; details: string };
+/** Another library item with the same file: `how` it came to be. */
+export type Copy = { id: number; how: "copy" | "original" | "link"; title: string | null; type: string; provider: string; link: string;
+  ownerId: number; ownerName: string; ownerEmail: string; shareRule: string; createdAt: Date; takenDown: boolean };
 export type Ban = { email: string; reason: string; createdAt: Date; bannedBy: string | null };
 export type Action = { at: Date; admin: string | null; action: string; target: string; note: string };
 
@@ -84,6 +87,27 @@ export const createModerationRepository = (db: Db) => ({
   },
   async restore(assetId: number) {
     await db.run("UPDATE user_assets SET taken_down_at = NULL, takedown_reason = NULL WHERE asset_id = ?", [assetId]);
+  },
+
+  /** The other items with that file: copies made from it and from those, what it was copied from, and those behind the same link. */
+  async copies(from: { id: number | null; provider: string; link: string }, limit = 500): Promise<Copy[]> {
+    const found = new Map<number, Copy>(), columns = `a.asset_id AS id, a.title, a.file_type AS type, a.provider, a.link, a.share_rule AS shareRule, a.created_at AS createdAt,
+      a.taken_down_at IS NOT NULL AS takenDown, a.cloned_from AS clonedFrom, u.user_id AS ownerId, u.display_name AS ownerName, u.email AS ownerEmail`;
+    const table = "user_assets a JOIN users u ON u.user_id = a.user_id";
+    const add = (rows: any[], how: (r: any) => Copy["how"]) => rows.flatMap(({ clonedFrom, ...r }) => {
+      if (r.id === from.id || found.has(r.id) || found.size >= limit) return [];
+      found.set(r.id, { ...r, takenDown: !!r.takenDown, how: how({ clonedFrom, ...r }) });
+      return [r.id as number];
+    });
+    let next = from.id ? [from.id] : [];
+    if (from.provider === "link") next.push(...add(await db.rows(`SELECT ${columns} FROM ${table} WHERE a.provider = 'link' AND a.link = ? LIMIT ?`, [from.link, limit + 1]), () => "link"));
+    while (next.length && found.size < limit) {
+      const rows = await db.rows(`SELECT ${columns} FROM ${table} WHERE a.cloned_from IN (?) OR a.asset_id IN (SELECT c.cloned_from FROM user_assets c WHERE c.asset_id IN (?)) LIMIT ?`,
+        [next, next, limit + next.length]);
+      const of = new Set(next);
+      next = add(rows, r => (of.has(r.clonedFrom) ? "copy" : "original"));
+    }
+    return [...found.values()].sort((a, b) => a.id - b.id);
   },
 
   // ---------------------------------------------------------------- bans

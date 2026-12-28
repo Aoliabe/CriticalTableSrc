@@ -14,6 +14,17 @@ export async function listSessions(page: number): Promise<ListPage<SessionSummar
   return { rows: sessions, totalPages };
 }
 
+/** Every table you're in (invites not answered yet aside). */
+export async function myTables(): Promise<SessionSummary[]> {
+  const all: SessionSummary[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { rows, totalPages } = await listSessions(page);
+    all.push(...rows);
+    if (page >= totalPages) break;
+  }
+  return all.filter(s => s.is_member);
+}
+
 export const createSession = (name: string, mode: TableMode) =>
   request(socket, "session:create", { name, mode, lang: getLang() }, "session:create:success", "session:create:error");
 

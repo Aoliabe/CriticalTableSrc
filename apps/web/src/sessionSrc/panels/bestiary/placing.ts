@@ -1,6 +1,6 @@
-// placing.ts — monsters of a bestiary onto the table: each one a token, with a character of its own whose sheet is that monster's
+// placing.ts — monsters of the bestiaries onto the table: each one a token, with a character of its own whose sheet is that monster's
 // (the bestiary's file plus its name: there's no file for each).
-import { BESTIARY, DEFAULT_CROP, LIMITS, forKind, sizeNamed, type Bestiary, type Character, type Grid, type Monster, type Point, type System } from "@criticaltable/shared";
+import { BESTIARY, DEFAULT_CROP, LIMITS, bestiaryKey, forKind, sizeNamed, type Bestiary, type BestiarySource, type Character, type Grid, type Monster, type Point, type System } from "@criticaltable/shared";
 import { api } from "../../../shared/api";
 import { isPictureLink, keep, linkedBestiary, ownBestiary } from "../../../shared/bestiaryFile";
 import { libFile } from "../../../shared/libCache";
@@ -14,27 +14,45 @@ import { readJsonSheet, valuesOn } from "../sheets/sheetValues";
 import { aChicken } from "../tokens/NewToken";
 import { myCharacters } from "../tokens/myCharacters";
 
-export type Chosen = { monster: Monster; n: number };
-type Where = Pick<System, "bestiary" | "bestiaryFile">;
+/** A bestiary of the table, as it was read. */
+export type Opened = { from: BestiarySource; file: Bestiary };
+/** A monster among those of all the table's bestiaries; `key`: its own there. */
+export type Found = Monster & { key: string; at: Opened };
+export type Chosen = { monster: Found; n: number };
 
-/** The table's bestiary: a master's file, or the one its system links to. Null: it has none. */
-export function openBestiary({ bestiary, bestiaryFile: file }: Where, fresh = false): Promise<Bestiary> | null {
+/** One of the table's bestiaries: behind a link, or a master's file. */
+export function openBestiary(from: BestiarySource, fresh = false): Promise<Bestiary> {
+  if ("link" in from) return linkedBestiary(from.link, fresh);
   const { sessionId } = table.getState();
-  if (file) return keep(`${sessionId} ${file.asset}`, () => api.get<Bestiary>(`/api/session-bestiary/${encodeURIComponent(sessionId)}${fresh ? "?fresh=1" : ""}`)
-    .catch(err => ownBestiary(file.asset, file.title).catch(() => { throw err; })), fresh);      // kept only in its owner's browser: here, if it's theirs
-  return bestiary ? linkedBestiary(bestiary, fresh) : null;
+  return keep(`${sessionId} ${from.asset}`, () => api.get<Bestiary>(`/api/session-bestiary/${encodeURIComponent(sessionId)}?asset=${from.asset}${fresh ? "&fresh=1" : ""}`)
+    .catch(err => ownBestiary(from.asset, from.title).catch(() => { throw err; })), fresh);      // kept only in its owner's browser: here, if it's theirs
+}
+
+/** The monsters of them all, each with a key of its own (a name is there once in a file, maybe in several files). */
+export const monstersOf = (opened: Opened[]): Found[] =>
+  opened.flatMap(at => at.file.monsters.map(m => ({ ...m, key: `${bestiaryKey(at.from)} ${m.name}`, at })));
+/** The names more than one of them has. */
+export function repeated(monsters: Pick<Monster, "name">[]): Set<string> {
+  const once = new Set<string>(), again = new Set<string>();
+  for (const { name } of monsters) { const n = name.toLowerCase(); if (once.has(n)) again.add(n); once.add(n); }
+  return again;
 }
 
 /** "Goblin 3" → "goblin": what a token placed from the bestiary is, by its name. */
 export const baseName = (name: string) => name.trim().replace(/\s+\d+$/, "").toLowerCase();
 
-/** The monsters on the map: by the sheet a token brought (when it's yours to know), else by its name. */
-export function monstersHere(monsters: Monster[], tokens: { name: string; character?: number | null }[], characters: Character[]): Set<string> {
-  const names = new Map(monsters.map(m => [m.name.toLowerCase(), m.name])), part = new Map(characters.map(c => [c.id, c.files.find(f => f.part)?.part]));
+/** The monsters on the map, by key: by the sheet a token brought (when it's yours to know), else by its name; one several files have is there in each. */
+export function monstersHere(monsters: (Pick<Monster, "id" | "name"> & { key: string })[], tokens: { name: string; character?: number | null }[], characters: Character[]): Set<string> {
+  const by = (of: (m: Pick<Monster, "id" | "name">) => string | undefined) => {
+    const all = new Map<string, string[]>();
+    for (const m of monsters) { const k = of(m); if (k) all.set(k, [...(all.get(k) ?? []), m.key]); }
+    return all;
+  };
+  const names = by(m => m.name.toLowerCase()), ids = by(m => m.id);
+  const files = new Map(characters.map(c => [c.id, c.files.find(f => f.part)]));
   return new Set(tokens.flatMap(t => {
-    const from = t.character ? part.get(t.character) : undefined;
-    const name = names.get((from ?? t.name).trim().toLowerCase()) ?? names.get(baseName(t.name));
-    return name ? [name] : [];
+    const from = t.character ? files.get(t.character) : undefined;
+    return (from?.partId ? ids.get(from.partId) : undefined) ?? names.get((from?.part ?? t.name).trim().toLowerCase()) ?? names.get(baseName(t.name)) ?? [];
   }));
 }
 
@@ -97,15 +115,16 @@ function pictureOf(m: Monster): Promise<{ file: File; lib: number } | null> {
 }
 
 /** The library item its sheets come from. */
-async function assetOf({ bestiary, bestiaryFile }: Where, name: string): Promise<number> {
-  if (bestiaryFile) return bestiaryFile.asset;
-  return addToLibrary({ provider: "link", link: bestiary!, file_type: "json", title: name || titleOfLink(bestiary!), file_extension: getFileExtension(bestiary!) ?? "json", json_kind: "bestiary" });
+async function assetOf({ from, file }: Opened): Promise<number> {
+  if (!("link" in from)) return from.asset;
+  return addToLibrary({ provider: "link", link: from.link, file_type: "json", title: file.name || titleOfLink(from.link), file_extension: getFileExtension(from.link) ?? "json", json_kind: "bestiary" });
 }
 
 /** Puts them on the table, the big ones first; `placed` hears of each. Returns those whose picture couldn't be had. */
-export async function placeMonsters(picks: Chosen[], bestiary: Bestiary, hidden: boolean, placed: (m: Monster) => void): Promise<string[]> {
+export async function placeMonsters(picks: Chosen[], hidden: boolean, placed: (m: Found) => void): Promise<string[]> {
   const { system, grid, sessionId, tokens } = table.getState(), there = Object.values(tokens).map(t => t.name);
-  const asset = await assetOf(system, bestiary.name), missing: string[] = [];
+  const assets = new Map<Opened, number>(), missing: string[] = [];
+  for (const { monster: { at } } of picks) if (!assets.has(at)) assets.set(at, await assetOf(at));
   const all = picks.map(p => ({ ...p, size: sizeOf(p.monster, system.actions) })).sort((a, b) => b.size.size - a.size.size)
     .flatMap(p => namesFor(p.monster.name, p.n, there).map(name => ({ name, monster: p.monster, size: p.size })));
   const spots = freeSpots(grid, all.map(x => x.size.size), placeAt(1), Object.values(tokens));
@@ -120,7 +139,7 @@ export async function placeMonsters(picks: Chosen[], bestiary: Bestiary, hidden:
       }
       const { character } = await api.post<{ character: Character }>("/api/characters", { name, portrait: picture?.lib ?? null, forToken: true });
       try {
-        await api.post(`/api/characters/${character.id}/files`, { asset, session: sessionId, part: monster.name.slice(0, BESTIARY.name) });
+        await api.post(`/api/characters/${character.id}/files`, { asset: assets.get(monster.at), session: sessionId, part: monster.name.slice(0, BESTIARY.name), partId: monster.id });
         const spot = spots[i]!;
         await addToken(file, picture?.lib, { name, ...size, notes: "", res: said.get(monster)!, character: character.id, crop: DEFAULT_CROP, ownBorder: true,
           x: spot.x, y: spot.y, kind: "monster", ...(hidden ? { hidden } : {}) });

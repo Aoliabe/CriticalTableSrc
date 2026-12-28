@@ -17,7 +17,7 @@ export const createTutorialRepository = (db: Db) => ({
   /** The site's files in that account's library (the tutorial library). */
   async siteFiles(userId: number): Promise<{ id: number; title: string; type: string; file: string }[]> {
     return (await db.rows(`SELECT asset_id, title, file_type, link FROM user_assets
-      WHERE user_id = ? AND provider = 'site' AND taken_down_at IS NULL ORDER BY title`, [userId]))
+      WHERE user_id = ? AND provider = 'site' AND taken_down_at IS NULL AND hidden_at IS NULL ORDER BY title`, [userId]))
       .map(r => ({ id: r.asset_id, title: r.title || r.link, type: r.file_type, file: r.link }));
   },
 
@@ -58,7 +58,7 @@ export const createTutorialRepository = (db: Db) => ({
       `INSERT INTO user_characters (user_id, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet)
        SELECT ?, name, portrait_asset, portrait_scale, portrait_x, portrait_y, public_sheet FROM user_characters WHERE character_id = ?`, [ownerId, id]);
     if (!affectedRows) return null;
-    await db.run("INSERT INTO character_files (character_id, asset_id) SELECT ?, asset_id FROM character_files WHERE character_id = ?", [insertId, id]);
+    await db.run("INSERT INTO character_files (character_id, asset_id, part, part_id) SELECT ?, asset_id, part, part_id FROM character_files WHERE character_id = ?", [insertId, id]);
     await db.run("INSERT INTO character_sheet_values (character_id, asset_id, field_values) SELECT ?, asset_id, field_values FROM character_sheet_values WHERE character_id = ?", [insertId, id]);
     return insertId;
   },

@@ -11,4 +11,17 @@ export function createPace(burst: number, ms: number) {
     recent.push(now);
   };
 }
+
+/** The same for each of many (by account, from any page). Those who did nothing for a while are forgotten. */
+export function createPaces(burst: number, ms: number) {
+  const paces = new Map<string | number, { pace: Pace; at: number }>();
+  return (who: string | number) => {
+    const now = Date.now();
+    if (paces.size > 500) for (const [k, v] of paces) if (now - v.at > ms) paces.delete(k);
+    const own = paces.get(who) ?? { pace: createPace(burst, ms), at: now };
+    own.at = now;
+    paces.set(who, own);
+    own.pace();
+  };
+}
 export type Pace = ReturnType<typeof createPace>;

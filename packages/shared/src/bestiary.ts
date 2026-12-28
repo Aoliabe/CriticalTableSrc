@@ -5,10 +5,12 @@ import { LIMITS } from "./limits";
 
 export const BESTIARY_FORMAT = "criticaltable-bestiary";
 /** `bytes`: of the file, about four times the biggest there is. */
-export const BESTIARY = { bytes: 8 * 1024 * 1024, monsters: 2000, name: LIMITS.characterName, keywords: 20, keyword: 40, size: 30 } as const;
+export const BESTIARY = { bytes: 8 * 1024 * 1024, monsters: 2000, name: LIMITS.characterName, keywords: 20, keyword: 40, size: 30, id: 40 } as const;
 
 export type Monster = {
-  /** each name once in a file: a token says which monster it is by it */
+  /** its permanent name in the file (small letters, numbers and dashes): a token finds its monster by it, whatever it's called later */
+  id?: string;
+  /** each name once in a file: a monster with no id is found by it */
   name: string;
   /** its picture, on the web */
   token?: string;
@@ -40,9 +42,34 @@ function cleanSize(raw: unknown): string | number | undefined {
   return line(raw, BESTIARY.size) || undefined;
 }
 
-/** The monsters with a sheet, within limits. One whose name is taken gets a number after it ("Goblin 2"). */
+/** A monster's id as it's kept; undefined when it isn't one. */
+export const cleanMonsterId = (raw: unknown): string | undefined =>
+  typeof raw === "string" && raw.length <= BESTIARY.id && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(raw) ? raw : undefined;
+/** An id made from a name, that none of `taken` is. */
+export function newMonsterId(name: string, taken: ReadonlySet<string>): string {
+  const base = plain(name).replace(/[^a-z0-9]+/g, "-").slice(0, BESTIARY.id - 5).replace(/^-+|-+$/g, "") || "monster";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+/** The monster with that id; or, none having it, the one of that name. */
+export const monsterIn = <M extends Pick<Monster, "id" | "name">>(monsters: M[], name: string, id?: string | null): M | undefined =>
+  (id ? monsters.find(m => m.id === id) : undefined) ?? monsters.find(m => m.name.toLowerCase() === name.toLowerCase());
+
+/** Those with no id get one. */
+export function withIds(monsters: readonly Monster[]): Monster[] {
+  const taken = new Set(monsters.flatMap(m => m.id ?? []));
+  return monsters.map(m => {
+    if (m.id) return m;
+    const id = newMonsterId(m.name, taken);
+    taken.add(id);
+    return { id, ...m };
+  });
+}
+
+/** The monsters with a sheet, within limits. An id that's taken is dropped. One whose name is taken gets a number after it ("Goblin 2"). */
 export function cleanMonsters(raw: unknown): Monster[] {
-  const out: Monster[] = [], taken = new Set<string>();
+  const out: Monster[] = [], taken = new Set<string>(), ids = new Set<string>();
   for (const m of Array.isArray(raw) ? raw : []) {
     if (out.length >= BESTIARY.monsters) break;
     const sheet = m?.sheet;
@@ -52,8 +79,9 @@ export function cleanMonsters(raw: unknown): Monster[] {
     let name = said;
     for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${said.slice(0, BESTIARY.name - 1 - String(n).length)} ${n}`;
     taken.add(name.toLowerCase());
-    const token = cleanFileLink(m.token), size = cleanSize(m.size);
-    out.push({ name, ...(token ? { token } : {}), ...(size !== undefined ? { size } : {}), keywords: cleanKeywords(m.keywords), sheet });
+    const token = cleanFileLink(m.token), size = cleanSize(m.size), ownId = cleanMonsterId(m.id), id = ownId && !ids.has(ownId) ? ownId : undefined;
+    if (id) ids.add(id);
+    out.push({ ...(id ? { id } : {}), name, ...(token ? { token } : {}), ...(size !== undefined ? { size } : {}), keywords: cleanKeywords(m.keywords), sheet });
   }
   return out;
 }
@@ -86,17 +114,17 @@ export function findMonsters<M extends Pick<Monster, "name" | "keywords">>(monst
 
 /**
  * The most likely ones first: those chosen now, those already in the scene, those that share keywords with either (one few monsters
- * have says more than one many have), then the rest by name. `chosen` and `here` hold names.
+ * have says more than one many have), then the rest by name. `chosen` and `here` hold keys (names, where they have none).
  */
-export function orderMonsters<M extends Pick<Monster, "name" | "keywords">>(monsters: M[], chosen: ReadonlySet<string>, here: ReadonlySet<string>): M[] {
-  const keys = (m: M) => m.keywords.map(plain), count = new Map<string, number>(), near = new Set<string>();
+export function orderMonsters<M extends Pick<Monster, "name" | "keywords"> & { key?: string }>(monsters: M[], chosen: ReadonlySet<string>, here: ReadonlySet<string>): M[] {
+  const id = (m: M) => m.key ?? m.name, keys = (m: M) => m.keywords.map(plain), count = new Map<string, number>(), near = new Set<string>();
   for (const m of monsters) {
     for (const k of keys(m)) count.set(k, (count.get(k) ?? 0) + 1);
-    if (chosen.has(m.name) || here.has(m.name)) for (const k of keys(m)) near.add(k);
+    if (chosen.has(id(m)) || here.has(id(m))) for (const k of keys(m)) near.add(k);
   }
   const worth = (m: M) => keys(m).reduce((sum, k) => sum + (near.has(k) ? Math.log(monsters.length / count.get(k)!) : 0), 0);
   return monsters
-    .map(m => ({ m, first: chosen.has(m.name) ? 2 : here.has(m.name) ? 1 : 0, worth: near.size ? worth(m) : 0 }))
+    .map(m => ({ m, first: chosen.has(id(m)) ? 2 : here.has(id(m)) ? 1 : 0, worth: near.size ? worth(m) : 0 }))
     .sort((a, b) => b.first - a.first || (a.first ? 0 : b.worth - a.worth) || a.m.name.localeCompare(b.m.name))
     .map(x => x.m);
 }
