@@ -92,6 +92,29 @@ backup". Keep C:\CriticalTable* and the MySQLCT data for a couple of weeks, in c
 `Set-Service cloudflared -StartupType Automatic; Start-Service cloudflared; pm2 start ct`. Changes made on the server
 in between stay there.
 
+**7. An encrypted copy away from home**, in a OneDrive. The HDD protects against a dying SSD, not theft or fire.
+Connect with the tunnel, so the Microsoft sign-in opens in the Windows browser:
+
+    (Windows)  ssh -L 53682:localhost:53682 ctserver@192.168.0.50
+    (server)   sudo bash 5-offsite.sh
+
+It shows a key **once**: save it in a password manager and on paper. The server doesn't keep it, so whoever takes the
+machine or gets into the OneDrive can't read the copies, and **without it neither can you**. Then it sends a first copy,
+brings it back and opens it. From then on every night's production backup goes there with the two .env files, and 30 days
+stay. It retries four times if the internet is down, and `update.sh prod` warns when no copy has gone for two days.
+
+The server can also delete files in that OneDrive, so now and then keep one copy somewhere else (a USB stick, say).
+
+To get one back:
+
+    (server)  sudo bash offsite-open.sh                  opens the newest one, asks for the key, prints the restore line
+    (server)  sudo bash offsite-open.sh ~/<file>.tar.age the same for a file you downloaded (a new server, say)
+
+On Windows, with age.exe (github.com/FiloSottile/age) and the key in key.txt (delete it after):
+
+    (Windows)  .\age.exe -d -i key.txt -o copy.tar <file>.tar.age
+    (Windows)  tar -xf copy.tar
+
 ## Every day
 
     (server)  bash update.sh prod            publish main (asks the password once; never with sudo)
@@ -99,6 +122,8 @@ in between stay there.
     (server)  bash rollback.sh prod          back to the previous version
     (server)  sudo bash db.sh prod           MySQL prompt;  sudo bash db.sh prod <file.sql> runs a migration
     (server)  sudo bash backup-db.sh prod    a backup now
+    (server)  sudo bash offsite-backup.sh    sends the newest backup to the cloud now
+    (server)  tail /var/log/criticaltable-backup.log   did last night's backup and its copy work?
     (server)  systemctl status ct            is it running?   journalctl -u ct -f   its log, live
     (server)  sudo systemctl restart ct      restart it
 
@@ -106,8 +131,6 @@ in between stay there.
 
 ## Later
 
-- **A backup copy away from the server**: the HDD protects against a dying SSD, not theft or fire. E.g. a nightly
-  copy of /backup to the Windows PC or to a cloud.
 - **SSH with keys** instead of the password, then turn password login off.
 - **Public docs** (`CriticalTableFiles`): update.sh mirrors docs/ there when /srv/CriticalTableFiles exists with push
   access (a deploy key with write access). Until then UpdateProd on Windows, or nothing.

@@ -28,6 +28,15 @@ if [ -n "$new_migrations" ]; then
   for m in $new_migrations; do echo "  sudo bash $HERE/db.sh $1 $CT_REPO/$m"; done
 fi
 
+# Production only: say when no backup leaves this machine (5-offsite.sh).
+if [ "$CT_NAME" = production ]; then
+  if [ ! -e "$CT_OFFSITE_STAMP" ]; then
+    warn "No backup copy leaves this machine yet: sudo bash $HERE/5-offsite.sh"
+  elif [ -n "$(find "$CT_OFFSITE_STAMP" -mtime +1)" ]; then
+    warn "The last off-site backup was on $(date -r "$CT_OFFSITE_STAMP" '+%F %H:%M'). See: tail $CT_BACKUP_LOG; journalctl -u $CT_SERVICE-offsite"
+  fi
+fi
+
 # Production only: mirror docs/ to the public CriticalTableFiles repo (needs push access set up there, README "Later").
 if [ "$CT_NAME" = production ] && [ -d "$CT_DOCS_DIR/.git" ]; then
   trap - ERR

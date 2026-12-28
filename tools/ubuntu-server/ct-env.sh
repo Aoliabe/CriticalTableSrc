@@ -1,13 +1,29 @@
 # Shared settings for the scripts in this folder (sourced, not run).
 # Production and homolog on the Ubuntu server, the same pair as on the Windows PC (memory.md → Production).
 
-CT_USER="${SUDO_USER:-$USER}"          # the login that owns the code and runs the services (ctserver)
+CT_USER="${SUDO_USER:-${USER:-root}}"   # the login that owns the code and runs the services (ctserver); a systemd timer has neither
+export HOME="${HOME:-/root}"
 CT_HOME="$(getent passwd "$CT_USER" | cut -d: -f6)"
 CT_SRC_URL="https://github.com/Aoliabe/CriticalTableSrc.git"
 CT_DOCS_URL="https://github.com/Aoliabe/CriticalTableFiles.git"
 CT_DOCS_DIR="/srv/CriticalTableFiles"
 CT_BACKUP_ROOT="/backup"               # the HDD (sda) once 2-hdd.sh has run; plain folder on the SSD before that
 CT_DB_PORT=3307                        # same port as on Windows, so the .env files move over unchanged
+
+CT_BACKUP_LOG=/var/log/criticaltable-backup.log
+CT_UNITS=/etc/systemd/system
+
+# The encrypted copy in the cloud (5-offsite.sh)
+CT_OFFSITE_DIR=/etc/criticaltable
+CT_OFFSITE_KEY="$CT_OFFSITE_DIR/offsite.pub"       # the key that locks; the one that opens is never kept here
+CT_OFFSITE_RCLONE="$CT_OFFSITE_DIR/rclone.conf"
+CT_OFFSITE_REMOTE=offsite
+CT_OFFSITE_FOLDER=CriticalTable-backup
+CT_OFFSITE_KEEP=30                                 # days
+CT_OFFSITE_STAMP=/var/lib/criticaltable-offsite-ok # touched by every copy that got there
+offsite_rclone() { rclone --config "$CT_OFFSITE_RCLONE" "$@"; }
+# the newest production copy in the cloud (the names sort by date)
+offsite_newest() { offsite_rclone lsf --files-only --include "${CT_DB}_[0-9]*.tar.age" "$CT_OFFSITE_REMOTE:$CT_OFFSITE_FOLDER" | sort | tail -n 1; }
 
 # ct_pick prod|homolog → sets the CT_* of that environment
 ct_pick() {
