@@ -107,7 +107,7 @@ export function JsonSheetViewer({ character: c, file, edit = false, onClose }: P
                          converted={made => { void keepShadow(c.id, file.id, made); setRead({ sheet: made.sheet, from: read.convert }); }} />
           )
           : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
-          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} rules={rules} tabs={tabs} matching={matching} />
+          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} rules={rules} tabs={tabs} matching={matching} made={!!file.copy} />
           : <SheetView sheet={sheet} save={save} tabs={tabs} />}
       </div>
     </Modal>

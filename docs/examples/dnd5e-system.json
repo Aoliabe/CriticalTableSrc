@@ -1542,6 +1542,7 @@
           "value": "1d4"
         }
       ],
+      "size": 1,
       "group": "Size",
       "duration": "10",
       "tags": [
@@ -1571,6 +1572,7 @@
           "value": "-1d4"
         }
       ],
+      "size": -1,
       "group": "Size",
       "duration": "10",
       "tags": [
@@ -1971,6 +1973,42 @@
       "tags": [
         "Magic"
       ]
+    },
+    {
+      "name": "Torch",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 20,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "name": "Candle",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 5,
+        "color": "#ffcc80"
+      }
+    },
+    {
+      "name": "Lamp",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 15,
+        "color": "#ffcc80"
+      }
+    },
+    {
+      "name": "Hooded lantern",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 30,
+        "color": "#ffcc80"
+      }
     },
     {
       "name": "Light",
@@ -13340,7 +13378,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Gear",
-            "Cost": "1 cp"
+            "Cost": "1 cp",
+            "Effect": "Candle"
           },
           "steps": []
         }
@@ -13758,7 +13797,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "5 sp",
-            "Weight": 1
+            "Weight": 1,
+            "Effect": "Lamp"
           },
           "steps": []
         }
@@ -13784,7 +13824,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "5 gp",
-            "Weight": 2
+            "Weight": 2,
+            "Effect": "Hooded lantern"
           },
           "steps": []
         }
@@ -14209,7 +14250,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "1 cp",
-            "Weight": 1
+            "Weight": 1,
+            "Effect": "Torch"
           },
           "steps": []
         }
@@ -21353,6 +21395,42 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Frenzy"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Mindless Rage"
+                ]
+              }
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Intimidating Presence"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Retaliation"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -21414,6 +21492,162 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Barbarian"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "check": [
+                "Strength save",
+                "Constitution save"
+              ],
+              "choose": [
+                "HP: 12 + CON at level 1, then 1d12 (or 7) + CON a level",
+                "Skills: two from Animal Handling, Athletics, Intimidation, Nature, Perception, and Survival"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "choose": [
+                "HP: 1d12 (or 7) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Rage",
+                  "Unarmored Defense (Barbarian)"
+                ]
+              }
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Reckless Attack",
+                  "Danger Sense"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Primal Path"
+                ]
+              },
+              "choose": [
+                "Primal Path: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Extra Attack",
+                  "Fast Movement"
+                ]
+              }
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Feral Instinct"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 9,
+              "entries": {
+                "Class features": [
+                  "Brutal Critical"
+                ]
+              }
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Relentless Rage"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Persistent Rage"
+                ]
+              }
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Indomitable Might"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Primal Champion"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -21641,6 +21875,38 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Bonus Proficiencies (Lore)",
+                  "Cutting Words"
+                ]
+              },
+              "choose": [
+                "Skills: any three"
+              ]
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Additional Magical Secrets"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Peerless Skill"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -21699,6 +21965,147 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Bard"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor",
+                "Weapon training": "Simple weapons, hand crossbows, longswords, rapiers, shortswords"
+              },
+              "check": [
+                "Dexterity save",
+                "Charisma save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: any three",
+                "Tools: three musical instruments of your choice"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level",
+                "Skills: any one",
+                "Tools: one musical instrument"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Spellcasting (Bard)",
+                  "Bardic Inspiration"
+                ]
+              },
+              "choose": [
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Jack of All Trades",
+                  "Song of Rest"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Bard College",
+                  "Expertise (Bard)"
+                ]
+              },
+              "choose": [
+                "Expertise: 2 skills",
+                "Bard College: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Font of Inspiration"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Countercharm"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Magical Secrets"
+                ]
+              },
+              "choose": [
+                "Expertise: 2 more skills"
+              ]
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Superior Inspiration"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -21779,6 +22186,53 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Class features": [
+                  "Bonus Proficiency (Life)",
+                  "Disciple of Life"
+                ]
+              },
+              "add": {
+                "Armor training": "Heavy armor"
+              }
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Channel Divinity: Preserve Life"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Blessed Healer"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "entries": {
+                "Class features": [
+                  "Divine Strike"
+                ]
+              }
+            },
+            {
+              "level": 17,
+              "entries": {
+                "Class features": [
+                  "Supreme Healing"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -21861,6 +22315,113 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Cleric"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons"
+              },
+              "check": [
+                "Wisdom save",
+                "Charisma save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: two from History, Insight, Medicine, Persuasion, and Religion"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Spellcasting (Cleric)",
+                  "Divine Domain"
+                ]
+              },
+              "choose": [
+                "Divine Domain: pick yours, if it is on the list",
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Channel Divinity",
+                  "Channel Divinity: Turn Undead"
+                ]
+              }
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Destroy Undead"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Divine Intervention"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            }
+          ]
         }
       },
       {
@@ -21957,6 +22518,54 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Bonus Cantrip (Land)",
+                  "Natural Recovery"
+                ]
+              },
+              "choose": [
+                "Your land, for the circle spells"
+              ]
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Circle Spells"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Land's Stride (Druid)"
+                ]
+              }
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Nature's Ward"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Nature's Sanctuary"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22057,6 +22666,117 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Druid"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields (not metal)",
+                "Weapon training": "Clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears",
+                "Tools": "Herbalism kit"
+              },
+              "check": [
+                "Intelligence save",
+                "Wisdom save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: two from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, and Survival"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields (not metal)"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Druidic",
+                  "Spellcasting (Druid)"
+                ]
+              },
+              "choose": [
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Wild Shape",
+                  "Druid Circle"
+                ]
+              },
+              "choose": [
+                "Druid Circle: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Timeless Body (Druid)",
+                  "Beast Spells"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Archdruid"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22198,6 +22918,50 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Improved Critical"
+                ]
+              }
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Remarkable Athlete"
+                ]
+              }
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Additional Fighting Style"
+                ]
+              }
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Superior Critical"
+                ]
+              }
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Survivor"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22265,6 +23029,135 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Fighter"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "All armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "check": [
+                "Strength save",
+                "Constitution save"
+              ],
+              "choose": [
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
+                "Skills: two skills from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, and Survival"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "choose": [
+                "HP: 1d10 (or 6) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Fighting Style (Fighter)",
+                  "Second Wind"
+                ]
+              },
+              "choose": [
+                "Fighting Style: one"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Action Surge"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Martial Archetype"
+                ]
+              },
+              "choose": [
+                "Martial Archetype: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement (Fighter)"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Extra Attack (Fighter)"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 9,
+              "entries": {
+                "Class features": [
+                  "Indomitable"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 14,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            }
+          ]
         }
       },
       {
@@ -22538,6 +23431,42 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Open Hand Technique"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Wholeness of Body"
+                ]
+              }
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Tranquility"
+                ]
+              }
+            },
+            {
+              "level": 17,
+              "entries": {
+                "Class features": [
+                  "Quivering Palm"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22602,6 +23531,183 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Monk"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Weapon training": "Simple weapons, shortswords"
+              },
+              "check": [
+                "Strength save",
+                "Dexterity save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: two from Acrobatics, Athletics, History, Insight, Religion, and Stealth",
+                "Tools: one type of artisan's tools or one musical instrument"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Weapon training": "Simple weapons, shortswords"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Unarmored Defense (Monk)",
+                  "Martial Arts"
+                ]
+              }
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Ki",
+                  "Unarmored Movement",
+                  "Flurry of Blows",
+                  "Patient Defense",
+                  "Step of the Wind"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Monastic Tradition",
+                  "Deflect Missiles"
+                ]
+              },
+              "choose": [
+                "Monastic Tradition: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement",
+                  "Slow Fall"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Extra Attack",
+                  "Stunning Strike"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Ki-Empowered Strikes"
+                ]
+              }
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Evasion (Monk)",
+                  "Stillness of Mind"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Purity of Body"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 13,
+              "entries": {
+                "Class features": [
+                  "Tongue of the Sun and Moon"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Diamond Soul"
+                ]
+              }
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Timeless Body (Monk)"
+                ]
+              }
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Empty Body"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Perfect Self"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22811,6 +23917,45 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Tenets of Devotion",
+                  "Oath Spells (Devotion)",
+                  "Channel Divinity: Sacred Weapon",
+                  "Channel Divinity: Turn the Unholy"
+                ]
+              }
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Aura of Devotion"
+                ]
+              }
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Purity of Spirit"
+                ]
+              }
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Holy Nimbus"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -22922,6 +24067,152 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Paladin"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "All armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "check": [
+                "Wisdom save",
+                "Charisma save"
+              ],
+              "choose": [
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
+                "Skills: two from Athletics, Insight, Intimidation, Medicine, Persuasion, and Religion"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "choose": [
+                "HP: 1d10 (or 6) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Divine Sense",
+                  "Lay on Hands",
+                  "Lay on Hands (cure)"
+                ]
+              }
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Fighting Style (Paladin)",
+                  "Spellcasting (Paladin)",
+                  "Divine Smite"
+                ]
+              },
+              "choose": [
+                "Fighting Style: one",
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Divine Health",
+                  "Sacred Oath"
+                ]
+              },
+              "choose": [
+                "Sacred Oath: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Extra Attack"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Aura of Protection"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Aura of Courage"
+                ]
+              }
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Improved Divine Smite"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Cleansing Touch"
+                ]
+              }
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            }
+          ]
         }
       },
       {
@@ -23021,6 +24312,42 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Hunter's Prey"
+                ]
+              }
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Defensive Tactics"
+                ]
+              }
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Multiattack (Ranger)"
+                ]
+              }
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Superior Hunter's Defense"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -23065,6 +24392,156 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Ranger"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "check": [
+                "Strength save",
+                "Dexterity save"
+              ],
+              "choose": [
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
+                "Skills: three from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, and Survival"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor, medium armor, shields",
+                "Weapon training": "Simple weapons, martial weapons"
+              },
+              "choose": [
+                "HP: 1d10 (or 6) + CON a level",
+                "Skills: one from the class list"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Favored Enemy",
+                  "Natural Explorer"
+                ]
+              }
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Fighting Style (Ranger)",
+                  "Spellcasting (Ranger)"
+                ]
+              },
+              "choose": [
+                "Fighting Style: one",
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Ranger Archetype",
+                  "Primeval Awareness"
+                ]
+              },
+              "choose": [
+                "Ranger Archetype: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Extra Attack"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "entries": {
+                "Class features": [
+                  "Land's Stride (Ranger)"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Hide in Plain Sight"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Vanish"
+                ]
+              }
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Feral Senses"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Foe Slayer"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -23191,6 +24668,43 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Fast Hands",
+                  "Second-Story Work"
+                ]
+              }
+            },
+            {
+              "level": 9,
+              "entries": {
+                "Class features": [
+                  "Supreme Sneak"
+                ]
+              }
+            },
+            {
+              "level": 13,
+              "entries": {
+                "Class features": [
+                  "Use Magic Device"
+                ]
+              }
+            },
+            {
+              "level": 17,
+              "entries": {
+                "Class features": [
+                  "Thief's Reflexes"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -23257,6 +24771,178 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Rogue"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor",
+                "Weapon training": "Simple weapons, hand crossbows, longswords, rapiers, shortswords",
+                "Tools": "Thieves' tools"
+              },
+              "check": [
+                "Dexterity save",
+                "Intelligence save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor",
+                "Tools": "Thieves' tools"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level",
+                "Skills: one from the class list"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Expertise (Rogue)",
+                  "Sneak Attack",
+                  "Thieves' Cant"
+                ]
+              },
+              "choose": [
+                "Expertise: 2 skills"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Cunning Action"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Roguish Archetype"
+                ]
+              },
+              "choose": [
+                "Roguish Archetype: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement (Rogue)"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 5,
+              "entries": {
+                "Class features": [
+                  "Uncanny Dodge"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "choose": [
+                "Expertise: 2 more skills"
+              ]
+            },
+            {
+              "level": 7,
+              "entries": {
+                "Class features": [
+                  "Evasion (Rogue)"
+                ]
+              }
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Reliable Talent"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Blindsense"
+                ]
+              }
+            },
+            {
+              "level": 15,
+              "entries": {
+                "Class features": [
+                  "Slippery Mind"
+                ]
+              }
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Elusive"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Stroke of Luck"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -23463,6 +25149,48 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Class features": [
+                  "Dragon Ancestor",
+                  "Draconic Resilience"
+                ]
+              },
+              "add": {
+                "Languages": "Draconic"
+              },
+              "choose": [
+                "Your dragon ancestor"
+              ]
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Elemental Affinity"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Dragon Wings"
+                ]
+              }
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Draconic Presence"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -23568,6 +25296,123 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Sorcerer"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Weapon training": "Daggers, darts, slings, quarterstaffs, light crossbows"
+              },
+              "check": [
+                "Constitution save",
+                "Charisma save"
+              ],
+              "choose": [
+                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level",
+                "Skills: two from Arcana, Deception, Insight, Intimidation, Persuasion, and Religion"
+              ]
+            },
+            {
+              "first": false,
+              "choose": [
+                "HP: 1d6 (or 4) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Spellcasting (Sorcerer)",
+                  "Sorcerous Origin"
+                ]
+              },
+              "choose": [
+                "Sorcerous Origin: pick yours, if it is on the list",
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Font of Magic"
+                ]
+              }
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Metamagic"
+                ]
+              },
+              "choose": [
+                "Metamagic: 2"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 10,
+              "choose": [
+                "Metamagic: 1 more"
+              ]
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 17,
+              "choose": [
+                "Metamagic: 1 more"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Sorcerous Restoration"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -24039,6 +25884,42 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Class features": [
+                  "Expanded Spell List",
+                  "Dark One's Blessing"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Dark One's Own Luck"
+                ]
+              }
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Fiendish Resilience"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Hurl Through Hell"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -24126,6 +26007,127 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Warlock"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Armor training": "Light armor",
+                "Weapon training": "Simple weapons"
+              },
+              "check": [
+                "Wisdom save",
+                "Charisma save"
+              ],
+              "choose": [
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
+                "Skills: two skills from Arcana, Deception, History, Intimidation, Investigation, Nature, and Religion"
+              ]
+            },
+            {
+              "first": false,
+              "add": {
+                "Armor training": "Light armor",
+                "Weapon training": "Simple weapons"
+              },
+              "choose": [
+                "HP: 1d8 (or 5) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Otherworldly Patron",
+                  "Pact Magic"
+                ]
+              },
+              "choose": [
+                "Otherworldly Patron: pick yours, if it is on the list",
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Eldritch Invocations"
+                ]
+              },
+              "choose": [
+                "Eldritch Invocations: 2 (the class text says when there are more)"
+              ]
+            },
+            {
+              "level": 3,
+              "entries": {
+                "Class features": [
+                  "Pact Boon"
+                ]
+              },
+              "choose": [
+                "Pact Boon: one"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 11,
+              "entries": {
+                "Class features": [
+                  "Mystic Arcanum"
+                ]
+              }
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Eldritch Master"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -24182,6 +26184,43 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Evocation Savant",
+                  "Sculpt Spells"
+                ]
+              }
+            },
+            {
+              "level": 6,
+              "entries": {
+                "Class features": [
+                  "Potent Cantrip"
+                ]
+              }
+            },
+            {
+              "level": 10,
+              "entries": {
+                "Class features": [
+                  "Empowered Evocation"
+                ]
+              }
+            },
+            {
+              "level": 14,
+              "entries": {
+                "Class features": [
+                  "Overchannel"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -24266,6 +26305,111 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "per": "Level",
+          "steps": [
+            {
+              "add": {
+                "Class": "Wizard"
+              },
+              "changes": "Hit Dice (max) +{level}"
+            },
+            {
+              "first": true,
+              "add": {
+                "Weapon training": "Daggers, darts, slings, quarterstaffs, light crossbows"
+              },
+              "check": [
+                "Intelligence save",
+                "Wisdom save"
+              ],
+              "choose": [
+                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level",
+                "Skills: two from Arcana, History, Insight, Investigation, Medicine, and Religion"
+              ]
+            },
+            {
+              "first": false,
+              "choose": [
+                "HP: 1d6 (or 4) + CON a level"
+              ]
+            },
+            {
+              "entries": {
+                "Class features": [
+                  "Spellcasting (Wizard)",
+                  "Arcane Recovery",
+                  "Your Spellbook"
+                ]
+              },
+              "choose": [
+                "Spells, slots and spellcasting ability: see the class text"
+              ]
+            },
+            {
+              "level": 2,
+              "entries": {
+                "Class features": [
+                  "Arcane Tradition"
+                ]
+              },
+              "choose": [
+                "Arcane Tradition: pick yours, if it is on the list"
+              ]
+            },
+            {
+              "level": 4,
+              "entries": {
+                "Class features": [
+                  "Ability Score Improvement"
+                ]
+              },
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 8,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 12,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 16,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 18,
+              "entries": {
+                "Class features": [
+                  "Spell Mastery"
+                ]
+              }
+            },
+            {
+              "level": 19,
+              "choose": [
+                "Ability Score Improvement: +2 to one score or +1 to two"
+              ]
+            },
+            {
+              "level": 20,
+              "entries": {
+                "Class features": [
+                  "Signature Spells"
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -24366,6 +26510,35 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Dwarf, Gnome)",
+                  "Dwarven Resilience",
+                  "Dwarven Combat Training",
+                  "Tool Proficiency (Dwarf)",
+                  "Stonecunning"
+                ]
+              },
+              "set": {
+                "Speed": "25"
+              },
+              "add": {
+                "Race": "Dwarf",
+                "Languages": "Common, Dwarvish",
+                "Senses": "Darkvision 60 ft.",
+                "Weapon training": "Battleaxe, handaxe, light hammer, warhammer"
+              },
+              "changes": "Constitution +2",
+              "choose": [
+                "Tools: smith's, brewer's or mason's",
+                "Subrace: Hill Dwarf, or your own"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24396,6 +26569,21 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Dwarven Toughness"
+                ]
+              },
+              "add": {
+                "Race": "Hill Dwarf"
+              },
+              "changes": "Wisdom +1"
+            }
+          ]
         }
       },
       {
@@ -24440,6 +26628,35 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Elf)",
+                  "Keen Senses",
+                  "Fey Ancestry",
+                  "Trance"
+                ]
+              },
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Elf",
+                "Languages": "Common, Elvish",
+                "Senses": "Darkvision 60 ft."
+              },
+              "changes": "Dexterity +2",
+              "check": [
+                "Perception (proficient)"
+              ],
+              "choose": [
+                "Subrace: High Elf, or your own"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24462,6 +26679,28 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Elf Weapon Training",
+                  "Cantrip (High Elf)",
+                  "Extra Language (High Elf)"
+                ]
+              },
+              "add": {
+                "Race": "High Elf",
+                "Weapon training": "Longsword, shortsword, shortbow, longbow"
+              },
+              "changes": "Intelligence +1",
+              "choose": [
+                "One wizard cantrip",
+                "One extra language"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24506,6 +26745,30 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Lucky",
+                  "Brave",
+                  "Halfling Nimbleness"
+                ]
+              },
+              "set": {
+                "Speed": "25"
+              },
+              "add": {
+                "Race": "Halfling",
+                "Languages": "Common, Halfling"
+              },
+              "changes": "Dexterity +2",
+              "choose": [
+                "Subrace: Lightfoot, or your own"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24528,6 +26791,21 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Naturally Stealthy"
+                ]
+              },
+              "add": {
+                "Race": "Lightfoot"
+              },
+              "changes": "Charisma +1"
+            }
+          ]
         }
       },
       {
@@ -24539,6 +26817,23 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Human",
+                "Languages": "Common"
+              },
+              "changes": "Strength +1\nDexterity +1\nConstitution +1\nIntelligence +1\nWisdom +1\nCharisma +1",
+              "choose": [
+                "One extra language"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24561,6 +26856,29 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Draconic Ancestry",
+                  "Damage Resistance (Dragonborn)"
+                ]
+              },
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Dragonborn",
+                "Languages": "Common, Draconic"
+              },
+              "changes": "Strength +2\nCharisma +1",
+              "choose": [
+                "Your dragon type, then its Breath Weapon (Dexterity or Constitution save)"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24583,6 +26901,30 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Dwarf, Gnome)",
+                  "Gnome Cunning"
+                ]
+              },
+              "set": {
+                "Speed": "25"
+              },
+              "add": {
+                "Race": "Gnome",
+                "Languages": "Common, Gnomish",
+                "Senses": "Darkvision 60 ft."
+              },
+              "changes": "Intelligence +2",
+              "choose": [
+                "Subrace: Rock Gnome, or your own"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24616,6 +26958,22 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Artificer's Lore",
+                  "Tinker"
+                ]
+              },
+              "add": {
+                "Race": "Rock Gnome"
+              },
+              "changes": "Constitution +1"
+            }
+          ]
         }
       },
       {
@@ -24638,6 +26996,33 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Half-Elf)",
+                  "Fey Ancestry",
+                  "Skill Versatility"
+                ]
+              },
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Half-Elf",
+                "Languages": "Common, Elvish",
+                "Senses": "Darkvision 60 ft."
+              },
+              "changes": "Charisma +2",
+              "choose": [
+                "+1 to two other scores: write them in ± of this entry",
+                "Skills: any two",
+                "One extra language"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24683,6 +27068,32 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Half-Orc)",
+                  "Menacing",
+                  "Relentless Endurance",
+                  "Savage Attacks"
+                ]
+              },
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Half-Orc",
+                "Languages": "Common, Orc",
+                "Senses": "Darkvision 60 ft."
+              },
+              "changes": "Strength +2\nConstitution +1",
+              "check": [
+                "Intimidation (proficient)"
+              ]
+            }
+          ]
         }
       },
       {
@@ -24717,6 +27128,28 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Racial traits": [
+                  "Darkvision (Tiefling)",
+                  "Hellish Resistance",
+                  "Infernal Legacy"
+                ]
+              },
+              "set": {
+                "Speed": "30"
+              },
+              "add": {
+                "Race": "Tiefling",
+                "Languages": "Common, Infernal",
+                "Senses": "Darkvision 60 ft."
+              },
+              "changes": "Intelligence +1\nCharisma +2"
+            }
+          ]
         }
       },
       {
@@ -24728,6 +27161,27 @@
             "Activation": "No action"
           },
           "steps": []
+        },
+        "grants": {
+          "steps": [
+            {
+              "entries": {
+                "Class features": [
+                  "Shelter of the Faithful"
+                ]
+              },
+              "add": {
+                "Background": "Acolyte"
+              },
+              "check": [
+                "Insight (proficient)",
+                "Religion (proficient)"
+              ],
+              "choose": [
+                "Two extra languages"
+              ]
+            }
+          ]
         }
       },
       {

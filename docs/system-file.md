@@ -278,7 +278,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 | `lists` | Up to 30 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
 | `sizes` | The name of the list that is the game's token sizes (below); left out, the standard squares |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps", "mods", "check" }`. `mods` and `check` are below, under **Mods** |
-| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive" }` (a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
+| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive", "grants" }` (`grants` is below, under **Grants**; a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, `effects`: names with commas, which go on along with the action's own effect and end with it, and `resisted`: the effect left on who makes the save, in place of the action's); the builder edits them under its steps. See the sheet's `action`.
 
@@ -338,6 +338,31 @@ A kind's `steps` (up to 6) are what its actions do when they give no steps of th
 - Its `passive.changes` change the rest of the sheet (`Fortitude +1`) while the entry counts. A mod with no `passive` is only its text.
 - The entry stays as written: taking the mod off undoes it. An entry holds up to 12.
 - `"check": true` on a kind gives each of its entries a box, ticked at first: off, its bonuses don't count (its `"total": "all"` columns still do). `"check": false` on an entry takes the box off.
+
+**Grants** (optional: what a race, class or background brings): `grants` on a library entry. Picking it on a sheet, or its ★ later, lists what it gives, each with a tick; nothing is written until the player confirms, and Undo takes it back.
+
+```json
+{ "label": "Fighter (class)", "text": "…", "grants": { "per": "Level", "steps": [
+  { "first": true, "check": ["Strength save", "Constitution save"], "add": { "Armor training": "All armor, shields" }, "choose": ["Skills: two from …"] },
+  { "first": false, "add": { "Armor training": "Light and medium armor, shields" } },
+  { "add": { "Class": "Fighter" }, "changes": "Hit Dice (max) +{level}", "entries": { "Class features": ["Second Wind"] } },
+  { "level": 2, "entries": { "Class features": ["Action Surge"] } }
+] } }
+```
+
+| Field | What it is |
+|---|---|
+| `per` | The sheet entry that holds the character's level. With it the entry asks for its own level, kept as its value, and `per` is raised to the sum of them all. Without it (a race) there are no levels |
+| `steps[].level` | The step counts from this level on; left out, always |
+| `steps[].first` | `true`: only if it's the first of its sort on the sheet (a first class); `false`: only if it isn't (multiclass) |
+| `entries` | Library entries to add, by section and name. One already on the sheet isn't offered |
+| `set` | A value for an entry, only if it's empty or 0: what the player wrote is never replaced |
+| `add` | Words added to an entry's list; those already there are skipped |
+| `changes` | Bonuses (`Strength +2`) kept on the race's or class's own entry: removing it takes them off. `{level}` is its own level |
+| `check` | Boxes to tick: `"Strength save"`, or a named box, `"Perception (proficient)"` |
+| `choose` | Lines the player reads and does by hand |
+
+Only a sheet made in the app is offered numbers. A finished one (converted, a PDF, from another site) already has them: it's offered only the `entries`, unticked, with their bonuses off.
 
 A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number, or, when the option has none, the sheet entry it names (*Luta*, *Força*: `%{Perícia utilizada}` is the sheet's Luta). A text field holding dice (`1d8+%Força`) is rolled by the step that names it.
 

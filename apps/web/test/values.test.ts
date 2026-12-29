@@ -29,6 +29,7 @@ describe("fields, by their names", () => {
     expect(one("Energy", [field("EnergyTotal", "9")])).toBe(9);
     expect(bar("Ki", [field("Ki Max", "4"), field("Ki Current", "3")])).toEqual({ v: 3, m: 4 });
     expect(one("Speed", [field("Desloc", "9m/12m")])).toBe(9);
+    expect(one("Speed", [field("Desloc", "7,5 m")])).toBe(7.5);
     expect(one("Courage", [field("HP", "3")])).toBeNull();
   });
 });

@@ -443,7 +443,8 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
   const save = () => {
     const label = b.label.trim();
     if (!label) return toast(t("gm.actions.nameIt"), "err");
-    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown>, ...(passiveOf(b) ? { passive: passiveOf(b)! } : {}) };
+    const grants = library.find(same)?.grants;                    // written in the system's file: kept as they are
+    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown>, ...(passiveOf(b) ? { passive: passiveOf(b)! } : {}), ...(grants ? { grants } : {}) };
     if (JSON.stringify(item.action).length > ACTION_RULES.action) return toast(t("gm.actions.tooBig"), "err");
     if (!kept && library.length >= ACTION_RULES.library) return toast(t("gm.actions.listFull", { n: ACTION_RULES.library }), "err");
     keep(kept ? library.map(x => (same(x) ? item : x)) : [...library, item]);

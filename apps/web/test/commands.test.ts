@@ -58,7 +58,7 @@ describe("names", () => {
 describe("a monster's HP field", () => {
   it("is set, or changed by what's typed", () => {
     const r = { v: 20, m: 30 };
-    expect(["12", "-7", "+3", "+50", "-99", "- 5", "", "x", "1.5"].map(t => changedBy(t, r))).toEqual([12, 13, 23, 30, 0, 15, null, undefined, undefined]);
+    expect(["12", "-7", "+3", "+50", "-99", "- 5", "", "x", "1.5", "7,5", "+1.25", "1.555"].map(t => changedBy(t, r))).toEqual([12, 13, 23, 30, 0, 15, null, undefined, 1.5, 7.5, 21.25, undefined]);
     expect(changedBy("-4", { v: null, m: 10 })).toBe(6);
     expect(changedBy("+4", { v: null, m: null })).toBe(4);
   });

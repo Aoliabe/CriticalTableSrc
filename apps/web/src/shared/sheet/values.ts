@@ -49,10 +49,10 @@ function saying(words: string[], calls: string[]): { which: Which } | null {
 }
 
 // ------------------------------------------------------------------ numbers
-/** "54", "30 ft.", "9m/12m": the first of them; "40/54": two. Nothing with a sign, and no dice. */
+/** "54", "30 ft.", "7,5 m", "9m/12m": the first of them; "40/54": two. Nothing with a sign, and no dice. */
 function numberIn(text: string): { n: number; of: number | null } | null {
-  const m = /^\s*(\d{1,5})(?:[.,]0+)?\s*(?:\/\s*(\d{1,5}))?\s*(?:(?:ft|feet|m|metros?|meters?|pes|sq|quadrados?)\.?(?:\s*\/.*)?)?[*†‡§]*\s*$/iu.exec(text);
-  return m ? { n: Number(m[1]), of: m[2] ? Number(m[2]) : null } : null;
+  const m = /^\s*(\d{1,5}(?:[.,]\d{1,2}(?!\d))?)\s*(?:\/\s*(\d{1,5}))?\s*(?:(?:ft|feet|m|metros?|meters?|pes|sq|quadrados?)\.?(?:\s*\/.*)?)?[*†‡§]*\s*$/iu.exec(text);
+  return m ? { n: Number(m[1]!.replace(",", ".")), of: m[2] ? Number(m[2]) : null } : null;
 }
 
 type Candidate = { n: number; of: number | null; which: Which; score: number };
@@ -115,7 +115,7 @@ export function valueOf(wanted: Wanted, fields: SheetField[], words: SheetWord[]
     for (const l of labelsIn(s, calls)) {
       const score = 70 - s.page * 5 + Math.min(6, s.h / 2);
       // "Armor Class 19", "Hit Points 44 (Hit Dice 5d10)", "HP: 40/54"
-      const inline = l.whole && /^\s*[:=]?\s*(\d{1,4}(?:\s*\/\s*\d{1,4})?)(?:\s*(?:ft|feet|m)\b\.?)?\s*(?:$|[(;,|*†]|or\b|ou\b)/u.exec(s.text.slice(l.end));
+      const inline = l.whole && /^\s*[:=]?\s*(\d{1,4}(?:[.,]\d{1,2}(?!\d))?(?:\s*\/\s*\d{1,4})?)(?:\s*(?:ft|feet|m)\b\.?)?\s*(?:$|[(;,|*†]|or\b|ou\b)/u.exec(s.text.slice(l.end));
       if (inline) { add(inline[1]!, l.which, score + 8); continue; }
       // words around it, unless they're labels too: "Hit Point Dice", "Temporary Hit Points"
       if (!isLabel(s.text.slice(l.end).replace(/^\s*[:=]/, "")) || !isLabel(s.text.slice(0, l.from))) continue;

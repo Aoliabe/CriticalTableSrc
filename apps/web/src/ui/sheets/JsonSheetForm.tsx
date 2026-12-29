@@ -4,7 +4,7 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import type { LibraryAction, SheetValue } from "@criticaltable/shared";
 import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonField, type JsonPart } from "../../shared/sheet/json";
-import { cellKey, fromLibraryChange, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
+import { cellKey, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import { changesText } from "../../shared/sheet/changes";
 import type { FormulaWhy } from "../../shared/sheet/formula";
 import type { SheetTabs } from "./SheetTabs";
@@ -12,6 +12,7 @@ import { SheetNotes } from "./SheetNotes";
 import { ModsEdit, type ModRules } from "./Mods";
 import { MatchAll, MatchButton, MatchRow, type Matching } from "./MatchSystem";
 import { matchOf } from "../../shared/sheet/matching";
+import { useGrants } from "./Grants";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
 
@@ -90,9 +91,9 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
 }
 
 /** `rules`: the system's kinds and saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown.
- *  `matching`: at a table, for matching its entries to the system's. */
-export function SheetForm({ sheet, name, save, rules, tabs, matching }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching }) {
-  const drag = useEntryDrag(save);
+ *  `matching`: at a table, for matching its entries to the system's. `made`: a sheet made here, not one that came finished. */
+export function SheetForm({ sheet, name, save, rules, tabs, matching, made }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching; made?: boolean }) {
+  const drag = useEntryDrag(save), grants = useGrants({ sheet, library: rules?.library, values: matching?.values, save, made });
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">
@@ -108,15 +109,16 @@ export function SheetForm({ sheet, name, save, rules, tabs, matching }: { sheet:
           <section key={i} className="json-section">
             {s.title && <h3>{s.title}</h3>}
             <ul className="json-edit-list">
-              {shown.map(e => <EntryForm key={e.id} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} mods={<ModsEdit e={e} kind={s.kind} rules={rules} save={save} />}
+              {shown.map(e => <EntryForm key={e.id} gives={grants.opens(e, s.kind)} sheet={sheet} entry={e} save={save} drag={drag} section={i} ids={s.entries.map(x => x.id)} grow={grow} fields={s.fields} mods={<ModsEdit e={e} kind={s.kind} rules={rules} save={save} />}
                 match={matching && s.kind && libraryOfKind(rules?.library, s.kind).length ? { kind: s.kind, library: rules!.library!, matching } : undefined} />)}
             </ul>
             {grow && !tabs.looking && <SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={add}
-                                 saved={libraryOfKind(rules?.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} />}
+                                 saved={libraryOfKind(rules?.library, s.kind)} addFrom={l => grants.add(s.title, l, s.kind)} />}
           </section>
         );
       })}
       {tabs.notes && <SheetNotes value={sheet.notes ?? ""} put={v => void save(notesChange(v))} />}
+      {grants.panel}
     </div>
   );
 }
@@ -162,7 +164,7 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
  *  for every entry of a section, so their fields stay lined up. */
 const wideField = (f: JsonField) => f.type === "text" || (f.type === "choice" && !!f.options?.some(o => o.length > 14));
 
-function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mods, match }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[]; mods: ReactNode; match?: { kind: string; library: LibraryAction[]; matching: Matching } }) {
+function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mods, match, gives }: { sheet: EditedSheet; entry: EditedEntry; save: Save; drag: Drag; section: number; ids: string[]; grow: boolean; fields?: JsonField[]; mods: ReactNode; match?: { kind: string; library: LibraryAction[]; matching: Matching }; gives?: () => void }) {
   const [linking, setLinking] = useState(false);
   const [about, setAbout] = useState(false), [using, setUsing] = useState(false), [giving, setGiving] = useState(false);
   const set = (f: EntryField, v: string) => void save({ [`${e.id}|${f}`]: v });
@@ -194,6 +196,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mo
           </span>
         )}
         <span className="je-tools">
+        {gives && <button type="button" className="je-tool on" title={tr("sheets.grants")} onClick={gives}>★</button>}
         {match && <MatchButton on={matchOf(match.library, e, match.kind)?.label} open={linking} flip={() => setLinking(!linking)} />}
         <button type="button" className={e.check ? "je-tool on" : "je-tool"} aria-pressed={!!e.check} title={tr("sheets.canTurnOff")}
                 onClick={() => void save(e.check ? { [`${e.id}|check`]: false, [`${e.id}|on`]: null } : { [`${e.id}|check`]: true, [`${e.id}|on`]: true })}>⏻</button>

@@ -117,6 +117,15 @@ textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; 
 .json-form .je-match-pick { min-width: 0; max-width: 100%; }
 .json-edit-row.je-match { grid-template-columns: minmax(0, 1fr) auto; margin: 4px 0; }
 .je-match-diff { grid-column: 1 / -1; color: #aaa; overflow-wrap: anywhere; }
+/* what a class or a race gives */
+.je-grants { max-width: 32em; }
+.je-grants h4 { margin: 10px 0 4px; color: #e0b84c; }
+.je-grants ul { list-style: none; margin: 0; padding: 0; }
+.je-grants li { padding: 2px 0; overflow-wrap: anywhere; }
+.je-grants small { color: #aaa; }
+.je-grants .je-grants-choose { list-style: disc; padding-left: 18px; color: #bbb; }
+.je-grants-level input { width: 5em; }
+.je-grants .je-match-bar { margin: 12px 0 0; }
 .json-add { margin-top: 2px; }
 .json-add-from { width: auto; max-width: 16em; padding: 2px 6px; }
 /* the bookmark: kept on the token card */

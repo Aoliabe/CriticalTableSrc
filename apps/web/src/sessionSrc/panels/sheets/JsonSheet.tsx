@@ -8,8 +8,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { aimedRoll, mainDice, type Luck, type SheetCharacter, type SheetValues } from "@criticaltable/shared";
 import { canGrow, isOff, jsonRollables, signed, type Felt, type JsonEntry, type JsonField } from "../../../shared/sheet/json";
-import { fromLibraryChange, libraryOfKind, notesChange, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
+import { libraryOfKind, notesChange, turnChange, withEdits, type EditedEntry } from "../../../shared/sheet/jsonEdits";
 import { AttackNotes, CellInput, RemoveEntry, SectionAdd, SheetForm, addedEntry, allAttacks, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../../ui/sheets/JsonSheetForm";
+import { useGrants } from "../../../ui/sheets/Grants";
 import { ModsEdit } from "../../../ui/sheets/Mods";
 import { formulaLike } from "../../../shared/sheet/formula";
 import { takesMods } from "../../../shared/sheet/mods";
@@ -133,6 +134,8 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
   const may = c.mine || c.manager || c.controls;
   const editing = writing && (c.controlled ? c.manager : may);
   const tabs = useSheetTabs(sheet, { id: `${c.id}/${asset}`, writing: may });
+  const made = isModelSheet(system, asset) || !!c.files.find(f => f.id === asset)?.copy;       // here, from the game's model sheet
+  const grants = useGrants({ sheet, library: actionRules.library, values: values ?? undefined, save, made });
   if (error) return <p className="sheet-locked">{error.message}</p>;
   if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;
   const roll = (r: Rollable) => { rollFromSheet(c.name, r, token, luck); if (r.kind !== "damage") rolled(); };
@@ -164,7 +167,7 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
   };
   // a table's model sheet is everyone's: it goes by the character's name
   const name = isModelSheet(system, asset) ? c.name : sheet.name;
-  if (editing) return <SheetForm sheet={sheet} name={name} save={save} rules={actionRules} tabs={tabs} matching={matching} />;
+  if (editing) return <SheetForm sheet={sheet} name={name} save={save} rules={actionRules} tabs={tabs} matching={matching} made={made} />;
   return (
     <div {...sheetDrawn(view)}>
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
@@ -234,7 +237,7 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
             {s.title && <h3>{s.title}</h3>}
             {(() => {
               const after = grow && !tabs.looking && <div className="json-adds"><SectionAdd title={s.title} kind={s.kind} attacks={allAttacks(s)} add={(t, a) => void save(addedEntry(t, a))}
-                                                                         saved={libraryOfKind(actionRules.library, s.kind)} addFrom={l => void save(fromLibraryChange(s.title, l))} /></div>;
+                                                                         saved={libraryOfKind(actionRules.library, s.kind)} addFrom={l => grants.add(s.title, l, s.kind)} /></div>;
               return s.fields?.length ? <SheetTable section={s} rows={rows} cell={cell} after={after} /> : <SheetList section={s} rows={rows} after={after} />;
             })()}
           </section>
@@ -242,6 +245,7 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
       })}
       {tabs.notes && (may || sheet.notes) && <SheetNotes value={sheet.notes ?? ""} drawn={sectionDrawn(view, undefined, true)} put={may ? v => void save(notesChange(v)) : undefined} />}
       </Sections>
+      {grants.panel}
     </div>
   );
 }

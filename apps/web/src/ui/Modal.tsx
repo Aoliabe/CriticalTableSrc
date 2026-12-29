@@ -14,8 +14,12 @@ export function Modal({ label, onClose, id, className = "modal-content", overlay
     if ((Number(getComputedStyle(me).zIndex) || 0) <= top) me.style.zIndex = String(top + 1);
   }, []);
   useEffect(() => {
-    // the newest dialog closes first
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && [...document.querySelectorAll(".modal-open")].pop() === box.current) onClose(); };
+    // the newest dialog closes first, and only that one: it's gone by the time the one under it hears the same key
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || [...document.querySelectorAll(".modal-open")].pop() !== box.current) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });

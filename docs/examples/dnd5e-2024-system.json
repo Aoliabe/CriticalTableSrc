@@ -862,6 +862,42 @@
       ]
     },
     {
+      "name": "Torch",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 20,
+        "color": "#ffb74d"
+      }
+    },
+    {
+      "name": "Candle",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 5,
+        "color": "#ffcc80"
+      }
+    },
+    {
+      "name": "Lamp",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 15,
+        "color": "#ffcc80"
+      }
+    },
+    {
+      "name": "Hooded lantern",
+      "mods": [],
+      "light": {
+        "level": "normal",
+        "range": 30,
+        "color": "#ffcc80"
+      }
+    },
+    {
       "name": "Light",
       "mods": [],
       "light": {
@@ -1523,6 +1559,7 @@
           "value": "1d4"
         }
       ],
+      "size": 1,
       "group": "Size",
       "duration": "10",
       "tags": [
@@ -1552,6 +1589,7 @@
           "value": "-1d4"
         }
       ],
+      "size": -1,
       "group": "Size",
       "duration": "10",
       "tags": [
@@ -2986,6 +3024,7 @@
           "when": "while"
         }
       ],
+      "size": "Large",
       "group": "Size",
       "duration": "scene"
     }
@@ -19919,7 +19958,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Gear",
-            "Cost": "1 cp"
+            "Cost": "1 cp",
+            "Effect": "Candle"
           },
           "steps": []
         }
@@ -20238,7 +20278,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "5 sp",
-            "Weight": 1
+            "Weight": 1,
+            "Effect": "Lamp"
           },
           "steps": []
         }
@@ -20264,7 +20305,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "5 gp",
-            "Weight": 2
+            "Weight": 2,
+            "Effect": "Hooded lantern"
           },
           "steps": []
         }
@@ -20649,7 +20691,8 @@
           "fields": {
             "Type": "Gear",
             "Cost": "1 cp",
-            "Weight": 1
+            "Weight": 1,
+            "Effect": "Torch"
           },
           "steps": []
         }

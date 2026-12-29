@@ -1548,6 +1548,16 @@ sheets.addMod,Modification…,Modificação…
 sheets.takeMod,Take {name} off,Tirar {name}
 sheets.addFromSystem,From the system…,Do sistema…
 sheets.addFromSystem.hint,"A saved action of this kind (System → Actions). It follows changes made there; what you type here wins.","Uma ação salva deste tipo (Sistema → Ações). Segue as mudanças feitas lá; o que você digitar aqui vale mais."
+sheets.grants,What it gives,O que concede
+sheets.grants.level,Level in it,Nível nela
+sheets.grants.confirm,Add {n},Adicionar {n}
+sheets.grants.none,Nothing new to add.,Nada novo a adicionar.
+sheets.grants.done,Added.,Adicionado.
+sheets.grants.undo,Undo,Desfazer
+sheets.grants.numbers,On the sheet,Na ficha
+sheets.grants.choose,For you to choose,Para você escolher
+sheets.grants.finished,This sheet came finished: only abilities are offered.,Esta ficha veio pronta: só as habilidades são oferecidas.
+sheets.grants.at,level {n},nível {n}
 sheets.match.open,Match with the system ({n}),Associar ao sistema ({n})
 sheets.match.title,Match with the system,Associar ao sistema
 sheets.match.hint,"Each takes the system's fields and text. Bonuses come turned off: a finished sheet already has them.","Cada um passa a usar os campos e o texto do sistema. Os bônus vêm desligados: uma ficha pronta já os tem."

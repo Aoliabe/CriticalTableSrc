@@ -174,8 +174,8 @@ function Hp({ token: t, bar }: { token: Token; bar: Resource }) {
       <SavedInput className="session-input-text" type="text" inputMode="numeric" placeholder={bar.name} title={tr("gm.barHint", { name: bar.name })} aria-label={tr("gm.barOf", { name: bar.name, name2: name })}
                   value={text(r.v)} onSave={s => { const v = changedBy(s, r); if (v !== undefined) void run(v, r.m); }} />
       <span className="res-sep">/</span>
-      <SavedInput className="session-input-text" type="number" min={0} placeholder={tr("common.max")} aria-label={tr("gm.barMaxOf", { name: bar.name, name2: name })}
-                  value={text(r.m)} onSave={s => { const m = s.trim() === "" ? null : Math.round(Number(s)); void run(r.v ?? m, m); }} />
+      <SavedInput className="session-input-text" type="number" step="any" min={0} placeholder={tr("common.max")} aria-label={tr("gm.barMaxOf", { name: bar.name, name2: name })}
+                  value={text(r.m)} onSave={s => { const m = s.trim() === "" ? null : Math.round(Number(s) * 100) / 100; void run(r.v ?? m, m); }} />
       <InlineNotice notice={notice} />
     </span>
   );

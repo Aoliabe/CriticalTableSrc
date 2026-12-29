@@ -135,7 +135,32 @@ export type KindMods = { kind: string; field?: string; is?: string };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
   /** what having it gives (action.ts `Passive`), kept as plain JSON too */
-  passive?: Record<string, unknown> };
+  passive?: Record<string, unknown>;
+  /** what picking it offers the sheet (a class, a race) */
+  grants?: Grants };
+/**
+ * What a class, a race or a background brings, step by step. `per`: the sheet's entry with the total level, for one that has levels
+ * of its own. Only `entries` is offered to any sheet; the rest only to one made in the app, as a finished sheet has it already.
+ */
+export type Grants = { per?: string; steps: GrantStep[] };
+export type GrantStep = {
+  /** from this level of its own on */
+  level?: number;
+  /** true: only for the first of its sort on the sheet (the class a character starts with); false: only for the later ones */
+  first?: boolean;
+  /** saved actions to add, by section */
+  entries?: Record<string, string[]>;
+  /** values written where there's nothing yet ("Speed": "25"); "Hit Dice (max)" is its maximum, {level} its own level (in `changes` too) */
+  set?: Record<string, string>;
+  /** words added to a text's list ("Languages": "Common, Elvish") */
+  add?: Record<string, string>;
+  /** changes to the sheet's numbers, kept on the entry itself, a line each ("Strength +2") */
+  changes?: string;
+  /** boxes ticked: "Strength save", or one by its name, "Insight (proficient)" */
+  check?: string[];
+  /** left for the player to choose: said, never done */
+  choose?: string[];
+};
 /** `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
 export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; game?: ActionList[] };
 /**
@@ -267,6 +292,31 @@ export function cleanActionRules(raw: unknown): ActionRules {
   return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}) };
 }
 
+/** Grants as written, within limits; one that brings nothing is nothing. */
+export function cleanGrants(raw: unknown): Grants | undefined {
+  const r = raw as { per?: unknown; steps?: unknown } | null | undefined;
+  if (!r || typeof r !== "object" || !Array.isArray(r.steps)) return undefined;
+  const list = (v: unknown, most: number) => (Array.isArray(v) ? v : []).map(x => word(x, most)).filter(Boolean).slice(0, 60);
+  const named = <T>(v: unknown, read: (x: unknown) => T | undefined) => {
+    const all = v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).slice(0, 40) : [];
+    const kept = all.flatMap(([k, x]) => { const name = word(k, ACTION_RULES.label), y = read(x); return name && y !== undefined ? [[name, y] as const] : []; });
+    return kept.length ? Object.fromEntries(kept) as Record<string, T> : undefined;
+  };
+  const words = (x: unknown) => word(typeof x === "number" ? String(x) : x, 300) || undefined;
+  const steps = r.steps.slice(0, 40).flatMap((s): GrantStep[] => {
+    if (!s || typeof s !== "object") return [];
+    const entries = named(s.entries, x => { const l = list(x, ACTION_RULES.label); return l.length ? l : undefined; });
+    const set = named(s.set, words), add = named(s.add, words), check = list(s.check, ACTION_RULES.label), choose = list(s.choose, 300);
+    const changes = typeof s.changes === "string" ? s.changes.trim().slice(0, 2000) : "";
+    if (!entries && !set && !add && !changes && !check.length && !choose.length) return [];
+    const level = Number.isInteger(s.level) && s.level > 1 && s.level <= 100 ? s.level as number : undefined;
+    return [{ ...(level ? { level } : {}), ...(typeof s.first === "boolean" ? { first: s.first } : {}), ...(entries ? { entries } : {}), ...(set ? { set } : {}), ...(add ? { add } : {}),
+      ...(changes ? { changes } : {}), ...(check.length ? { check } : {}), ...(choose.length ? { choose } : {}) }];
+  });
+  const per = word(r.per, ACTION_RULES.label);
+  return steps.length ? { ...(per ? { per } : {}), steps } : undefined;
+}
+
 /** The kept actions, each name once (any case), within limits; an action is kept as plain JSON of a bounded size (its own
  *  cleaning is the web's `cleanAction`, when it's read). */
 function cleanLibrary(raw: unknown): LibraryAction[] {
@@ -286,7 +336,8 @@ function cleanLibrary(raw: unknown): LibraryAction[] {
     if (x.passive && typeof x.passive === "object" && !Array.isArray(x.passive)) {
       try { const p = JSON.stringify(x.passive); if (p.length > 2 && p.length <= ACTION_RULES.action) passive = JSON.parse(p); } catch { /* left out */ }
     }
-    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json), ...(passive ? { passive } : {}) });
+    const grants = cleanGrants(x.grants);
+    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json), ...(passive ? { passive } : {}), ...(grants ? { grants } : {}) });
   }
   return out;
 }

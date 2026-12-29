@@ -64,13 +64,13 @@ export function ResourceRows({ values, kind, onSave, disabled, pinnedOnly }: Row
   );
 }
 
-const num = (s: string) => (s.trim() === "" ? null : Math.round(Number(s)));
+const num = (s: string) => (s.trim() === "" ? null : Math.round(Number(s) * 100) / 100);   // 7.5 m: up to 2 decimals
 const text = (n: number | null) => (n === null ? "" : String(n));
 
 type RowProps = { resource: Resource; value: ResourceValue; save: (v: ResourceValue) => void; disabled?: boolean };
 function ResourceRow({ resource: r, value, save, disabled }: RowProps) {
   const bar = r.kind === "bar";
-  const input = { type: "number", className: "session-input-text", disabled };
+  const input = { type: "number", step: "any", className: "session-input-text", disabled };
   return (
     <div className={bar ? "res-row" : "res-row res-single"}>
       <span className="res-name"><i style={{ background: r.color }} />{r.name}</span>

@@ -54,12 +54,12 @@ export function moveChange(ids: readonly string[], from: string, to: string, aft
 /** A table cell's key. */
 export const cellKey = (id: string, column: string) => `${id}|c:${column}`;
 
-/** A new entry's key in that section. */
-export const newEntryId = (section: string) => `${section}/+${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+/** A new entry's key in that section. `n`: which of several made at once, as they're listed by key. */
+export const newEntryId = (section: string, n?: number) => `${section}/+${Date.now().toString(36)}${n === undefined ? "" : n.toString(36).padStart(2, "0")}${Math.random().toString(36).slice(2, 5)}`;
 
 /** A new entry in that section that is the system's saved action of that name (`|from`). */
-export function fromLibraryChange(section: string, label: string): Record<string, SheetValue> {
-  const id = newEntryId(section);
+export function fromLibraryChange(section: string, label: string, n?: number): Record<string, SheetValue> {
+  const id = newEntryId(section, n);
   return { [`${id}|new`]: "", [`${id}|from`]: label, [`${id}|label`]: label };
 }
 const NOTE = /^(.*?)\s*\(([^()]*)\)\s*$/;                        // "Eclético (Bardo)": the name, and what it says of it
