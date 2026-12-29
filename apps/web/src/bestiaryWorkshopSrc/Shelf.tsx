@@ -6,7 +6,9 @@ import { ReportDialog } from "../profileSrc/assets/ReportDialog";
 import { nameOf, type LibItem } from "../shared/library";
 import { ActionButton } from "../ui/ActionButton";
 import { ItemList } from "../ui/ItemList";
-import { cloneBestiary, fromBestiary, readLibraryBestiary, type Draft, type Origin } from "./files";
+import type { Bestiary } from "@criticaltable/shared";
+import { ReadyMade } from "../systemWorkshopSrc/ReadyMade";
+import { bestiaryOf, cloneBestiary, fromBestiary, readLibraryBestiary, type Draft, type Origin } from "./files";
 
 type Edit = (d: Draft, origin: Origin) => void;
 
@@ -16,6 +18,7 @@ export function Shelf({ edit }: { edit: Edit }) {
   const shelf = useShelf("public", "bestiary");
   return (
     <>
+      <ReadyMade kind="bestiary" read={bestiaryOf} preview={about} edit={(b, o) => edit(fromBestiary(b), o)} connect={t("bestiaryShop.connectCloud")} />
       <p className="profile-hint">{t("bestiaryShop.shelfHint")}</p>
       <AssetFilter shelf={shelf} />
       <ItemList id="bestiaryShelf" list={shelf.list} pagerId="bestiaryShelfPager" empty={t(shelf.asked ? "assets.noMatch" : "bestiaryShop.shelfEmpty")} keyOf={a => a.asset_id}>
@@ -25,6 +28,8 @@ export function Shelf({ edit }: { edit: Edit }) {
   );
 }
 
+const about = (b: Bestiary) => ({ kind: "ok" as const, text: [b.system, tn("bestiaryShop.count", b.monsters.length)].filter(Boolean).join(" · "), ms: 0 });
+
 function Row({ asset: a, edit }: { asset: LibItem; edit: Edit }) {
   const t = useT();
   const [cloned, setCloned] = useState<{ draft: Draft; origin: Origin } | null>(null);
@@ -33,10 +38,7 @@ function Row({ asset: a, edit }: { asset: LibItem; edit: Edit }) {
     <>
       <span className="asset-name">{nameOf(a).replace(/\.json$/i, "")} · {a.mine ? t("assets.you") : a.display_name}</span>
       <span className="asset-meta">{a.created_at ? new Date(a.created_at).toLocaleDateString(locale()) : ""}</span>
-      <ActionButton className="grey-button" act={async () => {
-        const b = await readLibraryBestiary(a);
-        return { kind: "ok", text: [b.system, tn("bestiaryShop.count", b.monsters.length)].filter(Boolean).join(" · "), ms: 0 };
-      }}>{t("assets.preview")}</ActionButton>
+      <ActionButton className="grey-button" act={async () => about(await readLibraryBestiary(a))}>{t("assets.preview")}</ActionButton>
       {a.mine ? (
         <ActionButton className="grey-button" act={async () => edit(fromBestiary(await readLibraryBestiary(a)), { assetId: a.asset_id, shared: true })}>{t("workshop.edit")}</ActionButton>
       ) : cloned ? (

@@ -1,57 +1,22 @@
 // What a class, a race or a background gives, with the D&D 2014 example.
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanActionRules, cleanCreation, cleanGrants, readSystemFile, type LibraryAction, type SheetValues } from "@criticaltable/shared";
+import { cleanActionRules, cleanCreation, cleanGrants } from "@criticaltable/shared";
 import { parseSheetJson, liveSheet, type JsonSheet } from "../src/shared/sheet/json";
 import { fromLibraryChange, libraryNamed, withEdits, type EditedEntry } from "../src/shared/sheet/jsonEdits";
 import { begun, grantsChange, grantsOf, levelOf, nextOf, takeBack } from "../src/shared/sheet/grants";
+import { exampleSystem } from "./filling";
 import { nameKey } from "../src/shared/sheet/formula";
 import { boxCount, kitOf, rolledChange } from "../src/shared/sheet/creation";
 import { draftOf, grantsFrom, newLine } from "../src/shared/sheet/grantsDraft";
 
-const text = readFileSync(new URL("../../../docs/examples/dnd5e-system.json", import.meta.url), "utf8");
-const system = readSystemFile(text, "dnd5e-system.json")!, library = system.actions!.library as LibraryAction[];
-const raw = JSON.parse(text), model = parseSheetJson(JSON.stringify(raw.models[0].sheet)) as JsonSheet;
+const { system, library, raw, player } = exampleSystem("dnd5e-system.json");
 
-/** A sheet being filled: picks from the system, then confirms what's ticked. */
-const player = (start: Record<string, unknown> = {}) => {
-  let values = { ...start } as SheetValues, n = 0;
-  const sheet = () => withEdits(model, values, system.actions as never);
-  const put = (c: Record<string, unknown>) => { values = Object.fromEntries(Object.entries({ ...values, ...c }).filter(([, v]) => v !== null)) as SheetValues; };
-  const entry = (id: string) => sheet().sections.flatMap(s => s.entries).find(e => e.id === id)!;
-  const by = (label: string) => sheet().sections.flatMap(s => s.entries).find(e => nameKey(e.label) === nameKey(label));
-  const offer = (id: string, level?: number, made = true) => {
-    const e = entry(id), g = libraryNamed(library, e.from!, "Feature")!.grants!, at = level ?? levelOf(sheet(), library, g, e);
-    return { ...grantsOf(sheet(), library, g, e, at, made), g, at };
-  };
-  return {
-    sheet, entry, by, offer, values: () => values,
-    pick: (section: string, label: string) => {
-      const c = fromLibraryChange(section, label), old = Object.keys(c)[0]!.slice(0, -4), id = `${section}/+a${n++}`;      // a steady order
-      put(Object.fromEntries(Object.entries(c).map(([k, v]) => [k.replace(old, id), v])));
-      return id;
-    },
-    put,
-    /** `picks`: by the choice's title */
-    take: (id: string, level?: number, picks: Record<string, string[]> = {}, made = true) => {
-      const o = offer(id, level, made), chosen: Record<string, string[]> = {};
-      for (const [title, list] of Object.entries(picks)) {
-        const p = o.picks.find(x => x.pick.title === title || x.key === title)!;
-        expect(p, title).toBeTruthy();
-        for (const x of list) if (p.pick.does !== "word") expect(p.options.map(y => y.name), title).toContain(x);
-        chosen[p.key] = list;
-      }
-      put(grantsChange(sheet(), library, o.g, entry(id), { rows: o.rows.filter(r => r.fresh), picks: o.picks }, o.at, chosen));
-    },
-    live: (label: string) => liveSheet(sheet(), []).sheet.sections.flatMap(s => s.entries).find(e => e.label === label)!,
-  };
-};
-
-describe("what a class or a race gives", () => {
+describe.each([["dnd5e-system.json", 38], ["dnd5e-2024-system.json", 58]] as const)("what %s gives", (file, count) => {
+  const { system, library, raw, model } = exampleSystem(file);
   it("names only what the system and its model sheet have", () => {
     const wrong: string[] = [], sections = new Set(model.sections.map(s => nameKey(s.title))), entries = new Map(model.sections.flatMap(s => s.entries).map(e => [nameKey(e.label), e]));
     const given = raw.actions.library.filter((x: any) => x.grants);
-    expect(given).toHaveLength(38);
+    expect(given).toHaveLength(count);
     const sorts = new Set(library.map(x => x.sort).filter(Boolean)), empty = withEdits(model, {}, system.actions as never);
     expect(cleanCreation(raw.actions.creation)).toEqual(raw.actions.creation);
     for (const c of raw.actions.creation) {
@@ -65,7 +30,7 @@ describe("what a class or a race gives", () => {
       for (const s of x.grants.steps) {
         for (const [title, labels] of Object.entries<string[]>(s.entries ?? {})) {
           if (!sections.has(nameKey(title))) wrong.push(`${x.label}: ${title}`);
-          for (const l of labels) if (!libraryNamed(library, l, "Feature")) wrong.push(`${x.label}: ${l}`);
+          for (const l of labels) if (!libraryNamed(library, l, model.sections.find(y => nameKey(y.title) === nameKey(title))?.kind)) wrong.push(`${x.label}: ${l}`);
         }
         for (const n of [...Object.keys(s.set ?? {}), ...Object.keys(s.add ?? {})]) if (!entries.has(nameKey(n))) wrong.push(`${x.label}: ${n}`);
         for (const n of s.check ?? []) {
@@ -80,7 +45,9 @@ describe("what a class or a race gives", () => {
     }
     expect(wrong).toEqual([]);
   });
+});
 
+describe("what a class or a race gives", () => {
   it("fills an empty sheet with a race and a class", () => {
     const p = player();
     p.take(p.pick("Racial traits", "Dwarf (race)"));

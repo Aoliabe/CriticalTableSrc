@@ -48,6 +48,7 @@ masters and players alike; each character writes its own values on that same fil
 | `name` | yes | The character's name (also the token's name when it has none). |
 | `system` | no | The game, shown next to the name. |
 | `sections` | yes | A list of boxes, each with a `title`, its `entries`, and optionally `columns` (1–4 per row, default 2) or table `fields` (below). `"tab": "Combat"` puts it on that tab (below). `"addable": true` marks a section where players add and remove entries at the table: once any section is marked, only those can; with none marked, all can. |
+| `creation` | no | The steps of **Create character** for this sheet, up to 20, instead of the system's: same fields as in [system-file.md](system-file.md) (**Character creation**). Without it the system's are used, or automatic ones. |
 | `notes` | no | Notes about the character, at the end: up to 20,000 characters. A Roll20 character's notes come here. |
 
 Each entry:
@@ -178,6 +179,12 @@ With a system whose library has `grants` ([system-file.md](system-file.md)):
 
 - `"made": true` beside `format`: the file holds only choices, as a sheet made in the app. The system adds the numbers and abilities when it opens.
 - `"picks": { "Skills": ["Athletics", "Perception"] }` on a race's or class's entry: what was chosen in each of its choices, by the choice's title.
+
+### Creating a character
+
+Every sheet has **Create character**, with or without a system: on an empty sheet made in the app, or one with its own steps, as it
+opens; on any other, under its pencil. The Sheet workshop's **Character creation** tab shows the steps, tries them, and with **Edit steps** keeps them in the
+sheet (`creation`). **Back to automatic** takes them out.
 
 ### How it looks
 

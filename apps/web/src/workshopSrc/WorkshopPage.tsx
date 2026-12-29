@@ -12,6 +12,7 @@ import { Confirm } from "../ui/ActionButton";
 import { useHash } from "../ui/useHash";
 import { useLoad } from "../ui/useLoad";
 import { Builder } from "./Builder";
+import { CreationTab } from "./CreationTab";
 import { emptyDraft, filled, type Draft } from "./draft";
 import type { Origin } from "./files";
 import { LayoutTab } from "./LayoutTab";
@@ -36,7 +37,7 @@ export function WorkshopPage() {
   return <p className="page-container" role="alert">{t("profile.loadFailed", { error: error.message })} <a href="sheet-workshop.html">{t("common.tryAgain")}</a></p>;
 }
 
-const TABS = ["builder", "layout", "shelf"] as const;
+const TABS = ["builder", "layout", "creation", "shelf"] as const;
 type Tab = (typeof TABS)[number];
 
 type Kept = { draft: Draft; origin: Origin; dirty: boolean };
@@ -96,6 +97,7 @@ function Workshop({ me }: { me: Me }) {
         <Builder {...making} />
       </section>
       {tab === "layout" && <section className="profile-panel" role="tabpanel"><LayoutTab {...making} /></section>}
+      {tab === "creation" && <section className="profile-panel" role="tabpanel"><CreationTab {...making} /></section>}
       <section className="profile-panel" role="tabpanel" hidden={tab !== "shelf"}>
         <Shelf edit={load} />
       </section>

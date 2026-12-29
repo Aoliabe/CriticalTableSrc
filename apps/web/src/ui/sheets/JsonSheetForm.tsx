@@ -2,7 +2,7 @@
 // attribute, its training box…); entries added and taken out; the notes. Used at the tables (JsonSheet.tsx) and in the profile
 // (JsonSheetViewer.tsx). Changes are handed to `save` as the character's (shared/sheet/jsonEdits.ts).
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
-import type { LibraryAction, SheetValue } from "@criticaltable/shared";
+import type { LibraryAction, SheetValue, SheetValues } from "@criticaltable/shared";
 import { canGrow, entryNamed, partValue, signed, type Calculated, type JsonEntry, type JsonField, type JsonPart } from "../../shared/sheet/json";
 import { cellKey, libraryOfKind, moveChange, newEntryId, notesChange, type EditedEntry, type EditedSheet, type EntryField } from "../../shared/sheet/jsonEdits";
 import { changesText } from "../../shared/sheet/changes";
@@ -92,10 +92,11 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
 }
 
 /** `rules`: the system's kinds and saved actions (System -> Actions), for its kinds' sections. `tabs`: the sheet's, as it's shown.
- *  `matching`: at a table, for matching its entries to the system's. `made`: a sheet made here, not one that came finished. */
-export function SheetForm({ sheet, name, save, rules, tabs, matching, made }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching; made?: boolean }) {
-  const drag = useEntryDrag(save), grants = useGrants({ sheet, library: rules?.library, values: matching?.values, save, made });
-  const creation = useCreation({ sheet, rules, values: matching?.values, save, made });
+ *  `matching`: at a table, for matching its entries to the system's. `made`: a sheet made here, not one that came finished.
+ *  `values`: what was changed on it, needed by the guide (also with no system). */
+export function SheetForm({ sheet, name, save, rules, tabs, matching, made, values = matching?.values }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching; made?: boolean; values?: SheetValues }) {
+  const drag = useEntryDrag(save), grants = useGrants({ sheet, library: rules?.library, values, save, made });
+  const creation = useCreation({ sheet, rules, values, save, made });
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">

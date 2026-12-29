@@ -58,6 +58,14 @@ workshop.back,Profile,Perfil
 workshop.guide,Step-by-step guide,Guia passo a passo
 workshop.tab.builder,Builder,Montar
 workshop.tab.layout,Layout,Aparência
+workshop.tab.creation,Character creation,Criação de personagem
+workshop.creation.auto,"Steps worked out from this sheet. Edit them to make your own.","Passos tirados desta ficha. Edite para fazer os seus."
+workshop.creation.system,"The chosen system's steps. Edit them to give this sheet its own.","Os passos do sistema escolhido. Edite para dar os próprios a esta ficha."
+workshop.creation.own,"This sheet's own steps.","Passos próprios desta ficha."
+workshop.creation.edit,Edit steps,Editar passos
+workshop.creation.drop,Back to automatic,Voltar ao automático
+workshop.creation.try,Try the guide,Testar o guia
+workshop.creation.missing,"Not on this sheet: {names}","Não estão nesta ficha: {names}"
 workshop.layout.view,Preview size,Tamanho da prévia
 workshop.layout.view.wide,Wide,Largo
 workshop.layout.view.window,Table window,Janela da mesa
@@ -242,6 +250,12 @@ workshop.openTitle,Open a sheet,Abrir uma ficha
 workshop.noJson,No JSON files in your library.,Nenhum arquivo JSON na sua biblioteca.
 workshop.shelfHint,Sheets people shared from the workshop.,Fichas compartilhadas na oficina.
 workshop.shelfEmpty,No sheets on the shelf yet.,Nenhuma ficha na estante ainda.
+workshop.ready,Ready-made,Prontos
+workshop.readyHint,"Working files to try, change and learn from. Clone saves a copy in your cloud.","Arquivos que já funcionam, para testar, mudar e aprender. Copiar salva uma cópia na sua nuvem."
+workshop.readyBlank,Empty character,Personagem vazio
+workshop.readyBestiary,Bestiary,Bestiário
+workshop.tryIt,Try it,Testar
+workshop.shared,Shared by people,De outras pessoas
 workshop.edit,Edit,Editar
 workshop.cloned,Copied to your library.,Copiada para sua biblioteca.
 workshop.editNow,Edit now,Editar agora
@@ -1367,7 +1381,7 @@ gm.grants.to.hint,"The section it goes to, the box it ticks or the entry it writ
 gm.grants.where,"Field: words, one a line","Campo: palavras, um por linha"
 gm.grants.where.hint,"Only those whose field has one of these words","Só as que têm uma destas palavras no campo"
 gm.creation,Character creation,Criação de personagem
-gm.creation.hint,"An empty sheet of this system offers these steps. None: no guide.","Uma ficha vazia deste sistema oferece estes passos. Nenhum: sem guia."
+gm.creation.hint,"An empty sheet of this system offers these steps, unless the sheet has its own. None: worked out from the sheet.","Uma ficha vazia deste sistema oferece estes passos, se a ficha não tiver os próprios. Nenhum: tirados da ficha."
 gm.creation.sort,Choose a,Escolher
 gm.creation.sort.hint,The sort listed in this step,O grupo listado neste passo
 gm.creation.to,Sections,Seções

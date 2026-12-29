@@ -9,8 +9,9 @@ import type { JsonSheet } from "../shared/sheet/json";
 import { ActionButton } from "../ui/ActionButton";
 import { ItemList } from "../ui/ItemList";
 import { Modal } from "../ui/Modal";
+import { ReadyMade } from "../systemWorkshopSrc/ReadyMade";
 import { fromSheet, type Draft } from "./draft";
-import { cloneSheet, readLibrarySheet, type Origin } from "./files";
+import { cloneSheet, readLibrarySheet, readSheet, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
 
 /** `edit`: the sheet goes into the builder (which asks first when what's there isn't saved). */
@@ -20,6 +21,7 @@ export function Shelf({ edit }: { edit: (d: Draft, origin: Origin) => void }) {
   const [shown, setShown] = useState<{ title: string; sheet: JsonSheet } | null>(null);
   return (
     <>
+      <ReadyMade kind="sheet" read={readSheet} preview={(sheet, e) => setShown({ title: e.name, sheet })} edit={(s, o) => edit(fromSheet(s), o)} connect={t("workshop.connectCloud")} />
       <p className="profile-hint">{t("workshop.shelfHint")}</p>
       <AssetFilter shelf={shelf} />
       <ItemList id="sheetShelf" list={shelf.list} pagerId="sheetShelfPager" empty={t(shelf.asked ? "assets.noMatch" : "workshop.shelfEmpty")} keyOf={a => a.asset_id}>

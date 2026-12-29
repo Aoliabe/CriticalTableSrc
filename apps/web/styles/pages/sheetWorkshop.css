@@ -92,3 +92,9 @@
   .workshop-page .profile-header { flex-wrap: wrap; }
   .workshop-page .profile-header-actions { flex: 1 1 100%; }
 }
+
+/* the Character creation tab */
+.workshop-creation { display: flex; flex-direction: column; gap: 12px; color: #ddd; }
+.workshop-steps { margin: 0; padding-left: 2em; color: #ddd; line-height: 1.6; }
+.workshop-steps .workshop-small { margin-left: 6px; }
+.workshop-creation-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }

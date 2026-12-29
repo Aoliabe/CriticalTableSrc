@@ -18,7 +18,7 @@ The finished files are in [`docs/examples`](examples/):
 | [`dnd5e-2024-fighter.json`](examples/dnd5e-2024-fighter.json), [`-wizard`](examples/dnd5e-2024-wizard.json), [`-goblin`](examples/dnd5e-2024-goblin.json), [`-adult-red-dragon`](examples/dnd5e-2024-adult-red-dragon.json) | The same four creatures by the 2024 rules |
 | [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/) | The SRD 5.2.1's 330 monsters and NPCs, one sheet each |
 
-You can open them in the workshops with **Open file** and follow along, or start from **New** and build it yourself. Every
+They're also on each workshop's **Shelf**, under **Ready-made**: **Try it** opens one right away, **Clone** saves a copy in your cloud to edit. You can open them in the workshops with **Open file** and follow along, or start from **New** and build it yourself. Every
 field is explained in [System files](system-file.md) and [Character sheets in JSON](character-sheet-json.md).
 
 > In a hurry? Load `dnd5e-system.json` on a table (**Game master panel → System → Saved systems**, where you can also drop it),

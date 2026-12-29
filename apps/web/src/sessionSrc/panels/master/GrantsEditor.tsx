@@ -119,44 +119,52 @@ function KitFields({ kit, put }: { kit: KitPart[]; put: (kit: KitPart[]) => void
 }
 /** System -> Creating a character: the guide's steps, in order. */
 export function CreationSection() {
-  const { system, setSystem } = useSystem(), a = system.actions, steps = a.creation ?? [], id = useId();
-  const keep = (creation: CreationStep[]) => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, creation }) }));
+  const { system, setSystem } = useSystem(), a = system.actions;
+  return (
+    <Section id="system-creation" title={t("gm.creation")}>
+      <div className="system-form actions-rules">
+        <p className="drawer-hint">{t("gm.creation.hint")}</p>
+        <StepsEditor steps={a.creation ?? NO_STEPS} library={a.library} keep={creation => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, creation }) }))} />
+      </div>
+    </Section>
+  );
+}
+
+const NO_STEPS: CreationStep[] = [];
+/** The steps of creating a character, a system's or a sheet's own (the sheet workshop). `keep` cleans them. */
+export function StepsEditor({ steps, library, keep }: { steps: CreationStep[]; library: readonly LibraryAction[]; keep: (steps: CreationStep[]) => void }) {
+  const id = useId();
   const put = (i: number, p: Partial<CreationStep>) => keep(at(steps, i, p));
   const field = (i: number, key: "to" | "fill") => (
     <label className="actions-row" title={t(`gm.creation.${key}.hint`)}><span>{t(`gm.creation.${key}`)}</span>
       <SavedInput className="session-input-text" value={(steps[i]![key] ?? []).join(", ")} onSave={v => put(i, { [key]: list(v) })} />
     </label>
   );
-  return (
-    <Section id="system-creation" title={t("gm.creation")}>
-      <div className="system-form actions-rules">
-        <p className="drawer-hint">{t("gm.creation.hint")}</p>
-        <datalist id={id}>{sortsOf(a.library).map(s => <option key={s} value={s} />)}</datalist>
-        {steps.map((s, i) => (
-          <div key={i} className="actions-kind creation-step">
-            <div className="actions-row">
-              <span className="action-step-n">{i + 1}.</span>
-              <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={s.title} onSave={v => v.trim() && put(i, { title: v.trim() })} />
-              <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!i} onClick={() => { const all = [...steps]; [all[i - 1], all[i]] = [all[i]!, all[i - 1]!]; keep(all); }}>↑</button>
-              <Remove onClick={() => keep(without(steps, i))} />
-            </div>
-            <label className="actions-row" title={t("gm.creation.sort.hint")}><span>{t("gm.creation.sort")}</span>
-              <SavedInput className="session-input-text" list={id} value={s.sort ?? ""} onSave={v => put(i, { sort: v.trim() })} />
-            </label>
-            {field(i, "to")}
-            {field(i, "fill")}
-            {!!s.fill?.length && <div className="actions-row" title={t("gm.creation.count.hint")}><span>{t("gm.creation.count")}</span>
-              <SavedInput className="session-input-text" placeholder={t("gm.creation.count.box")} aria-label={t("gm.creation.count.box")} value={s.count?.box ?? ""} onSave={v => put(i, { count: { ...s.count, box: v.trim() } })} />
-              {s.count && <SavedInput className="session-input-text" placeholder={t("gm.creation.count.extra")} aria-label={t("gm.creation.count.extra")} value={s.count.extra ?? ""} onSave={v => put(i, { count: { box: s.count!.box, extra: v.trim() } })} />}
-            </div>}
-            <KitFields kit={s.kit ?? []} put={kit => put(i, { kit })} />
-            <label className="actions-row"><span>{t("gm.creation.text")}</span>
-              <SavedInput className="session-input-text" value={s.text ?? ""} onSave={v => put(i, { text: v.trim() })} />
-            </label>
-          </div>
-        ))}
-        {steps.length < 20 && <button type="button" className="grey-button btn-compact" onClick={() => keep([...steps, { title: t("gm.creation.new", { n: steps.length + 1 }), text: t("gm.creation.newText") }])}>+ {t("gm.creation.step")}</button>}
+  return (<>
+    <datalist id={id}>{sortsOf(library).map(s => <option key={s} value={s} />)}</datalist>
+    {steps.map((s, i) => (
+      <div key={i} className="actions-kind creation-step">
+        <div className="actions-row">
+          <span className="action-step-n">{i + 1}.</span>
+          <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={s.title} onSave={v => v.trim() && put(i, { title: v.trim() })} />
+          <button type="button" className="grey-button btn-compact" aria-label={t("gm.actions.up")} disabled={!i} onClick={() => { const all = [...steps]; [all[i - 1], all[i]] = [all[i]!, all[i - 1]!]; keep(all); }}>↑</button>
+          <Remove onClick={() => keep(without(steps, i))} />
+        </div>
+        <label className="actions-row" title={t("gm.creation.sort.hint")}><span>{t("gm.creation.sort")}</span>
+          <SavedInput className="session-input-text" list={id} value={s.sort ?? ""} onSave={v => put(i, { sort: v.trim() })} />
+        </label>
+        {field(i, "to")}
+        {field(i, "fill")}
+        {!!s.fill?.length && <div className="actions-row" title={t("gm.creation.count.hint")}><span>{t("gm.creation.count")}</span>
+          <SavedInput className="session-input-text" placeholder={t("gm.creation.count.box")} aria-label={t("gm.creation.count.box")} value={s.count?.box ?? ""} onSave={v => put(i, { count: { ...s.count, box: v.trim() } })} />
+          {s.count && <SavedInput className="session-input-text" placeholder={t("gm.creation.count.extra")} aria-label={t("gm.creation.count.extra")} value={s.count.extra ?? ""} onSave={v => put(i, { count: { box: s.count!.box, extra: v.trim() } })} />}
+        </div>}
+        <KitFields kit={s.kit ?? []} put={kit => put(i, { kit })} />
+        <label className="actions-row"><span>{t("gm.creation.text")}</span>
+          <SavedInput className="session-input-text" value={s.text ?? ""} onSave={v => put(i, { text: v.trim() })} />
+        </label>
       </div>
-    </Section>
-  );
+    ))}
+    {steps.length < 20 && <button type="button" className="grey-button btn-compact" onClick={() => keep([...steps, { title: t("gm.creation.new", { n: steps.length + 1 }), text: t("gm.creation.newText") }])}>+ {t("gm.creation.step")}</button>}
+  </>);
 }

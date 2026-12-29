@@ -51,6 +51,7 @@ export function emptySheet(sheet: JsonSheet, name: string, keep: ReadonlySet<num
     name: name.trim() || sheet.name,
     ...(sheet.system ? { system: sheet.system } : {}),
     ...(sheet.look ? { look: sheet.look } : {}),
+    ...(sheet.creation ? { creation: sheet.creation } : {}),
     sections: sheet.sections.map((s, i) => setUp(s, keep.has(i) ? s.entries.map(blank) : [])),
   };
 }

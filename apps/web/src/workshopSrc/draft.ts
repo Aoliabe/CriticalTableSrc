@@ -1,7 +1,7 @@
 // draft.ts — a character sheet as the sheet workshop edits it: sections of entries, each entry one of a few kinds (a number, a
 // resource, an attack…) that say which of its fields are asked for. Every field is text as it's typed, formulas too ("=…", "%Name");
 // `toRaw` turns it into the JSON sheet (docs/character-sheet-json.md), `fromSheet` reads one back. Nothing here knows the table.
-import { TURN_COSTS, type ActionKind, type TurnCost } from "@criticaltable/shared";
+import { TURN_COSTS, type ActionKind, type CreationStep, type TurnCost } from "@criticaltable/shared";
 import { LABELED, SHEET_FORMAT, type FieldType, type Labeled, type JsonEntry, type JsonField, type JsonSheet } from "../shared/sheet/json";
 import { cleanAction } from "../shared/sheet/action";
 import { changesText, cleanChanges } from "../shared/sheet/changes";
@@ -61,7 +61,7 @@ export type DraftSection = {
 };
 export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
 /** `rules`: the library file of a system whose action kinds and lists the workshop offers (only the workshop keeps it). */
-export type Draft = { name: string; system: string; notes: string; look?: SheetLook; sections: DraftSection[]; rules?: { assetId: number; title: string } };
+export type Draft = { name: string; system: string; notes: string; look?: SheetLook; sections: DraftSection[]; rules?: { assetId: number; title: string }; /** the sheet's own steps of creating a character */ creation?: CreationStep[] };
 
 let next = 0;
 export const newKey = () => `k${++next}`;
@@ -148,6 +148,7 @@ export function toRaw(d: Draft): Record<string, unknown> {
     ...(d.system.trim() ? { system: d.system.trim() } : {}),
     ...(d.notes.trim() ? { notes: d.notes.trim() } : {}),
     ...(d.look ? { look: d.look } : {}),
+    ...(d.creation?.length ? { creation: d.creation } : {}),
     sections: d.sections.map(s => ({
       title: s.title.trim(), ...(s.columns !== 2 ? { columns: s.columns } : {}),
       ...labelsOf(s), ...(s.addable ? { addable: true } : {}), ...(s.kind?.trim() ? { kind: s.kind.trim() } : {}), ...(s.tab?.trim() ? { tab: s.tab.trim() } : {}), ...(s.look ? { look: s.look } : {}),
@@ -225,7 +226,7 @@ const text = (v: unknown) => (v === undefined || v === null ? "" : String(v));
 /** A sheet read from a file (parseSheetJson): its formulas as they were written, not what they came to. */
 export function fromSheet(sheet: JsonSheet): Draft {
   return {
-    name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "", ...(sheet.look ? { look: sheet.look } : {}),
+    name: sheet.name, system: sheet.system ?? "", notes: sheet.notes ?? "", ...(sheet.look ? { look: sheet.look } : {}), ...(sheet.creation ? { creation: sheet.creation } : {}),
     sections: sheet.sections.map(s => {
       const fields = (s.fields ?? []).map(f => newField({ name: f.name, type: f.type, options: (f.options ?? []).join(", "), total: f.total ?? false, ...(f.list ? { list: f.list } : {}),
         ...(f.formula ? { formula: f.formula } : {}), ...(f.blank ? { blank: String(f.blank) } : {}) }));

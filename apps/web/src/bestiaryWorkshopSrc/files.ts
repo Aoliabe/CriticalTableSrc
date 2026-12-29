@@ -34,11 +34,12 @@ export const saveBestiary = async (d: Draft, origin: Origin) => saveJsonFile(asF
 export const downloadBestiary = (d: Draft) => downloadFile(asFile(d));
 
 export const readLibraryBestiary = (a: Pick<LibItem, "asset_id" | "title">) => ownBestiary(a.asset_id, a.title ?? "");
-export async function readBestiaryFile(file: File): Promise<Bestiary> {
-  const b = readBestiary(await file.text(), file.name);
+export function bestiaryOf(text: string, name: string): Bestiary {
+  const b = readBestiary(text, name);
   if (!b) throw new Error(t("bestiary.notOne"));
   return b;
 }
+export const readBestiaryFile = async (file: File) => bestiaryOf(await file.text(), file.name);
 export async function cloneBestiary(a: LibItem): Promise<{ copy: number | null; file: Bestiary }> {
   const file = await readLibraryBestiary(a);
   return { copy: await cloneFile(a, await libText(a.asset_id), t("bestiaryShop.connectCloud")), file };

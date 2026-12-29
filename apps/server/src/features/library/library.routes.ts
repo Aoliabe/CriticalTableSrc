@@ -4,6 +4,8 @@
 import { Router } from "express";
 import type { SendFile } from "../../core/files";
 import { bodyOf, fileRoute, onlySelf, requireAuth, route, userOf } from "../../core/http";
+import { notFound } from "../../core/errors";
+import { exampleLink } from "../cloud/files";
 import type { LibraryService } from "./library.service";
 
 const FAILED = "Internal server error";
@@ -49,6 +51,12 @@ export function libraryRoutes({ library, sendFile }: { library: LibraryService; 
   r.get("/media/link-kind", route(async (req, res) => { res.json({ kind: await library.linkKind(req.query.link) }); }, FAILED));
   r.get("/media/preview", fileRoute(async (req, res) => {
     await sendFile(res, library.picked(userOf(res), req.query.provider, req.query.link));
+  }, NO_PREVIEW));
+  // a ready-made file of docs/examples, for the workshops' shelves
+  r.get("/media/example/:name", fileRoute(async (req, res) => {
+    const link = exampleLink(req.params.name);
+    if (!link) throw notFound("No such example");
+    await sendFile(res, { owner: userOf(res), provider: "link", link }, { allowJson: true });
   }, NO_PREVIEW));
   r.get("/media/asset/:assetId/preview", fileRoute(async (req, res) => {
     await sendFile(res, await library.saved(userOf(res), req.params.assetId), { allowPdf: true, allowJson: true });

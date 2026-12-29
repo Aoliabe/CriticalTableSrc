@@ -144,6 +144,13 @@ describe("our own bestiaries, and monsters' ids", () => {
     expect(r.body.monsters[0]).toMatchObject({ id: "aboleth", name: "Aboleth" });
     expect(asked).toBe(0);
   });
+  it("and the shelves' examples, by name, for who is signed in", async () => {
+    const p = await user();
+    expect((await p.http("GET", "/api/media/example/dnd5e-system.json")).body.format).toBe("criticaltable-system");
+    expect((await p.http("GET", "/api/media/example/..%2Fpackage.json")).status).toBe(404);
+    expect((await new Person().http("GET", "/api/media/example/dnd5e-system.json")).status).toBe(401);
+    expect(asked).toBe(0);
+  });
   it("a renamed monster is still found by its id, one without an id by its name", async () => {
     const p = await user(), link = `${WEB}?${unique("i")}`;
     const text = (name: string) => JSON.stringify({ ...JSON.parse(file([name])), monsters: [{ ...JSON.parse(file([name])).monsters[0], id: "goblin" }] });

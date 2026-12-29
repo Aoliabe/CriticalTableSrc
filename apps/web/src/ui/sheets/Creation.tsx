@@ -1,32 +1,39 @@
-// Creation.tsx — "Create character": the system's steps (ActionRules.creation) over a sheet made here, one at a time: a race, the
-// attributes, a class… A guide, not a gate: any step may be skipped or come back to, and the sheet is written on as always.
+// Creation.tsx — "Create character": the steps of a sheet (its own, its system's, or worked out from it: creation.ts), one at a time:
+// a race, the attributes, a class… A guide, not a gate: any step may be skipped or come back to, and the sheet is written on as always.
 import { useMemo, useState } from "react";
 import { rollValue, type CreationStep, type KitPart, type LibraryAction, type SheetValues } from "@criticaltable/shared";
-import { boxCount, kitOf, rolledChange, type BoxCount } from "../../shared/sheet/creation";
+import { boxCount, kitOf, plainRoll, rolledChange, stepsOf, type BoxCount } from "../../shared/sheet/creation";
 import { nameKey } from "../../shared/sheet/formula";
 import { begun, ofSort, takeBack } from "../../shared/sheet/grants";
-import { liveSheet, type JsonEntry } from "../../shared/sheet/json";
+import { canGrow, liveSheet, type JsonEntry } from "../../shared/sheet/json";
 import { fromLibraryChange, libraryNamed, libraryOfKind, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
 import { Modal } from "../Modal";
 import { useGrants } from "./Grants";
-import { Field, PartsForm, RemoveEntry, type Save } from "./JsonSheetForm";
+import { Field, PartsForm, RemoveEntry, addedEntry, type Save } from "./JsonSheetForm";
 import type { ModRules } from "./Mods";
 import { t as tr } from "../../i18n/i18n";
 
+const NONE: LibraryAction[] = [];
 type Guided = { sheet: EditedSheet | null; rules?: ModRules; values?: SheetValues; save: Save; made?: boolean };
-/** The button that opens it (`always`: also once it has begun) and the guide itself; neither where the system has no steps. */
+/**
+ * The button that opens it (`always`: also once it has begun) and the guide itself. The sheet's own steps go first, then its
+ * system's, then the ones worked out from the sheet. A sheet that came with a character on it is offered those only as it's written.
+ */
 export function useCreation({ sheet, rules, values, save, made }: Guided) {
   const [open, setOpen] = useState(false);
-  const steps = rules?.creation, library = rules?.library;
-  if (!made || !sheet || !values || !steps?.length || !library) return { button: () => null, panel: null };
+  const library = rules?.library ?? NONE;
+  const { steps, from } = useMemo(() => (sheet ? stepsOf(sheet, rules, !!made) : { steps: [], from: "auto" as const }), [sheet, rules, made]);
+  if (!sheet || !values || !steps.length) return { button: () => null, panel: null };
+  const started = steps.some(s => s.sort) ? begun(sheet, library, steps) : Object.keys(values).length > 0;
   return {
-    button: (always?: boolean) => (always || !begun(sheet, library, steps)
+    button: (always?: boolean) => (always || (!started && (made || from === "sheet"))
       ? <p className="je-match-bar"><button type="button" className="gold-button btn-compact" onClick={() => setOpen(true)}>{tr("sheets.create")}</button></p> : null),
     panel: open ? <CreationGuide sheet={sheet} steps={steps} library={library} values={values} save={save} close={() => setOpen(false)} /> : null,
   };
 }
 
-function CreationGuide({ sheet, steps, library, values, save, close }: { sheet: EditedSheet; steps: CreationStep[]; library: LibraryAction[]; values: SheetValues; save: Save; close: () => void }) {
+export function CreationGuide({ sheet, steps: given, library, values, save, close }: { sheet: EditedSheet; steps: CreationStep[]; library: LibraryAction[]; values: SheetValues; save: Save; close: () => void }) {
+  const [steps] = useState(given);                                      // the same ones while it's open, whatever is written
   // it opens where it was left: at the first pick still to make
   const [at, setAt] = useState(() => Math.max(0, begun(sheet, library, steps) ? steps.findIndex(s => s.sort && !ofSort(sheet, library, s.sort).length) : 0));
   const grants = useGrants({ sheet, library, values, save, made: true }), step = steps[at]!;
@@ -47,7 +54,8 @@ function CreationGuide({ sheet, steps, library, values, save, close }: { sheet: 
           : <RemoveEntry id={e.id} save={save} />}
       </span></li>
   );
-  const fills = (step.fill ?? []).flatMap(name => sectionOf(name)?.entries ?? sheet.sections.flatMap(s => s.entries).filter(e => nameKey(e.label) === nameKey(name)));
+  const fillsBy = (step.fill ?? []).map(name => ({ title: sectionOf(name)?.title, entries: sectionOf(name)?.entries ?? sheet.sections.flatMap(s => s.entries).filter(e => nameKey(e.label) === nameKey(name)) }));
+  const fills = fillsBy.flatMap(x => x.entries), heads = fillsBy.length > 1;
   return (
     <Modal label={tr("sheets.create")} onClose={close} className="modal-content je-grants je-create">
       <h3 className="modal-title">{tr("sheets.create")}</h3>
@@ -65,18 +73,21 @@ function CreationGuide({ sheet, steps, library, values, save, close }: { sheet: 
         {!step.sort && step.to?.map(title => {
           const s = sectionOf(title), options = libraryOfKind(library, s?.kind);
           return s && <details key={title} open={step.to!.length < 4 || s.entries.length > 0}><summary>{s.title}</summary>
-            {s.entries.length > 0 && <ul className="je-create-has">{s.entries.map(e => row(e, s.kind))}</ul>}
-            {options.length > 0 ? <Shelf options={options} add={l => grants.add(s.title, l, s.kind)} /> : !s.kind && <p className="drawer-hint">{tr("sheets.create.noShelf")}</p>}</details>;
+            {options.length > 0 ? <>
+              {s.entries.length > 0 && <ul className="je-create-has">{s.entries.map(e => row(e, s.kind))}</ul>}
+              <Shelf options={options} add={l => grants.add(s.title, l, s.kind)} />
+            </> : canGrow(sheet, s) ? <OwnList section={s} save={save} /> : <p className="drawer-hint">{tr("sheets.create.noShelf")}</p>}</details>;
         })}
         {step.count && fills.length > 0 && <Count {...boxCount(sheet, library, step.count, fills)} />}
-        {fills.length > 0 && <ul className="je-create-fill">{fills.map(e => (
+        {fillsBy.map((f, n) => f.entries.length > 0 && <div key={n}>{heads && f.title && <h4>{f.title}</h4>}<ul className="je-create-fill">{f.entries.map(e => (
           <li key={e.id}><span>{e.label}</span>
             {e.parts ? <><PartsForm sheet={sheet} entry={e} save={save} />{nowOf(e) && <strong className="json-now"> → {nowOf(e)}</strong>}</> : <span>
-              {e.formulas?.value ? <b>{String(e.value ?? "")}</b> : <Field className="je-value" value={String(e.value ?? "")} title={e.label} commit={v => void save({ [`${e.id}|value`]: v })} />}
+              {plainRoll(e) ? <Field className="je-num" value={e.roll ?? ""} title={e.label} commit={v => void save({ [`${e.id}|roll`]: v })} />
+                : e.formulas?.value ? <b>{String(e.value ?? "")}</b> : e.value === undefined && (e.roll || e.damage || e.use) ? <b>{e.roll ?? e.damage ?? e.use}</b> : <Field className="je-value" value={String(e.value ?? "")} title={e.label} commit={v => void save({ [`${e.id}|value`]: v })} />}
               {(e.max !== undefined || e.formulas?.max) && <>/<Field className="je-num" value={String(e.formulas?.max ?? e.max ?? "")} title={tr("sheets.fieldMax")} commit={v => void save({ [`${e.id}|max`]: v })} /></>}
               {nowOf(e) && <strong className="json-now"> → {nowOf(e)}</strong>}
             </span>}</li>
-        ))}</ul>}
+        ))}</ul></div>)}
       </div>
       <p className="je-match-bar">
         <button type="button" className="grey-button btn-compact" disabled={!at} onClick={() => setAt(at - 1)}>{tr("sheets.create.back")}</button>
@@ -86,6 +97,18 @@ function CreationGuide({ sheet, steps, library, values, save, close }: { sheet: 
       {grants.panel}
     </Modal>
   );
+}
+
+/** A list the system has nothing for: the player's own words, a name and what goes with it. */
+function OwnList({ section: s, save }: { section: EditedSheet["sections"][number]; save: Save }) {
+  return <>
+    {s.entries.length > 0 && <ul className="je-create-own">{s.entries.map(e => (
+      <li key={e.id}><Field className="je-label" value={e.label} title={tr("sheets.fieldLabel")} commit={v => { if (v.trim()) void save({ [`${e.id}|label`]: v }); }} />
+        <Field className="je-value" value={String(e.value ?? "")} title={e.label} commit={v => void save({ [`${e.id}|value`]: v })} />
+        <RemoveEntry id={e.id} save={save} /></li>
+    ))}</ul>}
+    <button type="button" className="grey-button btn-compact" onClick={() => void save(addedEntry(s.title, false))}>+ {tr("sheets.newEntry")}</button>
+  </>;
 }
 
 /** "7 of 11 · 4 left", and where they come from. It stays in sight as the list scrolls. */

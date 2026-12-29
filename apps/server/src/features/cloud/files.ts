@@ -30,6 +30,9 @@ async function ourExample(link: string): Promise<Response | null> {
   return bytes && new Response(new Uint8Array(bytes), { headers: { "content-type": "application/json", "content-length": String(bytes.length) } });
 }
 
+/** The link of an example, for those the workshops' shelves offer; null for a name none of them has. */
+export const exampleLink = (name: unknown) => (typeof name === "string" && /^[a-z0-9-]+\.json$/.test(name) ? OURS + name : null);
+
 /** A link to a file on the web. */
 export const linkSource: FileSource = {
   name: "link",

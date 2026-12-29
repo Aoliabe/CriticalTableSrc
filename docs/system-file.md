@@ -385,6 +385,12 @@ A `pick` is "choose `n` of these":
 
 **Character creation** (optional): `actions.creation`, up to 20 steps. With it, an empty sheet of the system has a **Create character** button, at a table and in the profile. Any step can be skipped, and the sheet is written on as always. Edited in System → Actions → *Character creation*.
 
+It isn't needed for the button to be there. The steps used are the first of these that exist:
+
+1. the sheet's own (`creation` in the sheet's file, written in Sheet workshop → **Character creation**);
+2. the system's, below;
+3. automatic ones, worked out from the sheet: a step for each section with values to write or that takes new entries.
+
 ```json
 "creation": [
   { "title": "Race", "sort": "Race", "to": ["Racial traits"] },

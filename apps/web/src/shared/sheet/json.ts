@@ -2,7 +2,7 @@
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
 import { givenTwice } from "../effectMods";
-import { cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
+import { cleanCreation, cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type CreationStep, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sumText, type FormulaWhy } from "./formula";
 import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
@@ -131,6 +131,7 @@ export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addab
   sheet.sections.some(x => x.addable) ? !!s.addable : true;
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[];
   /** it holds only what the player chose, as one made here: the system's saved actions add their numbers and abilities (grown.ts) */ made?: boolean;
+  /** the steps of creating a character on it, in place of its system's (creation.ts) */ creation?: CreationStep[];
   /** only while it's in play, never written: what it doesn't list and the system says how to roll (`withMissing`) */ missing?: JsonEntry[] };
 
 /** The longest a sheet's notes may be. */
@@ -251,8 +252,9 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   if (!name) throw new Error('The sheet needs a "name"');
   const sheet: JsonSheet = { name, sections }, sheetLook = cleanSheetLook(raw.look);
   settle(sheet);
+  const creation = cleanCreation(raw.creation);
   return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, SHEET_NOTES) ? { notes: str(raw.notes, SHEET_NOTES) } : {}),
-    ...(raw.made === true ? { made: true } : {}) };
+    ...(raw.made === true ? { made: true } : {}), ...(creation.length ? { creation } : {}) };
 }
 
 /** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */

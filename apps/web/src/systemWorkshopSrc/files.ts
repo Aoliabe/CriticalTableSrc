@@ -47,6 +47,18 @@ export async function saveJsonFile(file: File, origin: Origin, kind: JsonKind, c
   return id;
 }
 
+/** A new file of your cloud, whatever is there: one of the same name keeps its own ("Name (2)"). Its id. */
+export async function saveNewJson(name: string, text: string, kind: JsonKind, connect: string): Promise<number> {
+  if (!await cloudProvider()) throw new CloudError(connect);
+  const taken = new Set((await myLibrary()).map(a => a.title));
+  let file = jsonFileName(name, name);
+  for (let n = 2; taken.has(file); n++) file = jsonFileName(`${name} (${n})`, name);
+  const id = await saveToCloud(new File([text], file, { type: "application/json" }));
+  if (id === null) throw new CloudError(connect);
+  await api.post("/api/media/json-kind", { asset_id: id, kind });
+  return id;
+}
+
 /** The system saved by the browser as a file. */
 export const downloadSystem = (d: Draft) => downloadFile(asFile(d));
 export function downloadFile(file: File) {

@@ -143,6 +143,10 @@ textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; 
 .je-create .je-shelf { max-height: 22em; overflow-y: auto; }
 .je-shelf li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
 .je-shelf li .je-pick-about { grid-column: 1 / -1; }
+.je-create-body h4 { margin: 10px 0 2px; }
+.je-create-own { list-style: none; margin: 0 0 6px; padding: 0; }
+.je-create-own li { display: flex; gap: 6px; align-items: center; margin: 0 0 4px; }
+.je-create-own .je-label, .je-create-own .je-value { flex: 1; min-width: 0; }
 .je-create-has li, .je-create-fill li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; border-top: 1px solid #333; }
 .json-add { margin-top: 2px; }
 .json-add-from { width: auto; max-width: 16em; padding: 2px 6px; }
