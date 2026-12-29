@@ -4,6 +4,7 @@ import { LIMITS, TOKEN_KINDS, matchResources, systemFile, systemOf, withEffects,
 import { api } from "../../../shared/api";
 import { CloudError, cloudProvider, overwriteInCloud, saveToCloud, type Provider } from "../../../shared/cloudSave";
 import { libText } from "../../../shared/libCache";
+import { withFileModels } from "../../../shared/fileModels";
 import { myLibrary } from "../../../shared/library";
 import { chooseSystem, saveResources, setEffects } from "../../store/actions";
 import { table } from "../../store/tableStore";
@@ -35,26 +36,6 @@ const macrosUrl = () => `/api/session-macros/${encodeURIComponent(table.getState
 async function current(name: string) {
   const s = table.getState(), { macros } = await api.get<{ macros: Macro[] }>(macrosUrl());
   return systemFile(name, s.system, s.resources, await modelsInFile(s.system.models), macros.filter(m => m.shared));
-}
-
-/** A model sheet the file carries, in the master's cloud: the one there of the same name when it's the same sheet. Null: no cloud. */
-async function keptModel(m: SystemModel): Promise<number | null> {
-  const name = /\.json$/i.test(m.title) ? m.title : `${m.title}.json`, text = JSON.stringify(m.sheet, null, 2);
-  for (const a of (await myLibrary()).filter(a => a.file_type === "json" && a.title === name)) {
-    try { if (JSON.stringify(JSON.parse(await libText(a.asset_id)), null, 2) === text) return a.asset_id; } catch { /* another file of that name */ }
-  }
-  return saveToCloud(new File([text], name, { type: "application/json" }));
-}
-
-/** The table's model sheets once a file's are kept: theirs for the kinds they're for. Null: no cloud to keep them in. */
-async function withFileModels(file: ReadSystem, models: SheetModels): Promise<SheetModels | null> {
-  const next = { ...models };
-  for (const m of file.models ?? []) {
-    const id = await keptModel(m);
-    if (!id) return null;
-    for (const k of m.for) next[k] = { asset: id, title: /\.json$/i.test(m.title) ? m.title : `${m.title}.json`, type: "json" };
-  }
-  return next;
 }
 
 /** Keeps the table's rules in the master's cloud as "<name>.json" (written over when it's there already); the table takes the name. */

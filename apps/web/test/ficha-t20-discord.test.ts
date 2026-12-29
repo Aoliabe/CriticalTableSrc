@@ -84,7 +84,8 @@ describe("Ficha T20's choices, for a system file that does the numbers", () => {
     expect(named(human, "Humano").picks).toEqual({ "1|+1 em três atributos": ["Força +1", "Constituição +1", "Sabedoria +1"] });
     expect(String(named(human, "Defesa").value ?? named(human, "Defesa").formulas)).not.toContain("Destreza");
     const orc = read(sheet({ ...more, raca: { id: "orc", escolhas: {} }, niveis: [{ classe: "duelista" }] }));
-    expect(orc.notes).toContain("Orc, Duelista");
-    expect(named(orc, "Duelista").from).toBeUndefined();
+    expect(orc.notes).toContain("Orc.");
+    expect(named(orc, "Orc").from).toBeUndefined();
+    expect(named(orc, "Duelista").from).toBe("Duelista");          // a variant class, from v3 of the system file
   });
 });

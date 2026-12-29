@@ -21,7 +21,7 @@ origin, powers, what was picked. The table's own grants work out the numbers, so
 
 - It needs a system file with grants: Tormenta20 from `20261229v1` on.
 - The first that takes a file reads it, and the Discord one comes first. To use this one: Game master → System → Sheets, ↑ until it's above.
-- What our library lacks gives no numbers (some races, variant classes, Frade before `Tormenta20 20261229v2.json`): the sheet's notes say which.
+- What our library lacks gives no numbers (some races; before `Tormenta20 20261229v3.json` the variant classes, before v2 Frade): the sheet's notes say which.
 - Attack bonuses from powers stay as text.
 - The five converters of that file pass the old total limit: an app from before 2026-12-29 drops the last one.
 

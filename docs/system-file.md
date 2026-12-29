@@ -448,7 +448,7 @@ Tormenta20 ([docs/examples/tormenta20-actions.json](examples/tormenta20-actions.
 
 ## models
 
-The model sheets new characters start on (`+ Empty sheet` when adding a token): a list of `{ "title", "for", "sheet" }`. `sheet` is a whole JSON sheet (`"format": "criticaltable-sheet"`, see [character sheet JSON](character-sheet-json.md)), already emptied; `for` lists the kinds of token it's for (`"pc"`, `"npc"`, `"monster"`), each kind taken by the first model that names it. A table that loads them keeps them in its master's cloud.
+The model sheets new characters start on (`+ Empty sheet` when adding a token): a list of `{ "title", "for", "sheet" }`. `sheet` is a whole JSON sheet (`"format": "criticaltable-sheet"`, see [character sheet JSON](character-sheet-json.md)), already emptied; `for` lists the kinds of token it's for (`"pc"`, `"npc"`, `"monster"`), each kind taken by the first model that names it. A table that loads them keeps them in its master's cloud, from the Sheets panel or from the profile's table management; without a linked cloud the rest loads and a notice says the models didn't.
 
 ## macros
 

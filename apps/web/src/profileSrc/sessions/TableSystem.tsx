@@ -5,6 +5,7 @@ import { otherName, readSystemFile } from "@criticaltable/shared";
 import { useT } from "../../i18n/i18n";
 import { AssetFilter, useShelf } from "../assets/AssetFilter";
 import { api } from "../../shared/api";
+import { withFileModels } from "../../shared/fileModels";
 import { libText } from "../../shared/libCache";
 import { isScript, myLibrary, nameOf, type JsonKind, type LibItem } from "../../shared/library";
 import { parseSheetJson } from "../../shared/sheet/json";
@@ -25,12 +26,14 @@ export function TableSystem({ sessionId }: { sessionId: string }) {
   const [shown, setShown] = useState<Now | null>(null);
   const { run, notice } = useAction(async (kind: JsonKind, a: LibItem) => {
     const text = await libText(a.asset_id);
-    let body: object, other: string | undefined;                 // the file's name, when the system inside has another
+    let body: object, other: string | undefined, left = false;   // the file's name, when the system inside has another
     if (kind === "system") {
       const file = readSystemFile(text, nameOf(a));
       if (!file) throw new Error(t("systems.notSystemFile"));
       other = otherName(nameOf(a), file);
-      body = { text, title: nameOf(a) };
+      const models = await withFileModels(file, {});             // null: no cloud to keep them in
+      left = !models;
+      body = { text, title: nameOf(a), models: models ?? {} };
     } else {
       try { parseSheetJson(text); } catch { throw new Error(t("workshop.notSheet")); }
       body = { model: { asset: a.asset_id, title: nameOf(a) } };
@@ -38,6 +41,7 @@ export function TableSystem({ sessionId }: { sessionId: string }) {
     const set = await api.post<Now>(`/api/session-system/${sessionId}`, body);
     setShown(set);
     setPicking(null);
+    if (left) return { kind: "ok", text: t("systems.loadedNoModels") };
     if (other) return { kind: "ok", text: `${t("manage.systemSet", { name: set.name })} ${t("systems.otherName", { file: other, name: set.name })}` };
     return { kind: "ok", text: t(kind === "system" ? "manage.systemSet" : "manage.sheetSet", { name: kind === "system" ? set.name : titleOf(a) }) };
   }, err => err.message);

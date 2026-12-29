@@ -31,4 +31,15 @@ describe("Manage → System", () => {
     expect((await gm.http("POST", `/api/session-system/${t}`, { text: "not json" })).status).toBe(400);
     expect((await gm.http("POST", `/api/session-system/${t}`, {})).status).toBe(400);
   });
+
+  it("the sheets that came in the file go to their kinds; the others keep theirs", async () => {
+    const gm = await user("gm"), t = await table(gm), url = `/api/session-system/${t}`;
+    await gm.http("POST", url, { model: { asset: 5, title: "Hero.json" } });
+    const ann = await member(gm, t, "player");
+    await ann.enter(t);
+    const told = ann.next("system:state");
+    const r = await gm.http("POST", url, { text: file, title: "pulp.json", models: { pc: { asset: 7, title: "Pulp hero.json", type: "json" }, npc: { asset: "x" } } });
+    expect(r).toMatchObject({ status: 200, body: { name: "Pulp", sheet: "Pulp hero.json" } });
+    expect((await told).system.models).toMatchObject({ pc: { asset: 7 }, npc: { asset: 5 } });
+  });
 });

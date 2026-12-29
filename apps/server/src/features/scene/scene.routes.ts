@@ -1,7 +1,7 @@
 // scene.routes.ts — a file that's on a table, fetched from its owner's library (Google Drive, OneDrive or a link); and the table's
 // system and standard sheet, chosen from the session's Manage window (away from the table).
 import { Router } from "express";
-import { LIMITS, TOKEN_KINDS, cleanSheetModel, gameLists, matchResources, readSystemFile, seesHidden, systemOf, withGame, type SheetModels } from "@criticaltable/shared";
+import { LIMITS, TOKEN_KINDS, cleanSheetModel, cleanSheetModels, gameLists, matchResources, readSystemFile, seesHidden, systemOf, withGame, type SheetModels } from "@criticaltable/shared";
 import { forbidden, invalid } from "../../core/errors";
 import type { SendFile } from "../../core/files";
 import { bodyOf, fileRoute, identify, paramOf, requireAuth, route } from "../../core/http";
@@ -36,10 +36,11 @@ export function sceneRoutes({ scene, sendFile, access, resources, macros }: Need
 
   /**
    * `text`: a system file the table plays by from now on (as the System tab loads one: its rules, effects, converters and
-   * resources take the table's place, its macros are added). `model` ({asset, title}): a JSON sheet every kind of token starts from.
+   * resources take the table's place, its macros are added). `models`: the sheets that came in it, by kind of token, already in the
+   * user's library; kinds without one keep theirs. `model` ({asset, title}): a JSON sheet every kind of token starts from.
    */
   r.post("/session-system/:sessionId", requireAuth, route(async (req, res) => {
-    const sessionId = paramOf(req, "sessionId"), who = identify(req), { text, title, model } = bodyOf(req);
+    const sessionId = paramOf(req, "sessionId"), who = identify(req), { text, title, model, models: carried } = bodyOf(req);
     const role = await access.belongs(sessionId, who);
     if (!seesHidden(role)) throw forbidden("Only the owner, an admin or the master can do that");
     const seat = { sessionId, role, who, mapId: "" };
@@ -49,7 +50,7 @@ export function sceneRoutes({ scene, sendFile, access, resources, macros }: Need
     if (text !== undefined && !file) throw invalid("That isn't a system file");
     if (!file && !sheet) throw invalid("Choose a system or a sheet");
     const now = await scene.system(sessionId);
-    const models: SheetModels = sheet ? Object.fromEntries(TOKEN_KINDS.map(k => [k, sheet])) : now.models;
+    const models: SheetModels = sheet ? Object.fromEntries(TOKEN_KINDS.map(k => [k, sheet])) : file ? { ...now.models, ...cleanSheetModels(carried) } : now.models;
     if (file) {
       const base = { ...now, effects: [], holds: file.holds?.length ? [] : now.holds, converters: file.converters?.length ? [] : now.converters };
       await scene.choose(seat, { system: { ...systemOf(file, base), models }, effects: { set: file.effects.length ? file.effects : now.effects } });
