@@ -6,12 +6,12 @@ export const LINES = ["entries", "changes", "set", "add", "check", "pick", "choo
 export type LineIs = (typeof LINES)[number];
 /** `name`: the section (entries), the sheet's entry (set, add) or the choice's title; `text`: names one a line, or the value. */
 export type DraftLine = { is: LineIs; name: string; text: string; pick?: DraftPick };
-export type DraftPick = { n: string; does: (typeof PICKS)[number]; sort: string; where: string; to: string; repeat: boolean };
+export type DraftPick = { n: string; does: (typeof PICKS)[number]; sort: string; where: string; to: string; repeat: boolean; shared: boolean };
 /** `first`: "" always, "first" the entry the character started with, "later" one taken after it. */
 export type DraftStep = { level: string; first: "" | "first" | "later"; lines: DraftLine[] };
 export type GrantsDraft = { per: string; steps: DraftStep[] };
 
-export const newPick = (): DraftPick => ({ n: "1", does: "entry", sort: "", where: "", to: "", repeat: false });
+export const newPick = (): DraftPick => ({ n: "1", does: "entry", sort: "", where: "", to: "", repeat: false, shared: false });
 export const newLine = (is: LineIs): DraftLine => ({ is, name: "", text: "", ...(is === "pick" ? { pick: newPick() } : {}) });
 
 const rows = (text: string) => text.split("\n").map(x => x.trim()).filter(Boolean);
@@ -26,7 +26,7 @@ export function draftOf(g: Grants | undefined): GrantsDraft {
       ...Object.entries(s.add ?? {}).map(([name, text]): DraftLine => ({ is: "add", name, text })),
       ...(s.check?.length ? [{ is: "check" as const, name: "", text: s.check.join("\n") }] : []),
       ...(s.pick ?? []).map((p): DraftLine => ({ is: "pick", name: p.title, text: (p.from ?? []).join("\n"), pick: {
-        n: String(p.n ?? 1), does: p.does ?? "entry", sort: p.sort ?? "", where: Object.entries(p.where ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n"), to: p.to ?? "", repeat: !!p.repeat } })),
+        n: String(p.n ?? 1), does: p.does ?? "entry", sort: p.sort ?? "", where: Object.entries(p.where ?? {}).map(([k, v]) => `${k}: ${v}`).join("\n"), to: p.to ?? "", repeat: !!p.repeat, shared: !!p.shared } })),
       ...(s.choose?.length ? [{ is: "choose" as const, name: "", text: s.choose.join("\n") }] : []),
     ],
   })) };
@@ -51,7 +51,7 @@ function stepOf(d: DraftStep): GrantStep {
   if (all("choose").length) s.choose = all("choose");
   const pick = of("pick").map((l): GrantPick => {
     const p = l.pick ?? newPick(), where = rows(p.where).flatMap(x => { const i = x.indexOf(":"); return i > 0 && x.slice(i + 1).trim() ? [[x.slice(0, i).trim(), x.slice(i + 1).trim()]] : []; });
-    return { title: l.name, n: Number(p.n) || 1, does: p.does, from: rows(l.text), sort: p.sort, where: Object.fromEntries(where) as Record<string, string>, to: p.to, ...(p.repeat ? { repeat: true as const } : {}) };
+    return { title: l.name, n: Number(p.n) || 1, does: p.does, from: rows(l.text), sort: p.sort, where: Object.fromEntries(where) as Record<string, string>, to: p.to, ...(p.repeat ? { repeat: true as const } : {}), ...(p.shared ? { shared: true as const } : {}) };
   });
   if (pick.length) s.pick = pick;
   return s;

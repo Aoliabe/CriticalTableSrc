@@ -172,13 +172,21 @@ export const PICKS = ["entry", "number", "box", "word"] as const;
  * (none given: typed). A section's title stands for all its entries ("Skills", "Ability scores +1"). For saved actions, instead,
  * all those of a `sort`, or whose fields have the words of `where` (commas: any of them).
  * `to`: the section they go to ("Level {Level}": by their own field), the box's name ("proficient"), or the text the words are added to. `repeat`: the same may be picked again.
+ * `shared`: its number is one with those of its step's other `shared` choices ("two benefits, skills or powers").
  */
-export type GrantPick = { title: string; n?: number; does?: (typeof PICKS)[number]; from?: string[]; sort?: string; where?: Record<string, string>; to?: string; repeat?: true };
+export type GrantPick = { title: string; n?: number; does?: (typeof PICKS)[number]; from?: string[]; sort?: string; where?: Record<string, string>; to?: string; repeat?: true; shared?: true };
 /**
  * A step of creating a character, in the system's order. `sort`: one of that sort is picked, into the section `to` names; `to` alone:
- * any of what those sections take; `fill`: entries (or whole sections) to be filled in.
+ * any of what those sections take; `fill`: entries (or whole sections) to be filled in. `count`: of the boxes of that name in them, how
+ * many are ticked and how many the character's entries give (Grants), plus `extra`, a formula. It's only said, never enforced.
+ * `kit`: what a new character starts with.
  */
-export type CreationStep = { title: string; text?: string; sort?: string; to?: string[]; fill?: string[] };
+export type CreationStep = { title: string; text?: string; sort?: string; to?: string[]; fill?: string[]; count?: { box: string; extra?: string }; kit?: KitPart[] };
+/**
+ * One of `from` (saved actions, by name), or `all` of them, for the section `to`; or a `roll` of dice added to the number `to` names
+ * ("Gold", "T$ (Amount)"). `when`: only with one of these words on the sheet (a class, a proficiency); `unless`: not with any of these.
+ */
+export type KitPart = { title: string; to: string; from?: string[]; all?: true; roll?: string; when?: string[]; unless?: string[] };
 /** `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
 export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; creation?: CreationStep[]; game?: ActionList[] };
 /**
@@ -317,8 +325,20 @@ export function cleanCreation(raw: unknown): CreationStep[] {
   return (Array.isArray(raw) ? raw : []).slice(0, 20).flatMap((s): CreationStep[] => {
     const title = word(s?.title, ACTION_RULES.label), sort = word(s?.sort, ACTION_RULES.label), to = wordList(s?.to, ACTION_RULES.label, 20), fill = wordList(s?.fill, ACTION_RULES.label, 60);
     const text = typeof s?.text === "string" ? s.text.trim().slice(0, 1000) : "";
-    if (!title || (!sort && !to.length && !fill.length && !text)) return [];
-    return [{ title, ...(text ? { text } : {}), ...(sort ? { sort } : {}), ...(to.length ? { to } : {}), ...(fill.length ? { fill } : {}) }];
+    const box = word(s?.count?.box, ACTION_RULES.label), extra = word(s?.count?.extra, ACTION_RULES.formula), kit = cleanKit(s?.kit);
+    if (!title || (!sort && !to.length && !fill.length && !text && !kit.length)) return [];
+    return [{ title, ...(text ? { text } : {}), ...(sort ? { sort } : {}), ...(to.length ? { to } : {}), ...(fill.length ? { fill } : {}),
+      ...(box ? { count: { box, ...(extra ? { extra } : {}) } } : {}), ...(kit.length ? { kit } : {}) }];
+  });
+}
+/** What a character starts with; a part with neither things nor dice, or nowhere to go, is left out. */
+function cleanKit(raw: unknown): KitPart[] {
+  return (Array.isArray(raw) ? raw : []).slice(0, 20).flatMap((p): KitPart[] => {
+    const title = word(p?.title, ACTION_RULES.label), to = word(p?.to, ACTION_RULES.label), from = wordList(p?.from, ACTION_RULES.label, 200);
+    const roll = /^\d{1,2}d\d{1,3}([+-]\d{1,4})?$/i.test(word(p?.roll)) ? word(p.roll) : "";
+    const when = wordList(p?.when, ACTION_RULES.label, 20), unless = wordList(p?.unless, ACTION_RULES.label, 20);
+    if (!title || !to || (!from.length && !roll)) return [];
+    return [{ title, to, ...(roll ? { roll } : { from, ...(p.all === true ? { all: true as const } : {}) }), ...(when.length ? { when } : {}), ...(unless.length ? { unless } : {}) }];
   });
 }
 /** A choice as written; one with nothing to choose from is left out (words may be typed). */
@@ -330,7 +350,7 @@ function cleanPick(p: any): GrantPick[] {
   if (!title || (!from.length && !sort && !where.length && does !== "word") || (does === "word" && !to)) return [];
   const n = Number.isInteger(p.n) && p.n > 1 ? Math.min(p.n, 20) as number : undefined;
   return [{ title, ...(n ? { n } : {}), ...(does !== "entry" ? { does } : {}), ...(from.length ? { from } : {}), ...(sort ? { sort } : {}), ...(where.length ? { where: Object.fromEntries(where) } : {}),
-    ...(to ? { to } : {}), ...(p.repeat === true && does === "number" ? { repeat: true as const } : {}) }];
+    ...(to ? { to } : {}), ...(p.repeat === true && does === "number" ? { repeat: true as const } : {}), ...(p.shared === true ? { shared: true as const } : {}) }];
 }
 
 /** Grants as written, within limits; one that brings nothing is nothing. */

@@ -1,11 +1,12 @@
 // What a class, a race or a background gives, with the D&D 2014 example.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanCreation, cleanGrants, readSystemFile, type LibraryAction, type SheetValues } from "@criticaltable/shared";
+import { cleanActionRules, cleanCreation, cleanGrants, readSystemFile, type LibraryAction, type SheetValues } from "@criticaltable/shared";
 import { parseSheetJson, liveSheet, type JsonSheet } from "../src/shared/sheet/json";
 import { fromLibraryChange, libraryNamed, withEdits, type EditedEntry } from "../src/shared/sheet/jsonEdits";
 import { begun, grantsChange, grantsOf, levelOf, nextOf, takeBack } from "../src/shared/sheet/grants";
 import { nameKey } from "../src/shared/sheet/formula";
+import { boxCount, kitOf, rolledChange } from "../src/shared/sheet/creation";
 import { draftOf, grantsFrom, newLine } from "../src/shared/sheet/grantsDraft";
 
 const text = readFileSync(new URL("../../../docs/examples/dnd5e-system.json", import.meta.url), "utf8");
@@ -225,5 +226,61 @@ describe("what a class or a race gives", () => {
     expect(read(file).all.map(e => e.id)).toEqual(got.all.map(e => e.id));            // the same keys each time: changes hang on them
     expect(read(file, { [`${rage.id}|label`]: "Fury" }).all.find(e => e.id === rage.id)!.label).toBe("Fury");
     expect(read({ ...file, made: undefined }).all.some(e => e.label === "Rage")).toBe(false);      // a finished sheet has its own
+  });
+});
+
+describe("the character guide's count and starting equipment", () => {
+  // a small system of its own: a class with fixed skills and some to choose, an origin whose two benefits are skills or powers
+  const skill = (label: string) => ({ label, parts: [{ label: "trained", value: 2, check: true, on: false }] });
+  const small = {
+    kinds: [{ name: "Feature", fields: [{ name: "Type", type: "text" }] }, { name: "Armor", fields: [{ name: "Defense", type: "number" }] }],
+    library: [
+      { label: "Rogue", sort: "Class", action: { kind: "Feature" }, grants: { per: "Level", steps: [{ first: true, add: { Proficiencies: "light armor, shields" }, check: ["Stealth (trained)", "Reflex (trained)"],
+        pick: [{ title: "Class skills", n: 3, does: "box", from: ["Skills"], to: "trained" }] }, { level: 2, pick: [{ title: "One more", does: "box", from: ["Skills"], to: "trained" }] }] } },
+      { label: "Healer", sort: "Origin", action: { kind: "Feature" }, grants: { steps: [{ pick: [
+        { title: "Skills", n: 2, does: "box", from: ["Skills"], to: "trained", shared: true }, { title: "Powers", n: 2, from: ["Medic", "Calm"], shared: true }] }] } },
+      ...["Medic", "Calm"].map(label => ({ label, action: { kind: "Feature" } })),
+      { label: "Leather", action: { kind: "Armor", fields: { Defense: 2 } } },
+    ],
+    creation: [{ title: "Skills", fill: ["Skills"], count: { box: "trained", extra: "%Intelligence" } },
+      { title: "Gear", kit: [{ title: "Armor", to: "Armor", from: ["Leather"], when: ["Light Armor"] }, { title: "Plate", to: "Armor", from: ["Leather"], when: ["heavy armor"] },
+        { title: "Not a rogue", to: "Armor", from: ["Leather"], all: true, unless: ["Rogue"] }, { title: "Gold", to: "Gold (Amount)", roll: "4d6" }] }],
+  };
+  const rules = cleanActionRules(small), blank = parseSheetJson(JSON.stringify({ format: "criticaltable-sheet", name: "X", sections: [
+    { title: "Main", entries: [{ label: "Level" }, { label: "Intelligence", value: 2 }, { label: "Proficiencies" }] },
+    { title: "Skills", entries: ["Stealth", "Reflex", "Arcana", "Nature"].map(skill) },
+    { title: "Features", kind: "Feature", addable: true, entries: [] }, { title: "Armor", kind: "Armor", addable: true, entries: [] },
+    { title: "Money", fields: [{ name: "Amount", type: "number" }], entries: [{ label: "Gold" }] },
+  ] }));
+  const at = (values: SheetValues) => withEdits(blank, values, rules as never), skills = (s: ReturnType<typeof at>) => s.sections[1]!.entries;
+  const has = (label: string, n: number, more = {}) => ({ [`Features/+a${n}|new`]: "", [`Features/+a${n}|from`]: label, [`Features/+a${n}|label`]: label, ...more });
+  const count = (values: SheetValues) => { const s = at(values); return boxCount(s, rules.library, rules.creation![0]!.count!, skills(s)); };
+
+  it("is kept as written, but for a part that gives nothing", () => {
+    expect(cleanCreation(small.creation)).toEqual(small.creation);
+    expect(cleanCreation([{ title: "Gear", kit: [{ title: "Nothing", to: "Armor" }, { title: "Nowhere", from: ["Leather"] }, { title: "Not dice", to: "Gold", roll: "lots" }] }])).toEqual([]);
+    const g = rules.library[1]!.grants!;
+    expect(grantsFrom(draftOf(g))).toEqual(g);
+  });
+  it("counts what the class and the origin give, and the formula", () => {
+    expect(count({})).toEqual({ done: 0, n: 2, from: [{ n: 2 }] });
+    expect(count({ ...has("Rogue", 0), "Skills/Stealth|p0on": true })).toEqual({ done: 1, n: 7, from: [{ label: "Rogue", n: 5 }, { n: 2 }] });
+    expect(count({ ...has("Rogue", 0), "Features/+a0|value": "2" }).n).toBe(8);
+    expect(count({ "Main/Intelligence|value": "-1" }).n).toBe(0);
+  });
+  it("a benefit taken as a power leaves one skill less", () => {
+    expect(count(has("Healer", 0)).n).toBe(4);
+    expect(count(has("Healer", 0, { "Features/+a0|picks": JSON.stringify({ "1|Powers": ["Medic"] }) })).n).toBe(3);
+  });
+  it("offers the equipment by the words on the sheet", () => {
+    const titles = (v: SheetValues) => kitOf(at(v), rules.creation![1]!.kit!).map(p => p.title);
+    expect(titles({})).toEqual(["Not a rogue", "Gold"]);
+    expect(titles({ ...has("Rogue", 0), "Main/Proficiencies|value": "light armor, shields" })).toEqual(["Armor", "Gold"]);
+  });
+  it("adds the rolled money, a second roll in the first's place", () => {
+    const key = "Money/Gold|c:Amount";
+    expect(rolledChange(at({ [key]: "50" }), "Gold (Amount)", 14)).toEqual({ [key]: "64" });
+    expect(rolledChange(at({ [key]: "64" }), "Gold (Amount)", 10, 14)).toEqual({ [key]: "60" });
+    expect(rolledChange(at({}), "Silver", 3)).toBeNull();
   });
 });

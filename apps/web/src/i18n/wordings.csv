@@ -1357,6 +1357,8 @@ gm.grants.does.number,Bonuses,Bônus
 gm.grants.does.box,Boxes,Caixas
 gm.grants.does.word,Words,Palavras
 gm.grants.repeat,same one again,repetir a mesma
+gm.grants.shared,shared number,número em comum
+gm.grants.shared.hint,"One number for all of this step's choices marked so","Um número só para as escolhas deste passo marcadas assim"
 gm.grants.sort,Sort,Grupo
 gm.grants.sort.example,"Race, Class…","Raça, Classe…"
 gm.grants.sort.hint,"The game's own word for what it is: choices and character creation list by it.","A palavra do jogo para o que ela é: escolhas e criação de personagem listam por ela."
@@ -1373,6 +1375,25 @@ gm.creation.to.hint,Where it goes; without a sort: the sections to pick actions 
 gm.creation.fill,Fill in,Preencher
 gm.creation.fill.hint,"Sections or entries, separated by commas","Seções ou entradas, separadas por vírgulas"
 gm.creation.text,Text,Texto
+gm.creation.count,Count,Contar
+gm.creation.count.hint,"Says how many boxes are left to tick, by what the class, race… give","Diz quantas caixas faltam marcar, pelo que classe, raça… dão"
+gm.creation.count.box,Box name,Nome da caixa
+gm.creation.count.extra,"Plus (a formula)","Mais (uma fórmula)"
+gm.creation.kit,Starting equipment,Equipamento inicial
+gm.creation.kit.add,Item or choice,Item ou escolha
+gm.creation.kit.all,All of them,Todos
+gm.creation.kit.title,Name,Nome
+gm.creation.kit.title.hint,Shown in the guide,Mostrado no guia
+gm.creation.kit.to,Goes to,Vai para
+gm.creation.kit.to.hint,"The section; for a roll, the entry, as Gold or T$ (Amount)","A seção; para uma rolagem, a entrada, como Ouro ou T$ (Quantidade)"
+gm.creation.kit.from,Options,Opções
+gm.creation.kit.from.hint,"Saved actions, separated by commas","Ações salvas, separadas por vírgulas"
+gm.creation.kit.roll,Or a roll,Ou uma rolagem
+gm.creation.kit.roll.hint,"Dice, as 4d6","Dados, como 4d6"
+gm.creation.kit.when,Only with,Só com
+gm.creation.kit.when.hint,"Any of these on the sheet: a class, a proficiency","Qualquer um destes na ficha: classe, proficiência"
+gm.creation.kit.unless,Not with,Sem
+gm.creation.kit.unless.hint,None of these on the sheet,Nenhum destes na ficha
 gm.creation.step,Step,Passo
 gm.creation.new,Step {n},Passo {n}
 gm.creation.newText,What to do here,O que fazer aqui
@@ -1625,6 +1646,15 @@ sheets.create,Create character,Criar personagem
 sheets.create.add,Add,Adicionar
 sheets.create.back,Back,Voltar
 sheets.create.next,Next,Próximo
+sheets.create.count,{done} of {n},{done} de {n}
+sheets.create.left,{n} left,{n} a escolher
+sheets.create.over,{n} over,{n} a mais
+sheets.create.extra,Extra,Extra
+sheets.create.kit,Starting equipment,Equipamento inicial
+sheets.create.addAll,Add all,Adicionar tudo
+sheets.create.roll,Roll {dice},Rolar {dice}
+sheets.create.again,Roll again,Rolar de novo
+sheets.create.noShelf,"Nothing to pick: this sheet's section isn't the system's. Use the system's empty sheet.","Nada para escolher: esta seção da ficha não é a do sistema. Use a ficha vazia do sistema."
 sheets.create.takeBack,"Take out, with what it gave","Tirar, com o que concedeu"
 sheets.match.open,Match with the system ({n}),Associar ao sistema ({n})
 sheets.match.title,Match with the system,Associar ao sistema

@@ -16,10 +16,10 @@ export type GrantRow = { key: string; what: "entry" | "number"; text: string; le
 export type PickRow = { key: string; pick: GrantPick; n: number; level: number; fresh: boolean; options: { name: string; text?: string }[]; had: string[] };
 export type Granted = { rows: GrantRow[]; picks: PickRow[]; choose: { text: string; level: number }[] };
 
-const all = (sheet: EditedSheet) => sheet.sections.flatMap(s => s.entries.map(e => ({ e, s })));
+export const all = (sheet: EditedSheet) => sheet.sections.flatMap(s => s.entries.map(e => ({ e, s })));
 const named = (sheet: EditedSheet, name: string) => all(sheet).find(x => nameKey(x.e.label) === nameKey(name))?.e;
 /** Where `set` and `add` write: "PV", "PV (max)", or a table's cell, "Metros (Terrestre)". `now`: what's there, a formula as it's written. */
-function placeOf(sheet: EditedSheet, name: string): { e: EditedEntry; key: string; now: unknown; formula?: string } | undefined {
+export function placeOf(sheet: EditedSheet, name: string): { e: EditedEntry; key: string; now: unknown; formula?: string } | undefined {
   const whole = named(sheet, name), m = whole ? null : /^(.*\S)\s*\(([^()]+)\)$/.exec(name), e = whole ?? (m ? named(sheet, m[1]!) : undefined);
   if (!e) return undefined;
   const f = m && !/^max$/i.test(m[2]!) ? sheet.sections.find(s => s.entries.some(x => x.id === e.id))?.fields?.find(x => nameKey(x.name) === nameKey(m[2]!)) : undefined;
@@ -27,8 +27,8 @@ function placeOf(sheet: EditedSheet, name: string): { e: EditedEntry; key: strin
   const part = !m ? "value" as const : /^max$/i.test(m[2]!) ? "max" as const : undefined;
   return part && { e, key: `${e.id}|${part}`, now: e[part], formula: e.formulas?.[part] };
 }
-const levelIn = (e: JsonEntry) => Math.max(0, Math.floor(num(e.value) ?? 0));
-const grantsAt = (library: readonly LibraryAction[], e: EditedEntry, kind?: string) => (e.from ? libraryNamed(library, e.from, kind)?.grants : undefined);
+export const levelIn = (e: JsonEntry) => Math.max(0, Math.floor(num(e.value) ?? 0));
+export const grantsAt = (library: readonly LibraryAction[], e: EditedEntry, kind?: string) => (e.from ? libraryNamed(library, e.from, kind)?.grants : undefined);
 /** It goes by levels: a class, or what's picked inside one. */
 export const leveled = (g: Grants) => !!g.per || g.steps.some(s => s.level);
 /** The other entries with levels of the same sort (the other classes). */
@@ -73,16 +73,16 @@ export function nextOf(sheet: EditedSheet, library: readonly LibraryAction[], id
 }
 
 const toKey = (c: PassiveChange) => `${nameKey(c.to)}|${c.part ?? ""}`;
-const words = (list: string) => list.split(",").map(x => x.trim()).filter(Boolean);
+export const words = (list: string) => list.split(",").map(x => x.trim()).filter(Boolean);
 /** The one that came first: the file's entries in their order, then the added ones, whose keys go by when they were added. */
-function before(sheet: EditedSheet, a: string, b: string) {
+export function before(sheet: EditedSheet, a: string, b: string) {
   const key = (id: string) => { const n = id.lastIndexOf("/+"); return n < 0 ? "" : id.slice(n + 1); }, x = key(a), y = key(b);
   if (x || y) return x < y;
   const ids = all(sheet).map(o => o.e.id);
   return ids.indexOf(a) < ids.indexOf(b);
 }
 
-const pickKey = (level: number, p: GrantPick) => `${level}|${p.title}`;
+export const pickKey = (level: number, p: GrantPick) => `${level}|${p.title}`;
 /** The lines the choices put among an entry's changes. */
 const pickedLines = (g: Grants, picked: Picked | undefined) =>
   g.steps.flatMap(s => (s.pick ?? []).flatMap(p => (p.does === "number" ? cleanChanges((picked?.[pickKey(s.level ?? 1, p)] ?? []).join("\n")) : [])));
@@ -93,7 +93,7 @@ function otherLines(g: Grants, entry: EditedEntry): PassiveChange[] {
   return out;
 }
 /** The box a choice ticks in that entry: the one it names, else the first. */
-function boxOf(e: EditedEntry | undefined, to?: string) {
+export function boxOf(e: EditedEntry | undefined, to?: string) {
   const n = e?.parts?.findIndex(p => p.check && (!to || nameKey(p.label) === nameKey(to))) ?? -1;
   return n < 0 ? undefined : { key: `${e!.id}|p${n}on`, on: !!e!.parts![n]!.on };
 }

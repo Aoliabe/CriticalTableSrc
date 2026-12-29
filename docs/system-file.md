@@ -381,6 +381,7 @@ A `pick` is "choose `n` of these":
 | `sort`, `where` | For `entry`, instead of `from`: all the library entries of a sort, or those whose fields have these words (`{ "Class": "Wizard" }`) |
 | `to` | The section it goes to, the box it ticks or the list it's added to. `"Level {Level}"` takes the entry's own field |
 | `repeat` | `true`: the same one may be picked again |
+| `shared` | `true`: `n` is one number for all the entry's `shared` picks together ("two, among skills and powers") |
 
 **Character creation** (optional): `actions.creation`, up to 20 steps. With it, an empty sheet of the system has a **Create character** button, at a table and in the profile. Any step can be skipped, and the sheet is written on as always. Edited in System → Actions → *Character creation*.
 
@@ -393,6 +394,29 @@ A `pick` is "choose `n` of these":
 ```
 
 `sort` lists that sort to pick from, into the section of `to`; `to` alone offers what those sections take; `fill` shows entries, or whole sections, to write in.
+
+`count`, with `fill`, shows how many boxes the character has to tick, and how many are left or over. It never blocks. The number comes from what the sheet's entries give (the class's fixed boxes and picks); `extra` is a formula added to it.
+
+```json
+{ "title": "Skills", "fill": ["Skills"], "count": { "box": "trained", "extra": "%Intelligence" } }
+```
+
+`kit` (up to 20 parts) is the starting equipment, shown above the step's sections:
+
+| Field | |
+|---|---|
+| `title`, `to` | Its name, and the section it goes to. For a roll, the number: `"Gold (Amount)"` |
+| `from` | Library entries: one is picked, or `"all": true` adds them all |
+| `roll` | Dice instead of `from`. Rolling again replaces the last roll |
+| `when`, `unless` | Only with, or not with, any of these on the sheet (a class, a proficiency) |
+
+```json
+"kit": [
+  { "title": "Pack", "to": "Equipment", "from": ["Backpack", "Bedroll"], "all": true },
+  { "title": "A martial weapon", "to": "Weapons", "from": ["Longsword", "Battleaxe"], "when": ["Martial weapons"] },
+  { "title": "Gold", "to": "Gold (Amount)", "roll": "4d6" }
+]
+```
 
 Only a sheet made in the app is offered numbers. A finished one (converted, a PDF, from another site) already has them: it's offered only the `entries`, unticked, with their bonuses off.
 

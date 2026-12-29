@@ -1,7 +1,7 @@
 // GrantsEditor.tsx — in the action builder, what a race, a class or a background brings (LibraryAction.grants), step by step;
 // and System -> Creating a character, the steps an empty sheet made from this system is filled in by (ActionRules.creation).
-import { useId } from "react";
-import { PICKS, cleanActionRules, cleanSystem, type CreationStep, type LibraryAction } from "@criticaltable/shared";
+import { useId, useState } from "react";
+import { PICKS, cleanActionRules, cleanSystem, type CreationStep, type KitPart, type LibraryAction } from "@criticaltable/shared";
 import { LINES, newLine, newPick, type DraftLine, type DraftPick, type DraftStep, type GrantsDraft, type LineIs } from "../../../shared/sheet/grantsDraft";
 import { libraryNamed } from "../../../shared/sheet/jsonEdits";
 import { SavedInput } from "../../../ui/SavedField";
@@ -79,6 +79,7 @@ function Line({ line: l, library, set, remove }: { line: DraftLine; library: rea
           {p.does === "entry" && <SortInput library={library} value={p.sort} onChange={sort => put({ sort })} />}
           {p.does !== "number" && field("to")}
           {p.does === "number" && <label className="gp-check"><input type="checkbox" checked={p.repeat} onChange={e => put({ repeat: e.target.checked })} /> {t("gm.grants.repeat")}</label>}
+          <label className="gp-check" title={t("gm.grants.shared.hint")}><input type="checkbox" checked={p.shared} onChange={e => put({ shared: e.target.checked })} /> {t("gm.grants.shared")}</label>
         </div>
       )}
       {l.is === "pick" && p.does === "entry" && <textarea className="session-input-text" rows={Math.max(1, p.where.split("\n").length)} value={p.where} aria-label={t("gm.grants.where")} title={t("gm.grants.where.hint")} placeholder={t("gm.grants.where")} onChange={e => put({ where: e.target.value })} />}
@@ -89,6 +90,33 @@ function Line({ line: l, library, set, remove }: { line: DraftLine; library: rea
 }
 
 const list = (v: string) => v.split(",").map(x => x.trim()).filter(Boolean);
+/** What a new character starts with. A part is kept once it has somewhere to go and something (or dice) to give. */
+function KitFields({ kit, put }: { kit: KitPart[]; put: (kit: KitPart[]) => void }) {
+  const [draft, setDraft] = useState<KitPart | null>(null), all = draft ? [...kit, draft] : kit;
+  const set = (i: number, p: Partial<KitPart>) => {
+    const next = { ...all[i]!, ...p }, whole = !!next.title && !!next.to && !!(next.roll || next.from?.length);
+    if (i < kit.length) put(at(kit, i, p)); else if (whole) { setDraft(null); put([...kit, next]); } else setDraft(next);
+  };
+  const row = (i: number, key: "title" | "to" | "from" | "roll" | "when" | "unless") => {
+    const v = all[i]![key], many = key === "from" || key === "when" || key === "unless", name = t(`gm.creation.kit.${key}`);
+    return <label key={key} className="actions-row" title={t(`gm.creation.kit.${key}.hint`)}><span>{name}</span>
+      <SavedInput className="session-input-text" value={Array.isArray(v) ? v.join(", ") : v ?? ""} onSave={x => set(i, { [key]: many ? list(x) : x.trim() })} /></label>;
+  };
+  return (
+    <details><summary>{t("gm.creation.kit")}{kit.length ? ` (${kit.length})` : ""}</summary>
+      {all.map((p, i) => (
+        <div key={i} className="actions-kind">
+          {row(i, "title")}{row(i, "to")}{!p.roll && row(i, "from")}{!p.from?.length && row(i, "roll")}{row(i, "when")}{row(i, "unless")}
+          <div className="actions-row">
+            {!p.roll && <label className="gp-check"><input type="checkbox" checked={!!p.all} onChange={e => set(i, { all: e.target.checked || undefined })} /> {t("gm.creation.kit.all")}</label>}
+            <Remove onClick={() => (i < kit.length ? put(without(kit, i)) : setDraft(null))} />
+          </div>
+        </div>
+      ))}
+      {!draft && kit.length < 20 && <button type="button" className="grey-button btn-compact" onClick={() => setDraft({ title: "", to: "" })}>+ {t("gm.creation.kit.add")}</button>}
+    </details>
+  );
+}
 /** System -> Creating a character: the guide's steps, in order. */
 export function CreationSection() {
   const { system, setSystem } = useSystem(), a = system.actions, steps = a.creation ?? [], id = useId();
@@ -117,6 +145,11 @@ export function CreationSection() {
             </label>
             {field(i, "to")}
             {field(i, "fill")}
+            {!!s.fill?.length && <div className="actions-row" title={t("gm.creation.count.hint")}><span>{t("gm.creation.count")}</span>
+              <SavedInput className="session-input-text" placeholder={t("gm.creation.count.box")} aria-label={t("gm.creation.count.box")} value={s.count?.box ?? ""} onSave={v => put(i, { count: { ...s.count, box: v.trim() } })} />
+              {s.count && <SavedInput className="session-input-text" placeholder={t("gm.creation.count.extra")} aria-label={t("gm.creation.count.extra")} value={s.count.extra ?? ""} onSave={v => put(i, { count: { box: s.count!.box, extra: v.trim() } })} />}
+            </div>}
+            <KitFields kit={s.kit ?? []} put={kit => put(i, { kit })} />
             <label className="actions-row"><span>{t("gm.creation.text")}</span>
               <SavedInput className="session-input-text" value={s.text ?? ""} onSave={v => put(i, { text: v.trim() })} />
             </label>

@@ -136,6 +136,10 @@ textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; 
 .je-create-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
 .je-create-steps .on { outline: 1px solid #e0b84c; }
 .je-create-body { min-height: 14em; }
+.je-create-count { position: sticky; top: -20px; z-index: 1; background: #111; margin: 0; padding: 8px 0 6px; }
+.je-create-count small { display: block; }
+.je-create-kit { border-bottom: 1px solid #333; margin: 0 0 8px; padding: 0 0 8px; }
+.je-create-kit h4, .je-create-kit p { margin: 4px 0; }
 .je-create .je-shelf { max-height: 22em; overflow-y: auto; }
 .je-shelf li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
 .je-shelf li .je-pick-about { grid-column: 1 / -1; }
