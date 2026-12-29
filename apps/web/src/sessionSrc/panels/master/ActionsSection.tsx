@@ -25,6 +25,8 @@ import { LibraryRow } from "../../../ui/files/LibraryRow";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import type { Notice } from "../../../ui/useAction";
 import { Section } from "../drawer/Section";
+import { draftOf, grantsFrom, type GrantsDraft } from "../../../shared/sheet/grantsDraft";
+import { GrantsEditor, SortInput } from "./GrantsEditor";
 import { useSystem } from "./systemSource";
 import { t } from "../../../i18n/i18n";
 
@@ -423,15 +425,15 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
 
 /** The action being built, kept in this browser. */
 /** `gives`: what having it changes on the sheet, a line each; `passive`: the rest of what it gives, kept as it came. */
-type Built = { label: string; text: string; action: Action; gives?: string; passive?: Passive };
+type Built = { label: string; text: string; action: Action; gives?: string; passive?: Passive; sort?: string; grants?: GrantsDraft };
 const passiveOf = (b: Built): Passive | undefined => cleanPassive({ ...b.passive, changes: b.gives });
-const builtOf = (x: LibraryAction): Built => { const p = cleanPassive(x.passive); return { label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? { steps: [] }, ...(p ? { passive: p, gives: changesText(p.changes) } : {}) }; };
+const builtOf = (x: LibraryAction): Built => { const p = cleanPassive(x.passive); return { label: x.label, text: x.text ?? "", action: cleanAction(x.action) ?? { steps: [] }, ...(p ? { passive: p, gives: changesText(p.changes) } : {}), ...(x.sort ? { sort: x.sort } : {}), ...(x.grants ? { grants: draftOf(x.grants) } : {}) }; };
 const BUILT = "ct-action-builder";
 const emptyBuilt = (): Built => ({ label: "", text: "", action: { steps: [{ do: "atk" }] } });
 function keptBuilt(): Built {
   try {
     const b = JSON.parse(localStorage.getItem(BUILT) ?? "") as Built, action = cleanAction(b?.action);
-    if (action) return { label: String(b.label ?? ""), text: String(b.text ?? ""), action, ...(b.passive ? { passive: b.passive } : {}), ...(typeof b.gives === "string" ? { gives: b.gives } : {}) };
+    if (action) return { label: String(b.label ?? ""), text: String(b.text ?? ""), action, ...(b.passive ? { passive: b.passive } : {}), ...(typeof b.gives === "string" ? { gives: b.gives } : {}), ...(typeof b.sort === "string" ? { sort: b.sort } : {}), ...(Array.isArray(b.grants?.steps) ? { grants: b.grants } : {}) };
   } catch { /* a new one */ }
   return emptyBuilt();
 }
@@ -443,8 +445,8 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
   const save = () => {
     const label = b.label.trim();
     if (!label) return toast(t("gm.actions.nameIt"), "err");
-    const grants = library.find(same)?.grants;                    // written in the system's file: kept as they are
-    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), action: b.action as unknown as Record<string, unknown>, ...(passiveOf(b) ? { passive: passiveOf(b)! } : {}), ...(grants ? { grants } : {}) };
+    const grants = grantsFrom(b.grants), sort = b.sort?.trim();
+    const item: LibraryAction = { label, ...(b.text.trim() ? { text: b.text.trim() } : {}), ...(sort ? { sort } : {}), action: b.action as unknown as Record<string, unknown>, ...(passiveOf(b) ? { passive: passiveOf(b)! } : {}), ...(grants ? { grants } : {}) };
     if (JSON.stringify(item.action).length > ACTION_RULES.action) return toast(t("gm.actions.tooBig"), "err");
     if (!kept && library.length >= ACTION_RULES.library) return toast(t("gm.actions.listFull", { n: ACTION_RULES.library }), "err");
     keep(kept ? library.map(x => (same(x) ? item : x)) : [...library, item]);
@@ -477,6 +479,9 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
                  load={x => setB(builtOf(x))} />
         <label>{t("gm.actions.name")}
           <input className="session-input-text" value={b.label} maxLength={80} onChange={e => setB(x => ({ ...x, label: e.target.value }))} />
+        </label>
+        <label title={t("gm.grants.sort.hint")}>{t("gm.grants.sort")}
+          <SortInput library={library} value={b.sort ?? ""} onChange={sort => setB(x => ({ ...x, sort }))} />
         </label>
         <label className="system-row">{t("gm.actions.kind")}
           {pick(a.kind, rules.kinds.map(k => k.name), v => put({ kind: v }), t("gm.actions.kind"))}
@@ -588,6 +593,7 @@ function ActionBuilder({ rules, saves, unit, effects, resources, keep }: { rules
         <label title={t("sheets.changesHint")}>{t("workshop.field.changes")}
           <textarea className="session-input-text" rows={2} value={b.gives ?? ""} maxLength={4000} placeholder={t("sheets.changesExample").replace(/ ⏎ /g, "\n")} onChange={e => setB(x => ({ ...x, gives: e.target.value }))} />
         </label>
+        <GrantsEditor draft={b.grants ?? draftOf(undefined)} library={library} set={grants => setB(x => ({ ...x, grants }))} />
 
         <div className="action-preview" aria-label={t("gm.actions.preview")}>
           {actionLines(b.label, a, rules, unit).map((l, i) => <p key={i}>{l}</p>)}

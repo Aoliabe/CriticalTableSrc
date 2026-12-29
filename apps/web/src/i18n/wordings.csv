@@ -1315,6 +1315,67 @@ gm.actions.library.find,Find,Buscar
 gm.actions.library.allKinds,All kinds,Todos os tipos
 gm.actions.library.edit,Load to edit,Carregar para editar
 gm.actions.library.remove,Remove {name} from the list?,Tirar {name} da lista?
+gm.grants,What it gives,O que concede
+gm.grants.hint,"For a race, class or origin: what it brings to the sheet, and from which level.","Para raça, classe ou origem: o que traz para a ficha, e a partir de que nível."
+gm.grants.per,Goes by levels: total in,Vai por níveis: total em
+gm.grants.per.hint,"The sheet's entry with the character's level. Empty: it has no levels of its own.","A entrada da ficha com o nível do personagem. Vazio: não tem níveis próprios."
+gm.grants.per.example,Level,Nível
+gm.grants.level,Level {n},Nível {n}
+gm.grants.from,From level,A partir do nível
+gm.grants.when,When,Quando
+gm.grants.always,always,sempre
+gm.grants.first,only as the first,só como a primeira
+gm.grants.later,only as another,só como outra
+gm.grants.step,Step,Passo
+gm.grants.add,Add,Adicionar
+gm.grants.missing,Not among the actions: {names},Fora da lista de ações: {names}
+gm.grants.is.entries,Abilities,Habilidades
+gm.grants.is.changes,Changes,Mudanças
+gm.grants.is.set,Value,Valor
+gm.grants.is.add,Adds words,Soma palavras
+gm.grants.is.check,Ticks,Marca
+gm.grants.is.pick,Choice,Escolha
+gm.grants.is.choose,Reminder,Lembrete
+gm.grants.name.entries,Section,Seção
+gm.grants.name.set,Entry,Entrada
+gm.grants.name.add,Entry,Entrada
+gm.grants.name.pick,Title,Título
+gm.grants.text.entries,"Names, one a line","Nomes, um por linha"
+gm.grants.text.changes,"Strength +2, one a line","Força +2, um por linha"
+gm.grants.text.set,"Value ({level}: its level)","Valor ({level}: o nível dela)"
+gm.grants.text.add,"Words, separated by commas","Palavras, separadas por vírgulas"
+gm.grants.text.check,"Entry (box), one a line","Entrada (caixa), uma por linha"
+gm.grants.text.choose,"What the player still does by hand","O que o jogador ainda faz à mão"
+gm.grants.text.entry,"Names to choose from, one a line (or a sort)","Nomes para escolher, um por linha (ou um grupo)"
+gm.grants.text.number,"Strength +1, one a line; a section: all its entries","Força +1, um por linha; uma seção: todas as entradas"
+gm.grants.text.box,"Entries, one a line; a section: all of them","Entradas, uma por linha; uma seção: todas"
+gm.grants.text.word,"Words, one a line (empty: typed by the player)","Palavras, uma por linha (vazio: o jogador digita)"
+gm.grants.n,How many,Quantas
+gm.grants.does,What it chooses,O que escolhe
+gm.grants.does.entry,Abilities,Habilidades
+gm.grants.does.number,Bonuses,Bônus
+gm.grants.does.box,Boxes,Caixas
+gm.grants.does.word,Words,Palavras
+gm.grants.repeat,same one again,repetir a mesma
+gm.grants.sort,Sort,Grupo
+gm.grants.sort.example,"Race, Class…","Raça, Classe…"
+gm.grants.sort.hint,"The game's own word for what it is: choices and character creation list by it.","A palavra do jogo para o que ela é: escolhas e criação de personagem listam por ela."
+gm.grants.to,Goes to,Vai para
+gm.grants.to.hint,"The section it goes to, the box it ticks or the entry it writes in. A field's name in braces: the ability's own.","A seção para onde vai, a caixa que marca ou a entrada onde escreve. O nome de um campo entre chaves: o da própria habilidade."
+gm.grants.where,"Field: words, one a line","Campo: palavras, um por linha"
+gm.grants.where.hint,"Only those whose field has one of these words","Só as que têm uma destas palavras no campo"
+gm.creation,Character creation,Criação de personagem
+gm.creation.hint,"An empty sheet of this system offers these steps. None: no guide.","Uma ficha vazia deste sistema oferece estes passos. Nenhum: sem guia."
+gm.creation.sort,Choose a,Escolher
+gm.creation.sort.hint,The sort listed in this step,O grupo listado neste passo
+gm.creation.to,Sections,Seções
+gm.creation.to.hint,Where it goes; without a sort: the sections to pick actions for,Para onde vai; sem grupo: as seções para escolher ações
+gm.creation.fill,Fill in,Preencher
+gm.creation.fill.hint,"Sections or entries, separated by commas","Seções ou entradas, separadas por vírgulas"
+gm.creation.text,Text,Texto
+gm.creation.step,Step,Passo
+gm.creation.new,Step {n},Passo {n}
+gm.creation.newText,What to do here,O que fazer aqui
 gm.actions.import.drop,"Drop a system file, a JSON sheet or copied entries here to take their actions, or click to choose it","Solte aqui um arquivo de sistema, uma ficha JSON ou entradas copiadas para pegar suas ações, ou clique para escolher"
 gm.actions.import.notJson,This file isn't JSON.,Este arquivo não é JSON.
 gm.actions.import.none,No actions in this file.,Nenhuma ação neste arquivo.
@@ -1558,6 +1619,13 @@ sheets.grants.numbers,On the sheet,Na ficha
 sheets.grants.choose,For you to choose,Para você escolher
 sheets.grants.finished,This sheet came finished: only abilities are offered.,Esta ficha veio pronta: só as habilidades são oferecidas.
 sheets.grants.at,level {n},nível {n}
+sheets.grants.next,Next: {name},Próximo: {name}
+sheets.grants.search,Search,Buscar
+sheets.create,Create character,Criar personagem
+sheets.create.add,Add,Adicionar
+sheets.create.back,Back,Voltar
+sheets.create.next,Next,Próximo
+sheets.create.takeBack,"Take out, with what it gave","Tirar, com o que concedeu"
 sheets.match.open,Match with the system ({n}),Associar ao sistema ({n})
 sheets.match.title,Match with the system,Associar ao sistema
 sheets.match.hint,"Each takes the system's fields and text. Bonuses come turned off: a finished sheet already has them.","Cada um passa a usar os campos e o texto do sistema. Os bônus vêm desligados: uma ficha pronta já os tem."

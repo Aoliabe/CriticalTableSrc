@@ -15,6 +15,7 @@
 //                  and text come from there, so a fix to it reaches every sheet; what's typed in a cell still wins. An entry of
 //                  the file may name one too (its `from`), or be matched to one here (matching.ts; "" is none): then the saved
 //                  action's fields and text take the place of the file's
+//   <entry>|picks  what was chosen in what it gives (grants.ts), as JSON: "<level>|<choice>" → the options
 //   <entry>|at     its place in its section, a number ("3"): dragged there; those without one keep theirs
 //   <entry>|c:<column>  a table cell, by its column's name: text (a number, "=…" a formula, "" empties it), or a box (true/false);
 //                  in a section of an action kind, the action's field of that name
@@ -22,9 +23,10 @@
 //   <entry>|p<n>   a part's number, or its formula ("=floor(%Nível/2)");  |p<n>of the entry it takes its number from;  |p<n>on its box
 //   notes|<n>      the notes, in pieces of NOTES_PIECE characters
 import type { LibraryAction, SheetValue, SheetValues } from "@criticaltable/shared";
-import { cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
+import { cleanPicks, cleanSheet, type JsonEntry, type JsonSection, type JsonSheet, type SheetRules } from "./json";
 import { formulaLike, nameKey } from "./formula";
 import { cleanMods, resolveMods } from "./mods";
+import { grownValues } from "./grown";
 
 export const NOTES_PIECE = 4000;
 export const NOTES_PIECES = 10;
@@ -113,6 +115,11 @@ export function notesChange(text: string): Record<string, SheetValue | null> {
 
 /** An edited entry, as it's shown; it keeps its key (`id`). */
 export type EditedEntry = JsonEntry & { id: string };
+/** What was chosen, by choice (`pickKey` in grants.ts). */
+export type Picked = Record<string, string[]>;
+function pickedOf(v: string): unknown {
+  try { return JSON.parse(v); } catch { return undefined; }
+}
 export type EditedSheet = Omit<JsonSheet, "sections"> & { sections: (Omit<JsonSection, "entries"> & { entries: EditedEntry[] })[] };
 
 /** An entry's box turned on or off; on, those it can't be on with (`one`: two forms at once) go off. */
@@ -123,9 +130,13 @@ export function turnChange(sheet: EditedSheet, id: string, on: boolean): Record<
   return out;
 }
 
-/** The sheet with the character's changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet.
- *  `rules`: the table's system (cleanSheet). */
+/** The sheet with the character's changes, over what the system adds to one that says it's `made` here (grown.ts). */
 export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRules & { library?: LibraryAction[] }): EditedSheet {
+  return edited(sheet, sheet.made && rules?.library?.length ? { ...grownValues(sheet, { ...rules, library: rules.library }), ...values } : values, rules);
+}
+/** The sheet with these changes; what doesn't fit (a roll that isn't dice…) is left out as in any sheet.
+ *  `rules`: the table's system (cleanSheet). */
+export function edited(sheet: JsonSheet, values: SheetValues, rules?: SheetRules & { library?: LibraryAction[] }): EditedSheet {
   const ids = entryIds(sheet);
   const text = (k: string) => (typeof values[k] === "string" ? (values[k] as string) : undefined);
   const cellEdits = new Map<string, [string, SheetValue][]>();
@@ -145,10 +156,10 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
       out.action = { ...a, fields };
       if (saved.text) out.text = saved.text;
       // what it gives comes with it, unless the file says its own. The numbers of a file made elsewhere have it in them already:
-      // it starts turned off there, and on where it was picked here
+      // it starts turned off there, and on where it was picked here (or the file is `made` as one is here)
       if (saved.passive && !out.passive) {
         out.passive = saved.passive;
-        if (saved.passive.changes && !out.check) { out.check = true; out.on = text(`${id}|from`) !== undefined; }
+        if (saved.passive.changes && !out.check) { out.check = true; out.on = !!sheet.made || text(`${id}|from`) !== undefined; }
       }
       const theirs = new Set(Object.keys(fields).map(k => nameKey(k)));   // the file's cells of those fields were its guesses
       for (const k of ["cells", "cellFormulas"] as const) {
@@ -172,6 +183,8 @@ export function withEdits(sheet: JsonSheet, values: SheetValues, rules?: SheetRu
     if (check === false) { out.check = false; delete out.on; }        // said, for a kind whose entries have one (cleanSheet)
     if (out.check !== false && typeof on === "boolean") out.on = on;
     if (values[`${id}|pin`] === true) out.pin = true;
+    const picks = text(`${id}|picks`);
+    if (picks !== undefined) out.picks = cleanPicks(pickedOf(picks));
     for (const [name, v] of cellEdits.get(id) ?? []) {
       out.cells = { ...out.cells }; out.cellFormulas = { ...out.cellFormulas };
       delete out.cells[name]; delete out.cellFormulas[name];

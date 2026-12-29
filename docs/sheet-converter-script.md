@@ -8,7 +8,7 @@ When a player gives a token a `.json` that isn't a `criticaltable-sheet`, the ta
 the sheet it returns is shown like any JSON sheet. The file itself stays as it is; replacing or removing a script changes
 how it reads the next time it opens.
 
-A table may have several (up to 6, 400,000 characters in all): one game can have several sheet formats, and players
+A table may have several (up to 6, 600,000 characters in all): one game can have several sheet formats, and players
 bringing either can still play together. They're tried in the order listed: a script whose `accepts(data)` says no is
 passed over, one that fails lets the next one try, and the first that gives back a sheet reads the file.
 
@@ -31,6 +31,9 @@ new file on the character, beside the PDF; from then on the two are separate, an
 Someone else's script works the same way: you don't need to write one to use one.
 
 ## Writing one
+
+`made: true` on the sheet it returns says it holds only the player's choices, as a sheet made in the app: the system's grants
+([system-file.md](system-file.md)) then work out the numbers. Without it, the numbers are the ones the script wrote.
 
 A plain `.js` file (no `import`/`export`) that defines a function `convert(data)`:
 

@@ -31,7 +31,7 @@ export function SheetPreview({ sheet: read, rules, frame, at }: { sheet: JsonShe
         const shownNow = tabs.rows(s);
         if (!shownNow) return null;
         const rows: TableRow[] = shownNow.map(e => {
-          const k = `${i}.${s.entries.indexOf(e)}`, shown = open.has(k), box = e.parts?.find(p => p.check);
+          const k = `${i}.${s.entries.indexOf(e)}`, shown = open.has(k), box = e.parts?.find(p => p.check && p.on) ?? e.parts?.find(p => p.check);
           return { key: k, e, open: shown,
             headProps: { className: isOff(e) ? "json-off" : undefined },
             head: <>

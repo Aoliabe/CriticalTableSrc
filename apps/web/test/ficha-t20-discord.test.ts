@@ -57,3 +57,34 @@ describe("Ficha T20's sheets", () => {
     expect(made(odd).sections.length).toBeGreaterThan(3);
   });
 });
+
+describe("Ficha T20's choices, for a system file that does the numbers", () => {
+  const source = readFileSync(new URL("../../../tools/ficha-t20-discord/ficha-t20-made-converter.js", import.meta.url), "utf8");
+  const other = new Function(`${source}; return { accepts, convert }`)() as { accepts: (d: unknown) => boolean; convert: (d: unknown) => any };
+  const read = (data: unknown) => parseSheetJson(JSON.stringify(other.convert(data)));
+  const named = (s: ReturnType<typeof read>, label: string) => s.sections.flatMap(x => x.entries).find(e => e.label === label)!;
+
+  it("writes the base scores, the race, the class with its level, the skills and what's worn", () => {
+    expect(other.accepts(SWASHBUCKLER)).toBe(true);
+    const s = read(SWASHBUCKLER);
+    expect(s.made).toBe(true);
+    expect(["Força", "Destreza", "Constituição"].map(l => named(s, l).value)).toEqual([1, 4, 1]);
+    expect(named(s, "Elfo").from).toBe("Elfo");
+    expect([named(s, "Bucaneiro").value, named(s, "Nível").value]).toEqual([8, 8]);
+    expect(named(s, "Bucaneiro").picks).toMatchObject({ "1|Luta ou Pontaria": ["Luta"], "1|Perícias da classe": ["Acrobacia", "Furtividade", "Iniciativa"] });
+    expect(["Luta", "Furtividade", "Vontade"].map(l => !!named(s, l).parts!.find(p => p.label === "treino")!.on)).toEqual([true, true, false]);
+    expect(named(s, "Foco em Arma (Florete)").from).toBe("Foco em Arma");
+    expect(named(s, "Couro batido").on).toBe(true);
+    expect(s.notes).toBeUndefined();
+  });
+
+  it("keeps what was chosen in the race, and says what the table has no entry for", () => {
+    const more = { atributosBase: { for: 3, des: 1, con: 2, int: 0, sab: 1, car: 0 }, inventario: { itens: [item("brunea", "vestido")] } };
+    const human = read(sheet({ ...more, raca: { id: "humano", escolhas: { atributos: ["for", "con", "sab"] } }, niveis: [{ classe: "guerreiro" }] }));
+    expect(named(human, "Humano").picks).toEqual({ "1|+1 em três atributos": ["Força +1", "Constituição +1", "Sabedoria +1"] });
+    expect(String(named(human, "Defesa").value ?? named(human, "Defesa").formulas)).not.toContain("Destreza");
+    const orc = read(sheet({ ...more, raca: { id: "orc", escolhas: {} }, niveis: [{ classe: "duelista" }] }));
+    expect(orc.notes).toContain("Orc, Duelista");
+    expect(named(orc, "Duelista").from).toBeUndefined();
+  });
+});

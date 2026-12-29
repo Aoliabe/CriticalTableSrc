@@ -4221,6 +4221,78 @@
         ]
       }
     ],
+    "creation": [
+      {
+        "title": "Race",
+        "sort": "Race",
+        "to": [
+          "Racial traits"
+        ]
+      },
+      {
+        "title": "Ability scores",
+        "text": "Put 15, 14, 13, 12, 10 and 8 in the order you like, or roll 4d6 six times and keep the best three of each. Write them without the race: it adds by itself.",
+        "fill": [
+          "Ability scores"
+        ]
+      },
+      {
+        "title": "Class",
+        "sort": "Class",
+        "to": [
+          "Class features"
+        ]
+      },
+      {
+        "title": "Background",
+        "sort": "Background",
+        "to": [
+          "Racial traits"
+        ]
+      },
+      {
+        "title": "Skills",
+        "text": "The ones picked with your race, class and background are ticked. Change any here.",
+        "fill": [
+          "Skills"
+        ]
+      },
+      {
+        "title": "Spells",
+        "text": "For those who cast: the ones not picked with the class.",
+        "to": [
+          "Cantrips",
+          "Level 1",
+          "Level 2",
+          "Level 3",
+          "Level 4",
+          "Level 5",
+          "Level 6",
+          "Level 7",
+          "Level 8",
+          "Level 9"
+        ]
+      },
+      {
+        "title": "Equipment",
+        "text": "Your class and background say what you start with.",
+        "to": [
+          "Weapons",
+          "Armor",
+          "Equipment"
+        ]
+      },
+      {
+        "title": "Last touches",
+        "text": "HP at level 1: your Hit Die's highest number + CON.",
+        "fill": [
+          "HP",
+          "AC",
+          "Alignment",
+          "Personality"
+        ]
+      }
+    ],
     "library": [
       {
         "label": "Second Wind",
@@ -21396,6 +21468,7 @@
           },
           "steps": []
         },
+        "sort": "Primal Path",
         "grants": {
           "steps": [
             {
@@ -21493,6 +21566,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -21513,8 +21587,23 @@
                 "Constitution save"
               ],
               "choose": [
-                "HP: 12 + CON at level 1, then 1d12 (or 7) + CON a level",
-                "Skills: two from Animal Handling, Athletics, Intimidation, Nature, Perception, and Survival"
+                "HP: 12 + CON at level 1, then 1d12 (or 7) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Animal Handling",
+                    "Athletics",
+                    "Intimidation",
+                    "Nature",
+                    "Perception",
+                    "Survival"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -21551,8 +21640,11 @@
                   "Primal Path"
                 ]
               },
-              "choose": [
-                "Primal Path: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Primal Path",
+                  "sort": "Primal Path"
+                }
               ]
             },
             {
@@ -21562,8 +21654,16 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -21585,8 +21685,16 @@
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -21607,8 +21715,16 @@
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -21621,8 +21737,16 @@
             },
             {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -21635,8 +21759,16 @@
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -21876,6 +22008,7 @@
           },
           "steps": []
         },
+        "sort": "Bard College",
         "grants": {
           "steps": [
             {
@@ -21886,8 +22019,16 @@
                   "Cutting Words"
                 ]
               },
-              "choose": [
-                "Skills: any three"
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 3,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -21896,7 +22037,17 @@
                 "Class features": [
                   "Additional Magical Secrets"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Additional Magical Secrets",
+                  "n": 2,
+                  "where": {
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
             },
             {
               "level": 14,
@@ -21966,6 +22117,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -21986,9 +22138,24 @@
                 "Charisma save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: any three",
-                "Tools: three musical instruments of your choice"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 3,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "proficient"
+                },
+                {
+                  "title": "Musical instruments",
+                  "n": 3,
+                  "does": "word",
+                  "to": "Tools"
+                }
               ]
             },
             {
@@ -21997,9 +22164,22 @@
                 "Armor training": "Light armor"
               },
               "choose": [
-                "HP: 1d8 (or 5) + CON a level",
-                "Skills: any one",
-                "Tools: one musical instrument"
+                "HP: 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "proficient"
+                },
+                {
+                  "title": "Musical instrument",
+                  "does": "word",
+                  "to": "Tools"
+                }
               ]
             },
             {
@@ -22009,8 +22189,38 @@
                   "Bardic Inspiration"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Cantrips",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "n": 4,
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "set": {
+                "Spellcasting": "=%CHA"
+              }
+            },
+            {
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "first": false,
               "choose": [
-                "Spells, slots and spellcasting ability: see the class text"
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -22020,7 +22230,22 @@
                   "Jack of All Trades",
                   "Song of Rest"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
             },
             {
               "level": 3,
@@ -22030,10 +22255,34 @@
                   "Expertise (Bard)"
                 ]
               },
-              "choose": [
-                "Expertise: 2 skills",
-                "Bard College: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Bard College",
+                  "sort": "Bard College"
+                },
+                {
+                  "title": "Expertise",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "expertise"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
             },
             {
               "level": 4,
@@ -22042,9 +22291,38 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 4,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
             },
             {
               "level": 5,
@@ -22052,7 +22330,22 @@
                 "Class features": [
                   "Font of Inspiration"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
             },
             {
               "level": 6,
@@ -22060,13 +22353,85 @@
                 "Class features": [
                   "Countercharm"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 6,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 7,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 8,
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 9,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
             },
             {
               "level": 10,
@@ -22075,27 +22440,188 @@
                   "Magical Secrets"
                 ]
               },
-              "choose": [
-                "Expertise: 2 more skills"
+              "pick": [
+                {
+                  "title": "Expertise",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "expertise"
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Magical Secrets",
+                  "n": 2,
+                  "where": {
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 10,
+              "first": true,
+              "changes": "Slot 5 (max) +2"
+            },
+            {
+              "level": 11,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4, 5, 6"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 6 (max) +1"
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
+              "level": 13,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 7 (max) +1"
+            },
+            {
+              "level": 14,
+              "pick": [
+                {
+                  "title": "Magical Secrets",
+                  "n": 2,
+                  "where": {
+                    "Level": "1, 2, 3, 4, 5, 6, 7"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 8 (max) +1"
+            },
+            {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Bard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 9 (max) +1"
+            },
+            {
+              "level": 18,
+              "pick": [
+                {
+                  "title": "Magical Secrets",
+                  "n": 2,
+                  "where": {
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 18,
+              "first": true,
+              "changes": "Slot 5 (max) +3"
+            },
+            {
+              "level": 19,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
-              ]
+              "first": true,
+              "changes": "Slot 6 (max) +2"
             },
             {
               "level": 20,
@@ -22104,6 +22630,11 @@
                   "Superior Inspiration"
                 ]
               }
+            },
+            {
+              "level": 20,
+              "first": true,
+              "changes": "Slot 7 (max) +2"
             }
           ]
         }
@@ -22187,6 +22718,7 @@
           },
           "steps": []
         },
+        "sort": "Divine Domain",
         "grants": {
           "steps": [
             {
@@ -22316,6 +22848,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -22336,8 +22869,22 @@
                 "Charisma save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: two from History, Insight, Medicine, Persuasion, and Religion"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "History",
+                    "Insight",
+                    "Medicine",
+                    "Persuasion",
+                    "Religion"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -22356,9 +22903,36 @@
                   "Divine Domain"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Divine Domain",
+                  "sort": "Divine Domain"
+                },
+                {
+                  "title": "Cantrips",
+                  "n": 3,
+                  "where": {
+                    "Classes": "Cleric",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
+              ],
               "choose": [
-                "Divine Domain: pick yours, if it is on the list",
-                "Spells, slots and spellcasting ability: see the class text"
+                "Your prepared spells: how many, in the class text"
+              ],
+              "set": {
+                "Spellcasting": "=%WIS"
+              }
+            },
+            {
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "first": false,
+              "choose": [
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -22371,15 +22945,46 @@
               }
             },
             {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
+            },
+            {
               "level": 4,
               "entries": {
                 "Class features": [
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Cleric",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
               ]
+            },
+            {
+              "level": 4,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
             },
             {
               "level": 5,
@@ -22390,10 +22995,43 @@
               }
             },
             {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
+            },
+            {
+              "level": 6,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
+            },
+            {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 8,
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
             },
             {
               "level": 10,
@@ -22401,25 +23039,99 @@
                 "Class features": [
                   "Divine Intervention"
                 ]
-              }
-            },
-            {
-              "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              },
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Cleric",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
               ]
             },
             {
+              "level": 10,
+              "first": true,
+              "changes": "Slot 5 (max) +2"
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 6 (max) +1"
+            },
+            {
+              "level": 12,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 7 (max) +1"
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 8 (max) +1"
+            },
+            {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 9 (max) +1"
+            },
+            {
+              "level": 18,
+              "first": true,
+              "changes": "Slot 5 (max) +3"
+            },
+            {
+              "level": 19,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
-              ]
+              "first": true,
+              "changes": "Slot 6 (max) +2"
+            },
+            {
+              "level": 20,
+              "first": true,
+              "changes": "Slot 7 (max) +2"
             }
           ]
         }
@@ -22519,6 +23231,7 @@
           },
           "steps": []
         },
+        "sort": "Druid Circle",
         "grants": {
           "steps": [
             {
@@ -22529,6 +23242,16 @@
                   "Natural Recovery"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Druid",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
+              ],
               "choose": [
                 "Your land, for the circle spells"
               ]
@@ -22667,6 +23390,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -22688,8 +23412,25 @@
                 "Wisdom save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: two from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, and Survival"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Animal Handling",
+                    "Arcana",
+                    "Insight",
+                    "Medicine",
+                    "Nature",
+                    "Perception",
+                    "Religion",
+                    "Survival"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -22708,8 +23449,32 @@
                   "Spellcasting (Druid)"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Cantrips",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Druid",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
+              ],
               "choose": [
-                "Spells, slots and spellcasting ability: see the class text"
+                "Your prepared spells: how many, in the class text"
+              ],
+              "set": {
+                "Spellcasting": "=%WIS"
+              }
+            },
+            {
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "first": false,
+              "choose": [
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -22720,9 +23485,22 @@
                   "Druid Circle"
                 ]
               },
-              "choose": [
-                "Druid Circle: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Druid Circle",
+                  "sort": "Druid Circle"
+                }
               ]
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
             },
             {
               "level": 4,
@@ -22731,27 +23509,135 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Druid",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
+              ]
+            },
+            {
+              "level": 4,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
+            },
+            {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
+            },
+            {
+              "level": 6,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
+            },
+            {
+              "level": 8,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
+            },
+            {
+              "level": 10,
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Druid",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
               ]
+            },
+            {
+              "level": 10,
+              "first": true,
+              "changes": "Slot 5 (max) +2"
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 6 (max) +1"
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 7 (max) +1"
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 8 (max) +1"
+            },
+            {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 9 (max) +1"
             },
             {
               "level": 18,
@@ -22763,10 +23649,28 @@
               }
             },
             {
+              "level": 18,
+              "first": true,
+              "changes": "Slot 5 (max) +3"
+            },
+            {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 19,
+              "first": true,
+              "changes": "Slot 6 (max) +2"
             },
             {
               "level": 20,
@@ -22775,6 +23679,11 @@
                   "Archdruid"
                 ]
               }
+            },
+            {
+              "level": 20,
+              "first": true,
+              "changes": "Slot 7 (max) +2"
             }
           ]
         }
@@ -22919,6 +23828,7 @@
           },
           "steps": []
         },
+        "sort": "Martial Archetype",
         "grants": {
           "steps": [
             {
@@ -22943,7 +23853,20 @@
                 "Class features": [
                   "Additional Fighting Style"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Fighting Style",
+                  "from": [
+                    "Fighting Style: Archery",
+                    "Fighting Style: Defense",
+                    "Fighting Style: Dueling",
+                    "Fighting Style: Great Weapon Fighting (Fighter)",
+                    "Fighting Style: Protection",
+                    "Fighting Style: Two-Weapon Fighting"
+                  ]
+                }
+              ]
             },
             {
               "level": 15,
@@ -23030,6 +23953,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -23050,8 +23974,25 @@
                 "Constitution save"
               ],
               "choose": [
-                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
-                "Skills: two skills from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, and Survival"
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Acrobatics",
+                    "Animal Handling",
+                    "Athletics",
+                    "History",
+                    "Insight",
+                    "Intimidation",
+                    "Perception",
+                    "Survival"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -23071,8 +24012,18 @@
                   "Second Wind"
                 ]
               },
-              "choose": [
-                "Fighting Style: one"
+              "pick": [
+                {
+                  "title": "Fighting Style",
+                  "from": [
+                    "Fighting Style: Archery",
+                    "Fighting Style: Defense",
+                    "Fighting Style: Dueling",
+                    "Fighting Style: Great Weapon Fighting (Fighter)",
+                    "Fighting Style: Protection",
+                    "Fighting Style: Two-Weapon Fighting"
+                  ]
+                }
               ]
             },
             {
@@ -23090,8 +24041,11 @@
                   "Martial Archetype"
                 ]
               },
-              "choose": [
-                "Martial Archetype: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Martial Archetype",
+                  "sort": "Martial Archetype"
+                }
               ]
             },
             {
@@ -23101,8 +24055,16 @@
                   "Ability Score Improvement (Fighter)"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23115,14 +24077,30 @@
             },
             {
               "level": 6,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23135,26 +24113,58 @@
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 14,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             }
           ]
@@ -23432,6 +24442,7 @@
           },
           "steps": []
         },
+        "sort": "Monastic Tradition",
         "grants": {
           "steps": [
             {
@@ -23532,6 +24543,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -23551,9 +24563,28 @@
                 "Dexterity save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: two from Acrobatics, Athletics, History, Insight, Religion, and Stealth",
-                "Tools: one type of artisan's tools or one musical instrument"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Acrobatics",
+                    "Athletics",
+                    "History",
+                    "Insight",
+                    "Religion",
+                    "Stealth"
+                  ],
+                  "to": "proficient"
+                },
+                {
+                  "title": "Artisan's tools or musical instrument",
+                  "does": "word",
+                  "to": "Tools"
+                }
               ]
             },
             {
@@ -23593,8 +24624,11 @@
                   "Deflect Missiles"
                 ]
               },
-              "choose": [
-                "Monastic Tradition: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Monastic Tradition",
+                  "sort": "Monastic Tradition"
+                }
               ]
             },
             {
@@ -23605,8 +24639,16 @@
                   "Slow Fall"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23637,8 +24679,16 @@
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23651,8 +24701,16 @@
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23681,8 +24739,16 @@
             },
             {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23695,8 +24761,16 @@
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -23918,6 +24992,7 @@
           },
           "steps": []
         },
+        "sort": "Sacred Oath",
         "grants": {
           "steps": [
             {
@@ -24068,6 +25143,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -24088,8 +25164,23 @@
                 "Charisma save"
               ],
               "choose": [
-                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
-                "Skills: two from Athletics, Insight, Intimidation, Medicine, Persuasion, and Religion"
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Athletics",
+                    "Insight",
+                    "Intimidation",
+                    "Medicine",
+                    "Persuasion",
+                    "Religion"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -24120,9 +25211,34 @@
                   "Divine Smite"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Fighting Style",
+                  "from": [
+                    "Fighting Style: Defense",
+                    "Fighting Style: Dueling",
+                    "Fighting Style: Great Weapon Fighting (Paladin)",
+                    "Fighting Style: Protection"
+                  ]
+                }
+              ],
               "choose": [
-                "Fighting Style: one",
-                "Spells, slots and spellcasting ability: see the class text"
+                "Your prepared spells: how many, in the class text"
+              ],
+              "set": {
+                "Spellcasting": "=%CHA"
+              }
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "level": 2,
+              "first": false,
+              "choose": [
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -24133,9 +25249,17 @@
                   "Sacred Oath"
                 ]
               },
-              "choose": [
-                "Sacred Oath: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Sacred Oath",
+                  "sort": "Sacred Oath"
+                }
               ]
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
             },
             {
               "level": 4,
@@ -24144,8 +25268,16 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24157,6 +25289,11 @@
               }
             },
             {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
+            },
+            {
               "level": 6,
               "entries": {
                 "Class features": [
@@ -24165,10 +25302,28 @@
               }
             },
             {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
+            },
+            {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
             },
             {
               "level": 10,
@@ -24187,10 +25342,28 @@
               }
             },
             {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
             },
             {
               "level": 14,
@@ -24201,16 +25374,47 @@
               }
             },
             {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
+            },
+            {
+              "level": 19,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
-              ]
+              "first": true,
+              "changes": "Slot 5 (max) +2"
             }
           ]
         }
@@ -24313,6 +25517,7 @@
           },
           "steps": []
         },
+        "sort": "Ranger Archetype",
         "grants": {
           "steps": [
             {
@@ -24393,6 +25598,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -24413,8 +25619,25 @@
                 "Dexterity save"
               ],
               "choose": [
-                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level",
-                "Skills: three from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, and Survival"
+                "HP: 10 + CON at level 1, then 1d10 (or 6) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 3,
+                  "does": "box",
+                  "from": [
+                    "Animal Handling",
+                    "Athletics",
+                    "Insight",
+                    "Investigation",
+                    "Nature",
+                    "Perception",
+                    "Stealth",
+                    "Survival"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -24424,8 +25647,24 @@
                 "Weapon training": "Simple weapons, martial weapons"
               },
               "choose": [
-                "HP: 1d10 (or 6) + CON a level",
-                "Skills: one from the class list"
+                "HP: 1d10 (or 6) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "does": "box",
+                  "from": [
+                    "Animal Handling",
+                    "Athletics",
+                    "Insight",
+                    "Investigation",
+                    "Nature",
+                    "Perception",
+                    "Stealth",
+                    "Survival"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -24444,9 +25683,40 @@
                   "Spellcasting (Ranger)"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Fighting Style",
+                  "from": [
+                    "Fighting Style: Archery",
+                    "Fighting Style: Defense",
+                    "Fighting Style: Dueling",
+                    "Fighting Style: Two-Weapon Fighting"
+                  ]
+                },
+                {
+                  "title": "Spells",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "set": {
+                "Spellcasting": "=%WIS"
+              }
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "level": 2,
+              "first": false,
               "choose": [
-                "Fighting Style: one",
-                "Spells, slots and spellcasting ability: see the class text"
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -24457,9 +25727,25 @@
                   "Primeval Awareness"
                 ]
               },
-              "choose": [
-                "Ranger Archetype: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Ranger Archetype",
+                  "sort": "Ranger Archetype"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
             },
             {
               "level": 4,
@@ -24468,8 +25754,16 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24478,7 +25772,40 @@
                 "Class features": [
                   "Extra Attack"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
+            },
+            {
+              "level": 7,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
             },
             {
               "level": 8,
@@ -24487,9 +25814,35 @@
                   "Land's Stride (Ranger)"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
+            },
+            {
+              "level": 9,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
             },
             {
               "level": 10,
@@ -24500,10 +25853,54 @@
               }
             },
             {
-              "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "level": 11,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 12,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
             },
             {
               "level": 14,
@@ -24514,10 +25911,54 @@
               }
             },
             {
-              "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "level": 15,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 16,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
             },
             {
               "level": 18,
@@ -24529,9 +25970,30 @@
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Ranger",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 19,
+              "first": true,
+              "changes": "Slot 5 (max) +2"
             },
             {
               "level": 20,
@@ -24669,6 +26131,7 @@
           },
           "steps": []
         },
+        "sort": "Roguish Archetype",
         "grants": {
           "steps": [
             {
@@ -24772,6 +26235,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -24793,8 +26257,28 @@
                 "Intelligence save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 4,
+                  "does": "box",
+                  "from": [
+                    "Acrobatics",
+                    "Athletics",
+                    "Deception",
+                    "Insight",
+                    "Intimidation",
+                    "Investigation",
+                    "Perception",
+                    "Performance",
+                    "Persuasion",
+                    "Sleight of Hand",
+                    "Stealth"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -24804,8 +26288,27 @@
                 "Tools": "Thieves' tools"
               },
               "choose": [
-                "HP: 1d8 (or 5) + CON a level",
-                "Skills: one from the class list"
+                "HP: 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "does": "box",
+                  "from": [
+                    "Acrobatics",
+                    "Athletics",
+                    "Deception",
+                    "Insight",
+                    "Intimidation",
+                    "Investigation",
+                    "Perception",
+                    "Performance",
+                    "Persuasion",
+                    "Sleight of Hand",
+                    "Stealth"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -24816,8 +26319,16 @@
                   "Thieves' Cant"
                 ]
               },
-              "choose": [
-                "Expertise: 2 skills"
+              "pick": [
+                {
+                  "title": "Expertise",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "expertise"
+                }
               ]
             },
             {
@@ -24835,8 +26346,11 @@
                   "Roguish Archetype"
                 ]
               },
-              "choose": [
-                "Roguish Archetype: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Roguish Archetype",
+                  "sort": "Roguish Archetype"
+                }
               ]
             },
             {
@@ -24846,8 +26360,16 @@
                   "Ability Score Improvement (Rogue)"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24860,8 +26382,16 @@
             },
             {
               "level": 6,
-              "choose": [
-                "Expertise: 2 more skills"
+              "pick": [
+                {
+                  "title": "Expertise",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "expertise"
+                }
               ]
             },
             {
@@ -24874,14 +26404,30 @@
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 10,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24894,8 +26440,16 @@
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24916,8 +26470,16 @@
             },
             {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24930,8 +26492,16 @@
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
@@ -24994,7 +26564,8 @@
             "Says": "is careful with a spell"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Distant Spell",
@@ -25012,7 +26583,8 @@
             "Says": "casts farther"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Empowered Spell",
@@ -25030,7 +26602,8 @@
             "Says": "rerolls damage dice"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Extended Spell",
@@ -25048,7 +26621,8 @@
             "Says": "extends a spell"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Heightened Spell",
@@ -25066,7 +26640,8 @@
             "Says": "heightens a spell"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Quickened Spell",
@@ -25084,7 +26659,8 @@
             "Says": "casts as a bonus action"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Subtle Spell",
@@ -25102,7 +26678,8 @@
             "Says": "casts without words or gestures"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Metamagic: Twinned Spell",
@@ -25127,7 +26704,8 @@
             "Says": "twins a spell"
           },
           "steps": []
-        }
+        },
+        "sort": "Metamagic"
       },
       {
         "label": "Sorcerous Restoration",
@@ -25150,6 +26728,7 @@
           },
           "steps": []
         },
+        "sort": "Sorcerous Origin",
         "grants": {
           "steps": [
             {
@@ -25297,6 +26876,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -25316,8 +26896,23 @@
                 "Charisma save"
               ],
               "choose": [
-                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level",
-                "Skills: two from Arcana, Deception, Insight, Intimidation, Persuasion, and Religion"
+                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Arcana",
+                    "Deception",
+                    "Insight",
+                    "Intimidation",
+                    "Persuasion",
+                    "Religion"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -25333,9 +26928,42 @@
                   "Sorcerous Origin"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Sorcerous Origin",
+                  "sort": "Sorcerous Origin"
+                },
+                {
+                  "title": "Cantrips",
+                  "n": 4,
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "set": {
+                "Spellcasting": "=%CHA"
+              }
+            },
+            {
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "first": false,
               "choose": [
-                "Sorcerous Origin: pick yours, if it is on the list",
-                "Spells, slots and spellcasting ability: see the class text"
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -25344,7 +26972,22 @@
                 "Class features": [
                   "Font of Magic"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
             },
             {
               "level": 3,
@@ -25353,9 +26996,26 @@
                   "Metamagic"
                 ]
               },
-              "choose": [
-                "Metamagic: 2"
+              "pick": [
+                {
+                  "title": "Metamagic",
+                  "n": 2,
+                  "sort": "Metamagic"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
             },
             {
               "level": 4,
@@ -25364,45 +27024,295 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 4,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
+            },
+            {
+              "level": 5,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
+            },
+            {
+              "level": 6,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 6,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 7,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
+            },
+            {
+              "level": 8,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 9,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
+            },
+            {
+              "level": 10,
+              "pick": [
+                {
+                  "title": "Metamagic",
+                  "sort": "Metamagic"
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
               "level": 10,
-              "choose": [
-                "Metamagic: 1 more"
+              "first": true,
+              "changes": "Slot 5 (max) +2"
+            },
+            {
+              "level": 11,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5, 6"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 6 (max) +1"
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
+              "level": 13,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5, 6, 7"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 7 (max) +1"
+            },
+            {
+              "level": 15,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 8 (max) +1"
+            },
+            {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 17,
-              "choose": [
-                "Metamagic: 1 more"
+              "pick": [
+                {
+                  "title": "Metamagic",
+                  "sort": "Metamagic"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Sorcerer",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 9 (max) +1"
+            },
+            {
+              "level": 18,
+              "first": true,
+              "changes": "Slot 5 (max) +3"
+            },
+            {
+              "level": 19,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
-              ]
+              "first": true,
+              "changes": "Slot 6 (max) +2"
             },
             {
               "level": 20,
@@ -25411,6 +27321,11 @@
                   "Sorcerous Restoration"
                 ]
               }
+            },
+            {
+              "level": 20,
+              "first": true,
+              "changes": "Slot 7 (max) +2"
             }
           ]
         }
@@ -25468,7 +27383,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Pact Boon"
       },
       {
         "label": "Pact of the Blade",
@@ -25479,7 +27395,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Pact Boon"
       },
       {
         "label": "Pact of the Tome",
@@ -25490,7 +27407,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Pact Boon"
       },
       {
         "label": "Mystic Arcanum",
@@ -25529,7 +27447,8 @@
           "label": "Eldritch Blast",
           "step": "atk",
           "dice": "%CHA"
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Armor of Shadows",
@@ -25541,7 +27460,8 @@
             "Effect": "Mage Armor"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Ascendant Step",
@@ -25552,7 +27472,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Beast Speech",
@@ -25563,7 +27484,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Beguiling Influence",
@@ -25574,7 +27496,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Bewitching Whispers",
@@ -25585,7 +27508,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Book of Ancient Secrets",
@@ -25596,7 +27520,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Chains of Carceri",
@@ -25607,7 +27532,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Devil's Sight",
@@ -25618,7 +27544,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Dreadful Word",
@@ -25629,7 +27556,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Eldritch Sight",
@@ -25640,7 +27568,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Eldritch Spear",
@@ -25651,7 +27580,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Eyes of the Rune Keeper",
@@ -25662,7 +27592,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Fiendish Vigor",
@@ -25674,7 +27605,8 @@
             "Effect": "False Life"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Gaze of Two Minds",
@@ -25685,7 +27617,8 @@
             "Activation": "Action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Lifedrinker",
@@ -25696,7 +27629,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Mask of Many Faces",
@@ -25707,7 +27641,8 @@
             "Activation": "Action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Master of Myriad Forms",
@@ -25718,7 +27653,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Minions of Chaos",
@@ -25729,7 +27665,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Mire the Mind",
@@ -25740,7 +27677,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Misty Visions",
@@ -25751,7 +27689,8 @@
             "Activation": "Action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: One with Shadows",
@@ -25763,7 +27702,8 @@
             "Effect": "Invisible"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Otherworldly Leap",
@@ -25774,7 +27714,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Repelling Blast",
@@ -25785,7 +27726,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Sculptor of Flesh",
@@ -25796,7 +27738,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Sign of Ill Omen",
@@ -25807,7 +27750,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Thief of Five Fates",
@@ -25818,7 +27762,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Thirsting Blade",
@@ -25829,7 +27774,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Visions of Distant Realms",
@@ -25840,7 +27786,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Voice of the Chain Master",
@@ -25851,7 +27798,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Whispers of the Grave",
@@ -25862,7 +27810,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "Invocation: Witch Sight",
@@ -25873,7 +27822,8 @@
             "Activation": "No action"
           },
           "steps": []
-        }
+        },
+        "sort": "Invocation"
       },
       {
         "label": "The Fiend",
@@ -25885,6 +27835,7 @@
           },
           "steps": []
         },
+        "sort": "Otherworldly Patron",
         "grants": {
           "steps": [
             {
@@ -26008,6 +27959,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -26028,8 +27980,24 @@
                 "Charisma save"
               ],
               "choose": [
-                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level",
-                "Skills: two skills from Arcana, Deception, History, Intimidation, Investigation, Nature, and Religion"
+                "HP: 8 + CON at level 1, then 1d8 (or 5) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Arcana",
+                    "Deception",
+                    "History",
+                    "Intimidation",
+                    "Investigation",
+                    "Nature",
+                    "Religion"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -26049,10 +28017,34 @@
                   "Pact Magic"
                 ]
               },
-              "choose": [
-                "Otherworldly Patron: pick yours, if it is on the list",
-                "Spells, slots and spellcasting ability: see the class text"
-              ]
+              "pick": [
+                {
+                  "title": "Otherworldly Patron",
+                  "sort": "Otherworldly Patron"
+                },
+                {
+                  "title": "Cantrips",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "set": {
+                "Spellcasting": "=%CHA"
+              },
+              "changes": "Pact slots (max) +1"
             },
             {
               "level": 2,
@@ -26061,9 +28053,22 @@
                   "Eldritch Invocations"
                 ]
               },
-              "choose": [
-                "Eldritch Invocations: 2 (the class text says when there are more)"
-              ]
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "n": 2,
+                  "sort": "Invocation"
+                }
+              ],
+              "changes": "Pact slots (max) +2"
             },
             {
               "level": 3,
@@ -26072,8 +28077,19 @@
                   "Pact Boon"
                 ]
               },
-              "choose": [
-                "Pact Boon: one"
+              "pick": [
+                {
+                  "title": "Pact Boon",
+                  "sort": "Pact Boon"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
@@ -26083,14 +28099,131 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 5,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
+              ]
+            },
+            {
+              "level": 6,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 7,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
               ]
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 9,
+              "pick": [
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
+              ]
+            },
+            {
+              "level": 10,
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                }
               ]
             },
             {
@@ -26099,24 +28232,156 @@
                 "Class features": [
                   "Mystic Arcanum"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Mystic Arcanum",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "6"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "changes": "Pact slots (max) +3"
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
+              ]
+            },
+            {
+              "level": 13,
+              "pick": [
+                {
+                  "title": "Mystic Arcanum",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "7"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "pick": [
+                {
+                  "title": "Mystic Arcanum",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "8"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
               ]
             },
             {
               "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "pick": [
+                {
+                  "title": "Mystic Arcanum",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "9"
+                  },
+                  "to": "Level {Level}"
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "changes": "Pact slots (max) +4"
+            },
+            {
+              "level": 18,
+              "pick": [
+                {
+                  "title": "Eldritch Invocations",
+                  "sort": "Invocation"
+                }
               ]
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spells",
+                  "where": {
+                    "Classes": "Warlock",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
@@ -26185,6 +28450,7 @@
           },
           "steps": []
         },
+        "sort": "Arcane Tradition",
         "grants": {
           "steps": [
             {
@@ -26306,6 +28572,7 @@
           },
           "steps": []
         },
+        "sort": "Class",
         "grants": {
           "per": "Level",
           "steps": [
@@ -26325,8 +28592,23 @@
                 "Wisdom save"
               ],
               "choose": [
-                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level",
-                "Skills: two from Arcana, History, Insight, Investigation, Medicine, and Religion"
+                "HP: 6 + CON at level 1, then 1d6 (or 4) + CON a level"
+              ],
+              "pick": [
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Arcana",
+                    "History",
+                    "Insight",
+                    "Investigation",
+                    "Medicine",
+                    "Religion"
+                  ],
+                  "to": "proficient"
+                }
               ]
             },
             {
@@ -26343,8 +28625,38 @@
                   "Your Spellbook"
                 ]
               },
+              "pick": [
+                {
+                  "title": "Cantrips",
+                  "n": 3,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 6,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
+              ],
+              "set": {
+                "Spellcasting": "=%INT"
+              }
+            },
+            {
+              "first": true,
+              "changes": "Slot 1 (max) +2"
+            },
+            {
+              "first": false,
               "choose": [
-                "Spells, slots and spellcasting ability: see the class text"
+                "Spell slots: by the multiclass table"
               ]
             },
             {
@@ -26354,9 +28666,45 @@
                   "Arcane Tradition"
                 ]
               },
-              "choose": [
-                "Arcane Tradition: pick yours, if it is on the list"
+              "pick": [
+                {
+                  "title": "Arcane Tradition",
+                  "sort": "Arcane Tradition"
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 2,
+              "first": true,
+              "changes": "Slot 1 (max) +3"
+            },
+            {
+              "level": 3,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 3,
+              "first": true,
+              "changes": "Slot 1 (max) +4\nSlot 2 (max) +2"
             },
             {
               "level": 4,
@@ -26365,27 +28713,306 @@
                   "Ability Score Improvement"
                 ]
               },
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 4,
+              "first": true,
+              "changes": "Slot 2 (max) +3"
+            },
+            {
+              "level": 5,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 5,
+              "first": true,
+              "changes": "Slot 3 (max) +2"
+            },
+            {
+              "level": 6,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 6,
+              "first": true,
+              "changes": "Slot 3 (max) +3"
+            },
+            {
+              "level": 7,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 7,
+              "first": true,
+              "changes": "Slot 4 (max) +1"
+            },
+            {
+              "level": 8,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
               "level": 8,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "first": true,
+              "changes": "Slot 4 (max) +2"
+            },
+            {
+              "level": 9,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 9,
+              "first": true,
+              "changes": "Slot 4 (max) +3\nSlot 5 (max) +1"
+            },
+            {
+              "level": 10,
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 10,
+              "first": true,
+              "changes": "Slot 5 (max) +2"
+            },
+            {
+              "level": 11,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 11,
+              "first": true,
+              "changes": "Slot 6 (max) +1"
             },
             {
               "level": 12,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
             },
             {
-              "level": 16,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "level": 13,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 13,
+              "first": true,
+              "changes": "Slot 7 (max) +1"
+            },
+            {
+              "level": 14,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 15,
+              "first": true,
+              "changes": "Slot 8 (max) +1"
+            },
+            {
+              "level": 16,
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 17,
+              "first": true,
+              "changes": "Slot 9 (max) +1"
             },
             {
               "level": 18,
@@ -26393,13 +29020,51 @@
                 "Class features": [
                   "Spell Mastery"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 18,
+              "first": true,
+              "changes": "Slot 5 (max) +3"
             },
             {
               "level": 19,
-              "choose": [
-                "Ability Score Improvement: +2 to one score or +1 to two"
+              "pick": [
+                {
+                  "title": "Ability Score Improvement",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Ability scores +1"
+                  ],
+                  "repeat": true
+                },
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
               ]
+            },
+            {
+              "level": 19,
+              "first": true,
+              "changes": "Slot 6 (max) +2"
             },
             {
               "level": 20,
@@ -26407,7 +29072,23 @@
                 "Class features": [
                   "Signature Spells"
                 ]
-              }
+              },
+              "pick": [
+                {
+                  "title": "Spellbook",
+                  "n": 2,
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "1, 2, 3, 4, 5, 6, 7, 8, 9"
+                  },
+                  "to": "Level {Level}"
+                }
+              ]
+            },
+            {
+              "level": 20,
+              "first": true,
+              "changes": "Slot 7 (max) +2"
             }
           ]
         }
@@ -26511,6 +29192,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26533,9 +29215,21 @@
                 "Weapon training": "Battleaxe, handaxe, light hammer, warhammer"
               },
               "changes": "Constitution +2",
-              "choose": [
-                "Tools: smith's, brewer's or mason's",
-                "Subrace: Hill Dwarf, or your own"
+              "pick": [
+                {
+                  "title": "Subrace",
+                  "sort": "Dwarf subrace"
+                },
+                {
+                  "title": "Tools",
+                  "does": "word",
+                  "from": [
+                    "Smith's tools",
+                    "Brewer's supplies",
+                    "Mason's tools"
+                  ],
+                  "to": "Tools"
+                }
               ]
             }
           ]
@@ -26570,6 +29264,7 @@
           },
           "steps": []
         },
+        "sort": "Dwarf subrace",
         "grants": {
           "steps": [
             {
@@ -26629,6 +29324,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26652,8 +29348,11 @@
               "check": [
                 "Perception (proficient)"
               ],
-              "choose": [
-                "Subrace: High Elf, or your own"
+              "pick": [
+                {
+                  "title": "Subrace",
+                  "sort": "Elf subrace"
+                }
               ]
             }
           ]
@@ -26680,6 +29379,7 @@
           },
           "steps": []
         },
+        "sort": "Elf subrace",
         "grants": {
           "steps": [
             {
@@ -26695,9 +29395,20 @@
                 "Weapon training": "Longsword, shortsword, shortbow, longbow"
               },
               "changes": "Intelligence +1",
-              "choose": [
-                "One wizard cantrip",
-                "One extra language"
+              "pick": [
+                {
+                  "title": "Cantrip",
+                  "where": {
+                    "Classes": "Wizard",
+                    "Level": "0"
+                  },
+                  "to": "Cantrips"
+                },
+                {
+                  "title": "Language",
+                  "does": "word",
+                  "to": "Languages"
+                }
               ]
             }
           ]
@@ -26746,6 +29457,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26764,8 +29476,11 @@
                 "Languages": "Common, Halfling"
               },
               "changes": "Dexterity +2",
-              "choose": [
-                "Subrace: Lightfoot, or your own"
+              "pick": [
+                {
+                  "title": "Subrace",
+                  "sort": "Halfling subrace"
+                }
               ]
             }
           ]
@@ -26792,6 +29507,7 @@
           },
           "steps": []
         },
+        "sort": "Halfling subrace",
         "grants": {
           "steps": [
             {
@@ -26818,6 +29534,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26829,8 +29546,12 @@
                 "Languages": "Common"
               },
               "changes": "Strength +1\nDexterity +1\nConstitution +1\nIntelligence +1\nWisdom +1\nCharisma +1",
-              "choose": [
-                "One extra language"
+              "pick": [
+                {
+                  "title": "Language",
+                  "does": "word",
+                  "to": "Languages"
+                }
               ]
             }
           ]
@@ -26857,6 +29578,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26874,8 +29596,17 @@
                 "Languages": "Common, Draconic"
               },
               "changes": "Strength +2\nCharisma +1",
+              "pick": [
+                {
+                  "title": "Breath weapon",
+                  "from": [
+                    "Breath Weapon (Dexterity save)",
+                    "Breath Weapon (Constitution save)"
+                  ]
+                }
+              ],
               "choose": [
-                "Your dragon type, then its Breath Weapon (Dexterity or Constitution save)"
+                "Your dragon type (Draconic Ancestry)"
               ]
             }
           ]
@@ -26902,6 +29633,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -26920,8 +29652,11 @@
                 "Senses": "Darkvision 60 ft."
               },
               "changes": "Intelligence +2",
-              "choose": [
-                "Subrace: Rock Gnome, or your own"
+              "pick": [
+                {
+                  "title": "Subrace",
+                  "sort": "Gnome subrace"
+                }
               ]
             }
           ]
@@ -26959,6 +29694,7 @@
           },
           "steps": []
         },
+        "sort": "Gnome subrace",
         "grants": {
           "steps": [
             {
@@ -26997,6 +29733,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -27016,10 +29753,33 @@
                 "Senses": "Darkvision 60 ft."
               },
               "changes": "Charisma +2",
-              "choose": [
-                "+1 to two other scores: write them in ± of this entry",
-                "Skills: any two",
-                "One extra language"
+              "pick": [
+                {
+                  "title": "+1 to two scores",
+                  "n": 2,
+                  "does": "number",
+                  "from": [
+                    "Strength +1",
+                    "Dexterity +1",
+                    "Constitution +1",
+                    "Intelligence +1",
+                    "Wisdom +1"
+                  ]
+                },
+                {
+                  "title": "Skills",
+                  "n": 2,
+                  "does": "box",
+                  "from": [
+                    "Skills"
+                  ],
+                  "to": "proficient"
+                },
+                {
+                  "title": "Language",
+                  "does": "word",
+                  "to": "Languages"
+                }
               ]
             }
           ]
@@ -27069,6 +29829,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -27129,6 +29890,7 @@
           },
           "steps": []
         },
+        "sort": "Race",
         "grants": {
           "steps": [
             {
@@ -27162,6 +29924,7 @@
           },
           "steps": []
         },
+        "sort": "Background",
         "grants": {
           "steps": [
             {
@@ -27177,8 +29940,13 @@
                 "Insight (proficient)",
                 "Religion (proficient)"
               ],
-              "choose": [
-                "Two extra languages"
+              "pick": [
+                {
+                  "title": "Languages",
+                  "n": 2,
+                  "does": "word",
+                  "to": "Languages"
+                }
               ]
             }
           ]

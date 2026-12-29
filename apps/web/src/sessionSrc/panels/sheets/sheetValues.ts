@@ -106,6 +106,9 @@ const empty = (v: ResourceValue | undefined) => !v || (v.v === null && v.m === n
 /** A sheet as its own powers leave it, without its token's effects (those reach the token's resources by themselves). */
 const ownPowers = <S extends JsonSheet>(sheet: S): S => liveSheet(sheet, []).sheet;
 
+/** A file nobody's character has yet: one that's `made` as here gets what the system gives it (shared/sheet/grown.ts). */
+export const grownPages = (p: Pages): Pages => (p.json?.made ? { ...p, json: withEdits(p.json, {}, tableRules()) } : p);
+
 /** What the sheets say about these resources; the first sheet that does counts. */
 export function valuesOn(pages: Pages[], resources: Resource[]): Values {
   const out: Values = {};

@@ -11,11 +11,11 @@ export function actionsInJson(text: string): LibraryAction[] {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error("json"); }
   const found: LibraryAction[] = [];
-  const take = (label: unknown, body: unknown, words: unknown, gives?: unknown, brings?: unknown) => {
+  const take = (label: unknown, body: unknown, words: unknown, gives?: unknown, brings?: unknown, is?: unknown) => {
     const passive = cleanPassive(gives), action = cleanAction(body) ?? (passive ? {} : undefined), name = typeof label === "string" ? label.trim() : "";
     if (!action || !name) return;
     const grants = cleanGrants(brings);
-    found.push({ label: name, ...(typeof words === "string" && words.trim() ? { text: words.trim() } : {}), action: action as unknown as Record<string, unknown>, ...(passive ? { passive } : {}), ...(grants ? { grants } : {}) });
+    found.push({ label: name, ...(typeof words === "string" && words.trim() ? { text: words.trim() } : {}), ...(typeof is === "string" && is.trim() ? { sort: is.trim() } : {}), action: action as unknown as Record<string, unknown>, ...(passive ? { passive } : {}), ...(grants ? { grants } : {}) });
   };
   const walk = (v: unknown, depth: number, kind = ""): void => {
     if (depth > 4) return;
@@ -30,7 +30,7 @@ export function actionsInJson(text: string): LibraryAction[] {
       for (const [k, x] of Object.entries(v.cells)) if (typeof x === "string" || typeof x === "number") fields[k] = x;
       return take(v.label ?? v.name, { ...own, kind: own.kind || kind, fields, steps: own.steps ?? [] }, v.text, v.passive);
     }
-    if ("action" in v || "passive" in v) take(v.label ?? v.name, v.action, v.text, v.passive, v.grants);            // a library item or a sheet entry
+    if ("action" in v || "passive" in v) take(v.label ?? v.name, v.action, v.text, v.passive, v.grants, v.sort);            // a library item or a sheet entry
   };
   walk(raw, 0);
   const last = new Map<string, LibraryAction>();

@@ -15,7 +15,7 @@ import { Framing } from "../../../ui/files/Framing";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { LibraryRow, useTutorialShelf } from "../../../ui/files/LibraryRow";
 import type { TutorialItem } from "../../../shared/library";
-import { pagesInLibrary, pagesOfMine, valuesOn } from "../sheets/sheetValues";
+import { grownPages, pagesInLibrary, pagesOfMine, valuesOn } from "../sheets/sheetValues";
 import { SheetField, type NewSheet } from "./SheetField";
 import type { Notice } from "../../../ui/useAction";
 import { placeAt } from "../../engine/tokens/tokens";
@@ -115,7 +115,7 @@ export function NewToken({ seeded = true, mayHide = false }: { seeded?: boolean;
   /** What its sheets say fills in, where there's nothing yet. */
   async function fromSheets(files: { id: number; title: string; type?: string }[], c?: Character) {
     const pages = await Promise.all(files.filter(f => ["pdf", "json"].includes(f.type ?? "pdf")).map(f => (c ? pagesOfMine(c.id, f as CharacterFile) : pagesInLibrary(f.id, f.title, f.type)).catch(() => null)));
-    const found = valuesOn(pages.filter(p => !!p), table.getState().resources);
+    const found = valuesOn(pages.filter(p => !!p).map(grownPages), table.getState().resources);
     if (Object.keys(found).length) setForm(f => ({ ...f, res: { ...found, ...Object.fromEntries(Object.entries(f.res).filter(([, v]) => v.v !== null || v.m !== null)) } }));
   }
 

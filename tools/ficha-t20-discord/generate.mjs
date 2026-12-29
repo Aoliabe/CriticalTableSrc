@@ -1,4 +1,5 @@
-// Writes the "Ficha T20" converter: converter.src.js with the rules data in it.
+// Writes the two "Ficha T20" converters: converter.src.js (finished numbers) and converter-made.src.js (the choices only, for a system
+// file with grants, which does the numbers), each with the rules data it needs in it.
 //   node generate.mjs <the app's rules data .json> <Tormenta20 system file .json> [system file to put it in]
 // The rules data is { document: catalogue | [catalogues] }, as the app's page holds it (see README.md).
 // The system file's library says what its own entries already do (their passives), so the converter doesn't count it twice.
@@ -10,11 +11,11 @@ import { fileURLToPath } from "node:url";
 const [, , rulesFile, systemFile, into] = process.argv;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = f => JSON.parse(fs.readFileSync(f, "utf8"));
-const NAME = "Ficha T20 (Discord)";
+const NAME = "Ficha T20 (Discord)", MADE = "Ficha T20, contas da mesa";
 
 const books = Object.entries(read(rulesFile)).filter(([doc]) => !/exemplo|caseiro/i.test(doc)).flatMap(([, x]) => x);
 const all = key => books.flatMap(b => b[key] ?? []);
-const library = read(systemFile).actions.library;
+const system0 = read(systemFile), library = system0.actions.library;
 
 const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[\s-]+/g, " ").trim();
 const camel = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+(.)?/g, (_, x) => (x ? x.toUpperCase() : ""));
@@ -179,21 +180,56 @@ const DATA = {
   spells: all("magias").map(m => named(m) + "|".repeat(camel(m.nome) === m.id ? 2 : 1) + m.circulo + "|" + (m.escola ?? "")).join(";"),
   states: names([...all("condicoes"), ...all("doencas"), ...all("tiposParceiro")]),
 };
-const lines = "{\n" + Object.entries(DATA).map(([k, v]) => "  " + k + ": " + JSON.stringify(v)).join(",\n") + "\n}";
-const source = fs.readFileSync(path.join(here, "converter.src.js"), "utf8").replace(/\r\n/g, "\n"), [data0] = source.match(/\/\*DATA\*\/ \{\}/);
-// a table's converter has 200,000 characters at most: the code goes in minified, under its first lines of comment
-const head = source.slice(0, source.indexOf("const DATA")), small = await minify("converter.js", source.slice(head.length).replace(data0, "__DATA__"), { module: false, compress: { unused: false }, mangle: { toplevel: false }, codegen: true });
-if (small.errors?.length) throw new Error(JSON.stringify(small.errors));
-const code = head + small.code.replace("__DATA__", () => lines) + "\n";
-if (code.length > 200000) throw new Error(`too long: ${code.length} characters`);
-fs.writeFileSync(path.join(here, "ficha-t20-converter.js"), code);
+/** The source with its data in it. A table's converter has 200,000 characters at most: the code goes in minified, under its first lines of comment. */
+async function build(from, to, data) {
+  const lines = "{\n" + Object.entries(data).map(([k, v]) => "  " + k + ": " + JSON.stringify(v)).join(",\n") + "\n}";
+  const source = fs.readFileSync(path.join(here, from), "utf8").replace(/\r\n/g, "\n"), [data0] = source.match(/\/\*DATA\*\/ \{\}/);
+  const head = source.slice(0, source.indexOf("const DATA")), small = await minify("converter.js", source.slice(head.length).replace(data0, "__DATA__"), { module: false, compress: { unused: false }, mangle: { toplevel: false }, codegen: true });
+  if (small.errors?.length) throw new Error(JSON.stringify(small.errors));
+  const code = head + small.code.replace("__DATA__", () => lines) + "\n";
+  if (code.length > 200000) throw new Error(`${to} is too long: ${code.length} characters`);
+  fs.writeFileSync(path.join(here, to), code);
+  return code;
+}
+const code = await build("converter.src.js", "ficha-t20-converter.js", DATA);
+
+// --- the second one: names, and what the system file's own entries let one choose; numbers only for what it has no entry for
+const sorted = (sort, names) => library.find(e => e.sort === sort && names.some(n => fold(n) === fold(e.label) || fold(n + " (" + sort + ")") === fold(e.label)))?.label;
+const ASKS = {};
+for (const e of library) for (const s of e.grants?.steps ?? []) for (const p of s.pick ?? [])
+  (ASKS[e.label] ??= []).push([(s.level ?? 1) + "|" + p.title, p.does ?? "entry", p.n ?? 1, ...(p.from && p.does !== "number" ? [p.from] : [])]);
+const TRAINS = {};
+for (const h of abilities) for (const e of h.efeitos ?? []) for (const m of e.modificadores ?? []) if (m.operador === "concederTreinamento") {
+  const p = /^\{param\('([^']+)'\)\}$/.exec(m.pericia ?? "")?.[1];
+  if (p) (TRAINS[h.id] ??= []).push(p);
+}
+const slim = (text, n) => text.split(";").map(l => { const c = l.split("|"); return [c[0], c[1] ?? "", ...[n].flat().map(x => c[x] ?? "")].join("|").replace(/\|+$/, ""); }).join(";");
+const DATA2 = {
+  model: { ...system0.models[0].sheet }, powers: DATA.powers, from: FROM, gives: GIVES, picks: PICKS, trains: TRAINS, paths: ["caminhoDoArcanista"], asks: ASKS,
+  races: Object.fromEntries(Object.entries(RACES).map(([id, [name, attrs, , , move, powers, variants]]) => {
+    const from = sorted("Raça", [name]), kinds = variants.map(([v, n, , a, , , , p]) => { const own = from ? undefined : sorted("Raça", [n]); return [v, n, own ?? "", ...(from || own ? [] : [a, p])]; });
+    return [id, from ? { from, variants: kinds } : kinds.some(k => k[2]) ? { name, variants: kinds } : { name, attrs, move, powers, variants: kinds }];
+  })),
+  classes: Object.fromEntries(Object.entries(CLASSES).map(([id, [name, , first, each, pm, key, , , , powers]]) => {
+    const from = sorted("Classe", [name]);
+    return [id, from ? { from } : { name, pv: [first, each], pm, key, powers }];
+  })),
+  origins: Object.fromEntries(Object.entries(ORIGINS).map(([id, [name, power]]) => { const from = sorted("Origem", [name]); return [id, from ? { from } : { name, power }]; })),
+  gods: DATA.gods, skills: DATA.skills, weapons: slim(DATA.weapons, 12), armour: slim(DATA.armour, [5, 2]), gear: DATA.gear, itemPassive: IPASSIVE, weaponMods: Object.keys(WMODS),
+  improvements: DATA.improvements, spells: slim(DATA.spells, 2), states: DATA.states,
+};
+const madeCode = library.some(e => e.grants) ? await build("converter-made.src.js", "ficha-t20-made-converter.js", DATA2) : "";
+if (madeCode) {
+  const bare = o => Object.values(o).filter(x => !x.from && !x.variants?.some(v => v[2])).map(x => x.name).join(", ");
+  console.log(MADE + ":", madeCode.length, "characters. No entry of ours: races", bare(DATA2.races) + "; classes", bare(DATA2.classes) + "; origins", Object.values(DATA2.origins).filter(x => !x.from).length);
+}
 for (const [k, v] of Object.entries(DATA)) process.stdout.write(k + " " + JSON.stringify(v).length + "  ");
 console.log("\n" + code.length, "characters;", unmatched.length, "powers with no library entry;", PASSIVE.length, "with a passive of ours");
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify({ unmatched, FROM, PASSIVE: PASSIVE.map(id => [id, MODS[id]]), tables, TAGS, GIVES }, null, 1));
 
 if (into) {
   const raw = fs.readFileSync(into, "utf8"), system = JSON.parse(raw), indent = raw.match(/^\{\r?\n(\s+)"/)?.[1];
-  system.converters = [...(system.converters ?? []).filter(c => c.name !== NAME), { name: NAME, code }];
+  system.converters = [...(system.converters ?? []).filter(c => c.name !== NAME && c.name !== MADE), { name: NAME, code }, ...(madeCode ? [{ name: MADE, code: madeCode }] : [])];
   fs.writeFileSync(into, indent ? JSON.stringify(system, null, indent) : JSON.stringify(system));
   console.log("in", path.basename(into) + ":", system.converters.map(c => c.name + " " + c.code.length).join(", "));
 }

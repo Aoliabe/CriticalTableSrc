@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ResourceEditor } from "../drawer/ResourceEditor";
 import { ActionsSection, KindsSection, ListsSection } from "./ActionsSection";
+import { CreationSection } from "./GrantsEditor";
 import { TurnsSection } from "./TurnsSection";
 import { EffectsSection } from "./EffectsSection";
 import { Bestiaries } from "./Bestiaries";
@@ -71,7 +72,7 @@ function Parts() {
     <div {...pane("effects")}><EffectsSection /></div>
     <div {...pane("lists")}><ListsSection /></div>
     <div {...pane("kinds")}><KindsSection /></div>
-    <div {...pane("actions")}><ActionsSection /></div>
+    <div {...pane("actions")}><ActionsSection /><CreationSection /></div>
     <div {...pane("resources")}><ResourceEditor /></div>
     <div {...pane("tokens")}><TokensSection /></div>
   </>);

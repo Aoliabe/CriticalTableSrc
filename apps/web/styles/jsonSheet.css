@@ -118,7 +118,9 @@ textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; 
 .json-edit-row.je-match { grid-template-columns: minmax(0, 1fr) auto; margin: 4px 0; }
 .je-match-diff { grid-column: 1 / -1; color: #aaa; overflow-wrap: anywhere; }
 /* what a class or a race gives */
-.je-grants { max-width: 32em; }
+/* never taller than the window: its buttons stay in reach */
+.modal-content.je-grants { box-sizing: border-box; max-width: 32em; margin: 24px auto; max-height: calc(100dvh - 48px); overflow-y: auto; }
+.je-grants > * { flex-shrink: 0; }
 .je-grants h4 { margin: 10px 0 4px; color: #e0b84c; }
 .je-grants ul { list-style: none; margin: 0; padding: 0; }
 .je-grants li { padding: 2px 0; overflow-wrap: anywhere; }
@@ -126,6 +128,18 @@ textarea.json-notes-edit { display: block; width: 100%; box-sizing: border-box; 
 .je-grants .je-grants-choose { list-style: disc; padding-left: 18px; color: #bbb; }
 .je-grants-level input { width: 5em; }
 .je-grants .je-match-bar { margin: 12px 0 0; }
+.je-grants .select-dropdown, .je-grants .session-input-text { max-width: 100%; margin: 2px 4px 2px 0; }
+.je-pick-about { white-space: pre-wrap; color: #bbb; margin: 4px 0; max-height: 12em; overflow-y: auto; }
+.je-grants .je-picks { max-height: 14em; overflow-y: auto; columns: 2 12em; }
+/* creating a character, by the system's steps */
+.modal-content.je-create { max-width: 44em; }
+.je-create-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.je-create-steps .on { outline: 1px solid #e0b84c; }
+.je-create-body { min-height: 14em; }
+.je-create .je-shelf { max-height: 22em; overflow-y: auto; }
+.je-shelf li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+.je-shelf li .je-pick-about { grid-column: 1 / -1; }
+.je-create-has li, .je-create-fill li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; border-top: 1px solid #333; }
 .json-add { margin-top: 2px; }
 .json-add-from { width: auto; max-width: 16em; padding: 2px 6px; }
 /* the bookmark: kept on the token card */

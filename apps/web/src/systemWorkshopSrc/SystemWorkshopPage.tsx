@@ -19,6 +19,7 @@ import { useLoad } from "../ui/useLoad";
 import { ResourceEditor } from "../sessionSrc/panels/drawer/ResourceEditor";
 import { Section } from "../sessionSrc/panels/drawer/Section";
 import { ActionsSection, KindsSection, ListsSection } from "../sessionSrc/panels/master/ActionsSection";
+import { CreationSection } from "../sessionSrc/panels/master/GrantsEditor";
 import { TurnsSection } from "../sessionSrc/panels/master/TurnsSection";
 import { TokensSection } from "../sessionSrc/panels/master/TokensSection";
 import { EffectsSection } from "../sessionSrc/panels/master/EffectsSection";
@@ -142,7 +143,7 @@ function Workshop({ me }: { me: Me }) {
         <section {...pane("effects")}><EffectsSection /></section>
         <section {...pane("lists")}><ListsSection /></section>
         <section {...pane("kinds")}><KindsSection /></section>
-        <section {...pane("actions")}><ActionsSection /></section>
+        <section {...pane("actions")}><ActionsSection /><CreationSection /></section>
         <section {...pane("resources")}><ResourceEditor /></section>
         <section {...pane("tokens")}><TokensSection /></section>
         <section {...pane("macros")}><Macros macros={state.draft.macros} set={(macros: SystemMacro[]) => change(d => ({ ...d, macros }))} /></section>

@@ -162,9 +162,9 @@
 .model-sections { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .model-sections label { display: flex; align-items: baseline; gap: 6px; color: #eee; }
 .model-sections small { color: #aaa; }
-.converter-list .drawer-row { gap: 6px; }
-.converter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #eee; }
-.converter-list small { color: #aaa; white-space: nowrap; }
+.converter-list .drawer-row { gap: 6px; flex-wrap: wrap; }
+.converter-name { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #eee; }
+.converter-list small { flex: 1; color: #aaa; white-space: nowrap; }
 
 /* Game master panel → System → Effects */
 .effects .library-row { width: 100%; }
@@ -295,6 +295,13 @@
 .system-form .actions-cells > .select-dropdown { flex: 0 1 auto; width: auto; max-width: 10em; min-width: 0; }
 .actions-label { font-size: 0.85em; opacity: 0.8; margin-top: 0.3em; }
 .actions-kind-name { font-weight: 600; }
+/* what an entry brings (GrantsEditor.tsx): a step folded to one line, its lines under it */
+.grants-editor > summary, .grants-step > summary { cursor: pointer; }
+.grants-editor[open], .grants-step[open] { display: flex; flex-direction: column; gap: 6px; }
+.grants-step { padding: 4px 0; border-bottom: 1px dashed #444; }
+.grants-line { display: flex; flex-direction: column; gap: 4px; padding-left: 0.8em; border-left: 2px solid #444; }
+.system-form .creation-step > label.actions-row { flex-direction: row; align-items: center; width: 100%; }
+.creation-step > label.actions-row > span { flex: 0 0 6em; }
 /* the kept actions under the builder (ActionsSection.tsx): one row each, the one being edited marked */
 .action-library-items { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
 .action-library-items li.editing { outline: 1px solid #a67c00; border-radius: 4px; }

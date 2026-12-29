@@ -278,7 +278,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 | `lists` | Up to 30 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
 | `sizes` | The name of the list that is the game's token sizes (below); left out, the standard squares |
 | `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps", "mods", "check" }`. `mods` and `check` are below, under **Mods** |
-| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "action", "passive", "grants" }` (`grants` is below, under **Grants**; a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
+| `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "sort", "action", "passive", "grants" }` (`sort` is the game's own word for what it is, "Race", "Class": choices and the creation guide list by it; `grants` is below, under **Grants**; a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, `effects`: names with commas, which go on along with the action's own effect and end with it, and `resisted`: the effect left on who makes the save, in place of the action's); the builder edits them under its steps. See the sheet's `action`.
 
@@ -339,7 +339,7 @@ A kind's `steps` (up to 6) are what its actions do when they give no steps of th
 - The entry stays as written: taking the mod off undoes it. An entry holds up to 12.
 - `"check": true` on a kind gives each of its entries a box, ticked at first: off, its bonuses don't count (its `"total": "all"` columns still do). `"check": false` on an entry takes the box off.
 
-**Grants** (optional: what a race, class or background brings): `grants` on a library entry. Picking it on a sheet, or its ★ later, lists what it gives, each with a tick; nothing is written until the player confirms, and Undo takes it back.
+**Grants** (optional: what a race, class or background brings): `grants` on a library entry, written in the file or in System → Actions → *What it gives*. Picking it on a sheet, or its ★ later, lists what it gives, each with a tick; nothing is written until the player confirms, and Undo takes it back.
 
 ```json
 { "label": "Fighter (class)", "text": "…", "grants": { "per": "Level", "steps": [
@@ -356,11 +356,43 @@ A kind's `steps` (up to 6) are what its actions do when they give no steps of th
 | `steps[].level` | The step counts from this level on; left out, always |
 | `steps[].first` | `true`: only if it's the first of its sort on the sheet (a first class); `false`: only if it isn't (multiclass) |
 | `entries` | Library entries to add, by section and name. One already on the sheet isn't offered |
-| `set` | A value for an entry, only if it's empty or 0: what the player wrote is never replaced |
+| `set` | A value for an entry, only if it's empty or 0: what the player wrote is never replaced. `"Hit Dice (max)"` is its maximum, `"Metros (Terrestre)"` a table's cell: entry, then column |
 | `add` | Words added to an entry's list; those already there are skipped |
 | `changes` | Bonuses (`Strength +2`) kept on the race's or class's own entry: removing it takes them off. `{level}` is its own level |
 | `check` | Boxes to tick: `"Strength save"`, or a named box, `"Perception (proficient)"` |
+| `pick` | Choices the player makes in the same window, below |
 | `choose` | Lines the player reads and does by hand |
+
+A `pick` is "choose `n` of these":
+
+```json
+"pick": [
+  { "title": "Ability scores", "n": 2, "does": "number", "from": ["Ability scores +1"] },
+  { "title": "Skills", "n": 2, "does": "box", "from": ["Acrobatics", "Athletics"], "to": "proficient" },
+  { "title": "Fighting style", "sort": "Fighting style", "to": "Class features" }
+]
+```
+
+| Field | What it is |
+|---|---|
+| `n` | How many (1 when left out) |
+| `does` | `entry` (the default) adds library entries, `number` changes numbers, `box` ticks boxes, `word` adds words to a list |
+| `from` | The options. A section's title stands for all its entries. `word` with none: the player types |
+| `sort`, `where` | For `entry`, instead of `from`: all the library entries of a sort, or those whose fields have these words (`{ "Class": "Wizard" }`) |
+| `to` | The section it goes to, the box it ticks or the list it's added to. `"Level {Level}"` takes the entry's own field |
+| `repeat` | `true`: the same one may be picked again |
+
+**Character creation** (optional): `actions.creation`, up to 20 steps. With it, an empty sheet of the system has a **Create character** button, at a table and in the profile. Any step can be skipped, and the sheet is written on as always. Edited in System → Actions → *Character creation*.
+
+```json
+"creation": [
+  { "title": "Race", "sort": "Race", "to": ["Racial traits"] },
+  { "title": "Ability scores", "text": "Put 15, 14, 13, 12, 10 and 8 in the order you like.", "fill": ["Ability scores"] },
+  { "title": "Equipment", "to": ["Weapons", "Armor"] }
+]
+```
+
+`sort` lists that sort to pick from, into the section of `to`; `to` alone offers what those sections take; `fill` shows entries, or whole sections, to write in.
 
 Only a sheet made in the app is offered numbers. A finished one (converted, a PDF, from another site) already has them: it's offered only the `entries`, unticked, with their bonuses off.
 

@@ -15,6 +15,7 @@ import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change
 import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
 import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
+import { useCreation } from "../../ui/sheets/Creation";
 import { SheetNotes } from "../../ui/sheets/SheetNotes";
 import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
@@ -80,6 +81,7 @@ export function JsonSheetViewer({ character: c, file, edit = false, onClose }: P
   const sheet = useMemo(() => (base && values ? withEdits(base, values, rules) : null), [base, values, rules]);
   const matching = useMemo(() => (base && values && rules ? { values, tried: (change: Change) => withEdits(base, over(values, change), rules) } : undefined), [base, values, rules]);
   const [writing, setWriting] = useState(edit);
+  const creation = useCreation({ sheet, rules, values: values ?? undefined, save, made: !!file.copy || !!sheet?.made });
   const tabs = useSheetTabs(sheet, { id: `${c.id}/${file.id}`, writing: true });
 
   const [asText, setAsText] = useState(false), from = read && "sheet" in read ? read.from : undefined;
@@ -107,8 +109,8 @@ export function JsonSheetViewer({ character: c, file, edit = false, onClose }: P
                          converted={made => { void keepShadow(c.id, file.id, made); setRead({ sheet: made.sheet, from: read.convert }); }} />
           )
           : !sheet ? <p className="drawer-hint">{t("sheets.openingSheet")}</p>
-          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} rules={rules} tabs={tabs} matching={matching} made={!!file.copy} />
-          : <SheetView sheet={sheet} save={save} tabs={tabs} />}
+          : writing ? <SheetForm sheet={sheet} name={sheet.name} save={save} rules={rules} tabs={tabs} matching={matching} made={!!file.copy || !!sheet.made} />
+          : <>{creation.button()}<SheetView sheet={sheet} save={save} tabs={tabs} />{creation.panel}</>}
       </div>
     </Modal>
   );
@@ -131,7 +133,7 @@ function SheetView({ sheet: written, save, tabs }: { sheet: EditedSheet; save: (
         const shownNow = tabs.rows(s);
         if (!shownNow) return null;
         const rows: TableRow[] = shownNow.map(e => {
-          const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
+          const k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check && p.on) ?? e.parts?.find(p => p.check), at = drag.target(i, s.entries.map(x => x.id), k), drop = drag.drop(k);
           return { key: k, e, open: shown,
             headProps: { className: [isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at },
             head: <>
@@ -148,7 +150,7 @@ function SheetView({ sheet: written, save, tabs }: { sheet: EditedSheet; save: (
             bodyProps: { className: [e.wrong ? "json-wrong" : "", isOff(e) ? "json-off" : "", drop].filter(Boolean).join(" ") || undefined, ...at,
               title: [e.parts && partsText(sheet, e.parts), ...Object.values(e.formulas ?? {}), e.offs?.length && t("sheets.offNamed", { names: e.offs.join(", ") }), e.wrong && wrongText(e.wrong), changesNote(e)].filter(Boolean).join("\n") || undefined },
             body: <>
-              {!e.parts && e.value !== undefined && <span>{fieldTag(s, "value")}{e.value}{e.max !== undefined && ` / ${e.max}`}</span>}
+              {!e.parts && (e.value !== undefined || !!e.max) && <span>{fieldTag(s, "value")}{e.value ?? "–"}{e.max !== undefined && ` / ${e.max}`}</span>}
               {e.roll !== undefined && e.roll !== "" && <span className="json-roll">{fieldTag(s, "roll")}{e.roll}</span>}
               {e.kind === "attack" && e.damage && <span className="json-roll">{fieldTag(s, "damage")}⚔ {e.damage}</span>}
             </> };

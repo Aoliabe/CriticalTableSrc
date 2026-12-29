@@ -346,7 +346,7 @@ export const CONVERTER_CHARS = 200_000;
  * A table may have a few converters (one game, several sheet formats: they're tried in order, and a script's `accepts(data)` says
  * whether a file is its own). The system goes around whole on each change, so all of them together stay well under a socket message.
  */
-export const CONVERTERS = { count: 6, chars: 400_000 } as const;
+export const CONVERTERS = { count: 6, chars: 600_000 } as const;
 /**
  * The table's model sheet: a fillable PDF or a JSON sheet of the master's library that new characters at the table get as their
  * empty sheet ("+ Empty sheet" when adding a token). Each character writes its own values on it, so the file itself stays as it is.

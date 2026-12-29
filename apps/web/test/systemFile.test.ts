@@ -133,8 +133,8 @@ describe("converters", () => {
     expect(cleanConverters([a, b, { ...a, code: "x" }, { name: "empty.js", code: " " }])).toEqual([a, b]);
     const many = Array.from({ length: CONVERTERS.count + 2 }, (_, i) => ({ name: `${i}.js`, code: "x" }));
     expect(cleanConverters(many)).toHaveLength(CONVERTERS.count);
-    const big = "x".repeat(CONVERTERS.chars / 2);
-    expect(cleanConverters([{ name: "1", code: big }, { name: "2", code: big }, { name: "3", code: "y" }]).map(c => c.name)).toEqual(["1", "2"]);
+    const big = "x".repeat(CONVERTERS.chars / 3);
+    expect(cleanConverters([{ name: "1", code: big }, { name: "2", code: big }, { name: "3", code: big }, { name: "4", code: "y" }]).map(c => c.name)).toEqual(["1", "2", "3"]);
   });
   it("reads the one converter older systems and files had", () => {
     expect(cleanSystem({ converter: a }).converters).toEqual([a]);

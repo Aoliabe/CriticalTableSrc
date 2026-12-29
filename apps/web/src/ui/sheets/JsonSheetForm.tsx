@@ -13,6 +13,7 @@ import { ModsEdit, type ModRules } from "./Mods";
 import { MatchAll, MatchButton, MatchRow, type Matching } from "./MatchSystem";
 import { matchOf } from "../../shared/sheet/matching";
 import { useGrants } from "./Grants";
+import { useCreation } from "./Creation";
 import editIcon from "../../../assets/editIcon.png";
 import { t as tr } from "../../i18n/i18n";
 
@@ -94,11 +95,13 @@ export function RemoveEntry({ id, save, className = "je-tool je-gone" }: { id: s
  *  `matching`: at a table, for matching its entries to the system's. `made`: a sheet made here, not one that came finished. */
 export function SheetForm({ sheet, name, save, rules, tabs, matching, made }: { sheet: EditedSheet; name: string; save: Save; rules?: ModRules; tabs: SheetTabs; matching?: Matching; made?: boolean }) {
   const drag = useEntryDrag(save), grants = useGrants({ sheet, library: rules?.library, values: matching?.values, save, made });
+  const creation = useCreation({ sheet, rules, values: matching?.values, save, made });
   const add = (title: string, attack: boolean) => void save(addedEntry(title, attack));
   return (
     <div className="json-sheet json-form">
       <h2>{name}{sheet.system && <small> · {sheet.system}</small>}</h2>
       <p className="json-form-hint">{tr("sheets.formHint")}</p>
+      {creation.button(true)}
       {matching && !!rules?.library?.length && <MatchAll sheet={sheet} library={rules.library} matching={matching} save={save} />}
       {tabs.bar}
       {sheet.sections.map((s, i) => {
@@ -119,6 +122,7 @@ export function SheetForm({ sheet, name, save, rules, tabs, matching, made }: { 
       })}
       {tabs.notes && <SheetNotes value={sheet.notes ?? ""} put={v => void save(notesChange(v))} />}
       {grants.panel}
+      {creation.panel}
     </div>
   );
 }
@@ -242,7 +246,7 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mo
 }
 
 /** A total's parts: another entry's number (picked among that entry's section), a box, a number. */
-function PartsForm({ sheet, entry: e, save }: { sheet: EditedSheet; entry: EditedEntry; save: Save }) {
+export function PartsForm({ sheet, entry: e, save }: { sheet: EditedSheet; entry: EditedEntry; save: Save }) {
   return (
     <span className="je-parts">
       {e.parts!.map((p, n) => {
@@ -273,7 +277,7 @@ function PartsForm({ sheet, entry: e, save }: { sheet: EditedSheet; entry: Edite
 }
 
 /** A text box that keeps what's typed until it's left (or Enter, on one line), then hands it over if it changed. */
-function Field({ value, commit, area, ...rest }: { value: string; commit: (v: string) => void; area?: boolean; className?: string; placeholder?: string; title?: string }) {
+export function Field({ value, commit, area, ...rest }: { value: string; commit: (v: string) => void; area?: boolean; className?: string; placeholder?: string; title?: string }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const done = () => { if (text !== value) commit(text); };

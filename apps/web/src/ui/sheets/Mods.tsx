@@ -1,6 +1,6 @@
 // Mods.tsx — what's put on a sheet's entry (an enchantment on a sword: shared/sheet/mods.ts): each with what it does and a × to take
 // it off, and a list of those of the system's that go on it. In the entry's opened row and in the form.
-import type { ActionRules, LibraryAction } from "@criticaltable/shared";
+import type { ActionRules, CreationStep, LibraryAction } from "@criticaltable/shared";
 import { nameKey } from "../../shared/sheet/formula";
 import { MAX_MODS, modsFor, takesMods } from "../../shared/sheet/mods";
 import type { JsonEntry } from "../../shared/sheet/json";
@@ -8,7 +8,7 @@ import type { EditedEntry } from "../../shared/sheet/jsonEdits";
 import type { Save } from "./JsonSheetForm";
 import { t } from "../../i18n/i18n";
 
-export type ModRules = Pick<ActionRules, "kinds"> & { library?: LibraryAction[] };
+export type ModRules = Pick<ActionRules, "kinds"> & { library?: LibraryAction[]; creation?: CreationStep[] };
 
 /** Their names, small, under the entry's (closed). */
 export const ModNames = ({ e }: { e: JsonEntry }) => (e.mods?.length ? <small className="json-mods">{e.mods.map(m => m.label).join(" · ")}</small> : null);

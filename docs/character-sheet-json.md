@@ -172,6 +172,13 @@ cells and the notes are also typed in place on the sheet; add and remove follow 
 for that character apart from the file (as typed PDF fields are), so the file stays as it came and a new export read
 again keeps them; they are matched by section title and label.
 
+### Sheets that grow from the system
+
+With a system whose library has `grants` ([system-file.md](system-file.md)):
+
+- `"made": true` beside `format`: the file holds only choices, as a sheet made in the app. The system adds the numbers and abilities when it opens.
+- `"picks": { "Skills": ["Athletics", "Perception"] }` on a race's or class's entry: what was chosen in each of its choices, by the choice's title.
+
 ### How it looks
 
 `look` on the sheet is what every section takes; `look` on a section changes that one. The sheet workshop's **Layout** tab

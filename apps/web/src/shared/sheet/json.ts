@@ -60,6 +60,8 @@ export type JsonEntry = AttackSetup & {
   on?: boolean;
   /** kept on the token card, for quick use (a spell, a power) */
   pin?: boolean;
+  /** what was chosen of what it gives (`LibraryAction.grants`), by "<level>|<title>": { "1|Subclass": ["Champion"] } */
+  picks?: Record<string, string[]>;
   /** worked out: the entries its formulas name that are turned off, by label */
   offs?: string[];
   /** its section's columns (`fields`), by name: "Peso": 2, "Escola": "Evocação", "Preparada": true */
@@ -128,6 +130,7 @@ export type SheetRules = Pick<ActionRules, "lists" | "kinds">;
 export const canGrow = (sheet: { sections: { addable?: boolean }[] }, s: { addable?: boolean }) =>
   sheet.sections.some(x => x.addable) ? !!s.addable : true;
 export type JsonSheet = { name: string; system?: string; portrait?: string; notes?: string; look?: SheetLook; sections: JsonSection[];
+  /** it holds only what the player chose, as one made here: the system's saved actions add their numbers and abilities (grown.ts) */ made?: boolean;
   /** only while it's in play, never written: what it doesn't list and the system says how to roll (`withMissing`) */ missing?: JsonEntry[] };
 
 /** The longest a sheet's notes may be. */
@@ -156,6 +159,13 @@ export function partValue(sheet: JsonSheet, p: JsonPart): number {
   if (p.check && !p.on) return 0;
   if (p.of) { const e = entryNamed(sheet, p.of); return e && !isOff(e) ? num(e.value) ?? num(e.roll) ?? 0 : 0; }
   return p.value ?? 0;
+}
+
+/** What was chosen of what an entry gives. */
+export function cleanPicks(raw: unknown): Record<string, string[]> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const all = Object.entries(raw).slice(0, 200).flatMap(([k, x]) => (Array.isArray(x) ? [[k, x.filter((o): o is string => typeof o === "string").slice(0, 50)] as const] : []));
+  return all.length ? Object.fromEntries(all) : undefined;
 }
 
 /** A sheet object as it's checked (`format` aside): what doesn't fit is left out, totals made of parts are added up.
@@ -223,6 +233,8 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       const mods = cleanMods(e.mods);
       if (mods.length) out.mods = mods;
       if (e.pin === true) out.pin = true;
+      const picks = cleanPicks(e.picks);
+      if (picks) out.picks = picks;
       if (e.say === true && out.kind !== "attack") out.say = true;
       Object.assign(out, cleanCells(e, fields));
       if (kind) { const a = kindAction(out, fields, kind, rules); if (a) out.action = a; }
@@ -239,7 +251,8 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   if (!name) throw new Error('The sheet needs a "name"');
   const sheet: JsonSheet = { name, sections }, sheetLook = cleanSheetLook(raw.look);
   settle(sheet);
-  return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, SHEET_NOTES) ? { notes: str(raw.notes, SHEET_NOTES) } : {}) };
+  return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, SHEET_NOTES) ? { notes: str(raw.notes, SHEET_NOTES) } : {}),
+    ...(raw.made === true ? { made: true } : {}) };
 }
 
 /** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */

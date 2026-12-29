@@ -136,6 +136,8 @@ export type KindMods = { kind: string; field?: string; is?: string };
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
   /** what having it gives (action.ts `Passive`), kept as plain JSON too */
   passive?: Record<string, unknown>;
+  /** the system's own word for what it is ("Race", "Class", "Clã"): what a choice or a creation step lists together */
+  sort?: string;
   /** what picking it offers the sheet (a class, a race) */
   grants?: Grants };
 /**
@@ -158,11 +160,27 @@ export type GrantStep = {
   changes?: string;
   /** boxes ticked: "Strength save", or one by its name, "Insight (proficient)" */
   check?: string[];
+  /** chosen by the player among some options */
+  pick?: GrantPick[];
   /** left for the player to choose: said, never done */
   choose?: string[];
 };
+/** What a choice does with its options: adds saved actions, changes numbers, ticks boxes, or adds words to a text's list. */
+export const PICKS = ["entry", "number", "box", "word"] as const;
+/**
+ * "Pick `n` of these." The options are `from`: saved actions by name; changes ("Strength +1"); entries whose box is ticked; words
+ * (none given: typed). A section's title stands for all its entries ("Skills", "Ability scores +1"). For saved actions, instead,
+ * all those of a `sort`, or whose fields have the words of `where` (commas: any of them).
+ * `to`: the section they go to ("Level {Level}": by their own field), the box's name ("proficient"), or the text the words are added to. `repeat`: the same may be picked again.
+ */
+export type GrantPick = { title: string; n?: number; does?: (typeof PICKS)[number]; from?: string[]; sort?: string; where?: Record<string, string>; to?: string; repeat?: true };
+/**
+ * A step of creating a character, in the system's order. `sort`: one of that sort is picked, into the section `to` names; `to` alone:
+ * any of what those sections take; `fill`: entries (or whole sections) to be filled in.
+ */
+export type CreationStep = { title: string; text?: string; sort?: string; to?: string[]; fill?: string[] };
 /** `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
-export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; game?: ActionList[] };
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; creation?: CreationStep[]; game?: ActionList[] };
 /**
  * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
  * saves, what attacks roll with and what they're compared to (System -> Targets). Named with "@", they're filled at the table,
@@ -289,7 +307,30 @@ export function cleanActionRules(raw: unknown): ActionRules {
     return { name, fields, costs, ...(steps.length ? { steps } : {}), ...(mods.length ? { mods } : {}), ...(k.check === true ? { check: true as const } : {}) };
   });
   const sizes = actionList({ lists }, word(r.sizes))?.name;
-  return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}) };
+  const creation = cleanCreation(r.creation);
+  return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}), ...(creation.length ? { creation } : {}) };
+}
+
+const wordList = (v: unknown, most: number, count: number) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).map(x => word(x, most)).filter(Boolean).slice(0, count);
+/** The steps of creating a character; one that asks for nothing is left out. */
+export function cleanCreation(raw: unknown): CreationStep[] {
+  return (Array.isArray(raw) ? raw : []).slice(0, 20).flatMap((s): CreationStep[] => {
+    const title = word(s?.title, ACTION_RULES.label), sort = word(s?.sort, ACTION_RULES.label), to = wordList(s?.to, ACTION_RULES.label, 20), fill = wordList(s?.fill, ACTION_RULES.label, 60);
+    const text = typeof s?.text === "string" ? s.text.trim().slice(0, 1000) : "";
+    if (!title || (!sort && !to.length && !fill.length && !text)) return [];
+    return [{ title, ...(text ? { text } : {}), ...(sort ? { sort } : {}), ...(to.length ? { to } : {}), ...(fill.length ? { fill } : {}) }];
+  });
+}
+/** A choice as written; one with nothing to choose from is left out (words may be typed). */
+function cleanPick(p: any): GrantPick[] {
+  const title = word(p?.title, ACTION_RULES.label), does = PICKS.find(x => x === p?.does) ?? "entry", from = wordList(p?.from, ACTION_RULES.label, 200);
+  const sort = does === "entry" ? word(p?.sort, ACTION_RULES.label) : "", to = word(p?.to, ACTION_RULES.label);
+  const where = does === "entry" && p?.where && typeof p.where === "object" && !Array.isArray(p.where)
+    ? Object.entries(p.where).slice(0, 4).flatMap(([k, v]) => { const f = word(k), x = word(typeof v === "number" ? String(v) : v, 300); return f && x ? [[f, x] as const] : []; }) : [];
+  if (!title || (!from.length && !sort && !where.length && does !== "word") || (does === "word" && !to)) return [];
+  const n = Number.isInteger(p.n) && p.n > 1 ? Math.min(p.n, 20) as number : undefined;
+  return [{ title, ...(n ? { n } : {}), ...(does !== "entry" ? { does } : {}), ...(from.length ? { from } : {}), ...(sort ? { sort } : {}), ...(where.length ? { where: Object.fromEntries(where) } : {}),
+    ...(to ? { to } : {}), ...(p.repeat === true && does === "number" ? { repeat: true as const } : {}) }];
 }
 
 /** Grants as written, within limits; one that brings nothing is nothing. */
@@ -303,15 +344,16 @@ export function cleanGrants(raw: unknown): Grants | undefined {
     return kept.length ? Object.fromEntries(kept) as Record<string, T> : undefined;
   };
   const words = (x: unknown) => word(typeof x === "number" ? String(x) : x, 300) || undefined;
-  const steps = r.steps.slice(0, 40).flatMap((s): GrantStep[] => {
+  const steps = r.steps.slice(0, 60).flatMap((s): GrantStep[] => {
     if (!s || typeof s !== "object") return [];
     const entries = named(s.entries, x => { const l = list(x, ACTION_RULES.label); return l.length ? l : undefined; });
     const set = named(s.set, words), add = named(s.add, words), check = list(s.check, ACTION_RULES.label), choose = list(s.choose, 300);
     const changes = typeof s.changes === "string" ? s.changes.trim().slice(0, 2000) : "";
-    if (!entries && !set && !add && !changes && !check.length && !choose.length) return [];
+    const pick = (Array.isArray(s.pick) ? s.pick : []).slice(0, 12).flatMap(cleanPick);
+    if (!entries && !set && !add && !changes && !check.length && !pick.length && !choose.length) return [];
     const level = Number.isInteger(s.level) && s.level > 1 && s.level <= 100 ? s.level as number : undefined;
     return [{ ...(level ? { level } : {}), ...(typeof s.first === "boolean" ? { first: s.first } : {}), ...(entries ? { entries } : {}), ...(set ? { set } : {}), ...(add ? { add } : {}),
-      ...(changes ? { changes } : {}), ...(check.length ? { check } : {}), ...(choose.length ? { choose } : {}) }];
+      ...(changes ? { changes } : {}), ...(check.length ? { check } : {}), ...(pick.length ? { pick } : {}), ...(choose.length ? { choose } : {}) }];
   });
   const per = word(r.per, ACTION_RULES.label);
   return steps.length ? { ...(per ? { per } : {}), steps } : undefined;
@@ -336,8 +378,8 @@ function cleanLibrary(raw: unknown): LibraryAction[] {
     if (x.passive && typeof x.passive === "object" && !Array.isArray(x.passive)) {
       try { const p = JSON.stringify(x.passive); if (p.length > 2 && p.length <= ACTION_RULES.action) passive = JSON.parse(p); } catch { /* left out */ }
     }
-    const grants = cleanGrants(x.grants);
-    out.push({ label, ...(text ? { text } : {}), action: JSON.parse(json), ...(passive ? { passive } : {}), ...(grants ? { grants } : {}) });
+    const grants = cleanGrants(x.grants), sort = word(x.sort, ACTION_RULES.label);
+    out.push({ label, ...(text ? { text } : {}), ...(sort ? { sort } : {}), action: JSON.parse(json), ...(passive ? { passive } : {}), ...(grants ? { grants } : {}) });
   }
   return out;
 }
