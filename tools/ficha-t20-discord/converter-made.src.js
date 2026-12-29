@@ -58,13 +58,15 @@ function convert(data) {
 
   /** What was chosen in an entry of the table's, by its own choices (DATA.asks): from `mine`, names. */
   const choose = (entry, mine) => {
-    const left = [...mine];
-    for (const [key, does, n, from] of DATA.asks[entry.from] ?? []) {
+    const left = [...mine], asks = DATA.asks[entry.from] ?? [];
+    for (const [key, does, n, from] of asks) {
       const fits = x => (does === "number" ? Object.values(ATTR).includes(x) : from ? from.some(f => same(f, x) || (same(f, "Perícias") && [...SKILL.values()].includes(x))) : false);
       const got = left.filter(fits).slice(0, n);
       if (!got.length || entry.picks?.[key]) continue;
+      // "+2 in one or +1 in two": the one as many as were chosen
+      if (does === "number" && mine.length !== n && asks.some(a => a[1] === does && a[2] === mine.length)) continue;
       for (const x of got) left.splice(left.indexOf(x), 1);
-      entry.picks = { ...entry.picks, [key]: got.map(x => (does === "number" ? x + " +1" : x)) };
+      entry.picks = { ...entry.picks, [key]: got.map(x => (does === "number" ? x + " " + sign(from ?? 1) : x)) };
     }
     return left;
   };
@@ -76,7 +78,16 @@ function convert(data) {
   if (race.id) {
     const entry = into("Habilidades", { label: cut(ours ?? book?.name ?? plain(race.id), 80), ...(ours ? { from: ours } : {}) });
     const attrs = arr(race.escolhas?.atributos).map(a => ATTR[a?.id ?? a]).filter(Boolean);
-    if (ours) choose(entry, attrs);
+    if (ours) {
+      choose(entry, attrs);
+      // a heritage, a nature, a size: entries of the table's own, chosen in the race's
+      for (const [, name] of kinds) for (const [key, does, , options] of DATA.asks[ours] ?? []) {
+        const one = does === "entry" && !entry.picks?.[key] ? options?.find(o => { const [a, b] = [o.replace(/ \(.*$/, ""), name].map(x => " " + fold(x) + " "); return a.includes(b) || b.replace(/[(,)]/g, " ").includes(a); }) : undefined;
+        if (!one) continue;
+        entry.picks = { ...entry.picks, [key]: [one] };
+        into("Habilidades", { label: one.replace(/ \(.*$/, ""), from: one });
+      }
+    }
     else {
       put("Raça", [entry.label, ...kinds.map(k => k[1])].join(", "));
       apart.push(entry.label);

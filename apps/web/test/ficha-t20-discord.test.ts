@@ -78,14 +78,24 @@ describe("Ficha T20's choices, for a system file that does the numbers", () => {
     expect(s.notes).toBeUndefined();
   });
 
-  it("keeps what was chosen in the race, and says what the table has no entry for", () => {
+  it("keeps what was chosen in the race, and knows the races and classes of the other books", () => {
     const more = { atributosBase: { for: 3, des: 1, con: 2, int: 0, sab: 1, car: 0 }, inventario: { itens: [item("brunea", "vestido")] } };
     const human = read(sheet({ ...more, raca: { id: "humano", escolhas: { atributos: ["for", "con", "sab"] } }, niveis: [{ classe: "guerreiro" }] }));
     expect(named(human, "Humano").picks).toEqual({ "1|+1 em três atributos": ["Força +1", "Constituição +1", "Sabedoria +1"] });
     expect(String(named(human, "Defesa").value ?? named(human, "Defesa").formulas)).not.toContain("Destreza");
     const orc = read(sheet({ ...more, raca: { id: "orc", escolhas: {} }, niveis: [{ classe: "duelista" }] }));
-    expect(orc.notes).toContain("Orc.");
-    expect(named(orc, "Orc").from).toBeUndefined();
-    expect(named(orc, "Duelista").from).toBe("Duelista");          // a variant class, from v3 of the system file
+    expect(orc.notes).not.toContain("Orc.");
+    expect(named(orc, "Orc").from).toBe("Orc");                    // from v4 of the system file
+    expect(named(orc, "Duelista").from).toBe("Duelista");          // a variant class, from v3
+    const of = (raca: object) => read(sheet({ ...more, raca, niveis: [{ classe: "guerreiro" }] }));
+    const fox = of({ id: "moreau", variante: "raposa", escolhas: { atributos: ["for", "con"] } });
+    expect(named(fox, "Moreau").picks).toEqual({ "1|+1 em dois atributos": ["Força +1", "Constituição +1"], "1|Herança": ["Herança da Raposa"] });
+    expect(named(fox, "Herança da Raposa").from).toBe("Herança da Raposa");
+    const fey = of({ id: "duende", escolhas: { atributos: ["des", "car"], natureza: "vegetal", tamanho: "pequeno" } });
+    expect(named(fey, "Duende").picks).toMatchObject({ "1|Natureza": ["Natureza Vegetal"], "1|Tamanho": ["Tamanho Pequeno (Duende)"] });
+    expect(named(fey, "Tamanho Pequeno").from).toBe("Tamanho Pequeno (Duende)");
+    expect(named(of({ id: "kallyanach", escolhas: { atributos: ["for"] } }), "Kallyanach").picks).toEqual({ "1|+2 em um atributo": ["Força +2"] });
+    expect(named(of({ id: "kallyanach", escolhas: { atributos: ["for", "car"] } }), "Kallyanach").picks).toEqual({ "1|ou +1 em dois atributos": ["Força +1", "Carisma +1"] });
+    expect(named(of({ id: "nagah", variante: "femea" }), "Nagah (fêmea)").from).toBe("Nagah (fêmea)");
   });
 });

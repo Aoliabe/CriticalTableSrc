@@ -115,6 +115,7 @@ function convert(data) {
     mult: Number(mult), types: csv(types), reach, traits: csv(traits), families: csv(families), spaces: Number(spaces), natural: !!natural, strength }));
   const ARMOURS = table(DATA.armour, (name, [kind, defence, penalty, spaces]) => ({ name, kind, defence: Number(defence), penalty: Number(penalty), spaces: Number(spaces) }));
   const THINGS = table(DATA.gear, (name, [spaces]) => ({ name, spaces: spaces ? Number(spaces) : 1 }));
+  const FROM = new Map(DATA.from.split(";").map(l => { const [id, source] = l.split("~"); return source ? [id, POWERS.get(id) + " (" + source + ")"] : l.split("|"); }));
   const passive = new Set(csv(DATA.passive)), itemPassive = new Set(csv(DATA.itemPassive));
   /** An id nobody named: "peleDeFerro" → "Pele de ferro". */
   const plain = id => { const s = String(id).replace(/([a-z])([A-Z0-9])/g, "$1 $2").toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -407,7 +408,7 @@ function convert(data) {
     const label = cut(picked && !/\(/.test(name) ? name + " (" + picked + ")" : name, 80);
     if (lines.has(label)) continue;
     lines.add(label);
-    ("rcx".includes(group ?? "-") || h.how === "race" || h.how === "class" || h.how === "given" ? abilities : powers).push({ label, from: DATA.from[h.id] ?? name, ...(passive.has(h.id) ? { check: true, on: active.has(h) } : {}) });
+    ("rcx".includes(group ?? "-") || h.how === "race" || h.how === "class" || h.how === "given" ? abilities : powers).push({ label, from: FROM.get(h.id) ?? name, ...(passive.has(h.id) ? { check: true, on: active.has(h) } : {}) });
   }
   if (data.configuracao?.regrasOpcionais?.defesaEpica) powers.unshift({ label: "Defesa Épica", from: "Defesa Épica", check: true, on: true });
 

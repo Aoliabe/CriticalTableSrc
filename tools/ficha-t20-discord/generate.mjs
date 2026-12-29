@@ -172,8 +172,11 @@ for (const e of library) if (e.action?.kind === "Modificação" && / \(arma\)$/.
 
 const tables = {};
 for (const t of all("tabelas")) if (JSON.stringify([MODS, IMODS]).includes("tabela('" + t.id + "'")) tables[t.id] = t.valores ?? t.limiares ?? t.linhas ?? t;
+/** Our entries' names for the powers, short: "id~Fonte" is the power's own name and " (Fonte)". */
+const nameOf = Object.fromEntries(abilities.map(h => [h.id, h.nome]));
+const shortFrom = from => Object.entries(from).map(([id, label]) => (label.startsWith(nameOf[id] + " (") ? id + "~" + label.slice(nameOf[id].length + 2, -1) : id + "|" + label)).join(";");
 const DATA = {
-  powers: Object.fromEntries(Object.entries(POWERS).map(([k, v]) => [k, names(v)])), from: FROM, mods: MODS, gives: GIVES, picks: PICKS, tags: TAGS, keys: KEYS, passive: PASSIVE.join(),
+  powers: Object.fromEntries(Object.entries(POWERS).map(([k, v]) => [k, names(v)])), from: shortFrom(FROM), mods: MODS, gives: GIVES, picks: PICKS, tags: TAGS, keys: KEYS, passive: PASSIVE.join(),
   races: RACES, classes: CLASSES, origins: ORIGINS, gods: names(all("divindades")), skills: names(all("pericias")), tables,
   weapons: WEAPONS.join(";"), armour: WORN.join(";"), gear: GEAR.join(";"), itemMods: IMODS, itemPassive: IPASSIVE.join(), weaponMods: WMODS,
   improvements: names([...all("melhorias"), ...all("materiais"), ...all("encantos")]),
@@ -197,7 +200,7 @@ const code = await build("converter.src.js", "ficha-t20-converter.js", DATA);
 const sorted = (sort, names) => library.find(e => e.sort === sort && names.some(n => fold(n) === fold(e.label) || fold(n + " (" + sort + ")") === fold(e.label)))?.label;
 const ASKS = {};
 for (const e of library) for (const s of e.grants?.steps ?? []) for (const p of s.pick ?? [])
-  (ASKS[e.label] ??= []).push([(s.level ?? 1) + "|" + p.title, p.does ?? "entry", p.n ?? 1, ...(p.from && p.does !== "number" ? [p.from] : [])]);
+  (ASKS[e.label] ??= []).push([(s.level ?? 1) + "|" + p.title, p.does ?? "entry", p.n ?? 1, ...(!p.from ? [] : p.does !== "number" ? [p.from] : /\+1$/.test(p.from[0]) ? [] : [Number(p.from[0].split(" ").pop())])]);
 const TRAINS = {};
 for (const h of abilities) for (const e of h.efeitos ?? []) for (const m of e.modificadores ?? []) if (m.operador === "concederTreinamento") {
   const p = /^\{param\('([^']+)'\)\}$/.exec(m.pericia ?? "")?.[1];
@@ -207,7 +210,7 @@ const slim = (text, n) => text.split(";").map(l => { const c = l.split("|"); ret
 const DATA2 = {
   model: { ...system0.models[0].sheet }, powers: DATA.powers, from: FROM, gives: GIVES, picks: PICKS, trains: TRAINS, paths: ["caminhoDoArcanista"], asks: ASKS,
   races: Object.fromEntries(Object.entries(RACES).map(([id, [name, attrs, , , move, powers, variants]]) => {
-    const from = sorted("Raça", [name]), kinds = variants.map(([v, n, , a, , , , p]) => { const own = from ? undefined : sorted("Raça", [n]); return [v, n, own ?? "", ...(from || own ? [] : [a, p])]; });
+    const from = sorted("Raça", [name]), kinds = variants.map(([v, n, , a, , , , p]) => { const own = from ? undefined : sorted("Raça", [n, name + " (" + n + ")"]); return [v, n, own ?? "", ...(from || own ? [] : [a, p])]; });
     return [id, from ? { from, variants: kinds } : kinds.some(k => k[2]) ? { name, variants: kinds } : { name, attrs, move, powers, variants: kinds }];
   })),
   classes: Object.fromEntries(Object.entries(CLASSES).map(([id, [name, , first, each, pm, key, , , , powers]]) => {
