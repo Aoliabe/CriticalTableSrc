@@ -10,11 +10,12 @@ import type { ModerationService } from "./moderation.service";
 import type { RestartAlerts } from "./restart";
 import type { ServerStorage } from "./storage";
 import type { OnlineNow } from "./online";
+import type { TableActivity } from "./activity";
 import type { TutorialService } from "../tutorial/tutorial.service";
 import type { DiceSkins } from "../diceSkins/diceSkins";
 
-export function moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins, storage }: {
-  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; tutorial: TutorialService; skins: DiceSkins; storage: ServerStorage;
+export function moderationRoutes({ moderation, terms, sendFile, restart, online, activity, tutorial, skins, storage }: {
+  moderation: ModerationService; terms: TermsService; sendFile: SendFile; restart: RestartAlerts; online: OnlineNow; activity: TableActivity; tutorial: TutorialService; skins: DiceSkins; storage: ServerStorage;
 }) {
   const r = Router();
 
@@ -127,6 +128,7 @@ export function moderationRoutes({ moderation, terms, sendFile, restart, online,
 
   // the "server will restart" alert to everyone connected
   admin.get("/online", route(async (_req, res) => { res.json({ ...(await online.now()), at: Date.now() }); }));
+  admin.get("/activity", route(async (_req, res) => { res.json(await activity.week()); }));
   admin.get("/restart-alert", (_req, res) => { res.json({ alert: restart.current(), now: Date.now() }); });
   admin.post("/restart-alert", route(async (req, res) => { res.json(await restart.send(userOf(res), bodyOf(req))); }));
   admin.post("/restart-alert/cancel", route(async (_req, res) => {

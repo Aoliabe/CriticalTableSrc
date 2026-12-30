@@ -782,6 +782,10 @@ body.news-open .news-open-button:hover { transform: translateX(-3px); }
 .hours-day { color: #bbb; padding-right: 4px; }
 .hour { background: #2a2a2a; min-height: 12px; border-radius: 2px; }
 .hour.on { background: #c9a227; }
+.hour.busy1 { background: #55481f; }
+.hour.busy2 { background: #7c6622; }
+.hour.busy3 { background: #a38425; }
+.hour.busy4 { background: #c9a227; }
 .card-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .card-link:hover { text-decoration: underline; }
 .card-modal { max-width: 440px; gap: 12px; }

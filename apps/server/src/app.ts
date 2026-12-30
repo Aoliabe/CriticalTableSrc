@@ -73,6 +73,7 @@ import { createCyberTip, type CyberTip } from "./features/moderation/ncmec";
 import { createRestartAlerts } from "./features/moderation/restart";
 import { createServerStorage } from "./features/moderation/storage";
 import { createOnline } from "./features/moderation/online";
+import { createActivity } from "./features/moderation/activity";
 import { createTermsRepository } from "./features/terms/terms.repository";
 import { termsRoutes } from "./features/terms/terms.routes";
 import { createTermsService } from "./features/terms/terms.service";
@@ -190,6 +191,7 @@ export function createServerApp({
   const restart = createRestartAlerts({ io, log: moderationRepo.log });
   const storage = createServerStorage(db);
   const online = createOnline({ io, tableName: async id => (await sessionRepo.find(id))?.name ?? null });
+  const activity = createActivity(db);
   const terms = createTermsService({ repo: createTermsRepository(db), log: moderationRepo.log });
   const moderation = createModerationService({
     repo: moderationRepo, visible: libraryRepo.visible, checkPassword: accounts.checkPassword, endLogins: signOut,
@@ -308,7 +310,7 @@ export function createServerApp({
   app.use("/api", noteRoutes({ notes }));
   app.use("/api", macroRoutes({ macros }));
   app.use("/api", handoutRoutes({ handouts }));
-  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, tutorial, skins, storage }));
+  app.use("/api", moderationRoutes({ moderation, terms, sendFile, restart, online, activity, tutorial, skins, storage }));
   app.use("/api", termsRoutes({ terms }));
   app.use("/api", tutorialRoutes({ tutorial }));
 

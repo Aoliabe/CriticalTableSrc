@@ -13,6 +13,9 @@ import { InlineNotice } from "../ui/InlineNotice";
 import { useAction } from "../ui/useAction";
 import { useHash } from "../ui/useHash";
 import { useLoad } from "../ui/useLoad";
+import { HoursGrid } from "../ui/card/HoursGrid";
+import { dayNames, empty, offset } from "../ui/card/hours";
+import { QUIET_HOURS, quietest } from "./quietHours";
 
 type Status = "open" | "dismissed" | "actioned";
 type Report = {
@@ -29,6 +32,7 @@ type Storage = {
   accounts: { id: number; name: string; email: string; sheets: number; maps: number; characters: number; tables: number }[];
 };
 type Online = { people: number; guests: number; connections: number; tables: { id: string; name: string; people: number }[]; at: number };
+type Activity = { weeks: number; total: number[]; busiest: number[] };
 type Action = { at: string; admin: string | null; action: string; target: string; note: string };
 
 const REASONS: Record<string, string> = {
@@ -432,6 +436,7 @@ function Restart() {
       <h2>Restart alert</h2>
       {error && <p role="alert">{error.message}</p>}
       <OnlineLine />
+      <QuietLine />
       {alert && left > 0 && <>
         <p><strong>In force:</strong> restart at {new Date(Date.now() + left).toLocaleTimeString()}, {fillRestartMessage("%time", left)} from now.</p>
         <p>{fillRestartMessage(alert.message || RESTART_DEFAULT_MESSAGE, left)}</p>
@@ -480,6 +485,7 @@ function OnlineNow() {
       <div className="profile-buttons-row">
         <button type="button" className="grey-button" onClick={() => void reload()}>Refresh</button>
       </div>
+      <ActiveHours />
     </div>
   );
 }
@@ -487,6 +493,36 @@ function OnlineNow() {
 function OnlineLine() {
   const { data } = useLoad(() => adminGet<Online>("online"), []);
   return data ? <p className="admin-online">Online now: <strong>{peopleText(data.people)}</strong> at {data.tables.length} table{data.tables.length === 1 ? "" : "s"}.</p> : null;
+}
+
+const quietText = (a: Activity) => {
+  const names = dayNames();
+  return quietest(a.total, offset()).map(q => `${names[q.day]} ${q.hour}:00–${(q.hour + QUIET_HOURS) % 24}:00${q.total ? ` (${q.total} active)` : ""}`).join(" · ");
+};
+/** The week by the hour: how many tables chatted or rolled in the last weeks, and the quietest times. */
+function ActiveHours() {
+  const { data, error } = useLoad(() => adminGet<Activity>("activity"), []);
+  const most = Math.max(0, ...(data?.total ?? []));
+  return (
+    <section>
+      <h3>Active hours</h3>
+      {error && <p role="alert">{error.message}</p>}
+      {data && most === 0 && <p>No chat or rolls in the last {data.weeks} weeks.</p>}
+      {data && most > 0 && <>
+        <p>Quietest: <strong>{quietText(data)}</strong></p>
+        <HoursGrid hours={empty()} label="Active hours" cell={i => {
+          const n = data.total[i]!;
+          return n ? { className: `busy${Math.ceil(n / most * 4)}`, title: `${n} active in ${data.weeks} weeks, ${data.busiest[i]} in the busiest` } : { className: "", title: "none" };
+        }} />
+        <p><small>Tables with chat or rolls, last {data.weeks} weeks, your time. Brighter: more tables. Quiet play isn't seen.</small></p>
+      </>}
+    </section>
+  );
+}
+/** The quietest times, on the restart tab. */
+function QuietLine() {
+  const { data } = useLoad(() => adminGet<Activity>("activity"), []);
+  return data?.total.some(n => n > 0) ? <p className="admin-online">Quietest: <strong>{quietText(data)}</strong></p> : null;
 }
 
 // ---------------------------------------------------------------- storage

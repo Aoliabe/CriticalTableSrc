@@ -1,11 +1,17 @@
 // HoursGrid.tsx — when someone can play: a week of hours in the viewer's time. Editable: drag to paint or erase.
+// `label` and `cell` show something else by the hour (the admin page's active hours).
 import { useRef } from "react";
 import { useT } from "../../i18n/i18n";
 import { dayNames, utcIndex } from "./hours";
 
-type Props = { hours: string; onChange?: (hours: string) => void };
+type Props = {
+  hours: string; onChange?: (hours: string) => void;
+  label?: string;
+  /** An hour's own class and what to add to its tooltip. */
+  cell?: (i: number) => { className: string; title: string };
+};
 
-export function HoursGrid({ hours, onChange }: Props) {
+export function HoursGrid({ hours, onChange, label, cell }: Props) {
   const t = useT();
   const paint = useRef<"0" | "1" | null>(null), now = useRef(hours);
   now.current = hours;
@@ -17,7 +23,7 @@ export function HoursGrid({ hours, onChange }: Props) {
   };
   const days = dayNames();
   return (
-    <div className={onChange ? "hours-grid editable" : "hours-grid"} role="group" aria-label={t("card.hours")}
+    <div className={onChange ? "hours-grid editable" : "hours-grid"} role="group" aria-label={label ?? t("card.hours")}
          onPointerDown={e => {
            const i = Number((e.target as HTMLElement).dataset.i ?? NaN);
            if (!onChange || Number.isNaN(i)) return;
@@ -34,8 +40,9 @@ export function HoursGrid({ hours, onChange }: Props) {
         <div key={d} className="hours-row" style={{ display: "contents" }}>
           <span className="hours-day">{name}</span>
           {Array.from({ length: 24 }, (_, h) => {
-            const i = utcIndex(d, h);
-            return <span key={h} data-i={i} className={hours[i] === "1" ? "hour on" : "hour"} title={`${name} ${h}:00`} />;
+            const i = utcIndex(d, h), own = cell?.(i);
+            return <span key={h} data-i={i} className={own ? `hour ${own.className}` : hours[i] === "1" ? "hour on" : "hour"}
+                         title={`${name} ${h}:00${own ? `: ${own.title}` : ""}`} />;
           })}
         </div>
       ))}
