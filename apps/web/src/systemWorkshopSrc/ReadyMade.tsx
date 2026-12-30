@@ -9,7 +9,7 @@ import type { Notice } from "../ui/useAction";
 import { NO_ORIGIN, type Origin } from "./draft";
 import { saveNewJson } from "./files";
 
-type Props<D> = { kind: JsonKind; read: (text: string, name: string) => D; edit: (d: D, origin: Origin) => void; preview: (d: D, e: Example) => Notice | void; connect: string };
+type Props<D> = { kind: JsonKind; read: (text: string, name: string) => D; edit: (d: D, origin: Origin) => void; /** none: no such button */ preview?: (d: D, e: Example) => Notice | void; connect: string };
 export function ReadyMade<D>(p: Props<D>) {
   const t = useT();
   return (
@@ -31,7 +31,7 @@ function Row<D>({ e, kind, read, edit, preview, connect }: Props<D> & { e: Examp
     <>
       <span className="asset-name">{e.model ? t("workshop.readyBlank") : e.name}</span>
       <span className="asset-meta">{e.system}</span>
-      <ActionButton className="grey-button" act={async () => preview((await get()).draft, e)}>{t("assets.preview")}</ActionButton>
+      {preview && <ActionButton className="grey-button" act={async () => preview((await get()).draft, e)}>{t("assets.preview")}</ActionButton>}
       {copied ? (
         <span className="inline-confirm">
           <span>{t("workshop.cloned")}</span>

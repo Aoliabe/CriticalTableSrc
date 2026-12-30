@@ -7,7 +7,7 @@ import type { StoredFile } from "../../core/files";
 /** A character by itself, without its files. */
 export type CharacterRow = {
   id: number; owner: number; name: string; portrait: number | null; portraitCrop: Crop; publicSheet: boolean; forToken: boolean;
-  system: CharacterSystem | null;
+  system: CharacterSystem | null; favorite: boolean; played: string | null;
 };
 /** A character's file, and which monster of it when it's a bestiary. */
 export type SheetFile = StoredFile & { part: string | null; partId: string | null };
@@ -15,13 +15,14 @@ export type SheetVersion = { id: number; asset: number; draft: boolean; created:
 export type CharacterChanges = Partial<Pick<CharacterRow, "name" | "portrait" | "portraitCrop" | "publicSheet" | "system">>;
 
 const SELECT = `SELECT c.character_id, c.user_id, c.name, c.portrait_asset, c.portrait_scale, c.portrait_x, c.portrait_y, c.public_sheet, c.for_token,
+    COALESCE(c.favorite, c.on_card) AS favorite, c.played_at,
     c.system_asset, a.title AS system_title, c.system_session, s.name AS table_name
   FROM user_characters c LEFT JOIN user_assets a ON a.asset_id = c.system_asset LEFT JOIN sessions s ON s.session_id = c.system_session`;
 
 const toCharacter = (r: any): CharacterRow => ({
   id: r.character_id, owner: r.user_id, name: r.name, portrait: r.portrait_asset,
   portraitCrop: { scale: Number(r.portrait_scale) || 1, x: Number(r.portrait_x) || 0, y: Number(r.portrait_y) || 0 },
-  publicSheet: !!r.public_sheet, forToken: !!r.for_token,
+  publicSheet: !!r.public_sheet, forToken: !!r.for_token, favorite: !!r.favorite, played: r.played_at ?? null,
   system: r.system_asset ? { asset: r.system_asset, title: r.system_title ?? "" } : r.system_session ? { session: r.system_session, title: r.table_name ?? "" } : null,
 });
 
@@ -62,6 +63,15 @@ export const createCharacterRepository = (db: Db) => ({
     if (columns.length)
       await db.run(`UPDATE user_characters SET ${columns.map(c => `${c} = ?`).join(", ")} WHERE character_id = ?`,
         [...Object.values(set), id]);
+  },
+
+  /** Off, one that isn't on the player card goes back to "not chosen": put on the card later, it counts again. */
+  async setFavorite(id: number, on: boolean) {
+    await db.run("UPDATE user_characters SET favorite = IF(?, 1, IF(on_card, 0, NULL)) WHERE character_id = ?", [on ? 1 : 0, id]);
+  },
+  /** Of these characters, `userId`'s are being played now. */
+  async played(userId: number, ids: number[]) {
+    if (ids.length) await db.run("UPDATE user_characters SET played_at = NOW() WHERE user_id = ? AND character_id IN (?)", [userId, ids]);
   },
 
   /** Sheets copied into these characters go with them (one taken down stays, as evidence). */

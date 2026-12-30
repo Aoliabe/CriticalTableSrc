@@ -14,11 +14,22 @@ describe("your own characters", () => {
     const p = await user();
     const c = await create(p, "  Aria <b>  ");
     expect(c).toEqual({ id: expect.any(Number), name: "Aria b", portrait: null, portraitCrop: { scale: 1, x: 0, y: 0 },
-      publicSheet: false, forToken: false, system: null, files: [], sessions: [] });
+      publicSheet: false, forToken: false, favorite: false, played: null, system: null, files: [], sessions: [] });
     expect(await mine(p)).toEqual([c]);
     expect((await patch(p, c.id, { name: "Bela" })).body.character.name).toBe("Bela");
     expect((await p.http("DELETE", `/api/characters/${c.id}`)).status).toBe(200);
     expect(await mine(p)).toEqual([]);
+  });
+
+  it("are favourites when marked, or on the player card", async () => {
+    const p = await user(), c = await create(p);
+    const favorite = async () => (await mine(p))[0].favorite, card = (on: 0 | 1) => query("UPDATE user_characters SET on_card = ? WHERE character_id = ?", [on, c.id]);
+    expect((await patch(p, c.id, { favorite: true })).body.character.favorite).toBe(true);
+    expect((await patch(p, c.id, { favorite: false })).body.character.favorite).toBe(false);
+    await card(1);
+    expect(await favorite()).toBe(true);
+    await patch(p, c.id, { favorite: false });
+    expect(await favorite()).toBe(false);
   });
 
   it("need a name", async () => {
@@ -161,6 +172,18 @@ describe("opening a sheet at a table", () => {
     const file = (p: Person, id: number) => p.http("GET", `/api/session-character/${s.t}/${s.c.id}/file/${id}`);
     expect((await file(s.bob, foreign)).status).toBe(403);
     expect((await file(s.master, foreign)).status).toBe(404);
+  });
+
+  it("counts as played when its owner comes to the table, for them alone", async () => {
+    const s = await scene();
+    await query("UPDATE user_characters SET played_at = NULL WHERE character_id = ?", [s.c.id]);
+    await s.bob.enter(s.t);
+    expect((await mine(s.ann))[0].played).toBeNull();
+    await s.ann.enter(s.t);
+    await vi.waitFor(async () => expect((await mine(s.ann))[0].played).toEqual(expect.any(String)));
+    await patch(s.ann, s.c.id, { favorite: true, publicSheet: true });
+    const seen = (await s.bob.http("GET", `/api/session-character/${s.t}/${s.c.id}`)).body.character;
+    expect(seen).toMatchObject({ favorite: false, played: null });
   });
 
   it("tells the profile which tables a character is on", async () => {

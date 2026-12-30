@@ -665,6 +665,13 @@ export async function ensureSchema() {
       CONSTRAINT fk_asset_sheets FOREIGN KEY (asset_id) REFERENCES user_assets (asset_id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`);
 
+  // 059: favourites (NULL: not chosen, so those on the player card), and when a character was last played (at first: its sheet last written in).
+  await addColumnIfMissing("user_characters", "favorite", "TINYINT(1) NULL AFTER card_note");
+  if (!(await hasColumn("user_characters", "played_at"))) {
+    await pool.query("ALTER TABLE user_characters ADD COLUMN played_at DATETIME NULL AFTER favorite");
+    await pool.query("UPDATE user_characters c SET c.played_at = (SELECT MAX(v.updated_at) FROM character_sheet_values v WHERE v.character_id = c.character_id)");
+  }
+
   // 005: lets the daily chat cleanup find old messages without scanning the whole table.
   await addIndexIfMissing("session_messages", "idx_messages_created", "(created_at)");
 }

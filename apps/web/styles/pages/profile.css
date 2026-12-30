@@ -534,6 +534,15 @@
 .char-tile-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .char-tile-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .char-tile-edit { color: #a67c00; font-weight: bold; font-size: 0.9em; }
+.char-order { margin: 0 0 10px; }
+.char-tile-box { position: relative; display: flex; }
+.char-tile-box .char-tile { flex: 1; min-width: 0; }
+.char-tile-box .char-tile-edit { align-self: flex-end; }
+.char-fav { position: absolute; top: 6px; right: 10px; width: 26px; height: 26px; padding: 3px; border: 0; background: none; cursor: pointer; }
+.char-fav img { position: relative; display: block; width: 20px; height: 20px; filter: grayscale(1); opacity: 0.45; }
+.char-fav:hover img, .char-fav:focus-visible img { opacity: 1; }
+.char-fav.on img { filter: none; opacity: 1; }
+.char-fav.on::before { content: ""; position: absolute; inset: 5px 6px 6px; background: #a67c00; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }   /* filled in */
 .char-page { display: flex; flex-direction: column; gap: 16px; }
 .char-page .drawer-back {
   align-self: flex-start;

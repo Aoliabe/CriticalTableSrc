@@ -266,7 +266,13 @@ export function createCharacterService({ repo, library, read, access, live, scen
       if ("publicSheet" in data) changes.publicSheet = !!data.publicSheet;
       if ("system" in data) changes.system = await systemOf(userId, data.system);
       await repo.update(id, changes);
+      if (typeof data.favorite === "boolean") await repo.setFavorite(id, data.favorite);
       return whole(id);
+    },
+
+    /** Someone came to a table, or left it: their characters standing there were played. */
+    async played(userId: number, sessionId: string) {
+      await repo.played(userId, [...new Set((await scenes.allTokensOf(sessionId)).map(t => t.character).filter((c): c is number => typeof c === "number"))]);
     },
 
     async remove(userId: number, characterId: unknown) {
@@ -452,7 +458,7 @@ export function createCharacterService({ repo, library, read, access, live, scen
     // ---------------------------------------------------------------- at a table
     async sheet(sessionId: string, who: Identity, characterId: unknown): Promise<SheetCharacter> {
       const { character, ...seen } = await sheetAccess(sessionId, who, characterId);
-      const whole = (await complete([{ ...character, system: seen.mine ? character.system : null }]))[0]!;
+      const whole = (await complete([seen.mine ? character : { ...character, system: null, favorite: false, played: null }]))[0]!;
       if (!(await repo.controlled(sessionId))) return { ...whole, ...seen };
       const choice = await repo.choice(sessionId, character.id);
       const files = choice ? whole.files.filter(f => f.id === choice.asset) : whole.files;

@@ -10,10 +10,19 @@ import type { SceneService } from "./scene.service";
 
 export type SceneEvents = {
   scene: SceneService; maps: MapService; sight: Pick<SightService, "know">; access: Access; sessions: Pick<SessionService, "mode">;
+  /** someone came to a table, or left it */
+  played(userId: number, sessionId: string): Promise<void>;
 };
 
-export function sceneSockets({ scene, maps, sight, access, sessions }: SceneEvents) {
+export function sceneSockets({ scene, maps, sight, access, sessions, played }: SceneEvents) {
   return (socket: AppSocket) => {
+    /** Only an order in a list: a failure (the server stopping…) is nobody's problem. */
+    const mark = () => {
+      const { userId, sessionId } = socket.data;
+      if (userId && sessionId) played(userId, sessionId).catch(() => {});
+    };
+    socket.on("disconnect", mark);
+
     socket.on("room:join", async ({ session_id, map: wanted }) => {
       if (!session_id) return;
       const role = await access.roleOf(session_id, whoIs(socket));
@@ -21,6 +30,7 @@ export function sceneSockets({ scene, maps, sight, access, sessions }: SceneEven
       const map = await maps.place(session_id, role, wanted);
       sight.know(session_id, personKey(whoIs(socket)), role);
       sitDown(socket, session_id, role, map);
+      mark();
       socket.emit("session:mode", { session_id, mode: (await sessions.mode(session_id)) ?? "full" });
       socket.emit("map:enter", await maps.state(session_id, role, whoIs(socket), map));
       socket.emit("system:state", { system: await scene.system(session_id) });

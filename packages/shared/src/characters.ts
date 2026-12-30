@@ -19,6 +19,10 @@ export type Character = {
   publicSheet: boolean;
   /** made for a monster's token (or its copies): not among their characters, and gone with its last token */
   forToken: boolean;
+  /** first in their list: marked so, or on their player card */
+  favorite: boolean;
+  /** when they were last at a table where it stands; null: never, as far as known */
+  played: string | null;
   system: CharacterSystem | null;
   files: CharacterFile[];
   /** the tables where a token stands for it */

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LIMITS, type Character, type CharacterSystem } from "@criticaltable/shared";
 import { tn, useT } from "../../i18n/i18n";
+import bookmarkIcon from "../../../assets/bookmarkIcon.png";
 import { api } from "../../shared/api";
 import { ActionButton } from "../../ui/ActionButton";
 import { useHash } from "../../ui/useHash";
@@ -11,6 +12,13 @@ import { toast } from "../../shared/notice";
 import { SystemSelect, addSheet, useGame } from "./CharacterGame";
 import { CharacterPage } from "./CharacterPage";
 import { ChangeablePortrait, Portrait, portraitPatch, type Pictured } from "../../ui/files/Portrait";
+
+type Order = "played" | "name";
+const byName = (a: Character, b: Character) => a.name.localeCompare(b.name, undefined, { numeric: true });
+const when = (c: Character) => (c.played ? Date.parse(c.played) : 0);
+/** Favourites first; those never played go last, by name. */
+const inOrder = (list: Character[], by: Order) =>
+  [...list].sort((a, b) => Number(b.favorite) - Number(a.favorite) || (by === "played" ? when(b) - when(a) : 0) || byName(a, b));
 
 const go = (id: number | null) => { location.hash = id ? `characters/${id}` : "characters"; };
 
@@ -28,6 +36,7 @@ export function CharactersPanel() {
     wasOne.current = one;
   }, [one]);
   const [picked, setPicked] = useState<ReadonlySet<number> | null>(null);      // selecting: those ticked
+  const [order, setOrder] = useState<Order>("played");
   if (error) return <Panel><p className="drawer-hint">{error.message}</p></Panel>;
   if (!data) return <Panel />;
 
@@ -47,10 +56,16 @@ export function CharactersPanel() {
       {/* straight to its page, its sheet open */}
       <NewCharacter created={n => { setFresh(n.id); setData(list => [...list!, n]); go(n.id); }} />
       {!!own.length && <Selecting characters={own} picked={picked} pick={setPicked} removed={id => setData(list => list!.filter(x => x.id !== id))} />}
+      {own.length > 1 && (
+        <select className="select-dropdown char-order" aria-label={t("assets.orderBy")} title={t("assets.orderBy")} value={order} onChange={e => setOrder(e.target.value as Order)}>
+          <option value="played">{t("characters.lastPlayed")}</option>
+          <option value="name">{t("assets.order.name")}</option>
+        </select>
+      )}
       <div className="char-grid">
         {!own.length && <p className="empty-tab-msg">{t("characters.none")}</p>}
-        {[...own].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(x =>
-          <Tile key={x.id} character={x} picked={picked ? picked.has(x.id) : undefined}
+        {inOrder(own, order).map(x =>
+          <Tile key={x.id} character={x} picked={picked ? picked.has(x.id) : undefined} changed={n => setData(list => list!.map(y => (y.id === n.id ? n : y)))}
                 onClick={() => {
                   if (!picked) { at.current = document.body.scrollTop; return go(x.id); }
                   const next = new Set(picked);
@@ -118,18 +133,26 @@ function Selecting({ characters, picked, pick, removed }: SelectingProps) {
 }
 
 /** `picked`: ticked or not, while selecting. */
-function Tile({ character: c, picked, onClick }: { character: Character; picked?: boolean; onClick: () => void }) {
+function Tile({ character: c, picked, changed, onClick }: { character: Character; picked?: boolean; changed: (c: Character) => void; onClick: () => void }) {
   const t = useT();
   const n = c.files.length;
   return (
-    <button type="button" className={picked ? "char-tile picked" : "char-tile"} aria-pressed={picked} title={picked === undefined ? t("characters.edit", { name: c.name }) : c.name} onClick={onClick}>
-      <Portrait character={c} className="char-portrait" />
-      <div className="char-tile-info">
-        <strong>{c.name}</strong>
-        <span className="drawer-hint">{n ? tn("characters.files", n) : t("characters.noSheet")}</span>
-        <span className="drawer-hint">{c.sessions.length ? t("characters.at", { tables: c.sessions.map(s => s.name).join(", ") }) : t("characters.noTable")}</span>
-      </div>
-      <span className="char-tile-edit">{picked === undefined ? <>{t("characters.editShort")} ›</> : picked ? "☑" : "☐"}</span>
-    </button>
+    <div className="char-tile-box">
+      <button type="button" className={picked ? "char-tile picked" : "char-tile"} aria-pressed={picked} title={picked === undefined ? t("characters.edit", { name: c.name }) : c.name} onClick={onClick}>
+        <Portrait character={c} className="char-portrait" />
+        <div className="char-tile-info">
+          <strong>{c.name}</strong>
+          <span className="drawer-hint">{n ? tn("characters.files", n) : t("characters.noSheet")}</span>
+          <span className="drawer-hint">{c.sessions.length ? t("characters.at", { tables: c.sessions.map(s => s.name).join(", ") }) : t("characters.noTable")}</span>
+        </div>
+        <span className="char-tile-edit">{picked === undefined ? <>{t("characters.editShort")} ›</> : picked ? "☑" : "☐"}</span>
+      </button>
+      {picked === undefined && (
+        <ActionButton className={c.favorite ? "char-fav on" : "char-fav"} aria-pressed={c.favorite} aria-label={t("characters.favorite", { name: c.name })} title={t("characters.favoriteHint")}
+                      act={async () => changed((await api.patch<{ character: Character }>(`/api/characters/${c.id}`, { favorite: !c.favorite })).character)}>
+          <img src={bookmarkIcon} alt="" />
+        </ActionButton>
+      )}
+    </div>
   );
 }

@@ -449,6 +449,9 @@ characters.newName,New character's name,Nome do novo personagem
 characters.giveName,Give the character a name.,Dê um nome ao personagem.
 characters.edit,Edit {name},Editar {name}
 characters.editShort,Edit,Editar
+characters.lastPlayed,Last played,Jogados por último
+characters.favorite,Favorite: {name},Favorito: {name}
+characters.favoriteHint,Favorites come first,Favoritos vêm primeiro
 characters.files.one,Sheet: {n} file,Ficha: {n} arquivo
 characters.files.other,Sheet: {n} files,Ficha: {n} arquivos
 characters.noSheet,No sheet yet,Sem ficha ainda
