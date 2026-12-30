@@ -1,5 +1,7 @@
 // DropZone.tsx — a place to drop a file on, or click to choose one.
 import { useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { droppedFiles } from "../../shared/dropped";
+import { withType } from "../../shared/filetype";
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, "onDrop" | "onClick" | "onKeyDown"> & {
   accept: string;
@@ -23,14 +25,14 @@ export function DropZone({ accept, onFile, onFiles, disabled, className = "", ch
              e.preventDefault();
              e.stopPropagation();
              setOver(false);
-             take([...e.dataTransfer.files]);
+             void droppedFiles(e.dataTransfer, accept.includes("image/")).then(take);
            }}>
         {children}
       </div>
       <input ref={input} type="file" accept={accept} multiple={!!onFiles} hidden onChange={e => {
         const files = [...e.target.files ?? []];
         e.target.value = "";
-        take(files);
+        void Promise.all(files.map(withType)).then(take);
       }} />
     </>
   );
@@ -43,6 +45,6 @@ export function FileInput({ ref, accept, onFile, className }: InputProps) {
   return <input ref={ref} type="file" accept={accept} className={className} hidden onChange={e => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (f) onFile(f);
+    if (f) void withType(f).then(onFile);
   }} />;
 }

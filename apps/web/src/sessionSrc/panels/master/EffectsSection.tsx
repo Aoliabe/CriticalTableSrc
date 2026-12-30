@@ -275,9 +275,11 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   const q = search.trim().toLocaleLowerCase(), match = (n: string) => !q || n.toLocaleLowerCase().includes(q);
   const toggle = (r: string, yes: boolean) => setOn(s => { const n = new Set(s); if (yes) n.add(r); else n.delete(r); return n; });
   // only what it takes each turn from what the bearer has is damage
-  const typed = (r: ResRow, part: Part) => { const v = valueOf(r.value); return r.when === "turn" && part !== "max" && v !== null && !adds(v); };
+  const typed = (r: ResRow, part: Part) => { const v = resOf(r.value); return r.when === "turn" && part !== "max" && v !== null && !adds(v); };
   const setResRow = (name: string, row: ResRow | null) => { setRes(s => { const n = { ...s }; if (row) n[name] = row; else delete n[name]; return n; }); setWrong(null); };
   const valueOf = (v: string) => cleanEffectValue(v, EFFECT_RES.value);
+  /** A resource's: with decimals (Speed -1.5) */
+  const resOf = (v: string) => cleanEffectValue(v, EFFECT_RES.value, true);
   /** A roll's row: ticked, and by how much. `all`: a list's own row, every option of it (one ticked on its own wins); `missing`: no sheet has it. */
   const rollRow = (r: string, key: string, how: { all?: boolean; missing?: boolean } = {}) => {
     const shown = how.all ? t("effects.allOf", { name: r }) : r;
@@ -297,7 +299,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
   };
   const submit = () => {
     if (!name.trim()) return setWrong(t("effects.nameIt"));
-    const bad = [...[...on].filter(r => (values[r] ?? "").trim() && valueOf(values[r]!) === null), ...resRows.filter(r => res[r.key]?.value.trim() && valueOf(res[r.key]!.value) === null).map(r => r.shown)];
+    const bad = [...[...on].filter(r => (values[r] ?? "").trim() && valueOf(values[r]!) === null), ...resRows.filter(r => res[r.key]?.value.trim() && resOf(res[r.key]!.value) === null).map(r => r.shown)];
     const badExtra = extras.find(x => { const v = x.value.trim() ? valueOf(x.value) : 0; return v === null || (!!v && !adds(v)); });
     if (badExtra) bad.push(t("effects.extraDamage"));
     bad.push(...otherRows.filter(x => x.how === "set" && x.rollable.trim() && (!x.value.trim() || valueOf(x.value) === null)).map(x => x.rollable));
@@ -316,7 +318,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
     if (!until && lasts && (!DURATION.test(lasts) || lasts === "0")) return setWrong(t("effects.badDuration"));
     const changes: EffectRes[] = resNames.flatMap((resource): EffectRes[] => {
       const rows = (isBar(resource) ? (["now", "max"] as const) : [""] as const).flatMap(part => {
-        const r = res[resKey(resource, part)], value = r ? valueOf(r.value) : null;
+        const r = res[resKey(resource, part)], value = r ? resOf(r.value) : null;
         return r && value !== null ? [{ resource, value, when: r.when, ...(part ? { part } : {}), ...(r.type && typed(r, part) ? { type: r.type } : {}) } as EffectRes] : [];
       });
       // the same on both, at the same time: one change (dice rolled once, a shield grows both)
@@ -551,7 +553,7 @@ function EffectForm({ effect, rollables, known, others, busy, notice, onSave, on
             </div>
           );
         })}
-        {resRows.some(r => r.part === "max" && res[r.key]?.when === "while" && valueOf(res[r.key]!.value) !== null && adds(valueOf(res[r.key]!.value)!)) && (
+        {resRows.some(r => r.part === "max" && res[r.key]?.when === "while" && resOf(res[r.key]!.value) !== null && adds(resOf(res[r.key]!.value)!)) && (
           <label className="effect-spent" title={t("effects.spentHint")}>
             <input type="checkbox" checked={spent} onChange={e => setSpent(e.target.checked)} /> {t("effects.spent")}
           </label>

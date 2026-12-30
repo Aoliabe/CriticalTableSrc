@@ -1,8 +1,8 @@
 // Which links and files the library takes, and what a picture dragged from a web page links to.
 import { describe, expect, it } from "vitest";
-import { getFileExtension } from "../src/shared/filetype";
+import { getFileExtension, isPicture, withType } from "../src/shared/filetype";
 import { kindOfLink } from "../src/shared/library";
-import { droppedLink } from "../src/sessionSrc/engine/drop";
+import { droppedLink } from "../src/shared/dropped";
 
 describe("file endings", () => {
   it.each([
@@ -13,6 +13,19 @@ describe("file endings", () => {
   it("knows a link's kind by its ending", () => {
     expect(kindOfLink("https://x.test/notes.txt")).toBe("json");
     expect(kindOfLink("https://x.test/pic.webp?x=1")).toBe("image");
+  });
+});
+
+describe("a picture the browser gave no type", () => {
+  const webp = [..."RIFF\0\0\0\0WEBPVP8 "].map(c => c.charCodeAt(0)), file = (name: string, type = "", bytes = webp) => new File([new Uint8Array(bytes)], name, { type });
+  it("is told by its contents, with an ending", async () => {
+    for (const [f, name] of [[file("a.webp"), "a.webp"], [file("a", "application/octet-stream"), "a.webp"]] as const) {
+      const out = await withType(f);
+      expect([out.type, out.name, out.size, isPicture(out)]).toEqual(["image/webp", name, f.size, true]);
+    }
+  });
+  it("anything else stays as it was", async () => {
+    for (const f of [file("a.png", "image/png"), file("map.uvtt", "", [123, 34]), file("empty", "", [])]) expect(await withType(f)).toBe(f);
   });
 });
 

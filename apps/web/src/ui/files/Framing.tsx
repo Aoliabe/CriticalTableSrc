@@ -3,6 +3,7 @@ import { useState, type DragEvent } from "react";
 import { createPortal } from "react-dom";
 import { DEFAULT_CROP, type Crop } from "@criticaltable/shared";
 import removeIcon from "../../../assets/removeIcon.png";
+import { droppedFiles } from "../../shared/dropped";
 import { mountEditor, type FramingEditor } from "../../shared/tokenEditor";
 import { DomPart } from "../DomPart";
 import { IconButton } from "../IconButton";
@@ -33,8 +34,7 @@ export function Framing({ url, type, crop = DEFAULT_CROP, editor, className, onF
              e.preventDefault();
              e.stopPropagation();
              setOver(false);
-             const f = e.dataTransfer.files[0];
-             if (f) onFile(f);
+             void droppedFiles(e.dataTransfer).then(([f]) => { if (f) onFile(f); });
            },
          })}>
       <DomPart deps={[url]} build={box => {

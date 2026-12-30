@@ -23,21 +23,24 @@ export const partOf = (m: Pick<EffectRes, "when" | "part">): EffectResPart => m.
 export const EFFECT_RES = { count: 8, value: 9999, type: 40 } as const;
 
 /**
- * What an effect adds or takes: a whole number (+2, -1) or dice ("1d4", "-1d6+1"), rolled when it acts; or a formula with the
+ * What an effect adds or takes: a number (+2, -1; to a resource up to 2 decimals, -1.5) or dice ("1d4", "-1d6+1"), rolled when it acts; or a formula with the
  * caster's values ("5+%CHA", "1d4+%Strength", "-%{Armor class}"), worked out once, when it's put on.
  */
 export type EffectValue = number | string;
 const EFFECT_DICE = /^([+-]?)(\d{0,2})d(\d{1,3})(?:([+-])(\d{1,3}))?$/i;
-/** A number within ±max that isn't 0, dice as above, or a formula; anything else: null. */
-export function cleanEffectValue(raw: unknown, max: number): EffectValue | null {
+/** Up to 2 decimals: 7.5 m, and none of 0.1 + 0.2's dust. */
+const cents = (n: number) => Math.round(n * 100) / 100 + 0;
+/** A number within ±max that isn't 0, dice as above, or a formula; anything else: null. Whole, unless it's of a resource (`decimals`). */
+export function cleanEffectValue(raw: unknown, max: number, decimals = false): EffectValue | null {
   if (typeof raw === "string" && raw.includes("%")) return cleanFormula(raw);
   if (typeof raw === "string") {
     const s = raw.replace(/\s/g, "").toLowerCase();
     const d = EFFECT_DICE.exec(s);
     if (d && Number(d[3]) > 0 && (d[2] === "" || Number(d[2]) > 0)) return s.replace(/^\+/, "");
-    if (!/^[+-]?\d+$/.test(s)) return null;
+    if (!(decimals ? /^[+-]?\d+([.,]\d+)?$/ : /^[+-]?\d+$/).test(s)) return null;
+    raw = s.replace(",", ".");
   }
-  const n = Math.trunc(Number(raw));
+  const n = decimals ? cents(Number(raw)) : Math.trunc(Number(raw));
   return Number.isFinite(n) && n !== 0 && raw !== "" && raw !== null && typeof raw !== "boolean" ? Math.max(-max, Math.min(max, n)) : null;
 }
 // ---------------------------------------------------------------- formulas: the caster's values, by name
@@ -46,9 +49,10 @@ export function cleanEffectValue(raw: unknown, max: number): EffectValue | null 
 type Factor = { div: boolean; n?: number; ref?: string };
 type Term = { minus: boolean; n?: number; dice?: { n: number; s: number }; ref?: string; by?: Factor[] };
 export const FORMULA = { terms: 8, ref: 40, text: 120, factors: 2 } as const;
-const TERM = /\s*([+-])?\s*(?:(\d{0,2})d(\d{1,3})(?![\p{L}\p{N}_])|(\d{1,4})(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
-const FACTOR = /\s*([*/])\s*(?:(\d{1,4})(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
+const TERM = /\s*([+-])?\s*(?:(\d{0,2})d(\d{1,3})(?![\p{L}\p{N}_])|(\d{1,4}(?:[.,]\d{1,2})?)(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
+const FACTOR = /\s*([*/])\s*(?:(\d{1,4}(?:[.,]\d{1,2})?)(?![\p{L}\p{N}_])|%\{\s*([^{}%]{1,40}?)\s*\}|%([\p{L}\p{N}_]{1,40}))\s*/iuy;
 
+const written = (n: string) => Number(n.replace(",", "."));
 function termsOf(raw: string): Term[] | null {
   if (raw.length > FORMULA.text) return null;
   const out: Term[] = [];
@@ -58,13 +62,13 @@ function termsOf(raw: string): Term[] | null {
     if (!m || (out.length && !m[1]) || TERM.lastIndex === at || out.length >= FORMULA.terms) return null;
     const minus = m[1] === "-";
     if (m[3]) { if (Number(m[3]) < 1 || m[2] === "0" || m[2] === "00") return null; out.push({ minus, dice: { n: Number(m[2]) || 1, s: Number(m[3]) } }); continue; }
-    const t: Term = m[4] ? { minus, n: Number(m[4]) } : { minus, ref: (m[5] ?? m[6])!.replace(/\s+/g, " ") };
+    const t: Term = m[4] ? { minus, n: written(m[4]) } : { minus, ref: (m[5] ?? m[6])!.replace(/\s+/g, " ") };
     // times or over: "*2", "/%Nível"
     for (FACTOR.lastIndex = TERM.lastIndex; FACTOR.lastIndex < raw.length;) {
       const f = FACTOR.exec(raw);
       if (!f) break;
       if ((t.by ??= []).length >= FORMULA.factors) return null;
-      t.by.push({ div: f[1] === "/", ...(f[2] ? { n: Number(f[2]) } : { ref: (f[3] ?? f[4])!.replace(/\s+/g, " ") }) });
+      t.by.push({ div: f[1] === "/", ...(f[2] ? { n: written(f[2]) } : { ref: (f[3] ?? f[4])!.replace(/\s+/g, " ") }) });
       TERM.lastIndex = FACTOR.lastIndex;
     }
     out.push(t);
@@ -90,9 +94,10 @@ export const varKey = (name: string) => name.trim().replace(/\s+/g, " ").normali
 
 /**
  * A formula with the caster's values: a number, or dice with what's added ("1d4+9"). A value the caster hasn't counts 0.
- * Anything else is itself.
+ * Anything else is itself. Whole, unless it's of a resource (`decimals`).
  */
-export function resolveValue(v: EffectValue, vars: Vars | undefined, max = EFFECT_RES.value): EffectValue {
+export function resolveValue(v: EffectValue, vars: Vars | undefined, decimals = false): EffectValue {
+  const max = EFFECT_RES.value;
   if (!isFormula(v)) return v;
   let k = 0, dice: Term["dice"], minus = false;
   const of = (x: { n?: number; ref?: string }) => (x.ref ? vars?.[varKey(x.ref)] ?? 0 : x.n ?? 0);
@@ -101,13 +106,13 @@ export function resolveValue(v: EffectValue, vars: Vars | undefined, max = EFFEC
     for (const f of t.by ?? []) { const d = of(f); n = f.div ? (d ? Math.floor(n / d) : 0) : n * d; }
     if (t.dice) { dice = t.dice; minus = t.minus; } else k += t.minus ? -n : n;
   }
-  k = Math.max(-max, Math.min(max, Math.trunc(k)));
+  k = Math.max(-max, Math.min(max, dice || !decimals ? Math.trunc(cents(k)) : cents(k)));
   if (!dice) return k;
   const plus = Math.max(-999, Math.min(999, minus ? -k : k));         // "-1d6+2" is -(1d6+2): the rest goes in with the dice
   return `${minus ? "-" : ""}${dice.n}d${dice.s}${plus ? (plus > 0 ? `+${plus}` : `${plus}`) : ""}`;
 }
 /** "+5+%CHA = +9", or the value alone when it isn't a formula. */
-export const resolvedText = (v: EffectValue, vars: Vars | undefined) => (isFormula(v) ? `${valueText(v)} = ${valueText(resolveValue(v, vars))}` : valueText(v));
+export const resolvedText = (v: EffectValue, vars: Vars | undefined, decimals = false) => (isFormula(v) ? `${valueText(v)} = ${valueText(resolveValue(v, vars, decimals))}` : valueText(v));
 /** A sheet roll's fixed part: "1d20+5" is 5, "+3" is 3, "2d6" is 0. */
 export function fixedPart(roll: string): number {
   const s = roll.replace(/\s/g, "").replace(/[+-]?\d*d\d+/gi, "");
@@ -125,25 +130,29 @@ export const setText = (v: EffectValue) => valueText(v).replace(/^\+/, "");
 /** What a master's effect's formulas came to, with the caster's values: "+5+%CHA = +9 HP each turn". */
 export const formulasText = (made: { mods?: { rollable: string; value: EffectValue; type?: string; set?: true }[]; res?: EffectRes[] } | undefined, vars: Vars | undefined) => [
   ...(made?.mods ?? []).filter(m => isFormula(m.value)).map(m => m.set ? `${m.rollable} = ${setText(resolveValue(m.value, vars))}` : `${resolvedText(m.value, vars)}${m.type ? ` ${m.type}` : ""} ${m.rollable}`),
-  ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars)} ${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`),
+  ...(made?.res ?? []).filter(m => isFormula(m.value)).map(m => `${resolvedText(m.value, vars, true)} ${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`),
 ].join(", ");
-/** The caster's values the formulas ask for, cleaned: whole numbers within ±max, only those asked. */
+/** The caster's values the formulas ask for, cleaned: numbers within ±max (up to 2 decimals), only those asked. */
 export function cleanVars(raw: unknown, wanted: readonly string[], max = EFFECT_RES.value): Vars | undefined {
   const keys = new Set(wanted.map(varKey)), out: Vars = {};
   if (!raw || typeof raw !== "object") return undefined;
   for (const [name, v] of Object.entries(raw as Record<string, unknown>)) {
-    const key = varKey(name), n = Math.trunc(Number(v));
+    const key = varKey(name), n = cents(Number(v));
     if (keys.has(key) && typeof v === "number" && Number.isFinite(n)) out[key] = Math.max(-max, Math.min(max, n));
   }
   return Object.keys(out).length ? out : undefined;
 }
 
-/** The caster's values with each of the effects' parameters that none gave at its default (Bênção: %Bônus 1). */
-export function withParams(vars: Vars | undefined, made: readonly ({ params?: { name: string; default?: number }[] } | undefined)[]): Vars | undefined {
+/** The caster's values with each of the effects' parameters that none gave at its default (Bênção: %Bônus 1). A count is whole. */
+export function withParams(vars: Vars | undefined, made: readonly ({ count?: string; params?: { name: string; default?: number }[] } | undefined)[]): Vars | undefined {
   let out = vars;
   for (const p of made.flatMap(m => m?.params ?? [])) {
     const k = varKey(p.name);
     if (p.default !== undefined && out?.[k] === undefined) out = { ...out, [k]: p.default };
+  }
+  for (const m of made) {
+    const k = m?.count && varKey(m.count), n = k ? out?.[k] : undefined;
+    if (k && n !== undefined && !Number.isInteger(n)) out = { ...out, [k]: Math.trunc(n) };
   }
   return out && Object.keys(out).length ? out : undefined;
 }
@@ -151,7 +160,7 @@ export function withParams(vars: Vars | undefined, made: readonly ({ params?: { 
 /** Rolls dice values (each time it's asked); a number is itself; a formula, with the caster's values. `seen`: told what the dice
  *  showed, "2d6 (3, 4) + 1 = 8" (without the value's sign). */
 export function rollValue(v: EffectValue, random: () => number = Math.random, vars?: Vars, seen?: (dice: string) => void): number {
-  v = resolveValue(v, vars);
+  v = resolveValue(v, vars, true);
   if (typeof v === "number") return v;
   const d = EFFECT_DICE.exec(v);
   if (!d) return 0;
@@ -188,12 +197,12 @@ export const isUntil = (v: unknown): v is EffectUntil => (EFFECT_UNTIL as readon
 type Res = Record<string, ResourceValue>;
 type Kinds = Pick<Resource, "id" | "name" | "kind">[];
 
-/** The resource changes of an effect, within limits: a known way, a whole number that isn't 0, each resource and way once. */
+/** The resource changes of an effect, within limits: a known way, a value that isn't 0, each resource and way once. */
 export function cleanEffectRes(raw: unknown, nameMax: number): EffectRes[] {
   const out: EffectRes[] = [];
   for (const r of Array.isArray(raw) ? raw : []) {
     const resource = typeof r?.resource === "string" ? r.resource.replace(/\s+/g, " ").trim().slice(0, nameMax) : "";
-    const value = cleanEffectValue(r?.value, EFFECT_RES.value), when: EffectResWhen = r?.when === "turn" ? "turn" : "while";
+    const value = cleanEffectValue(r?.value, EFFECT_RES.value, true), when: EffectResWhen = r?.when === "turn" ? "turn" : "while";
     const part = (EFFECT_RES_PART as readonly unknown[]).includes(r?.part) ? (r.part as EffectResPart) : undefined;
     if (!resource || value === null || out.length >= EFFECT_RES.count) continue;
     if (out.some(x => x.when === when && x.part === part && x.resource.toLowerCase() === resource.toLowerCase())) continue;
@@ -223,19 +232,19 @@ export function give(res: Res, mods: EffectRes[] | undefined, all: Kinds, random
     const m = { value: (r.kind === "bar" && part === "now" ? rollSided : rollValue)(mod.value, random, vars) };   // dice: rolled once, when it's put on
     if (!m.value) continue;
     if (r.kind === "bar" && part === "now") {                         // a heal: given once, not taken back
-      out[id] = { ...was, v: Math.max(0, was.m === null ? num(was.v) + m.value : Math.min(num(was.m), num(was.v) + m.value)) };
+      out[id] = { ...was, v: cents(Math.max(0, was.m === null ? num(was.v) + m.value : Math.min(num(was.m), num(was.v) + m.value))) };
       if (once) addTo(once, id, "v", num(out[id]!.v) - num(was.v));
       continue;
     }
     if (r.kind === "bar") {
-      const max = Math.max(0, num(was.m) + m.value), v = Math.max(Math.min(0, num(was.v)), Math.min(max, num(was.v) + (part === "both" ? m.value : 0)));
+      const max = cents(Math.max(0, num(was.m) + m.value)), v = cents(Math.max(Math.min(0, num(was.v)), Math.min(max, num(was.v) + (part === "both" ? m.value : 0))));
       out[id] = { m: max, v };
-      if (part === "both" && v < num(was.v)) took[id] = (took[id] ?? 0) + num(was.v) - v;
-      if (max !== num(was.m)) gave[id] = (gave[id] ?? 0) + max - num(was.m);          // a bar of 3 can't lose 5
+      if (part === "both" && v < num(was.v)) took[id] = cents((took[id] ?? 0) + num(was.v) - v);
+      if (max !== num(was.m)) gave[id] = cents((gave[id] ?? 0) + max - num(was.m));          // a bar of 3 can't lose 5
       continue;
     }
-    out[id] = { ...was, v: num(was.v) + m.value };
-    gave[id] = (gave[id] ?? 0) + m.value;
+    out[id] = { ...was, v: cents(num(was.v) + m.value) };
+    gave[id] = cents((gave[id] ?? 0) + m.value);
   }
   return { res: out, gave, took };
 }
@@ -248,9 +257,9 @@ export function takeBack(res: Res, { gave, took }: Pick<Effect, "gave" | "took">
     const r = all.find(x => String(x.id) === id), was = out[id];
     if (!r || !was) continue;
     if (r.kind === "bar") {
-      const max = Math.max(0, num(was.m) - n);
-      out[id] = { m: max, v: Math.min(max, num(was.v) + num(took?.[id])) };
-    } else out[id] = { ...was, v: num(was.v) - n };
+      const max = cents(Math.max(0, num(was.m) - n));
+      out[id] = { m: max, v: Math.min(max, cents(num(was.v) + num(took?.[id]))) };
+    } else out[id] = { ...was, v: cents(num(was.v) - n) };
   }
   return out;
 }
@@ -266,7 +275,7 @@ export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, ra
   { res: Res; changed: Record<string, number>; lines: { id: string; n: number; type?: string; dice?: string }[] } {
   const out = { ...res }, changed: Record<string, number> = {}, lines: { id: string; n: number; type?: string; dice?: string }[] = [];
   let dice = "";
-  const say = (id: string, n: number, type?: string) => { if (n) changed[id] = (changed[id] ?? 0) + n; lines.push({ id, n, ...(type ? { type } : {}), ...(dice ? { dice } : {}) }); dice = ""; };
+  const say = (id: string, n: number, type?: string) => { if (n) changed[id] = cents((changed[id] ?? 0) + n); lines.push({ id, n, ...(type ? { type } : {}), ...(dice ? { dice } : {}) }); dice = ""; };
   for (const mod of maxFirst(mods)) {
     const r = mod.when === "turn" ? find(all, mod.resource) : undefined;
     if (!r) continue;
@@ -276,16 +285,16 @@ export function eachTurn(res: Res, mods: EffectRes[] | undefined, all: Kinds, ra
     if (mod.type && hurt && m.value < 0 && part === "now") {
       if (was.v === null && was.m === null) continue;                 // nothing there to lose
       const loses = Object.entries(hurt({ resource: r.name, amount: -m.value, max: Math.max(-m.value, -rollSided(mod.value, () => 1 - 1e-9, vars)), type: mod.type, res: out })).filter(([, n]) => n > 0);
-      for (const [k, n] of loses) { const x = out[k]!; out[k] = { ...x, v: (x.v ?? x.m ?? 0) - n }; say(k, -n, mod.type); }
+      for (const [k, n] of loses) { const x = out[k]!; out[k] = { ...x, v: cents((x.v ?? x.m ?? 0) - n) }; say(k, -n, mod.type); }
       if (!loses.length) say(id, 0, mod.type);                         // all of it resisted: said, so nobody wonders
       continue;
     }
-    const most = part === "now" || was.m === null ? was.m : Math.max(0, num(was.m) + m.value);
-    const grown = part === "max" ? from : from + m.value;
+    const most = part === "now" || was.m === null ? was.m : cents(Math.max(0, num(was.m) + m.value));
+    const grown = part === "max" ? from : cents(from + m.value);
     const to = r.kind === "bar" ? Math.max(Math.min(0, from), most === null ? grown : Math.min(num(most), grown)) : grown;
     if (to === from && most === was.m) continue;
     out[id] = { ...was, v: to, ...(most !== was.m ? { m: most } : {}) };
-    if (to !== from) say(id, to - from);
+    if (to !== from) say(id, cents(to - from));
   }
   return { res: out, changed, lines };
 }
@@ -298,7 +307,7 @@ export function usedUp(res: Res, gave: Record<string, number> | undefined, all: 
 
 /** "+5 HP each turn, +10 Temp HP"; with the caster's values, what the formulas came to. */
 export function effectResText(mods: EffectRes[] | undefined, vars?: Vars): string {
-  return (mods ?? []).map(m => `${valueText(vars ? resolveValue(m.value, vars) : m.value)} ${m.part === "max" ? "max " : ""}${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`).join(", ");
+  return (mods ?? []).map(m => `${valueText(vars ? resolveValue(m.value, vars, true) : m.value)} ${m.part === "max" ? "max " : ""}${m.resource}${m.type ? ` (${m.type})` : ""}${m.when === "turn" ? " each turn" : ""}`).join(", ");
 }
 
 /** `e` with what it gave its bearer. */
@@ -563,7 +572,7 @@ export type SheetChange = Record<string, { v?: number; m?: number }>;
 function addTo(c: SheetChange, id: string, part: "v" | "m", n: number) {
   if (!n) return;
   const was = c[id] ?? {};
-  c[id] = { ...was, [part]: (was[part] ?? 0) + n };
+  c[id] = { ...was, [part]: cents((was[part] ?? 0) + n) };
 }
 /** What changed from `before` to `after`, added to `into`. */
 export function sheetChange(before: Res | undefined, after: Res, all: Kinds, into: SheetChange = {}): SheetChange {

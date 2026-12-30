@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSystem, luckAt, netLuck, testOf, cleanEffectRes, cleanTableEffects, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue, rollSided, sidedRange } from "@criticaltable/shared";
+import { cleanSystem, cleanVars, withParams, luckAt, netLuck, testOf, cleanEffectRes, cleanTableEffects, cleanEffectValue, eachTurn, putOn, takeOff, fixedPart, give, refsOf, resolveValue, resolvedText, rollValue, rollSided, sidedRange } from "@criticaltable/shared";
 import { bonusText, effectBonus, effectDamage, effectLuck, luckText, markDamage, modText, sheetFx, withBonus, withEffectsRoll } from "../src/shared/effectMods";
 
 const made = [
@@ -61,6 +61,28 @@ describe("effects on a token's rolls", () => {
     const given = give({ "1": { v: 10, m: null } }, [{ resource: "defense", value: "1d4", when: "while" }], all, () => 0.99);
     expect(given).toEqual({ res: { "1": { v: 14, m: null } }, gave: { "1": 4 }, took: {} });
     expect(eachTurn({ "2": { v: 5, m: 20 } }, [{ resource: "HP", value: "1d6", when: "turn" }], all, () => 0).changed).toEqual({ "2": 1 });
+  });
+});
+
+describe("decimals (Speed 7.5 m)", () => {
+  const all = [{ id: 1, name: "Speed", kind: "value" as const }, { id: 2, name: "HP", kind: "bar" as const }];
+  it("are kept on resources, up to 2, and not on rolls", () => {
+    expect(cleanEffectRes([{ resource: "Speed", value: -1.5, when: "while" }, { resource: "HP", value: "2,555", when: "turn" }], 40).map(r => r.value)).toEqual([-1.5, 2.56]);
+    expect([cleanEffectValue(1.5, 99), cleanEffectValue("1.5", 99), cleanEffectValue("1.5.2", 99, true), cleanEffectValue(0.001, 99, true)]).toEqual([1, null, null, null]);
+  });
+  it("are given and taken back without dust", () => {
+    const b = { res: { "1": { v: 0.3, m: null } }, effects: [] }, e = { id: "a", name: "Slow", turns: null, by: "x" };
+    const on = putOn(b, e, { res: [{ resource: "Speed", value: -0.1, when: "while" }] }, all);
+    expect([on.res["1"]!.v, on.effects[0]!.gave]).toEqual([0.2, { "1": -0.1 }]);
+    expect(takeOff(on, () => true, all).res).toEqual(b.res);
+    expect(eachTurn({ "2": { v: 0.1, m: 20 } }, [{ resource: "HP", value: 0.2, when: "turn" }], all).changed).toEqual({ "2": 0.2 });
+  });
+  it("work in formulas: whole for a roll, with decimals for a resource", () => {
+    const vars = cleanVars({ Speed: 7.5 }, ["Speed"]);
+    expect([rollValue("-%Speed", undefined, vars), resolveValue("-%Speed", vars), rollValue("1.5*2+%Speed", undefined, vars)]).toEqual([-7.5, -7, 10.5]);
+    expect(resolveValue("1d4+%Speed", vars, true)).toBe("1d4+7");
+    expect(cleanEffectValue("%Level * 1,5", 99)).toBe("%Level*1.5");
+    expect(withParams({ images: 2.5 }, [{ count: "Images", params: [{ name: "Images" }] }])).toEqual({ images: 2 });
   });
 });
 

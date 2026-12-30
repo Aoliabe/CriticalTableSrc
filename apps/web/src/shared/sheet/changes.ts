@@ -123,7 +123,7 @@ export function makeChange(e: JsonEntry, f: SheetFx) {
   }
   if (f.part === "max") {
     if (e.max === undefined && !f.set) return;
-    e.max = Math.max(0, Math.round(f.set ? f.n : e.max! + f.n));
+    e.max = Math.max(0, (f.passive ? Math.round : round)(f.set ? f.n : e.max! + f.n));
     return;
   }
   if (f.text) { e.value = f.text; return; }

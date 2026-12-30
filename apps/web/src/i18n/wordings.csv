@@ -714,6 +714,7 @@ table.recenterMap,Recenter the map,Centralizar o mapa
 table.spectatorsCanTChange,Spectators can't change the table.,Espectadores não podem mudar a mesa.
 table.onlyManagersChangeMap,"Only the owner, an admin or the master can change the map.","Só o dono, um admin ou o mestre podem mudar o mapa."
 table.onlyManagersPlayMusic,"Only the owner, an admin or the master can play music.","Só o dono, um admin ou o mestre podem tocar música."
+table.noPictureThere,Could not get a picture from that page. Save it and drop the file.,Não foi possível pegar a imagem dessa página. Salve e solte o arquivo.
 table.dropWhat,"Drop an image, a video, a PDF or JSON sheet, music, or a .uvtt / .dd2vtt map file.","Solte uma imagem, um vídeo, uma ficha PDF ou JSON, música ou um mapa .uvtt / .dd2vtt."
 table.logInBringSheet,Log in to bring a character sheet.,Entre para trazer uma ficha de personagem.
 table.fileCanTBeMap,That file can't be opened as a map.,Esse arquivo não pode ser aberto como mapa.

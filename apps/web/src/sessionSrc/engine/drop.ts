@@ -2,6 +2,7 @@
 // it is (.uvtt / .dd2vtt / .df2vtt maps are imported with their grid). Music can only be music. A picture dragged from a web
 // page is added to the library by its link (when logged in), so the table fetches it from there instead of from this browser.
 import { canChangeMap, canManageMusic, plays } from "@criticaltable/shared";
+import { droppedFiles, droppedLink } from "../../shared/dropped";
 import { getFileExtension, isPicture } from "../../shared/filetype";
 import { addToLibrary, kindOfFile } from "../../shared/library";
 import { toast } from "../../shared/notice";
@@ -17,20 +18,6 @@ async function addMusic(files: File[]) {
   for (const f of files) await newMusic(f).catch((err: Error) => toast(`${f.name}: ${err.message}`, "err"));
 }
 
-/** The web address of what was dragged from a page: its picture's, or else the link's; null for files of this computer. */
-export function droppedLink(dt: Pick<DataTransfer, "getData">): string | null {
-  const html = dt.getData("text/html"), src = /<img[^>]+src\s*=\s*["']([^"']+)["']/i.exec(html)?.[1];
-  const uri = dt.getData("text/uri-list").split("\n").map(l => l.trim()).find(l => l &&!l.startsWith("#"));
-  for (const raw of [src, uri]) {
-    if (!raw) continue;
-    try {
-      const url = new URL(raw.replace(/&amp;/g, "&"));
-      if (url.protocol === "https:" && url.origin !== globalThis.location?.origin) return url.href;
-    } catch { /* not an address */ }
-  }
-  return null;
-}
-
 /** The library file for a dragged picture's link; undefined when it can't be added (then it stays a file of this browser). */
 async function libraryOf(file: File, link: string | null): Promise<number | undefined> {
   const kind = kindOfFile(file);
@@ -38,15 +25,6 @@ async function libraryOf(file: File, link: string | null): Promise<number | unde
   const name = decodeURIComponent(new URL(link).pathname.split("/").pop() || "") || file.name;
   return addToLibrary({ provider: "link", link, file_type: kind, title: name, file_extension: getFileExtension(link) ?? getFileExtension(file.name) })
     .catch(() => undefined);
-}
-
-/** Only a link was dropped (some browsers give no file): the picture is fetched through our server. */
-async function fileOfLink(link: string): Promise<File | null> {
-  if (!table.getState().loggedIn) return null;
-  const res = await fetch(`/api/media/preview?provider=link&link=${encodeURIComponent(link)}`).catch(() => null);
-  if (!res?.ok) return null;
-  const blob = await res.blob();
-  return new File([blob], decodeURIComponent(new URL(link).pathname.split("/").pop() || "") || "image", { type: blob.type });
 }
 
 export function setupDrop() {
@@ -60,10 +38,10 @@ export function setupDrop() {
   viewport.addEventListener("drop", e => {
     viewport.classList.remove("dragover");
     if (!may()) return toast(t("table.spectatorsCanTChange"), "info");
-    const dt = e.dataTransfer!, files = [...dt.files], link = droppedLink(dt), at = { clientX: e.clientX, clientY: e.clientY };
+    const dt = e.dataTransfer!, link = droppedLink(dt), dropping = droppedFiles(dt), at = { clientX: e.clientX, clientY: e.clientY };
     void (async () => {
-      const file = files[0] ?? (link ? await fileOfLink(link) : null);
-      if (!file) return;
+      const files = await dropping, file = files[0];
+      if (!file) return link ? toast(t("table.noPictureThere"), "info") : undefined;
       if (isUvtt(file) && isLight()) return toast(t("table.lightNoUvtt"), "info");
       if (isUvtt(file)) return canChangeMap(table.getState().role) ? void importUvtt(file) : toast(t("table.onlyManagersChangeMap"), "info");
       const music = files.filter(isMusic);
