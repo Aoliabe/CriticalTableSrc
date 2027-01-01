@@ -18,7 +18,7 @@ export type ViewNeeds = {
 
 const SENSITIVE: (keyof TokenPatch)[] = ["res", "sizeGave", "sizeTook", "notes", "initRoll", "hpView", "character", "kind", "owner"];
 /** Whether players may have to get something else. */
-export const sensitive = (patch: TokenPatch) => SENSITIVE.some(k => k in patch);
+export const sensitive = (patch: TokenPatch) => SENSITIVE.some(k => k in patch) || !!patch.effects?.some(e => e.secret);
 
 export function createTokenViews({ scenes, access, live, resources, knowers, fell }: ViewNeeds) {
   async function forPlayers(sessionId: string, tokens: Token[]): Promise<Token[]> {
@@ -74,7 +74,8 @@ export function createTokenViews({ scenes, access, live, resources, knowers, fel
     /** A change as players get it. */
     async patch(sessionId: string, t: Token, patch: TokenPatch): Promise<TokenPatch> {
       const [seen] = await forPlayers(sessionId, [t]);
-      const rest = Object.fromEntries(Object.entries(patch).filter(([k]) => k === "character" || k === "kind" || k === "owner" || !SENSITIVE.includes(k as keyof TokenPatch)));
+      const rest: TokenPatch = Object.fromEntries(Object.entries(patch).filter(([k]) => k === "character" || k === "kind" || k === "owner" || !SENSITIVE.includes(k as keyof TokenPatch)));
+      if (rest.effects) rest.effects = seen!.effects ?? [];
       return { ...rest, res: seen!.res, notes: seen!.notes, blur: seen!.blur ?? null, ...(seen!.initRoll ? { initRoll: seen!.initRoll } : {}),
         ...(seen!.sizeGave ? { sizeGave: seen!.sizeGave, sizeTook: seen!.sizeTook } : {}) };
     },

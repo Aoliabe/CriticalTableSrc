@@ -785,6 +785,7 @@ adventure.hidden,Hidden,Escondido
 adventure.addEffectTo,Add an effect to {name},Adicionar um efeito a {name}
 adventure.thisToken,this token,este token
 adventure.heldBy,held by {name},mantido por {name}
+adventure.effectSecret,players don't see it,jogadores não veem
 adventure.tiedTo,{name}: with {with},{name}: junto com {with}
 adventure.turnsMore.one,{name}: {n} more turn,{name}: mais {n} turno
 adventure.turnsMore.other,{name}: {n} more turns,{name}: mais {n} turnos
@@ -3138,6 +3139,9 @@ bestiaryShop.keywordsHint,"goblinoid, CR 1/4","goblinoide, ND 1/4"
 bestiaryShop.picture,Token picture (link),Imagem do token (link)
 bestiaryShop.notLink,That isn't an https link.,Isso não é um link https.
 bestiaryShop.notPicture,No picture could be read there: is the link public?,Nenhuma imagem pôde ser lida: o link é público?
+bestiaryShop.effects,Effects it comes with,Efeitos com que já vem
+bestiaryShop.effectsHint,"On its token from the start: weaknesses, resistances…","No token desde o início: fraquezas, resistências…"
+bestiaryShop.effectShown,Players see it,Jogadores veem
 bestiaryShop.see,Preview,Prévia
 bestiaryShop.backToForm,Back to the form,Voltar ao formulário
 bestiaryShop.add,Add to the bestiary,Adicionar ao bestiário

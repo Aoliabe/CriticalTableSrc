@@ -1,8 +1,8 @@
 // tokens.service.ts — tokens on the table. They live in the session's scene; images travel by their SHA-256.
 import crypto from "crypto";
 import {
-  LIMITS, canAddTokens, canEditToken, canHide, canManageVision, canShareSheets, cleanCrop, cleanGrid, cleanVision, crosses, movesStoppedBy, identityOf, isHpView, isTokenKind, kindOf, personKey, playEffects, plays, runsTable, seesHidden,
-  type AssetMeta, type Identity, type Point, type Resource, type Token, type TokenPatch, type TurnUse,
+  LIMITS, canAddTokens, canEditToken, canHide, canManageVision, canShareSheets, cleanCrop, cleanGrid, cleanMonsterEffects, cleanVision, crosses, movesStoppedBy, identityOf, isHpView, isTokenKind, kindOf, personKey, playEffects, plays, runsTable, seesHidden,
+  type AssetMeta, type Identity, type MonsterEffect, type Point, type Resource, type Token, type TokenPatch, type TurnUse,
 } from "@criticaltable/shared";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { Seat } from "../../core/socket";
@@ -32,11 +32,13 @@ export type TokenNeeds = {
   gone(sessionId: string, scene: Scene, id: string): Promise<void>;
   /** told once it's off the table: what it kept going ends */
   left?(sessionId: string, scene: Scene, t: Token): Promise<void>;
+  /** puts on it what a monster comes with, before it's on the table */
+  wear?(sessionId: string, t: Token, by: Identity, effects: MonsterEffect[]): Promise<void>;
   /** a move costs part of the token's turn: throws when it may not; call what it returns once it moved */
   turn?(seat: Seat, scene: Scene, t: Token, use: TurnUse, to?: Point): Promise<() => Promise<void>>;
 };
 
-export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, resources, gone, left, turn }: TokenNeeds) {
+export function createTokenService({ scenes, access, cleanAsset, characters, sight, fog, resources, gone, left, wear, turn }: TokenNeeds) {
   const mayEdit = (seat: Seat, t: Token) => canEditToken(seat.role, personKey(seat.who), t);
   /** What they can't see isn't there for them. */
   const find = async (seat: Seat | null, id: string) => {
@@ -87,6 +89,8 @@ export function createTokenService({ scenes, access, cleanAsset, characters, sig
       } else t.kind = "pc";       // a player's is a character, also once they've left and nobody knows their role
       if (!t.kind && t.character) t.kind = "pc";
       sight.know(seat.sessionId, t.owner, role);
+      const worn = runsTable(seat.role) ? cleanMonsterEffects(raw.effects) : [];
+      if (worn.length) await wear?.(seat.sessionId, t, seat.who, worn);
       await fog.cover(seat.sessionId, scene, t);
       tokens.set(t.id, t);
       scenes.saveSoon(seat.sessionId, scene);

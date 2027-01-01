@@ -12,6 +12,8 @@ export type Effect = {
   turns: number | null;
   /** who put it there */
   by: string;
+  /** only who runs the table sees it (what a monster came with): never on what players get */
+  secret?: true;
   /** the token (id) whose roll or trigger put it on: what the effect does "only for whoever put it on" goes by it (a mark) */
   src?: string;
   /** put on during the bearer's own turn, which doesn't count */

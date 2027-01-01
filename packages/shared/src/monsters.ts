@@ -34,8 +34,12 @@ export function conditionOf(t: Pick<Token, "res">, bars: number[]): Condition | 
   return f === undefined || f === null ? undefined : CONDITIONS[f <= 0 ? 0 : f >= 1 ? 5 : 1 + Math.floor(f * 4)];
 }
 
+/** The token without the effects only who runs the table sees. */
+const openToken = (t: Token): Token => (t.effects?.some(e => e.secret) ? { ...t, effects: t.effects.filter(e => !e.secret) } : t);
+
 /** The token as players get it. */
-export function playersToken(t: Token, table: HpView, ownerRole: AnyRole, bars: number[]): Token {
+export function playersToken(whole: Token, table: HpView, ownerRole: AnyRole, bars: number[]): Token {
+  const t = openToken(whole);
   const view = hpViewOf(t, table, ownerRole), monster = isMonster(t, ownerRole);
   if (view === "numbers" && !monster) return t;
   const { hpView: _, initRoll: __, ...rest } = t;

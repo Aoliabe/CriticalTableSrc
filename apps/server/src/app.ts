@@ -267,6 +267,7 @@ export function createServerApp({
     },
     gone: async (...a) => { await drawings.forget(...a); await fight.forget(...a); },
     left: (...a) => fight.left(...a),
+    wear: (...a) => fight.wear(...a),
     turn: (...a) => fight.take(...a),
   });
   // an applied roll is one of the last changes too

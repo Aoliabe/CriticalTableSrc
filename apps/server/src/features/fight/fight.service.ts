@@ -3,7 +3,7 @@ import crypto from "crypto";
 import {
   LIMITS, diceText, costsWithin, turnsOf, canActFor, eachTurn, sheetChange, type SheetChange, endsWithFight, isUntil, putWith, takeOff, withValues, effectResText, canAddEffects, canRemoveEffect, canRunFight, clampNumber, effectText, handlesOf, identityOf, initiativeRoll, mainDice,
   noFight, personKey, readName, runsTable, seesHidden, unseen, spend, economyOf, turnPlan, cellsBetween, cleanGrid,
-  type ChatMessage, type Command, type Effect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
+  type ChatMessage, type Command, type Effect, type MonsterEffect, type TableEffect, type Fight, type Handle, type Identity, type Roll, type Token, type TokenPatch, type Resource, type Bearer, type TurnUse, type TurnOver, type Point, type MoveStep, type Spent,
   playEffects, turnDamage, isSpent, type TargetRules, withParams, withTexts, cleanVars, cleanTexts, textsIn, fire, stepCount, triggered, usesName, USES_PER, USES_MAX, type UsesPer, type EffectCounted, type EffectWhen, recount, holdNamed, sizedBy, resBefore,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
@@ -519,6 +519,23 @@ export function createFightService({ scenes, access, live, roll, views, sight, a
 
     /** A token that's gone from the table: what it kept going ends. */
     async left(sessionId: string, scene: Scene, t: Token) { await dropped(sessionId, scene, t.effects ?? []); },
+
+    /** What a monster comes with (its bestiary's effects), on a token about to enter a scene: nothing is said in the chat, and unless it's `shown` only who runs the table sees it. */
+    async wear(sessionId: string, t: Token, by: Identity, worn: MonsterEffect[]) {
+      const { system } = await scenes.table(sessionId), book = playEffects(system), all = await kinds(sessionId, t);
+      const find = (n: string) => book.find(x => x.name.toLowerCase() === n.toLowerCase());
+      let b: Bearer = { res: t.res, effects: t.effects ?? [] };
+      for (const { name, params = {}, shown } of worn) {
+        const picked = [find(name)], said = Object.entries(params);
+        const vars = withParams(cleanVars(Object.fromEntries(said.filter(([, v]) => typeof v === "number")), (picked[0]?.params ?? []).filter(p => p.text === undefined).map(p => p.name)), picked);
+        const texts = withTexts(cleanTexts(Object.fromEntries(said.filter(([, v]) => typeof v === "string")), picked), picked);
+        const e: Effect = { id: crypto.randomUUID(), name, turns: null, by: personKey(by), ...(shown ? {} : { secret: true }), ...(vars ? { vars } : {}), ...(texts ? { texts } : {}) };
+        const put = putWith(b, e, find, all, () => crypto.randomUUID(), undefined, LIMITS.effects);
+        if (!put.by) b = { res: put.res, effects: put.effects };
+      }
+      const patch: TokenPatch = { effects: b.effects, ...(b.res !== t.res ? { res: b.res } : {}) };
+      Object.assign(t, patch, sizedBy(t, patch, system.actions, book, await kinds(sessionId)));
+    },
 
     /** A token that fell (fainted or died): what it kept going ends, when the table's rules say so (System -> Effects "Held by the caster"). */
     async fell(sessionId: string, mapId: string, t: Token) {

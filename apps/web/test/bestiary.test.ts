@@ -1,8 +1,9 @@
 // Bestiary files: what's read, what's cleaned, the link a system file has to one, and the two D&D ones.
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BESTIARY, BESTIARY_FORMAT, DEFAULT_SYSTEM, MAX_BESTIARIES, bestiariesOf, cleanSystem, onlyParts, partsOf, readBestiary, readSystemFile, systemFile, systemOf } from "@criticaltable/shared";
+import { BESTIARY, BESTIARY_FORMAT, DEFAULT_SYSTEM, MAX_BESTIARIES, bestiariesOf, cleanSystem, onlyParts, partsOf, readBestiary, readSystemFile, ruled, rulesFor, rulesWithWords, systemFile, systemOf, varKey } from "@criticaltable/shared";
 import { parseSheetJson } from "../src/shared/sheet/json";
+import { sheetWarnings } from "../src/shared/sheet/warnings";
 
 const sheet = (name = "Goblin") => ({ format: "criticaltable-sheet", name, sections: [{ title: "A", entries: [{ label: "HP", value: 7 }] }] });
 const file = (monsters: unknown[], more = {}) => JSON.stringify({ format: BESTIARY_FORMAT, name: "Mine", system: "Game", monsters, ...more });
@@ -34,6 +35,21 @@ describe("a bestiary file", () => {
     expect(one({ token: "https://github.com/a/b/blob/main/g.png" }).token).toBe("https://raw.githubusercontent.com/a/b/main/g.png");
     for (const token of ["http://example.com/a.png", "javascript:alert(1)", "https://", 5]) expect(one({ token })).not.toHaveProperty("token");
   });
+});
+
+describe("what a monster comes with", () => {
+  const one = (effects: unknown) => readBestiary(file([{ name: "Ghost", sheet: sheet(), effects }]))!.monsters[0]!.effects;
+  it("keeps its effects, what they're told, and whether players see them", () => {
+    const own = [{ name: "Weakness", params: { To: "fire", Value: 5 } }, { name: "Aura", shown: true }];
+    expect(one(own)).toEqual(own);
+    expect(one([{ name: "Aura", shown: "yes", params: [] }])).toEqual([{ name: "Aura" }]);
+  });
+  it("leaves out what isn't one, and a second of the same name", () => {
+    expect(one([null, "x", { name: " " }, { name: "Ward", params: { Value: 1e9, To: {} } }, { name: "ward" }])).toEqual([{ name: "Ward", params: { Value: 999 } }]);
+    expect(one([])).toBeUndefined();
+    expect(one(Array.from({ length: 30 }, (_, i) => ({ name: `E${i}` })))).toHaveLength(BESTIARY.effects);
+  });
+  it("a file's credits are kept", () => expect(readBestiary(file([], { credits: "By me" }))!.credits).toBe("By me"));
 });
 
 describe("a system's links to its bestiaries", () => {
@@ -94,5 +110,62 @@ describe.each([["2014", "dnd5e-system.json"], ["2024", "dnd5e-2024-system.json"]
       expect(m.keywords.filter(k => /^CR (\d+|1\/[248])$/.test(k)), m.name).toHaveLength(1);
       expect(m.keywords.length, m.name).toBeGreaterThan(2);
     }
+  });
+});
+
+describe("the Pathfinder 2 bestiary", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../docs/examples/${path}`, import.meta.url), "utf8");
+  const raw = text("pathfinder2-bestiary.json"), read = readBestiary(raw)!, system = readSystemFile(text("pathfinder2-system.json"))!, named = (name: string) => read.monsters.find(m => m.name === name)!;
+  const cells = (name: string, entry: string) => named(name).sheet.sections.flatMap(s => s.entries).find(e => e.label === entry)!.cells!;
+
+  it("is read whole, and its system points to it", () => {
+    expect(read).toEqual(JSON.parse(raw));
+    expect(read.system).toBe(system.name);
+    expect(read.credits).toContain("ORC License");
+    expect(system.bestiaries![0]).toMatch(/\/docs\/examples\/pathfinder2-bestiary\.json$/);
+    expect(new Set(read.monsters.map(m => m.id)).size).toBe(read.monsters.length);
+  });
+  it("gives each a readable sheet, a level, and only sizes, kinds and effects of the system", () => {
+    const { lists, sizes, kinds, effects } = system.actions!, options = lists.find(l => l.name === sizes)!.options.map(o => o.name);
+    const known = new Map((effects ?? (system as any).effects).map((x: any) => [x.name, (x.params ?? []).map((p: any) => p.name)]));
+    for (const m of read.monsters) {
+      const sheet = parseSheetJson(JSON.stringify(m.sheet));
+      expect(sheet.name, m.name).toBe(m.name);
+      expect(options, m.name).toContain(m.size);
+      expect(m.keywords.filter(k => /^Level -?\d+$/.test(k)), m.name).toHaveLength(1);
+      for (const e of m.effects ?? []) expect(known.get(e.name), `${m.name}: ${e.name}`).toEqual(expect.arrayContaining(Object.keys(e.params ?? {})));
+      for (const s of m.sheet.sections) for (const e of s.entries) {
+        if (e.action?.kind) expect(kinds.map(k => k.name), m.name).toContain(e.action.kind);
+        if (e.cells?.Effect) expect(known.has(String(e.cells.Effect)), `${m.name}, ${e.label}: ${e.cells.Effect}`).toBe(true);
+      }
+      expect(sheetWarnings(JSON.stringify(m.sheet)), m.name).toEqual([]);
+    }
+  });
+  it("has the numbers of the book", () => {
+    expect(named("Barghest").effects).toEqual([{ name: "Weakness", params: { To: "holy", Value: 5 } }, { name: "Resistance", params: { To: "bludgeoning, piercing, slashing", Value: 5, Except: "cold iron" } }]);
+    expect(cells("Giant Viper", "Fangs")).toMatchObject({ "Attack with": "Finesse attack", Bonus: 11, Damage: "1d8+3", "Damage type": "piercing" });
+    expect(cells("Mummy Guardian", "Choking Pain")).toMatchObject({ Defense: "basic Will", DC: 24, Damage: "3d8", "Damage type": "void" });
+  });
+  it("gives what a trait or an ability gives: constructs, mindless ones, vampires", () => {
+    const row = (name: string, label: string) => String(named(name).sheet.sections.flatMap(s => s.entries).find(e => e.label === label)?.value ?? "");
+    expect(row("Animated Armor", "Immunities").split(", ")).toEqual(expect.arrayContaining(["bleed", "mental", "nonlethal attacks", "spirit", "void"]));
+    expect(row("Soulbound Homunculus", "Immunities").split(", ")).not.toContain("spirit");
+    expect(row("Rat Swarm", "Immunities").split(", ")).toEqual(expect.arrayContaining(["grabbed", "prone", "restrained"]));
+    expect(row("Vampire Count", "Resistances")).toBe("physical 7 (except magical silver)");
+  });
+  it("their effects change the damage they take", () => {
+    const { rules, order, highest } = system.targets!;
+    const takes = (name: string, amount: number, ...kinds: string[]) => {
+      const on = named(name).effects!.map(e => {
+        const told = Object.entries(e.params ?? {}), of = (t: string) => Object.fromEntries(told.filter(([, v]) => typeof v === t).map(([k, v]) => [varKey(k), v]));
+        return { name: e.name, texts: of("string") as Record<string, string>, vars: of("number") as Record<string, number> };
+      });
+      return ruled(amount, undefined, "hurt", rulesFor(rulesWithWords(rules!, on), on, kinds, () => null, undefined, highest), order!);
+    };
+    expect([takes("Vampire Count", 20, "slashing"), takes("Vampire Count", 20, "slashing", "silver"), takes("Vampire Count", 20, "fire"), takes("Vampire Count", 20, "poison")]).toEqual([13, 20, 20, 0]);
+    expect([takes("Barghest", 10, "piercing", "cold iron"), takes("Barghest", 10, "piercing", "holy"), takes("Barghest", 10, "piercing")]).toEqual([10, 10, 5]);
+    // resistance to all damage, but for some kinds
+    expect([takes("Wraith", 20, "slashing"), takes("Wraith", 20, "cold"), takes("Wraith", 20, "vitality"), takes("Wraith", 20, "poison")]).toEqual([15, 15, 20, 0]);
+    expect([takes("Animated Armor", 9, "mental"), takes("Animated Armor", 9, "bludgeoning")]).toEqual([0, 9]);
   });
 });

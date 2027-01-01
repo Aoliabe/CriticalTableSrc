@@ -641,7 +641,8 @@ backgrounds and feats; its monsters are in [`dnd5e-2024-monsters`](examples/dnd5
 ## Pathfinder 2e
 
 `pathfinder2-system.json` holds the Player Core: ancestries, backgrounds, the eight classes, feats, spells, equipment, conditions and the steps to
-create a character. It has no monsters, and nothing from the book's setting. What's good to know:
+create a character, and nothing from the book's setting. Its monsters are in [`pathfinder2-bestiary.json`](examples/pathfinder2-bestiary.json):
+491 from Monster Core, with the same rules. What's good to know:
 
 - **Critical**: 10 over the AC, or a natural 20. Saves have four degrees. *Deadly* and *fatal* are in the weapon's **On a critical**.
 - **Turns** have three actions and a reaction; each spell and activity says how many it takes.
@@ -650,7 +651,9 @@ create a character. It has no monsters, and nothing from the book's setting. Wha
 - **Runes** go on a weapon or armor with **Mods**.
 - **The fighter's weapon group**: raise the **Bonus** of those weapons by 2.
 - **Weaknesses and resistances** are effects: put *Weakness* or *Resistance* on the token, with the type and the number. For a second one, use
-  *Weakness 2* or *Resistance 2*.
+  *Weakness 2* or *Resistance 2*. Monsters come with theirs on, seen only by the master.
+- **Monster strikes**: the second and later attacks are options in the roll pop-up. Special abilities are text, with their save and damage ready to roll.
+- **For the master**: resistance doubled against non-magical attacks, *magical silver* (any silver goes past it), and weaknesses to axes, water or earth.
 - **Text only**: battle forms, and spells whose effect depends on choices at the table.
 
 ---
@@ -678,7 +681,8 @@ https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Comm
 at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 `pathfinder2-system.json` uses text from Pathfinder Player Core © 2023 Paizo Inc., under the ORC License (paizo.com/orclicense). Its authors are
-named in the file, under `credits`. It isn't published, endorsed or approved by Paizo.
+named in the file, under `credits`. `pathfinder2-bestiary.json` uses text from Pathfinder Monster Core © 2024 Paizo Inc., under the same license, with
+numbers converted from the data of the Pathfinder Second Edition system for Foundry VTT. Neither is published, endorsed or approved by Paizo.
 
 The D&D spells, items, features and monsters in the example files use the SRD's text; this guide sums the rules up in our own words.
 The characters are made up.

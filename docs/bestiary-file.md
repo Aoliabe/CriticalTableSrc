@@ -5,7 +5,8 @@ A bestiary is many monsters in one file: each with its whole sheet, a picture, a
 
 Make one without code in the **Bestiary workshop** (Profile -> Create). At the table, **Game master -> Bestiary** finds its monsters and adds them.
 
-Ready to use: [D&D 5e 2014](examples/dnd5e-2014-bestiary.json) (317 monsters) and [D&D 5e 2024](examples/dnd5e-2024-bestiary.json) (330).
+Ready to use: [D&D 5e 2014](examples/dnd5e-2014-bestiary.json) (317 monsters), [D&D 5e 2024](examples/dnd5e-2024-bestiary.json) (330) and
+[Pathfinder 2e, Monster Core](examples/pathfinder2-bestiary.json) (491).
 
 ## The format
 
@@ -24,6 +25,7 @@ JSON, in a file ending in `.json` or `.txt`, up to 8 MB.
       "token": "https://example.com/goblin.png",
       "size": "Small",
       "keywords": ["Humanoid", "Goblinoid", "Small", "CR 1/4", "Duyshdakk"],
+      "effects": [{ "name": "Weakness", "params": { "To": "fire", "Value": 5 } }],
       "sheet": { "format": "criticaltable-sheet", "name": "Goblin", "sections": [] }
     }
   ]
@@ -35,6 +37,7 @@ JSON, in a file ending in `.json` or `.txt`, up to 8 MB.
 | `format` | yes | Always `"criticaltable-bestiary"`. |
 | `name` | no | What the bestiary is called, up to 60 characters. When there's none, the file's name is used. |
 | `system` | no | The `name` of the system its sheets are for. |
+| `credits` | no | Whose work it is and under which licence, up to 4,000 characters. |
 | `monsters` | yes | Up to 2,000. |
 
 Each monster:
@@ -47,6 +50,7 @@ Each monster:
 | `token` | no | A link to its picture (`https://`). It must be public. |
 | `size` | no | One of the system's sizes by name (`"Large"`), or how many squares it takes across (`2`). |
 | `keywords` | no | Up to 20, of up to 40 characters each. |
+| `effects` | no | What its token always has, up to 10: see [Effects](#effects). |
 
 ## Keywords
 
@@ -54,6 +58,25 @@ Any words that help you find a monster: its type, its habitat, its challenge. A 
 monster of that army. They only help to search. None of them limits what you can add to a table, and a challenge is a word like any other.
 
 The D&D files have type, subtype, size and challenge (`CR 1/4`).
+
+## Effects
+
+Effects of the system that a monster's token gets when it's added: a weakness, a resistance, an immunity, regeneration.
+
+```json
+"effects": [
+  { "name": "Resistance", "params": { "To": "slashing, piercing", "Value": 5, "Except": "silver" } },
+  { "name": "Fast healing", "params": { "Amount": 7 } }
+]
+```
+
+| Key | Required | What it is |
+|---|---|---|
+| `name` | yes | The effect's name in the [system file](system-file.md). One the system doesn't have does nothing. Each counts once. |
+| `params` | no | What the effect is told, by the name of each parameter: words or a number. |
+| `shown` | no | `true`: the players see it too. Otherwise only the game master does. |
+
+What they do is up to the system: its damage rules, modifiers and effects by turn. Tokens already on the map keep theirs when the file changes.
 
 ## From a system file
 
@@ -74,7 +97,7 @@ public. At your own table it stays private.
 ## In the workshop
 
 1. Pick the **System**: a system file of your library. Its model sheets, lists and saved actions fill the form.
-2. **New monster**: name, size, keywords, a public picture link, and the sheet. **Add** puts it on the list; ⧉ copies one, × removes it.
+2. **New monster**: name, size, keywords, a public picture link, its effects, and the sheet. **Add** puts it on the list; ⧉ copies one, × removes it.
 3. **Bring files** adds many sheet files at once, or the monsters of another bestiary.
 4. **Save** keeps it in your Google Drive or OneDrive; **Download** gives the file.
 

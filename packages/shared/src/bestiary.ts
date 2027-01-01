@@ -2,10 +2,21 @@
 // the keywords it's found by. A system file names one by link; the file itself never goes into a table's state. No game is named here.
 import { cleanFileLink } from "./links";
 import { LIMITS } from "./limits";
+import { EFFECT_PARAMS } from "./system";
 
 export const BESTIARY_FORMAT = "criticaltable-bestiary";
 /** `bytes`: of the file, about four times the biggest there is. */
-export const BESTIARY = { bytes: 8 * 1024 * 1024, monsters: 2000, name: LIMITS.characterName, keywords: 20, keyword: 40, size: 30, id: 40 } as const;
+export const BESTIARY = { bytes: 8 * 1024 * 1024, monsters: 2000, name: LIMITS.characterName, keywords: 20, keyword: 40, size: 30, id: 40, effects: 10, credits: 4000 } as const;
+
+/** An effect it always has (a weakness, a resistance), put on its token as it enters a scene. */
+export type MonsterEffect = {
+  /** one of its system's effects */
+  name: string;
+  /** what that effect's parameters are told: numbers, or words for those of words */
+  params?: Record<string, number | string>;
+  /** players see it too; without this only who runs the table does */
+  shown?: true;
+};
 
 export type Monster = {
   /** its permanent name in the file (small letters, numbers and dashes): a token finds its monster by it, whatever it's called later */
@@ -18,10 +29,12 @@ export type Monster = {
   size?: string | number;
   /** what else it's found by: its type, its challenge, a group of the maker's own */
   keywords: string[];
+  /** what its token has on from the start */
+  effects?: MonsterEffect[];
   /** the JSON sheet itself, checked as one where it's used ("criticaltable-sheet") */
   sheet: Record<string, unknown>;
 };
-export type Bestiary = { format: typeof BESTIARY_FORMAT; version: 1; name: string; /** the system its sheets are for */ system: string; monsters: Monster[] };
+export type Bestiary = { format: typeof BESTIARY_FORMAT; version: 1; name: string; /** the system its sheets are for */ system: string; /** whose work it is, and under which licence */ credits?: string; monsters: Monster[] };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max).trim() : "");
@@ -40,6 +53,24 @@ export function cleanKeywords(raw: unknown): string[] {
 function cleanSize(raw: unknown): string | number | undefined {
   if (typeof raw === "number") return Number.isFinite(raw) ? Math.min(LIMITS.tokenSize, Math.max(1, Math.round(raw))) : undefined;
   return line(raw, BESTIARY.size) || undefined;
+}
+
+/** The effects a monster comes with, within limits, each once: a token has one of a name. */
+export function cleanMonsterEffects(raw: unknown): MonsterEffect[] {
+  const out: MonsterEffect[] = [];
+  for (const e of Array.isArray(raw) ? raw : []) {
+    const name = line(e?.name, LIMITS.effectName);
+    if (!name || out.length >= BESTIARY.effects || out.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+    const params: Record<string, number | string> = {};
+    for (const [k, v] of Object.entries(isObject(e.params) ? e.params : {})) {
+      const key = line(k, EFFECT_PARAMS.name).replace(/^%/, "").replace(/[{}%]/g, "");
+      if (!key || Object.keys(params).length >= EFFECT_PARAMS.count) continue;
+      if (typeof v === "number" && Number.isFinite(v)) params[key] = Math.round(Math.min(EFFECT_PARAMS.value, Math.max(-EFFECT_PARAMS.value, v)));
+      else if (typeof v === "string") params[key] = line(v, EFFECT_PARAMS.text);
+    }
+    out.push({ name, ...(Object.keys(params).length ? { params } : {}), ...(e.shown === true ? { shown: true as const } : {}) });
+  }
+  return out;
 }
 
 /** A monster's id as it's kept; undefined when it isn't one. */
@@ -81,7 +112,8 @@ export function cleanMonsters(raw: unknown): Monster[] {
     taken.add(name.toLowerCase());
     const token = cleanFileLink(m.token), size = cleanSize(m.size), ownId = cleanMonsterId(m.id), id = ownId && !ids.has(ownId) ? ownId : undefined;
     if (id) ids.add(id);
-    out.push({ ...(id ? { id } : {}), name, ...(token ? { token } : {}), ...(size !== undefined ? { size } : {}), keywords: cleanKeywords(m.keywords), sheet });
+    const effects = cleanMonsterEffects(m.effects);
+    out.push({ ...(id ? { id } : {}), name, ...(token ? { token } : {}), ...(size !== undefined ? { size } : {}), keywords: cleanKeywords(m.keywords), ...(effects.length ? { effects } : {}), sheet });
   }
   return out;
 }
@@ -92,9 +124,10 @@ export function readBestiary(text: string, fileName = ""): Bestiary | null {
   let raw: unknown;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { return null; }
   if (!isObject(raw) || raw.format !== BESTIARY_FORMAT || !Array.isArray(raw.monsters)) return null;
+  const credits = typeof raw.credits === "string" ? raw.credits.trim().slice(0, BESTIARY.credits) : "";
   return {
     format: BESTIARY_FORMAT, version: 1, name: line(raw.name, LIMITS.systemName) || line(fileName.replace(/\.(json|txt)$/i, ""), LIMITS.systemName),
-    system: line(raw.system, LIMITS.systemName), monsters: cleanMonsters(raw.monsters),
+    system: line(raw.system, LIMITS.systemName), ...(credits ? { credits } : {}), monsters: cleanMonsters(raw.monsters),
   };
 }
 

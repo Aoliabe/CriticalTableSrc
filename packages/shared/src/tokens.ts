@@ -1,4 +1,5 @@
 // Tokens on the table, and the resources they track (HP, Mana, Defense…).
+import type { MonsterEffect } from "./bestiary";
 import type { Effect } from "./fight";
 import type { AssetMeta, Crop } from "./media";
 import type { Blur, HpView } from "./monsters";
@@ -89,7 +90,9 @@ export type Token = {
 };
 
 /** What someone sends to put a token on the table. */
-export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision" | "sizeGave" | "sizeTook" | "sizeOwn">>;
+export type NewToken = Pick<Token, "asset"> & Partial<Omit<Token, "id" | "asset" | "effects" | "initRoll" | "blur" | "fogged" | "vision" | "sizeGave" | "sizeTook" | "sizeOwn">>
+  /** what a monster comes with (its bestiary's), put on it as it's placed by who runs the table */
+  & { effects?: MonsterEffect[] };
 /** What can be changed on a token; its kind, and who controls it, only by those who run the table. */
 export type TokenPatch = Partial<Omit<Token, "id">>;
 

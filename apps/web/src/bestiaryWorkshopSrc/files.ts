@@ -10,22 +10,22 @@ import { NO_ORIGIN, type Origin } from "../systemWorkshopSrc/draft";
 import { cloneFile, downloadFile, jsonFileName, saveJsonFile } from "../systemWorkshopSrc/files";
 
 /** `rules`: the system file (of the maker's library) its sheets are filled in with. */
-export type Draft = Pick<Bestiary, "name" | "system" | "monsters"> & { rules?: { assetId: number; title: string } };
+export type Draft = Pick<Bestiary, "name" | "system" | "credits" | "monsters"> & { rules?: { assetId: number; title: string } };
 export { NO_ORIGIN, type Origin };
 
 export const emptyDraft = (): Draft => ({ name: "", system: "", monsters: [] });
-export const fromBestiary = (b: Bestiary): Draft => ({ name: b.name, system: b.system, monsters: withIds(b.monsters) });
+export const fromBestiary = (b: Bestiary): Draft => ({ name: b.name, system: b.system, ...(b.credits ? { credits: b.credits } : {}), monsters: withIds(b.monsters) });
 
 /** What was left in this browser, checked as any file. */
 export function keptDraft(d: Draft | undefined): Draft | null {
   if (!d || !Array.isArray(d.monsters)) return null;
   const rules = typeof d.rules?.assetId === "number" ? { assetId: d.rules.assetId, title: String(d.rules.title ?? "") } : undefined;
-  return { name: String(d.name ?? ""), system: String(d.system ?? ""), monsters: withIds(cleanMonsters(d.monsters)), ...(rules ? { rules } : {}) };
+  return { name: String(d.name ?? ""), system: String(d.system ?? ""), ...(d.credits ? { credits: String(d.credits) } : {}), monsters: withIds(cleanMonsters(d.monsters)), ...(rules ? { rules } : {}) };
 }
 
 function asFile(d: Draft): File {
   const name = d.name.trim() || t("bestiaryShop.fileName");
-  const file: Bestiary = { format: BESTIARY_FORMAT, version: 1, name, system: d.system, monsters: d.monsters };
+  const file: Bestiary = { format: BESTIARY_FORMAT, version: 1, name, system: d.system, ...(d.credits ? { credits: d.credits } : {}), monsters: d.monsters };
   const out = new File([JSON.stringify(file)], jsonFileName(name, t("bestiaryShop.fileName")), { type: "application/json" });
   if (out.size > BESTIARY.bytes) throw new Error(t("bestiaryShop.tooBig"));
   return out;

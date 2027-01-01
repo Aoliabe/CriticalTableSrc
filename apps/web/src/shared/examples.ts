@@ -13,10 +13,10 @@ const set = (system: string, at: string, file: string): Example[] => [
 export const EXAMPLES: Partial<Record<JsonKind, Example[]>> = {
   system: [{ file: "dnd5e-system", name: SRD51 }, { file: "dnd5e-2024-system", name: SRD52 }, { file: "pathfinder2-system", name: PF2 }],
   sheet: [...set(SRD51, "dnd5e", "dnd5e"), ...set(SRD52, "dnd5e-2024", "dnd5e-2024"), { file: "pathfinder2-system", name: "Character", system: PF2, model: "Character" }],
-  bestiary: [{ file: "dnd5e-2014-bestiary", name: SRD51 }, { file: "dnd5e-2024-bestiary", name: SRD52 }],
+  bestiary: [{ file: "dnd5e-2014-bestiary", name: SRD51 }, { file: "dnd5e-2024-bestiary", name: SRD52 }, { file: "pathfinder2-bestiary", name: "Pathfinder 2e (Monster Core)" }],
 };
 /** The books' own text, whose licences ask for credit wherever it goes. The Player Core's names are in its file (`credits`). */
-const SRD = "SRD 5.1, SRD 5.2.1 © Wizards of the Coast LLC, CC-BY-4.0", CORE = "Pathfinder Player Core © 2023 Paizo Inc., ORC License; not endorsed by Paizo";
+const SRD = "SRD 5.1, SRD 5.2.1 © Wizards of the Coast LLC, CC-BY-4.0", CORE = "Pathfinder Player Core © 2023, Monster Core © 2024 Paizo Inc., ORC License; not endorsed by Paizo";
 export const exampleCredit = (kind: JsonKind) => (EXAMPLES[kind]?.some(e => e.file.startsWith("pathfinder2")) ? `${SRD}. ${CORE}.` : SRD);
 
 export async function readExample(e: Example): Promise<string> {

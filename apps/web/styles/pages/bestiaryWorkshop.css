@@ -28,3 +28,10 @@
 .bestiary-shop-list li:has(.inline-confirm) { flex-wrap: wrap !important; }
 .bestiary-shop-list .profile-list { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
 @media (max-width: 900px) { .bestiary-shop-list .profile-list { max-height: 45vh; } }
+.monster-effects { color: #ddd; display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 8px; border: 1px solid #444; border-radius: 6px; }
+.monster-effects > legend, .monster-effect b { color: #ffd54f; }
+.monster-effects > .select-dropdown { width: auto; max-width: 100%; margin: 0; align-self: flex-start; }
+.monster-effect { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.monster-effect label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.monster-effect .effect-param input { width: 130px; margin: 0; }
+.monster-effect .effect-param input[type="number"] { width: 70px; }

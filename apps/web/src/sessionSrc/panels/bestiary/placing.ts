@@ -141,7 +141,7 @@ export async function placeMonsters(picks: Chosen[], hidden: boolean, placed: (m
       try {
         await api.post(`/api/characters/${character.id}/files`, { asset: assets.get(monster.at), session: sessionId, part: monster.name.slice(0, BESTIARY.name), partId: monster.id });
         const spot = spots[i]!;
-        await addToken(file, picture?.lib, { name, ...size, notes: "", res: said.get(monster)!, character: character.id, crop: DEFAULT_CROP, ownBorder: true,
+        await addToken(file, picture?.lib, { name, ...size, ...(monster.effects ? { effects: monster.effects } : {}), notes: "", res: said.get(monster)!, character: character.id, crop: DEFAULT_CROP, ownBorder: true,
           x: spot.x, y: spot.y, kind: "monster", ...(hidden ? { hidden } : {}) });
       } catch (err) {
         await api.delete(`/api/characters/${character.id}`).catch(() => undefined);     // it has no token to go with

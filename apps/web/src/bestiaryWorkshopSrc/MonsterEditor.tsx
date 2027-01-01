@@ -13,6 +13,7 @@ import { SheetForm } from "../ui/sheets/JsonSheetForm";
 import { useSheetTabs } from "../ui/sheets/SheetTabs";
 import { SheetPreview } from "../workshopSrc/SheetPreview";
 import type { Game } from "../shared/game";
+import { MonsterEffects } from "./MonsterEffects";
 
 /** `monster`: the one being changed; null: a new one, from one of the system's model sheets. `dirty`: it has something to lose. */
 export function MonsterEditor({ monster, game, done, cancel, dirty }: {
@@ -23,10 +24,12 @@ export function MonsterEditor({ monster, game, done, cancel, dirty }: {
   const [words, setWords] = useState(monster?.keywords.join(", ") ?? "");
   const [size, setSize] = useState<string | number | undefined>(monster?.size);
   const [token, setToken] = useState(monster?.token ?? "");
+  const [effects, setEffects] = useState(monster?.effects ?? []);
   const [values, setValues] = useState<SheetValues>({});
   const [model, setModel] = useState(0);
   const [seeing, setSeeing] = useState(false);
-  const typed = name !== (monster?.name ?? "") || words !== (monster?.keywords.join(", ") ?? "") || size !== monster?.size || token !== (monster?.token ?? "") || Object.keys(values).length > 0;
+  const typed = name !== (monster?.name ?? "") || words !== (monster?.keywords.join(", ") ?? "") || size !== monster?.size || token !== (monster?.token ?? "")
+    || JSON.stringify(effects) !== JSON.stringify(monster?.effects ?? []) || Object.keys(values).length > 0;
   useEffect(() => dirty(typed), [typed, dirty]);
 
   const raw = monster?.sheet ?? game?.models[model]?.sheet;
@@ -59,6 +62,7 @@ export function MonsterEditor({ monster, game, done, cancel, dirty }: {
         </label>
         <Picture link={token} set={setToken} />
       </div>
+      {(!!game?.effects.length || effects.length > 0) && <MonsterEffects effects={effects} made={game?.effects ?? []} set={setEffects} />}
       {!sheet ? <p className="error-msg" role="alert">{t(monster ? "bestiaryShop.badSheet" : "bestiaryShop.noModel")}</p> : (
         <>
           <button type="button" className="grey-button bestiary-see" aria-pressed={seeing} onClick={() => setSeeing(!seeing)}>{t(seeing ? "bestiaryShop.backToForm" : "bestiaryShop.see")}</button>
@@ -70,7 +74,7 @@ export function MonsterEditor({ monster, game, done, cancel, dirty }: {
       )}
       <div className="bestiary-editor-foot">
         <button type="button" className="gold-button" disabled={!called || !sheet || (!!monster && !typed)}
-                onClick={() => done({ name: called, token: token.trim(), size, keywords: words.split(","), sheet: written() })}>{t(monster ? "bestiaryShop.saveChanges" : "bestiaryShop.add")}</button>
+                onClick={() => done({ name: called, token: token.trim(), size, keywords: words.split(","), effects, sheet: written() })}>{t(monster ? "bestiaryShop.saveChanges" : "bestiaryShop.add")}</button>
         <ActionButton className="grey-button" confirm={typed ? { question: t("bestiaryShop.dropAsk"), yes: t("bestiaryShop.drop") } : undefined} act={cancel}>{t("common.cancel")}</ActionButton>
         {!called && <small>{t("bestiaryShop.needsName")}</small>}
       </div>

@@ -52,7 +52,7 @@ function Chip({ effect: e, tied, heldBy, count, onStep, onRemove }: { effect: Ef
   const own = book.find(x => x.name.toLowerCase() === e.name.toLowerCase());
   const numbers = (own?.params ?? []).flatMap(p => { const v = e.vars?.[varKey(p.name)]; return p.text !== undefined || v === undefined || (own?.count && varKey(own.count) === varKey(p.name)) ? [] : [`${p.name}: ${v}`]; });
   return (
-    <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={[lasts, ...numbers, e.hold, heldBy && tr("adventure.heldBy", { name: heldBy })].filter(Boolean).join(" · ")}>
+    <span className={tied ? "effect-chip tied" : "effect-chip"} style={{ borderColor: look.color }} title={[lasts, ...numbers, e.hold, heldBy && tr("adventure.heldBy", { name: heldBy }), e.secret && tr("adventure.effectSecret")].filter(Boolean).join(" · ")}>
       {look.icon && <img src={look.icon} alt="" />}
       {symbol && <span aria-hidden="true">{symbol}</span>}
       {e.name}{e.texts && Object.keys(e.texts).length > 0 && <small className="effect-words">{textsText(e.texts)}</small>}{e.turns !== null && <b>{e.turns}</b>}
