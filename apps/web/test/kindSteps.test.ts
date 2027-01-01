@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanActionRules, gameLists, withGame } from "@criticaltable/shared";
-import { cleanSheet } from "../src/shared/sheet/json";
+import { cleanSheet, jsonRollables } from "../src/shared/sheet/json";
 import { attacksWith, stepAim } from "../src/shared/sheet/action";
 
 const rules = withGame(cleanActionRules({
@@ -57,6 +57,42 @@ describe("kind steps, roles and game lists", () => {
     expect(setup(0)).toMatchObject({ critType: "Fogo", effects: [{ name: "Caído" }, { name: "Sangrando", crit: true }] });
     expect(setup(1)).toMatchObject({ effects: [{ name: "Caído" }] });
     expect(setup(1)!.critType).toBeUndefined();
+  });
+
+  it("gives a critical its own damage, in place of the table's or added to it", () => {
+    const own = withGame(cleanActionRules({ kinds: [{ name: "Ataque", fields: [{ name: "Mortal", type: "formula" }], costs: [], steps: [{ do: "atk", hit: "+5", dice: "1d8", critDamage: "+%{Mortal}" }] }] }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, []));
+    const e = cleanSheet({ name: "Ayla", sections: [{ title: "Ataques", kind: "Ataque", entries: [{ label: "Rapieira", cells: { Mortal: "1d8" } }, { label: "Faca" }] }] }, own).sections[0]!.entries;
+    expect(stepAim(e[0]!.action!.steps[0]!, e[0]!.action)!.setup?.critDamage).toBe("+1d8");
+    expect(stepAim(e[1]!.action!.steps[0]!, e[1]!.action)).toMatchObject({ dice: "1d8" });
+    expect(stepAim(e[1]!.action!.steps[0]!, e[1]!.action)!.setup?.critDamage).toBeUndefined();
+    const sheet = cleanSheet({ name: "Ayla", sections: [{ title: "A", entries: [{ label: "Força", value: 4 }, { label: "Mirar", value: 1 },
+      ...["=2*(1d10+%Força)+1d10", "+1d10", "+%Força", "2*(1d6+1)", "bug"].map((critDamage, i) => ({ label: `a${i}`, kind: "attack", roll: "+5", damage: "1d8", critDamage, threat: "=19-%Mirar" }))] }] });
+    const hits = jsonRollables(sheet).filter(r => r.kind === "attack");
+    expect(hits.map(r => r.setup?.critDamage)).toEqual(["3d10+8", "+1d10", "+4", "2d6+2", undefined]);
+    expect(hits.map(r => r.threat)).toEqual([18, 18, 18, 18, 18]);
+  });
+
+  it("an attack's tags and what it ignores of reductions, and the resource a step lands on", () => {
+    const own = withGame(cleanActionRules({ kinds: [{ name: "Ataque", fields: [{ name: "Traços", type: "text" }, { name: "Fura", type: "formula" }, { name: "Onde", type: "text" }], costs: [],
+      steps: [{ do: "atk", hit: "+5", dice: "1d8", tags: "%{Traços}", pierce: "%{Fura}", resource: "%{Onde}" }] }] }), gameLists({ types: [], elements: [], saveFrom: [], attackFrom: [] }, []));
+    const e = cleanSheet({ name: "Ayla", sections: [{ title: "Ataques", kind: "Ataque", entries: [{ label: "Bala", cells: { "Traços": "prata, mágico", Fura: "5", Onde: "Sanidade" } }, { label: "Faca" }] }] }, own).sections[0]!.entries;
+    expect(stepAim(e[0]!.action!.steps[0]!, e[0]!.action)!.setup).toMatchObject({ tags: ["prata", "mágico"], pierce: 5, resource: "Sanidade" });
+    const none = stepAim(e[1]!.action!.steps[0]!, e[1]!.action)!;
+    expect(none.dice).toBe("1d8");
+    for (const k of ["tags", "pierce", "resource"]) expect(none.setup ?? {}).not.toHaveProperty(k);
+    const sheet = cleanSheet({ name: "Ayla", sections: [{ title: "A", entries: [{ label: "Mirar", value: 3 },
+      { label: "a", kind: "attack", roll: "+5", damage: "1d8", tags: ["silver", "magic"], pierce: "=2*%Mirar" }, { label: "b", kind: "attack", roll: "+5", damage: "1d8", tags: "silver, magic", pierce: 999 },
+      { label: "c", kind: "attack", roll: "+5", damage: "1d8", pierce: "bug" }] }] });
+    const hits = jsonRollables(sheet).filter(r => r.kind === "attack");
+    expect(hits.map(r => r.setup?.pierce)).toEqual([6, 999, undefined]);
+    expect(hits.map(r => r.setup?.tags)).toEqual([["silver", "magic"], ["silver", "magic"], undefined]);
+  });
+
+  it("an attack with steps, and a reload that fills the ammo", () => {
+    const sheet = cleanSheet({ name: "Illy", sections: [{ title: "Arsenal", entries: [
+      { label: "Reload", cost: [{ resource: "Magazines", value: 1 }], action: { steps: [{ do: "heal", dice: "+6", resource: "Ammo" }] } }] }] });
+    const a = sheet.sections[0]!.entries[0]!.action!;
+    expect(stepAim(a.steps[0]!, a)).toMatchObject({ way: "heal", dice: "+6", setup: { resource: "Ammo" } });
   });
 
   it("an entry with an attack step is called by name, whatever its kind", () => {

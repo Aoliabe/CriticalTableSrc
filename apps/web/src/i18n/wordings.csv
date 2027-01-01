@@ -218,6 +218,15 @@ workshop.example.use,/r 2d6,/r 2d6
 workshop.field.dtype,Damage type,Tipo de dano
 workshop.field.critType,Type on a critical,Tipo no crítico
 workshop.critTypeHint,"On a critical, the damage has this type instead of its own; empty: the same.","No crítico, o dano tem este tipo no lugar do seu; vazio: o mesmo."
+workshop.field.critDamage,Critical damage,Dano no crítico
+workshop.critDamageHint,"2d8+4: in place of the system's. +1d10: added to it, not multiplied. Empty: the system's.","2d8+4: no lugar do que o sistema diz. +1d10: soma a ele, sem multiplicar. Vazio: o do sistema."
+workshop.example.critDamage,+1d10,+1d10
+workshop.field.tags,Attack tags,Marcas do ataque
+workshop.tagsHint,"The system's attack tags, with commas: what its targets' rules are about.","As marcas de ataque do sistema, com vírgulas: do que as regras dos alvos tratam."
+workshop.example.tags,"silver, magic","prata, magia"
+workshop.field.pierce,Ignores reduction,Ignora redução
+workshop.pierceHint,How much of its targets' flat reduction it ignores (999: all). May be a formula.,Quanto da redução fixa dos alvos ele ignora (999: toda). Pode ser uma fórmula.
+workshop.example.pierce,5,5
 workshop.example.dtype,Fire,Fogo
 workshop.example.critType,Necrotic,Necrótico
 workshop.dtypeHint,"A damage type or element, as the table's System → Damage names it.","Um tipo de dano ou elemento, como o Sistema → Dano da mesa o chama."
@@ -1299,6 +1308,14 @@ gm.actions.onCrit,Effect on a critical,Efeito no crítico
 gm.actions.onCrit.hint,"An effect put only on the targets it crits (Sangrando)","Efeito posto só em quem sofrer um crítico (Sangrando)"
 gm.actions.critType,Type on a critical,Tipo no crítico
 gm.actions.critType.hint,"On a critical, the damage has this type instead of its own","No crítico, o dano tem este tipo no lugar do seu"
+gm.actions.critDamage,Damage on a critical,Dano no crítico
+gm.actions.critDamage.hint,"2d8+4: in place of the system's. +1d10: added to it, not multiplied. May name fields","2d8+4: no lugar do que o sistema diz. +1d10: soma a ele, sem multiplicar. Pode citar campos"
+gm.actions.tags,Attack tags,Marcas do ataque
+gm.actions.tags.hint,"Tags of System → Damage, with commas: what the targets' rules are about (silver). May name fields","Marcas de Sistema → Dano, com vírgulas: do que as regras dos alvos tratam (prata). Pode citar campos"
+gm.actions.pierce,Ignores reduction,Ignora redução
+gm.actions.pierce.hint,How much of the targets' flat reduction it ignores (999: all). May name fields,Quanto da redução fixa dos alvos ele ignora (999: toda). Pode citar campos
+gm.actions.lands,Resource,Recurso
+gm.actions.lands.hint,"The resource it takes or gives back. Empty: the table's first","O recurso que ele tira ou devolve. Vazio: o primeiro da mesa"
 gm.actions.label,Label,Rótulo
 gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais
@@ -1702,6 +1719,13 @@ sheets.fieldHit,Attack bonus (+5),Bônus de ataque (+5)
 sheets.fieldDamage,Damage (1d8+2),Dano (1d8+2)
 sheets.fieldThreat,Critical from (20),Crítico a partir de (20)
 sheets.fieldTimes,Critical multiplier (2),Multiplicador de crítico (2)
+sheetWarn.count,Not read from this file: {n},Não lido deste arquivo: {n}
+sheetWarn.unknown,"""{field}"" isn't a field.","""{field}"" não é um campo."
+sheetWarn.unread,"""{field}"" wasn't understood.","""{field}"" não foi entendido."
+sheetWarn.attack,"""{field}"" is only for attacks (""kind"": ""attack"").","""{field}"" é só para ataques (""kind"": ""attack"")."
+sheetWarn.column,"""{field}"" isn't a column of its section.","""{field}"" não é uma coluna da seção."
+sheetWarn.meant,"Did you mean ""{field}""?","Seria ""{field}""?"
+sheets.fieldCritDamage,"Critical damage: 2d8+4 in place of the system's, +1d10 added to it","Dano no crítico: 2d8+4 no lugar do sistema, +1d10 soma a ele"
 sheets.fieldText,Description,Descrição
 sheets.fieldUse,"Chat command its button opens (/r heal, /r atk, /r effect, /r save)","Comando do chat que o botão abre (/r heal, /r atk, /r effect, /r save)"
 sheets.capHit,hit,ataque
@@ -2298,6 +2322,13 @@ gm.rule.resist,Resistance %,Resistência %
 gm.rule.vuln,Vulnerability %,Vulnerabilidade %
 gm.rule.immune,Immunity,Imunidade
 gm.rule.reduce,Reduction,Redução
+gm.rule.weak,Weakness +N,Fraqueza +N
+gm.highest,Only the biggest of each,Só a maior de cada
+gm.highestHint,"Of several resistances, reductions or weaknesses to the same damage, only the biggest counts.","De várias resistências, reduções ou fraquezas ao mesmo dano, só a maior conta."
+chat.pierce,Ignores reduction,Ignora redução
+chat.pierceHint,How much of the targets' flat reduction this damage ignores (999: all),Quanto da redução fixa dos alvos este dano ignora (999: toda)
+chat.pierces,Ignores {n} of reduction,Ignora {n} de redução
+chat.piercesAll,Ignores reduction,Ignora redução
 gm.rule.heal,Less healing %,Menos cura %
 gm.rule.max,Max roll,Rolagem máxima
 chat.damageType,Damage type,Tipo de dano
@@ -2549,7 +2580,8 @@ srv.itsYourTurn,"@{name}, it's your turn!","@{name}, é a sua vez!"
 srv.initiativeTotal,{name}: initiative {n},{name}: iniciativa {n}
 srv.effectEnded,{name}: {effect} ended,{name}: {effect} acabou
 srv.initiativeLabel,Initiative: {name},Iniciativa: {name}
-token.otherResources,Other resources,Outros recursos
+token.newResource,New resource…,Novo recurso…
+token.newResourceHint,Opens System → Resources,Abre Sistema → Recursos
 drawer.pinned,{name} shows on every token's card (click: only in its drop-down),{name} aparece no card de todo token (clique: só na lista)
 drawer.notPinned,{name} is in the token card's drop-down (click: always show it),{name} fica na lista do card do token (clique: sempre mostrar)
 drawer.whoHas,Which tokens have {name},Quais tokens têm {name}

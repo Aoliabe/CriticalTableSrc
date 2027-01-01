@@ -1,13 +1,13 @@
 // fields.tsx — the pieces that a token's card, its details and "Add a token" share.
 import { useEffect, useState } from "react";
-import { LIMITS, forKind, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
+import { LIMITS, canEditResources, forKind, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
 import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
 import { SavedInput, SavedTextarea } from "../../../ui/SavedField";
 import { InlineNotice } from "../../../ui/InlineNotice";
 import { useAction, type Notice } from "../../../ui/useAction";
 import { middleOf } from "../../engine/map";
 import { changeToken, sendToken } from "../../store/actions";
-import { isMonsterHere, kindHere, mayHide, table } from "../../store/tableStore";
+import { isMonsterHere, kindHere, mayHide, openMasterTab, table } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { HP_VIEW_NAMES } from "../master/hpViews";
 import { t as tr } from "../../../i18n/i18n";
@@ -31,14 +31,33 @@ export function SizeSelect({ size, name, className, disabled, onPick }: { size: 
 // ------------------------------------------------------------------ resources
 type Values = Record<string, ResourceValue>;
 type RowsProps = { values: Values; kind: TokenKind; onSave: (id: number, v: ResourceValue) => void; disabled?: boolean;
-  /** only the pinned ones and those with a value, the rest one at a time from a drop-down (a token's card) */
+  /** only the pinned ones and those with a value, the rest one at a time from "+ Add resource" (a token's card) */
   pinnedOnly?: boolean };
 
-/** What a token's card shows, and what waits in its drop-down (with the one picked from it, which stays there while it's filled in). */
+/** What a token's card shows, and what waits behind its "+ Add resource" (with the one picked from it, which stays there while it's filled in). */
 export function cardResources(own: Resource[], values: Values | undefined, picked: number | null) {
   const has = (r: Resource) => { const v = values?.[r.id]; return !!v && (v.v !== null || v.m !== null); };
   const top = own.filter(r => r.pinned || (r.id !== picked && has(r))), others = own.filter(r => !top.includes(r));
   return { top, others, shown: others.find(r => r.id === picked) };
+}
+
+/** "+ Add resource": the resources this token has nothing in yet, and for whoever may change the table's own, the way to a new one. */
+export function AddResource({ others, pick }: { others: Resource[]; pick: (id: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const maker = useTable(s => canEditResources(s.role));
+  if (!others.length && !maker) return null;
+  return (
+    <div className="res-add">
+      <button type="button" className="grey-button" aria-expanded={open} onClick={() => setOpen(!open)}>{tr("drawer.addResource")}</button>
+      {open && (
+        <div className="res-add-list">
+          {others.map(r => <button key={r.id} type="button" className="grey-button" onClick={() => { pick(r.id); setOpen(false); }}><i style={{ background: r.color }} />{r.name}</button>)}
+          {maker && <button type="button" className="grey-button" title={tr("token.newResourceHint")}
+                            onClick={() => { table.setState({ systemAsked: "newResource", card: null }); openMasterTab("system"); }}>{tr("token.newResource")}</button>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** One row per resource: "● HP [now] / [max]" for bars, "● Defense [value]" for single values. Saved as you leave a field. */
@@ -52,14 +71,8 @@ export function ResourceRows({ values, kind, onSave, disabled, pinnedOnly }: Row
   return (
     <>
       {top.map(row)}
-      {others.length > 0 && (
-        <select className="select-dropdown res-more" aria-label={tr("token.otherResources")} value={shown?.id ?? ""}
-                onChange={e => setPicked(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">{tr("token.otherResources")}</option>
-          {others.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-      )}
       {shown && row(shown)}
+      {!disabled && <AddResource others={others.filter(r => r !== shown)} pick={setPicked} />}
     </>
   );
 }

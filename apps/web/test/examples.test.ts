@@ -47,7 +47,7 @@ const wrongInMonsters = (dir: string, count: number, system: ReadSystem, rules: 
   return wrong;
 };
 
-describe.each(["dnd5e-system.json", "dnd5e-2024-system.json"])("docs/examples/%s", file => {
+describe.each(["dnd5e-system.json", "dnd5e-2024-system.json", "pathfinder2-system.json"])("docs/examples/%s", file => {
   const raw = JSON.parse(at(file)), read = readSystemFile(at(file), file)!;
   const names = new Set<string>(raw.effects.map((e: { name: string }) => e.name));
 

@@ -118,10 +118,10 @@ export function fixedPart(roll: string): number {
   const s = roll.replace(/\s/g, "").replace(/[+-]?\d*d\d+/gi, "");
   return (s.match(/[+-]?\d+/g) ?? []).reduce((sum, n) => sum + Number(n), 0);
 }
-/** Every value of a master's effect that may be a formula: what it adds to rolls, and to resources. */
-export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[]; count?: string; on?: { if?: string; save?: { dc?: string } }[]; params?: { name: string }[] } | undefined): EffectValue[] =>
+/** Every value of a master's effect that may be a formula: what it adds to rolls, and to resources; and its number parameters (its rules may read them). */
+export const formulasOf = (made: { mods?: { value: EffectValue }[]; res?: EffectRes[]; count?: string; on?: { if?: string; save?: { dc?: string } }[]; params?: { name: string; text?: string }[] } | undefined): EffectValue[] =>
   [...(made?.mods ?? []), ...(made?.res ?? [])].map(m => m.value)
-    .concat([made?.count, ...(made?.on ?? []).flatMap(x => [x.if, ...savesOwn(x.save, made?.params)])].flatMap(n => (n ? [refText(n)] : [])));        // its count, and what its triggers ask
+    .concat([made?.count, ...(made?.on ?? []).flatMap(x => [x.if, ...savesOwn(x.save, made?.params)]), ...(made?.params ?? []).filter(p => p.text === undefined).map(p => p.name)].flatMap(n => (n ? [refText(n)] : [])));        // its count, and what its triggers ask
 /** The names in a trigger's save DC that are the effect's own parameters: the others are read on its bearer as it's asked. */
 const savesOwn = (save: { dc?: string } | undefined, params: { name: string }[] | undefined) =>
   (save?.dc ? mathRefs(save.dc) : []).filter(n => params?.some(p => varKey(p.name) === varKey(n)));

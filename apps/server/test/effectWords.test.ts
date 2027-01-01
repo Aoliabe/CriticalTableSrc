@@ -18,6 +18,14 @@ describe("an effect's parameters of words", () => {
     expect(rulesWithWords([r], [{ name: "Other", texts: { elemento: "fogo" } }])[0]!.types).toEqual(["%Elemento"]);
   });
 
+  it("a rule's amount may be one of the numbers its effect was told", () => {
+    const r: TargetRule = { name: "Weakness", kind: "weak", types: ["%To"], value: 0, by: "%Value" };
+    const on = [{ name: "Weakness", texts: { to: "fire" }, vars: { value: 5 } }];
+    expect(rulesFor(rulesWithWords([r], on), on, ["fire"])[0]).toMatchObject({ kind: "weak", types: ["fire"], value: 5 });
+    const untold = [{ name: "Weakness", texts: { to: "fire" } }];
+    expect(rulesFor(rulesWithWords([r], untold), untold, ["fire"], () => null)).toEqual([]);
+  });
+
   it("a default in words makes a parameter of words", () => {
     expect(cleanParams([{ name: "Elemento", default: "fogo" }, { name: "Bônus", default: 2 }])).toEqual([{ name: "Elemento", text: "fogo" }, { name: "Bônus", default: 2 }]);
   });
@@ -66,5 +74,13 @@ describe("an effect put on by a roll", () => {
     expect(await gm.ack("chat:target", { way: "hurt", dice: "", noDamage: true, targets: [orc.id], resources: [res],
       effects: [{ name: "Ward", turns: "scene" }], texts: { Elemento: "frio" } })).toEqual({ ok: true });
     expect((await list())[0].effects).toMatchObject([{ name: "Ward", turns: null, until: "scene", texts: { elemento: "frio" } }]);
+    // by hand, told from the token's card: what isn't one of its parameters is dropped, what isn't told is at its default
+    expect(await gm.ack("settings:set", { effects: { put: [{ name: "Weakness", mods: [], params: [{ name: "To", text: "fire" }, { name: "Value", default: 5 }] }] } })).toEqual({ ok: true });
+    const weak = async () => (await list())[0].effects.find((e: any) => e.name === "Weakness");
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Weakness", turns: null, texts: { To: "silver", Other: "x" }, vars: { Value: 10, Other: 3 } })).toEqual({ ok: true });
+    expect(await weak()).toMatchObject({ texts: { to: "silver" }, vars: { value: 10 } });
+    expect((await weak()).vars).toEqual({ value: 10 });
+    expect(await gm.ack("effect:add", { id: orc.id, name: "Weakness", turns: null, vars: { Value: "x" } as any })).toEqual({ ok: true });
+    expect(await weak()).toMatchObject({ texts: { to: "fire" }, vars: { value: 5 } });
   });
 });

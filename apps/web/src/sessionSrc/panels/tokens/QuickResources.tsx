@@ -7,7 +7,7 @@ import { closeQuick, mayEdit, ownResources, table } from "../../store/tableStore
 import { useTable } from "../../store/useTable";
 import { quickChange } from "./quickChange";
 import { usePlace } from "./TokenCard";
-import { cardResources, useTokenChange } from "./fields";
+import { AddResource, cardResources, useTokenChange } from "./fields";
 import { t as tr } from "../../../i18n/i18n";
 
 export function QuickResources() {
@@ -44,14 +44,8 @@ function Quick({ token: t }: { token: Token }) {
       </div>
       {!resources.length && <p className="drawer-hint">{tr("token.loadingResources")}</p>}
       {top.map((r, i) => <Row key={r.id} resource={r} token={t} first={i === 0} save={typed => save(r, typed)} />)}
-      {others.length > 0 && (
-        <select className="select-dropdown res-more" aria-label={tr("token.otherResources")} value={shown?.id ?? ""}
-                onChange={e => setPicked(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">{tr("token.otherResources")}</option>
-          {others.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-      )}
       {shown && <Row key={shown.id} resource={shown} token={t} first save={typed => save(shown, typed)} />}
+      {resources.length > 0 && <AddResource others={others.filter(r => r !== shown)} pick={setPicked} />}
       <InlineNotice notice={notice} />
     </div>
   );

@@ -12,11 +12,12 @@ import { useLoad } from "../ui/useLoad";
 import { nameOf, type LibItem } from "../shared/library";
 import { FIELD_TYPES, SHEET_NOTES, type JsonSheet } from "../shared/sheet/json";
 import {
-  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, ofKind, fromSheet, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
+  ENTRY_TYPES, SECTION_BLOCKS, TURNS, emptyDraft, ofKind, moved, newCost, newEffect, newField, newPart, optionsOf, retype, isLabeled, usedFields, sectionBlock, shows, skillEntry,
   startEntry, type Draft, type DraftCost, type DraftEffect, type DraftEntry, type DraftField, type DraftPart, type DraftSection, type EntryType, type Field,
   type SectionBlock,
 } from "./draft";
-import { downloadSheet, myJsonFiles, readLibraryRules, readLibrarySheet, readSheet, saveSheet, sheetOf, type Origin } from "./files";
+import { SheetWarnings } from "../ui/sheets/SheetWarnings";
+import { downloadSheet, draftFrom, myJsonFiles, readLibraryRules, readLibrarySheet, saveSheet, sheetOf, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
 
 /** The action kinds and lists of the system the sheet is for (its file in your library), when one is picked. */
@@ -51,6 +52,7 @@ export function Builder({ draft, origin, dirty, change, load, setOrigin, saved }
     <div className="workshop-builder">
       <div className="workshop-editor">
         <Toolbar draft={draft} origin={origin} dirty={dirty} load={load} setOrigin={setOrigin} saved={saved} />
+        {draft.unread && <SheetWarnings of={draft.unread} close={() => change(({ unread: _, ...d }) => d)} />}
         <p className="profile-hint">{t("workshop.formulaHint")}</p>
         <div className="workshop-sheet-fields">
           <label>{t("workshop.sheetName")} <input className="session-input-text workshop-name" maxLength={80} value={draft.name}
@@ -111,7 +113,7 @@ export function Toolbar({ draft, origin, dirty, load, setOrigin, saved }: Omit<P
   const t = useT();
   const [opening, setOpening] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const fromFile = useAction(async (file: File) => { load(fromSheet(readSheet(await file.text())), { assetId: null, shared: false }); }, e => e.message);
+  const fromFile = useAction(async (file: File) => { load(draftFrom(await file.text()), { assetId: null, shared: false }); }, e => e.message);
   const replace = dirty ? { question: t("workshop.replaceAsk"), yes: t("workshop.replace") } : undefined;
   return (
     <div className="workshop-toolbar">
@@ -225,10 +227,10 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
   const t = useT();
   // an attack that doesn't roll to hit asks for no roll or critical; one that doesn't roll damage, for no damage or its type
   const attack = e.type === "attack", tests = !attack || e.tests, hurts = !attack || e.hurts;
-  const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype"].includes(f) ? hurts : f === "critType" ? tests && hurts : true);
+  const asked = (f: Field) => shows(e, f) && !hidden.includes(f) && (["roll", "threat", "times"].includes(f) ? tests : ["damage", "dtype", "tags", "pierce"].includes(f) ? hurts : f === "critType" || f === "critDamage" ? tests && hurts : true);
   const name = (f: Field) => (isLabeled(f) && labels[f]?.trim()) || t(`workshop.field.${f}`);
   const field = (f: Exclude<Field, "parts" | "cost" | "effects" | "turn" | "changes">, size = 10): ReactNode => asked(f) && (
-    <label key={f} title={f === "dtype" || f === "critType" ? t(`workshop.${f}Hint`) : undefined}>{name(f)}
+    <label key={f} title={f === "dtype" || f === "critType" || f === "critDamage" || f === "tags" || f === "pierce" ? t(`workshop.${f}Hint`) : undefined}>{name(f)}
       <input className="session-input-text" size={size} maxLength={300} placeholder={t(`workshop.example.${f}`)} value={e[f]}
              onChange={ev => set(x => ({ ...x, [f]: ev.target.value }))} />
     </label>
@@ -250,7 +252,7 @@ function EntryCard({ entry: e, section: { fields, labels, hidden }, first, last,
         </div>
       )}
       <div className="workshop-fields">
-        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("critType", 12)}{field("use", 24)}
+        {field("value", e.type === "text" ? 24 : 10)}{field("max")}{field("roll")}{field("damage")}{field("threat", 4)}{field("times", 4)}{field("dtype", 12)}{field("critType", 12)}{field("critDamage", 12)}{field("tags", 14)}{field("pierce", 6)}{field("use", 24)}
         {!attack && asked("roll") && (
           <label title={t("workshop.clickHint")}>{t("workshop.click")}
             <select className="select-dropdown" value={e.say ? "say" : "roll"} onChange={ev => set(x => ({ ...x, say: ev.target.value === "say" }))}>
@@ -471,8 +473,8 @@ function OpenDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (d: Draf
   const t = useT();
   const { data: files, error } = useLoad(myJsonFiles, []);
   const open = useAction(async (a: LibItem) => {
-    const { sheet } = await readLibrarySheet(a.asset_id);
-    onOpen(fromSheet(sheet), { assetId: a.asset_id, shared: a.share_rule === "all" });
+    const { text } = await readLibrarySheet(a.asset_id);
+    onOpen(draftFrom(text), { assetId: a.asset_id, shared: a.share_rule === "all" });
   }, e => e.message);
   return (
     <Modal label={t("workshop.openTitle")} onClose={onClose}>

@@ -2,7 +2,7 @@
 // copy for each element or attribute did. Where the names it gives (rolls, resources, the effects it brings, turn parts, its group,
 // its trade-off) call one ("RD %Elemento", "%{Atributo}"), the words told go in; several ("Força, Destreza") make one of each.
 // The words are kept on the token's effect (`texts`), told by the action that put it on, else the parameter's own.
-import { varKey } from "./effectResources";
+import { varKey, type Vars } from "./effectResources";
 import type { EffectParam } from "./system";
 
 /** The words an effect was told, by parameter name in lower case: { elemento: "fogo" }. */
@@ -99,13 +99,16 @@ export function wordsIn(s: string, texts: Texts | undefined): string[] {
   return fill(s, new Map(Object.entries(texts).map(([k, v]) => [k, words(v)])));
 }
 
-/** Damage-taken rules (System -> Effects: "Reduction 10 against %Elemento") with the words their effect on the token was told. */
-export function rulesWithWords<R extends { name: string; types: string[]; except?: string[] }>(rules: R[], effects: readonly { name: string; texts?: Texts }[] | undefined): R[] {
-  if (!effects?.some(e => e.texts) || !rules.some(r => r.types.some(x => x.includes("%")) || r.except?.some(x => x.includes("%")))) return rules;
+/** Damage-taken rules (System -> Effects: "Reduction %Value against %Elemento") with the words and numbers their effect on the token was told. */
+export function rulesWithWords<R extends { name: string; types: string[]; except?: string[]; by?: string }>(rules: R[], effects: readonly { name: string; texts?: Texts; vars?: Vars }[] | undefined): R[] {
+  const calls = (x: string | undefined) => !!x?.includes("%");
+  if (!effects?.some(e => e.texts || e.vars) || !rules.some(r => r.types.some(calls) || r.except?.some(calls) || calls(r.by))) return rules;
   return rules.map(r => {
-    const e = r.name ? effects.find(x => x.texts && x.name.toLowerCase() === r.name.toLowerCase()) : undefined;
+    const e = r.name ? effects.find(x => (x.texts || x.vars) && x.name.toLowerCase() === r.name.toLowerCase()) : undefined;
     if (!e) return r;
     const all = (list: string[]) => [...new Set(list.flatMap(x => wordsIn(x, e.texts)))];
-    return { ...r, types: all(r.types), ...(r.except ? { except: all(r.except) } : {}) };
+    // a number it wasn't told stays named: nothing on the token answers to it, so it's worth 0
+    const by = r.by?.replace(/%(?:\{([^{}%]+)\}|([\p{L}\p{N}_]+))/gu, (whole, a?: string, b?: string) => { const v = e.vars?.[varKey(a ?? b ?? "")]; return v === undefined ? whole : String(Math.trunc(v)); });
+    return { ...r, types: all(r.types), ...(r.except ? { except: all(r.except) } : {}), ...(by ? { by } : {}) };
   });
 }

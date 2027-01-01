@@ -23,6 +23,9 @@ export type SectionLook = {
 };
 /** The sheet's: what its sections take, unless they say otherwise; `page`: the colour behind them; `gap`: the room between them. */
 export type SheetLook = Omit<SectionLook, "rows"> & { page?: string; gap?: Room };
+/** Every field each may have, as it's written in the file. */
+export const SECTION_LOOK_KEYS = ["width", "rows", "background", "text", "title", "size", "margin", "border"] as const satisfies readonly (keyof SectionLook)[];
+export const SHEET_LOOK_KEYS = ["width", "background", "text", "title", "size", "margin", "border", "page", "gap"] as const satisfies readonly (keyof SheetLook)[];
 
 /** What a sheet looks like where nothing is said. */
 export const PLAIN = { page: "#1a1a1a", text: "#eeeeee", dark: "#1a1a1a", title: "#e0b84c", border: "#444444" };

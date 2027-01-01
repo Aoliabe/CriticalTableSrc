@@ -17,6 +17,7 @@ The finished files are in [`docs/examples`](examples/):
 | [`dnd5e-2024-system.json`](examples/dnd5e-2024-system.json) | The 2024 rules (SRD 5.2.1), whole: see [The 2024 rules](#the-2024-rules) |
 | [`dnd5e-2024-fighter.json`](examples/dnd5e-2024-fighter.json), [`-wizard`](examples/dnd5e-2024-wizard.json), [`-goblin`](examples/dnd5e-2024-goblin.json), [`-adult-red-dragon`](examples/dnd5e-2024-adult-red-dragon.json) | The same four creatures by the 2024 rules |
 | [`dnd5e-2024-monsters`](examples/dnd5e-2024-monsters/) | The SRD 5.2.1's 330 monsters and NPCs, one sheet each |
+| [`pathfinder2-system.json`](examples/pathfinder2-system.json) | Pathfinder 2e, from the Player Core: see [Pathfinder 2e](#pathfinder-2e) |
 
 They're also on each workshop's **Shelf**, under **Ready-made**: **Try it** opens one right away, **Clone** saves a copy in your cloud to edit. You can open them in the workshops with **Open file** and follow along, or start from **New** and build it yourself. Every
 field is explained in [System files](system-file.md) and [Character sheets in JSON](character-sheet-json.md).
@@ -637,6 +638,23 @@ backgrounds and feats; its monsters are in [`dnd5e-2024-monsters`](examples/dnd5
 
 ---
 
+## Pathfinder 2e
+
+`pathfinder2-system.json` holds the Player Core: ancestries, backgrounds, the eight classes, feats, spells, equipment, conditions and the steps to
+create a character. It has no monsters, and nothing from the book's setting. What's good to know:
+
+- **Critical**: 10 over the AC, or a natural 20. Saves have four degrees. *Deadly* and *fatal* are in the weapon's **On a critical**.
+- **Turns** have three actions and a reaction; each spell and activity says how many it takes.
+- **Multiple attack penalty**: write it as the modifier in the roll pop-up.
+- **Shields**: using the shield puts *Raised shield* on you, which adds its AC.
+- **Runes** go on a weapon or armor with **Mods**.
+- **The fighter's weapon group**: raise the **Bonus** of those weapons by 2.
+- **Weaknesses and resistances** are effects: put *Weakness* or *Resistance* on the token, with the type and the number. For a second one, use
+  *Weakness 2* or *Resistance 2*.
+- **Text only**: battle forms, and spells whose effect depends on choices at the table.
+
+---
+
 ## Known limits
 
 - **Exhaustion**: halved speed (level 2) and halved HP maximum (level 4) are for the master.
@@ -659,5 +677,8 @@ This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1
 https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available
 at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-The spells, items, features and monsters in the example files use the SRD's text; this guide sums the rules up in our own words.
+`pathfinder2-system.json` uses text from Pathfinder Player Core © 2023 Paizo Inc., under the ORC License (paizo.com/orclicense). Its authors are
+named in the file, under `credits`. It isn't published, endorsed or approved by Paizo.
+
+The D&D spells, items, features and monsters in the example files use the SRD's text; this guide sums the rules up in our own words.
 The characters are made up.

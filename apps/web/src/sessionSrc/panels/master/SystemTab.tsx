@@ -37,18 +37,32 @@ export function SystemTab() {
 }
 
 /** A light table: no sheets, rolls on targets or turn economy. */
-const LightSystem = () => (
-  <div className="system">
-    <ResourceEditor />
-    <MeasuresSection more={<CellDistance row />} />
-  </div>
-);
+function LightSystem() {
+  const adding = useAsked(() => { /* it has no parts */ });
+  return (
+    <div className="system">
+      <ResourceEditor adding={adding} />
+      <MeasuresSection more={<CellDistance row />} />
+    </div>
+  );
+}
+
+/** What another panel asked to see here: one of the parts, or a new resource to fill in. Returns how many of those were asked for. */
+function useAsked(choose: (id: SystemPart) => void): number {
+  const asked = useTable(s => s.systemAsked), [adding, setAdding] = useState(0);
+  useEffect(() => {
+    if (!asked) return;
+    if (asked === "newResource") setAdding(n => n + 1);
+    choose(asked === "newResource" ? "resources" : asked as SystemPart);
+    table.setState({ systemAsked: null });
+  }, [asked]);
+  return adding;
+}
 
 function Parts() {
   const [part, setPart] = useState<SystemPart>(lastPart);
   const choose = (id: SystemPart) => { setPart(id); try { localStorage.setItem(PART_KEY, id); } catch { /* private mode etc. */ } };
-  const asked = useTable(s => s.systemAsked);
-  useEffect(() => { if (asked) { choose(asked as SystemPart); table.setState({ systemAsked: null }); } }, [asked]);
+  const adding = useAsked(choose);
   const pane = (id: SystemPart) => ({ className: "system", role: "tabpanel", id: `system-${id}-pane`, hidden: part !== id });
   return (<>
     <nav className="system-tabs" role="tablist" aria-label={t("gm.system")}>
@@ -73,7 +87,7 @@ function Parts() {
     <div {...pane("lists")}><ListsSection /></div>
     <div {...pane("kinds")}><KindsSection /></div>
     <div {...pane("actions")}><ActionsSection /><CreationSection /></div>
-    <div {...pane("resources")}><ResourceEditor /></div>
+    <div {...pane("resources")}><ResourceEditor adding={adding} /></div>
     <div {...pane("tokens")}><TokensSection /></div>
   </>);
 }

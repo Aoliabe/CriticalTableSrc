@@ -379,6 +379,18 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.critType")} title={t("gm.actions.critType.hint")}
                                                placeholder={t("gm.actions.critType")} value={x.critType ?? ""}
                                                onSave={v => putStep(j, { critType: v || undefined })} />}
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.critDamage")} title={t("gm.actions.critDamage.hint")}
+                                               placeholder={`${t("gm.actions.critDamage")}: +1d10`} value={x.critDamage ?? ""}
+                                               onSave={v => putStep(j, { critDamage: v || undefined })} />}
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.tags")} title={t("gm.actions.tags.hint")}
+                                               placeholder={`${t("gm.actions.tags")}: %{Material}`} value={x.tags ?? ""}
+                                               onSave={v => putStep(j, { tags: v || undefined })} />}
+                {x.do === "atk" && <SavedInput className="session-input-text" aria-label={t("gm.actions.pierce")} title={t("gm.actions.pierce.hint")}
+                                               placeholder={`${t("gm.actions.pierce")}: 5`} value={x.pierce ?? ""}
+                                               onSave={v => putStep(j, { pierce: v || undefined })} />}
+                {(x.do === "atk" || x.do === "heal") && <SavedInput className="session-input-text" aria-label={t("gm.actions.lands")} title={t("gm.actions.lands.hint")}
+                                               placeholder={`${t("gm.actions.lands")}: HP`} value={x.resource ?? ""}
+                                               onSave={v => putStep(j, { resource: v || undefined })} />}
                 {(x.do === "atk" || x.do === "heal" || x.do === "effect") && <SavedInput className="session-input-text" aria-label={t("gm.actions.removes")} title={t("gm.actions.removes.hint")}
                                                placeholder={`${t("gm.actions.removes")}: %{Remove}`} value={x.remove ?? ""}
                                                onSave={v => putStep(j, { remove: v || undefined })} />}

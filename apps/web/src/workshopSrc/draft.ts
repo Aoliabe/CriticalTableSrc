@@ -7,14 +7,15 @@ import { cleanAction } from "../shared/sheet/action";
 import { changesText, cleanChanges } from "../shared/sheet/changes";
 import { nameKey } from "../shared/sheet/formula";
 import type { SectionLook, SheetLook } from "../shared/sheet/look";
+import type { SheetWarning } from "../shared/sheet/warnings";
 
 export type EntryType = "text" | "number" | "resource" | "roll" | "initiative" | "attack" | "skill" | "power";
 export const ENTRY_TYPES: EntryType[] = ["text", "number", "resource", "roll", "initiative", "attack", "skill", "power"];
 /** The fields an entry is asked for, by its kind (a field that holds something is asked for whatever the kind). */
-export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost" | "dtype" | "critType" | "effects" | "turn" | "changes";
+export type Field = "value" | "max" | "roll" | "damage" | "threat" | "times" | "use" | "parts" | "cost" | "dtype" | "critType" | "critDamage" | "tags" | "pierce" | "effects" | "turn" | "changes";
 export const FIELDS_OF: Record<EntryType, Field[]> = {
   text: ["value"], number: ["value", "roll"], resource: ["value", "max"], roll: ["roll"], initiative: ["roll"],
-  attack: ["roll", "damage", "threat", "times", "dtype", "critType", "turn", "cost", "effects"], skill: ["parts"], power: ["use", "cost", "changes"],
+  attack: ["roll", "damage", "threat", "times", "dtype", "critType", "critDamage", "tags", "pierce", "turn", "cost", "effects"], skill: ["parts"], power: ["use", "cost", "changes"],
 };
 /** What an attack may cost the turn ("" : not said, the table asks). */
 export const TURNS: ("" | TurnCost)[] = ["", ...TURN_COSTS];
@@ -36,7 +37,7 @@ export type DraftEntry = {
   /** clicked at the table: said in the chat instead of rolled */
   say: boolean;
   /** an attack's: rolls to hit, rolls damage, its damage type or element, the effects it puts on, what it costs the turn */
-  tests: boolean; hurts: boolean; dtype: string; /** its damage's type on a critical, instead of its own */ critType: string; effects: DraftEffect[]; turn: "" | TurnCost;
+  tests: boolean; hurts: boolean; dtype: string; /** its damage's type on a critical, instead of its own */ critType: string; /** its critical's own damage */ critDamage: string; /** its tags, with commas */ tags: string; /** how much flat reduction it ignores */ pierce: string; effects: DraftEffect[]; turn: "" | TurnCost;
   /** its section's columns, by the column's key: typed text (a number or formula too), or a box */
   cells: Record<string, string | boolean>;
   kept?: KeptEntry;
@@ -61,14 +62,15 @@ export type DraftSection = {
 };
 export const isLabeled = (f: Field): f is Labeled => (LABELED as readonly string[]).includes(f);
 /** `rules`: the library file of a system whose action kinds and lists the workshop offers (only the workshop keeps it). */
-export type Draft = { name: string; system: string; notes: string; look?: SheetLook; sections: DraftSection[]; rules?: { assetId: number; title: string }; /** the sheet's own steps of creating a character */ creation?: CreationStep[] };
+export type Draft = { name: string; system: string; notes: string; look?: SheetLook; sections: DraftSection[]; rules?: { assetId: number; title: string }; /** the sheet's own steps of creating a character */ creation?: CreationStep[];
+  /** what its file says that wasn't read, so isn't in what's saved */ unread?: SheetWarning[] };
 
 let next = 0;
 export const newKey = () => `k${++next}`;
 
 const EMPTY: Omit<DraftEntry, "key" | "type" | "label"> = {
   value: "", max: "", roll: "", damage: "", threat: "", times: "", use: "", text: "", source: "", check: false, on: false, parts: [], cost: [], say: false,
-  tests: true, hurts: true, dtype: "", critType: "", effects: [], turn: "", cells: {}, changes: "", group: "", one: "",
+  tests: true, hurts: true, dtype: "", critType: "", critDamage: "", tags: "", pierce: "", effects: [], turn: "", cells: {}, changes: "", group: "", one: "",
 };
 export const newPart = (p: Partial<DraftPart> = {}): DraftPart => ({ key: newKey(), label: "", of: "", value: "", check: false, on: false, ...p });
 export const newCost = (): DraftCost => ({ key: newKey(), resource: "", value: "" });
@@ -100,7 +102,7 @@ export function shows(e: DraftEntry, f: Field): boolean {
 
 /** The usual fields a section's entries ask for (by their kinds, or because they hold them), in the order the kinds list them. */
 export function usedFields(s: DraftSection): Field[] {
-  const order: Field[] = ["value", "max", "roll", "damage", "threat", "times", "dtype", "critType", "turn", "use", "parts", "cost", "effects", "changes"];
+  const order: Field[] = ["value", "max", "roll", "damage", "threat", "times", "dtype", "critType", "critDamage", "tags", "pierce", "turn", "use", "parts", "cost", "effects", "changes"];
   return order.filter(f => s.entries.some(e => shows(e, f)));
 }
 /** What an entry keeps when its section doesn't ask for some usual fields. */
@@ -117,7 +119,7 @@ function without(e: DraftEntry, hidden: Field[]): DraftEntry {
 /** The entry as another kind: what the new kind doesn't ask for goes; an attack starts with its usual numbers. */
 export function retype(e: DraftEntry, type: EntryType): DraftEntry {
   const keep = new Set(FIELDS_OF[type]), out: DraftEntry = { ...e, type };
-  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use", "dtype", "critType", "turn", "changes"] as const) if (!keep.has(f)) out[f] = "";
+  for (const f of ["value", "max", "roll", "damage", "threat", "times", "use", "dtype", "critType", "critDamage", "tags", "pierce", "turn", "changes"] as const) if (!keep.has(f)) out[f] = "";
   if (!keep.has("parts")) out.parts = [];
   if (!keep.has("cost")) out.cost = [];
   if (!keep.has("effects")) out.effects = [];
@@ -199,6 +201,10 @@ function entryOf(e: DraftEntry): Record<string, unknown> {
     if (!hurts) out.hurts = false;
     if (e.dtype.trim() && hurts) out.type = e.dtype.trim();
     if (e.critType.trim() && hurts && tests) out.critType = e.critType.trim();
+    if (e.critDamage.trim() && hurts && tests) out.critDamage = e.critDamage.trim();
+    const tags = e.tags.split(",").map(x => x.trim()).filter(Boolean), pierce = e.pierce.trim();
+    if (tags.length && hurts) out.tags = tags;
+    if (pierce && hurts) out.pierce = /^\d+$/.test(pierce) ? Number(pierce) : pierce;
     const effects = e.effects.filter(x => x.name.trim()).map(x => ({ name: x.name.trim(), ...(x.turns.trim() ? { turns: x.turns.trim() } : {}), ...(x.crit ? { crit: true } : {}) }));
     if (effects.length) out.effects = effects;
     if (e.turn) out.turn = e.turn;
@@ -269,12 +275,12 @@ function draftOf(e: JsonEntry, columns: string[] = []): DraftEntry {
   const f = e.formulas ?? {}, kept = keptOf(e, columns);
   return newEntry(typeOf(e), {
     label: e.label, value: text(f.value ?? e.value), max: text(f.max ?? e.max), roll: e.parts?.length ? "" : text(f.roll ?? e.roll),
-    damage: text(f.damage ?? e.damage), threat: text(e.threat), times: text(e.times), use: text(f.use ?? e.use), text: e.text ?? "", source: e.source ?? "",
+    damage: text(f.damage ?? e.damage), threat: text(f.threat ?? e.threat), times: text(e.times), use: text(f.use ?? e.use), text: e.text ?? "", source: e.source ?? "",
     check: !!e.check, on: !!e.on, say: !!e.say,
     parts: (e.parts ?? []).map(p => newPart({ label: p.label, of: p.of ?? "", value: p.of ? "" : text(p.formula ?? p.value), check: !!p.check, on: !!p.on })),
     // an action's own costs came out here worked out: they stay in it, as formulas
     cost: (e.action?.cost ? [] : e.cost ?? []).map(c => ({ ...newCost(), resource: c.resource, value: String(c.value), ...(c.each ? { each: true } : {}) })),
-    tests: e.test !== false, hurts: e.hurts !== false, dtype: e.type ?? "", critType: e.critType ?? "", turn: e.turn ?? "",
+    tests: e.test !== false, hurts: e.hurts !== false, dtype: e.type ?? "", critType: e.critType ?? "", critDamage: text(f.critDamage ?? e.critDamage), tags: (e.tags ?? []).join(", "), pierce: text(f.pierce ?? e.pierce), turn: e.turn ?? "",
     effects: (e.effects ?? []).map(x => newEffect({ name: x.name, turns: x.turns ?? "", ...(x.crit ? { crit: true } : {}) })),
     changes: changesText(e.passive?.changes), group: e.passive?.group ?? "", one: e.passive?.one ?? "",
     ...(kept ? { kept } : {}),

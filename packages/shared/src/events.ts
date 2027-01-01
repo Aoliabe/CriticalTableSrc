@@ -2,7 +2,8 @@
 // on both sides until they agree again.
 // The types say what our pages send. Anyone can send anything, so the backend still checks what it receives.
 import type { ChatMessage } from "./chat";
-import type { SheetChange } from "./effectResources";
+import type { SheetChange, Vars } from "./effectResources";
+import type { Texts } from "./effectTexts";
 import type { Drawing, NewDrawing, Pinged, Ruled } from "./drawings";
 import type { Fight } from "./fight";
 import type { Fog, FogOp, Shade } from "./fog";
@@ -165,7 +166,8 @@ export interface ClientToServerEvents {
   "fight:end": (d: object, answer?: Answer) => void;
   /** turns: null = until it's taken off */
   "effect:add": (d: { id: string; name: string; /** a number, or dice ("1d4") */ turns: number | string | null;
-    /** the table's hold (its name) the token keeps something going with: concentration on a spell with nothing to roll */ hold?: string }, answer?: Answer) => void;
+    /** the table's hold (its name) the token keeps something going with: concentration on a spell with nothing to roll */ hold?: string;
+    /** what its parameters are told (Weakness: To "silver", Value 5); each left out is at its default */ vars?: Vars; texts?: Texts }, answer?: Answer) => void;
   "effect:remove": (d: { id: string; effect: string }, answer?: Answer) => void;
   /** +1 or -1 to an effect's count (or to the uses left of an action) */
   "effect:count": (d: { id: string; effect: string; by: number }, answer?: Answer) => void;

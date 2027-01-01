@@ -3,7 +3,7 @@
 // Any of them may cost the one who rolls some of a resource (mana, HP…): once, or each of their turns while the effects or the kept area last.
 // A kept area starts with the tokens in it as targets; others may be added, and are reached once they come in. Esc closes it.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, costsWithin, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critMultipliesAll, critOf, critPutsFor, criticalDamage, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
+import { bonusOf as bonusOfRoll, netLuck, CHECK_EXAMPLE, checkRoll, readRoll, skillOf, testOf, cleanWords, FACTORS, SAVE_OUTCOMES, outcomeLists, saveOutcomeOf, MAX_COSTS, costsWithin, MAX_DAMAGE_PARTS, MAX_TARGETS, canAddEffects, critMultipliesAll, critOf, critPutsFor, criticalDamage, ownCritical, fixedPart, formulasOf, formulasText, mainDice, isArea, sheetRoll, type Luck, LIMITS, costsOf, refsOf, runsTable, textParams, threats, turnPlan, varKey, type Vars } from "@criticaltable/shared";
 import { AreaShapes } from "../adventure/Tools";
 import attackIcon from "../../../../assets/attackIcon.png";
 import healIcon from "../../../../assets/healIcon.png";
@@ -205,7 +205,10 @@ export function TargetRoll({ at }: { at: Aim }) {
   const kindName = (k: string) => k.slice(2);
   const asksStack = useTable(s => s.system.targets.stacking === "ask"), [stack, setStack] = useState(true);
   // attack tags (melee, magic…, from System -> Damage): the targets' rules may be about them, or let them past
-  const tags = useTable(s => s.system.targets.tags), [tagged, setTagged] = useState<string[]>([]);
+  const tags = useTable(s => s.system.targets.tags), tagsNamed = (names?: string[]) => tags.filter(x => names?.some(y => same(x, y)));
+  const [tagged, setTagged] = useState<string[]>(() => tagsNamed(at.setup?.tags));
+  // how much of the targets' flat reduction it ignores (999: all)
+  const [pierce, setPierce] = useState(String(at.setup?.pierce ?? "")), reduces = useTable(s => s.system.targets.armorDoes === "flat" || s.system.targets.rules.some(r => r.kind === "reduce"));
   const [saved, setSaved] = useState<string[]>([]);
   // what an attack is compared to: the table's defenses, the action's or sheet attack's when it names one of them
   const defenses = useTable(s => s.system.targets.defense), defends = defenses.length > 0;
@@ -237,7 +240,7 @@ export function TargetRoll({ at }: { at: Aim }) {
   const targets = useTable(s => s.targets), tokens = useTable(s => s.tokens), drawings = useTable(s => s.drawings);
   const usable = useMemo(() => every.filter(r => r.target), [every]);
   // what it damages (or heals): one resource; one the system soaks first (Temp HP before HP) takes those before it along
-  const [hit, setHit] = useState<number | null>(() => usable[0]?.id ?? null), soak = from.soak;
+  const [hit, setHit] = useState<number | null>(() => (at.setup?.resource ? usable.find(r => same(r.name, at.setup!.resource!)) : undefined)?.id ?? usable[0]?.id ?? null), soak = from.soak;
   const picked = useMemo(() => takenFrom(usable, hit, soak), [usable, hit, soak]);
   // the areas icon: pick a shape and draw an area on the map; the tokens in it are the targets, and no others while it stands
   const area = useTable(s => s.aimArea), drawing = useTable(s => s.tool === "area"), [choosing, setChoosing] = useState(false);
@@ -409,7 +412,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     setNoTest(!hit.roll || setup.test === false);
     setThreat(c.threat);
     setTimes(c.times);
-    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setCritKind(critKindOf(setup.critType)); setAgainst(defenseNamed(setup.defense)); setMore([]); setFxOff([]); setCritTyped(null);
+    setWithAttack(""); setWithDamage(""); setKind(kindOf(setup.type)); setCritKind(critKindOf(setup.critType)); setAgainst(defenseNamed(setup.defense)); setMore([]); setFxOff([]); setCritTyped(null); setCritOwn(setup.critDamage ?? ""); setTagged(tagsNamed(setup.tags)); setPierce(String(setup.pierce ?? ""));
     setDice(hurt ? withEffects(hurt, roller).rollable.roll : "");
     setNoDamage(!hurt || setup.hurts === false);
     const puts = effectsOf(setup.effects);
@@ -428,11 +431,15 @@ export function TargetRoll({ at }: { at: Aim }) {
     .filter(x => !fxOff.includes(fxKey(x))).slice(0, Math.max(0, MAX_DAMAGE_PARTS - 1 - more.length)) : [];
   // the damage of a critical (the first part's): filled by the system's rule (System -> Criticals) until the user types one; empty: the damage times the multiplier
   const [critTyped, setCritTyped] = useState<string | null>(null);
+  // (or by the attack itself, when its sheet says what its critical rolls or adds)
+  const [critOwn, setCritOwn] = useState(at.setup?.critDamage ?? "");
   const critAuto = (() => {
     const first = base.trim() || more.map(p => p.dice.trim()).find(Boolean);
-    if (criticals.effect === "total" || noDamage || !first) return "";
-    try { return criticalDamage(`${solve(first)}${bonusOf(adds.find(x => x.label === withDamage))}`, criticals.effect, times).roll; }
-    catch { return ""; }
+    if (noDamage || !first) return "";
+    try {
+      const damage = `${solve(first)}${bonusOf(adds.find(x => x.label === withDamage))}`, own = critOwn && ownCritical(damage, critOwn, criticals.effect, times);
+      return own || (criticals.effect === "total" ? "" : criticalDamage(damage, criticals.effect, times).roll);
+    } catch { return ""; }
   })();
   const critDice = critTyped ?? critAuto;
   // advantage or disadvantage on the attack's or the save's test (when the system allows it): its main dice, rolled one more, keep the best or the worst
@@ -512,7 +519,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       if (costsTurn) localStorage.setItem(costKey, turnCost);
       await rollOnTargets({ way: alone ? "hurt" : way, dice, label: said, ...(attacks && (lucks.better || lucks.worse) ? { luck: lucks } : {}), ...(attacks && opposing ? { attack: attacks, vs } : attacks ? { attack: attacks, ...(defenses.length > 1 && rolls.way !== "under" ? { defense: against } : {}), ...(pool ? {} : { crit: { threat, times, ...(head && critDice.trim() ? { dice: solve(critDice.trim()) } : {}), ...(head && critKind ? { type: kindName(critKind) } : {}) } }) } : {}), ...(none ? { noDamage: true } : {}),
       ...(head?.kind.startsWith("t:") ? { type: kindName(head.kind) } : head?.kind.startsWith("e:") ? { element: kindName(head.kind) } : {}),
-      ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}),
+      ...((hurts && head && tagged.length) || pickedOptions.length ? { tags: [...(hurts && head ? tagged.filter(x => tags.includes(x)) : []), ...pickedOptions] } : {}), ...(hurts && head && Number(pierce) > 0 ? { pierce: Number(pierce) } : {}),
       ...(rest.length ? { more: rest.map(p => ({ dice: p.dice, ...(p.kind ? { kind: kindName(p.kind) } : {}), ...(p.once ? { once: p.once } : {}), ...(p.only ? { only: p.only } : {}) })), ...(asksStack ? { stack } : {}) } : {}), factors,
       saved: withTargets ? saved.filter(id => table.getState().targets.includes(id)) : [], targets: withTargets ? table.getState().targets.slice(0, MAX_TARGETS) : [], resources: picked,
       effects: [...put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...(e.crit ? { crit: true } : {}), ...saveFor })), ...critPuts.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, crit: true }))], ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
@@ -699,7 +706,7 @@ export function TargetRoll({ at }: { at: Aim }) {
                  value={base} maxLength={LIMITS.chatText} onChange={e => setDice(e.target.value)} />
           {came(base)}
         </div>
-        {way === "hurt" && critical && !noTest && !opposing && big && (
+        {way === "hurt" && critical && !noTest && !opposing && (big || !!critOwn) && (
           <div className="target-roll-row target-roll-line">
             <span className="target-roll-caption">{tr("chat.criticalDamage")}</span>
             {pickKind(critKind, setCritKind, "chat.critType", "chat.critType.same")}
@@ -734,6 +741,11 @@ export function TargetRoll({ at }: { at: Aim }) {
                      onChange={e => setTagged(all => (e.target.checked ? [...all, x] : all.filter(y => y !== x)))} /> {x}</label>
             ))}
           </div>
+        )}
+        {way === "hurt" && ((big && reduces) || !!at.setup?.pierce || !!pierce) && (
+          <label className="target-roll-row" title={tr("chat.pierceHint")}>{tr("chat.pierce")}
+            <input className="session-input-text target-roll-turns" inputMode="numeric" maxLength={3} placeholder="0" value={pierce} onChange={e => setPierce(e.target.value.replace(/\D/g, ""))} />
+          </label>
         )}
         {way === "hurt" && big && asksStack && more.length + fxDamage.length > 0 && (
           <label className="gp-check target-roll-check"><input type="checkbox" checked={stack} onChange={e => setStack(e.target.checked)} /> {tr("chat.damageStacks")}</label>

@@ -194,8 +194,9 @@ function EntryForm({ sheet, entry: e, save, drag, section, ids, grow, fields, mo
               <span className="je-attack">
                 <label className="je-part">{tr("sheets.capHit")} <Field className="je-roll" value={shown("roll")} placeholder="+5" title={tr("sheets.fieldHit")} commit={v => set("roll", v)} />{came("roll")}</label>
                 <label className="je-part">{tr("sheets.capDamage")} <Field className="je-roll" value={shown("damage")} placeholder="1d8+2" title={tr("sheets.fieldDamage")} commit={v => set("damage", v)} />{came("damage")}</label>
-                <label className="je-part">{tr("sheets.capCritical")} <Field className="je-num" value={now(e.threat)} placeholder="20" title={tr("sheets.fieldThreat")} commit={v => set("threat", v)} />
-                  ×<Field className="je-num" value={now(e.times)} placeholder="2" title={tr("sheets.fieldTimes")} commit={v => set("times", v)} /></label>
+                <label className="je-part">{tr("sheets.capCritical")} <Field className="je-num" value={shown("threat")} placeholder="20" title={tr("sheets.fieldThreat")} commit={v => set("threat", v)} />{came("threat")}
+                  ×<Field className="je-num" value={now(e.times)} placeholder="2" title={tr("sheets.fieldTimes")} commit={v => set("times", v)} />
+                  <Field className="je-roll" value={shown("critDamage")} placeholder="+1d10" title={tr("sheets.fieldCritDamage")} commit={v => set("critDamage", v)} />{came("critDamage")}</label>
               </span>
             )}
           </span>

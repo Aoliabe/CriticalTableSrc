@@ -53,22 +53,27 @@ function parentOf(sheet: EditedSheet, library: readonly LibraryAction[], entry: 
     && grantsAt(library, e, s.kind)!.steps.some(x => x.pick?.some(p => (p.does ?? "entry") === "entry" && offered(library, p).includes(item))))?.e;
 }
 
-/** The level to start from: the one it's at, else the sheet's, or 1 for another class. What's picked inside a class goes by the class's. */
+/** The level to start from: the one it's at, else the sheet's, or 1 for another class. What's picked inside a class goes by the class's, and
+ *  what has levels outside one (a race) by the sheet's. */
 export function levelOf(sheet: EditedSheet, library: readonly LibraryAction[], g: Grants, entry: EditedEntry): number {
   const own = levelIn(entry), parent = g.per ? undefined : parentOf(sheet, library, entry);
   if (parent) return Math.max(1, own, levelIn(parent));
-  if (own) return own;
+  if (own && g.per) return own;
   if (siblings(sheet, library, g, entry.id).length) return 1;
-  return Math.max(1, levelIn(named(sheet, g.per ?? library.find(x => x.grants?.per)?.grants?.per ?? "Level") ?? { label: "" }));
+  return Math.max(1, own, levelIn(named(sheet, g.per ?? library.find(x => x.grants?.per)?.grants?.per ?? "Level") ?? { label: "" }));
 }
 
-/** Entries with more to give after this one was confirmed: those just added, and those picked inside it that its level passed. */
+/** Entries with more to give after this one was confirmed: those just added, those picked inside it that its level passed, and, after a
+ *  class, those with levels outside any class (a race's) that the sheet's passed. */
 export function nextOf(sheet: EditedSheet, library: readonly LibraryAction[], id: string, added: readonly string[]): EditedEntry[] {
-  return all(sheet).filter(({ e, s }) => {
+  const every = all(sheet), at = every.find(x => x.e.id === id), isClass = !!at && !!grantsAt(library, at.e, at.s.kind)?.per;
+  return every.filter(({ e, s }) => {
     const g = e.id === id ? undefined : grantsAt(library, e, s.kind);
     if (!g) return false;
     if (added.includes(e.id)) return true;
-    return leveled(g) && parentOf(sheet, library, e)?.id === id && levelOf(sheet, library, g, e) > levelIn(e);
+    if (!leveled(g) || g.per) return false;
+    const parent = parentOf(sheet, library, e);
+    return (parent ? parent.id === id : isClass) && levelOf(sheet, library, g, e) > levelIn(e);
   }).map(x => x.e);
 }
 

@@ -235,6 +235,21 @@ describe("rolls on targets", () => {
     expect([4, 5]).toContain(await hp(gm, t, ghost.id, res));                    // saved: half of 11 or 12
   });
 
+  it("a silver bullet wakes the weakness, and an attack ignores some of the reduction", async () => {
+    const { gm, t, res, orc } = await party();
+    const rules = [{ name: "", kind: "weak", types: ["silver"], value: 3 }, { name: "", kind: "reduce", types: [], value: 5 }];
+    expect(await gm.ack("settings:set", { system: { targets: { types: ["piercing"], tags: ["silver"], rules } } })).toEqual({ ok: true });
+    const hurt = async (more: object) => {
+      const was = await hp(gm, t, orc.id, res), said = gm.next("chat:message");
+      expect(await gm.ack("chat:target", { way: "hurt", dice: "+6", type: "piercing", targets: [orc.id], resources: [res], ...more })).toEqual({ ok: true });
+      return [was - await hp(gm, t, orc.id, res), (await said).result.targeted.pierce];
+    };
+    expect(await hurt({})).toEqual([1, undefined]);
+    expect(await hurt({ tags: ["silver"] })).toEqual([4, undefined]);
+    expect(await hurt({ pierce: 2 })).toEqual([3, 2]);
+    expect(await hurt({ tags: ["silver"], pierce: 999 })).toEqual([9, 999]);
+  });
+
   it("the type's damage and the element's are rolled apart, each with its own rules", async () => {
     const { gm, t, res, orc } = await party();
     const rules = [{ name: "Fire ward", kind: "resist", type: "fire", value: 50 }];

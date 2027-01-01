@@ -2,7 +2,7 @@
 // here right away, or copy into your own cloud and edit from there.
 import { useState, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
-import { EXAMPLES, SRD_CREDIT, readExample, type Example } from "../shared/examples";
+import { EXAMPLES, exampleCredit, readExample, type Example } from "../shared/examples";
 import type { JsonKind } from "../shared/library";
 import { ActionButton } from "../ui/ActionButton";
 import type { Notice } from "../ui/useAction";
@@ -17,7 +17,7 @@ export function ReadyMade<D>(p: Props<D>) {
       <h2>{t("workshop.ready")}</h2>
       <p className="profile-hint">{t("workshop.readyHint")}</p>
       <ul className="profile-list">{EXAMPLES[p.kind]?.map(e => <li key={`${e.file} ${e.name}`}><Row {...p} e={e} /></li>)}</ul>
-      <p className="profile-hint">{SRD_CREDIT}</p>
+      <p className="profile-hint">{exampleCredit(p.kind)}</p>
       <h2>{t("workshop.shared")}</h2>
     </section>
   );

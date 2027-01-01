@@ -19,7 +19,8 @@ let keys = 0;
 /** a new resource starts pinned while fewer than this are */
 const PINNED_START = 4;
 
-export function ResourceEditor() {
+/** `adding`: how many times a new one was asked for from elsewhere (a token's card); each adds a row to fill in. */
+export function ResourceEditor({ adding = 0 }: { adding?: number }) {
   const { resources, light, atTable, setResources } = useSystem();      // light: no rolls on targets, no sheets
   const [draft, setDraft] = useState<Draft[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -33,6 +34,13 @@ export function ResourceEditor() {
     if (added.current) list.current!.querySelector<HTMLInputElement>("li:last-child .res-name-input")?.focus();
     added.current = false;
   }, [draft.length]);
+
+  const add = () => {
+    added.current = true;
+    setFind(""); setDirty(true);
+    setDraft(now => now.length >= LIMITS.resources ? now : [...now, { key: ++keys, name: "", color: PALETTE[now.length % PALETTE.length]!, kind: "bar", sheet: !light, pinned: now.filter(d => d.pinned).length < PINNED_START }]);
+  };
+  useEffect(() => { if (adding) add(); }, [adding]);
 
   const edit = (next: Draft[]) => { setDirty(true); setDraft(next); };
   const change = (d: Draft, patch: Partial<Draft>) => edit(draft.map(x => (x === d ? { ...x, ...patch } : x)));
@@ -73,11 +81,7 @@ export function ResourceEditor() {
         ))}
       </ul>
       <div className="drawer-form">
-        <button type="button" className="grey-button" disabled={draft.length >= LIMITS.resources} onClick={() => {
-          added.current = true;
-          setFind("");
-          edit([...draft, { key: ++keys, name: "", color: PALETTE[draft.length % PALETTE.length]!, kind: "bar", sheet: !light, pinned: draft.filter(d => d.pinned).length < PINNED_START }]);
-        }}>{t("drawer.addResource")}</button>
+        <button type="button" className="grey-button" disabled={draft.length >= LIMITS.resources} onClick={add}>{t("drawer.addResource")}</button>
         <ActionButton className="gold-button" act={async () => {
           if (draft.some(d => !d.name.trim())) return { kind: "info", text: t("drawer.giveEveryResourceName") };
           const said = await setResources(draft.map(({ key: _, ...d }) => ({ ...d, name: d.name.trim() })));

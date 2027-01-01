@@ -46,6 +46,17 @@ export type ActionStep = {
   /** an attack's, only on those it crits: an effect put on them, and the type its damage has instead of its own (may name fields) */
   critEffect?: string;
   critType?: string;
+  /** its critical's own damage (`ownCritical`): "4d6+5" in place of the table's rule, "+1d10" added to it once; worked out from
+   *  `critFormula` ("+%{Mortal}") */
+  critDamage?: string;
+  critFormula?: string;
+  /** an attack's tags (System -> Damage), for its targets' rules ("silver, magic"; may name fields) */
+  tags?: string;
+  /** how much of its targets' flat reduction it ignores (999: all); worked out from `pierceFormula` ("%{Ignora}") */
+  pierce?: number;
+  pierceFormula?: string;
+  /** the resource it takes or gives back, when it isn't the table's first ("Ammo"); may name a field */
+  resource?: string;
   /** as cast: the effects its action's options put on along with it (`withOptions`), which end with it */
   with?: string[];
   /** effects it ends on the targets it lands on, by name or tag ("Envenenado, Doença"; may name fields) */
@@ -181,6 +192,20 @@ const LIMIT = { steps: 12, word: 40, label: 120, fields: 20, field: 120, formula
 const DICE = /^([+-]\d{1,3}|\d{0,3}d\d{1,4}(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*)$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" && isFinite(v) ? String(v) : "");
 const isFormula = (v: string) => formulaLike(v);
+const CRIT = /^(\+\s*-?)?\s*(\d{1,4}|\d{0,3}d\d{1,4})(\s*[+-]\s*(\d{1,4}|\d{0,3}d\d{1,4}))*$/i;
+/** A critical's own damage as it's rolled: "4d6+5", or "+1d10" (added to the table's). */
+export const isCritDice = (v: string) => CRIT.test(v);
+/** How much flat reduction an attack ignores, as written: a whole number, 999 at most; undefined: none. */
+export const pierceOf = (v: unknown) => { const n = Math.min(999, Math.round(Number(v))); return n > 0 ? n : undefined; };
+/** What a critical's own damage comes to, still with the "+" that says it's added: the formula's, or that of the field it starts
+ *  with ("%{On a critical}" → "+1d8"). */
+export function critText(formula: string, s: ReturnType<typeof calc>, fields: Action["fields"] = {}): string {
+  const first = /^\s*=?\s*(?:%\{([^}]+)\}|%([\p{L}\p{N}_]+))/u.exec(formula), named = first && (first[1] ?? first[2])!;
+  const from = named ? Object.entries(fields).find(([k]) => same(k, named))?.[1] : formula;
+  const text = `${/^\s*=?\s*\+/.test(String(from ?? "")) ? "+" : ""}${sumText(s)}`;
+  if (!isCritDice(text)) throw new FormulaError("dice");
+  return text;
+}
 /** The first form's fixed header (step 1), read into fields by the names an older system block becomes (actionRules.ts). */
 const OLD_FIELDS: Record<string, string> = { circle: "Circle", tags: "Tags", activation: "Activation", range: "Range", target: "Target", area: "Area", duration: "Duration" };
 
@@ -314,6 +339,12 @@ export function cleanAction(raw: unknown): Action | undefined {
     const critEffect = str(s.critEffect, LIMIT.label), critType = str(s.critType, LIMIT.label);
     if (critEffect && s.do === "atk") step.critEffect = critEffect;
     if (critType && s.do === "atk") step.critType = critType;
+    const critDamage = str(s.critFormula ?? s.critDamage, LIMIT.formula).replace(TIGHT, tight);
+    if (critDamage && s.do === "atk") { if (isFormula(critDamage) || /[*(×]/.test(critDamage)) step.critFormula = critDamage; else if (isCritDice(critDamage)) step.critDamage = critDamage; }
+    const tags = cleanWords(s.tags, LIMIT.label).join(", "), resource = str(s.resource, LIMIT.word), pierce = str(s.pierceFormula ?? s.pierce, LIMIT.formula);
+    if (tags && s.do === "atk") step.tags = tags;
+    if (pierce && s.do === "atk") { if (isFormula(pierce)) step.pierceFormula = pierce; else if (pierceOf(pierce)) step.pierce = pierceOf(pierce); }
+    if (resource && (s.do === "atk" || s.do === "heal")) step.resource = resource;
     const remove = str(s.remove, LIMIT.label);
     if (remove && (s.do === "atk" || s.do === "heal" || s.do === "effect")) step.remove = remove;
     if (s.save === false && s.do !== "say" && s.do !== "save") step.save = false;
@@ -691,7 +722,7 @@ export function stepDice(s: ActionStep): string {
 
 /** A step as the chat's roll pop-up takes it (none for words, which are said, not rolled); an attack's critical and damage type
  *  from its action. `hit` may be a bonus alone ("+12"): the table rolls its main dice with it. */
-export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; extraType?: string; vs?: string[]; tests?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
+export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string; label: string; hit?: string; extra?: string; extraType?: string; vs?: string[]; tests?: string[]; threat?: number; times?: number; setup?: { test?: false; hurts?: false; type?: string; critType?: string; critDamage?: string; tags?: string[]; pierce?: number; resource?: string; defense?: string; effects?: { name: string; crit?: true }[]; remove?: string[] }; save?: false; with?: string[]; given?: Record<string, number>; texts?: Record<string, string> } | null {
   if (s.do === "say") return null;
   const dice = stepDice(s), hit = stepHit(s), atk = s.do === "atk", said = (x?: string) => (x && !x.includes("%") ? x : ""), onHit = said(s.effect), onCrit = atk ? said(s.critEffect) : "", critType = atk ? said(s.critType) : "";
   const ends = s.do !== "save" && s.remove && !s.remove.includes("%") ? cleanWords(s.remove, LIMITS.effectName) : [];
@@ -700,7 +731,8 @@ export function stepAim(s: ActionStep, a?: Action): { way: AimWay; dice: string;
   // an attack with nothing to roll to hit, only its action's save, asks no test; with no dice, an opposed test or a hit that only puts an effect on hurts nobody
   const untested = atk && !s.hit && !s.vs && !s.defense && s.save !== false && !!a?.resist?.save, harmless = atk && (!!s.vs || (!!s.hit && !!onHit)) && !dice && !s.extra;
   const effects = [...(puts ? [{ name: onHit }] : s.with && !along ? s.with.map(name => ({ name })) : []), ...(onCrit ? [{ name: onCrit, crit: true as const }] : [])];
-  const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(critType ? { critType } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
+  const setup = { ...(untested ? { test: false as const } : {}), ...(harmless ? { hurts: false as const } : {}), ...(atk && s.type ? { type: s.type } : {}), ...(critType ? { critType } : {}), ...(atk && s.critDamage ? { critDamage: s.critDamage } : {}), ...(atk && s.defense ? { defense: s.defense } : {}),
+    ...(atk && said(s.tags) ? { tags: cleanWords(s.tags, LIMITS.effectName) } : {}), ...(atk && s.pierce ? { pierce: s.pierce } : {}), ...(said(s.resource) ? { resource: s.resource } : {}),
     ...(effects.length ? { effects } : {}), ...(ends.length ? { remove: ends } : {}) };
   const given = told ? actionNumbers(a) : {}, texts = told ? actionTexts(a) : {};
   return { ...(s.with && along ? { with: s.with } : {}), ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(texts).length ? { texts } : {}), way: s.do === "atk" ? "hurt" : s.do, dice, label: s.label ?? "", ...(hit ? { hit } : {}), ...(hit && s.tests ? { tests: s.tests } : {}),
@@ -839,14 +871,17 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
     // in an extra damage, a field the entry left empty is 0 (an attack with no Dano Extra still adds its attribute); nothing but empty fields: no extra
     const filledExtra = empty(s.extraFormula) ? s.extraFormula!.replace(REF, (m, x?: string, y?: string) => (valueOf((x ?? y)!) === "" ? "0" : m)) : undefined;
     const { extraFormula: _f, ...plain } = s;
-    const t: ActionStep = filledExtra === undefined ? s : /^[\s0+-]*$/.test(filledExtra) ? plain : { ...s, extraFormula: filledExtra };
+    const t0: ActionStep = filledExtra === undefined ? s : /^[\s0+-]*$/.test(filledExtra) ? plain : { ...s, extraFormula: filledExtra };
+    // (a critical's own damage naming an empty field: it has none)
+    const { critFormula: _cf, ...common } = t0, t1: ActionStep = empty(t0.critFormula) ? common : t0;
+    const { pierceFormula: _pf, ...blunt } = t1, t: ActionStep = empty(t1.pierceFormula) ? blunt : t1;
     // opposed by, the effect on hit and what a critical does, with the fields' values; a field left empty: none
     const fill = (text?: string) => text?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
     // (what it ends: a list, its empty fields are only left out of it)
-    const remove = cleanWords(fill(t.remove) ?? "", LIMIT.label).join(", ");
-    const { vs: _v, effect: _e, critEffect: _c, critType: _t, extraType: _x, remove: _r, ...u } = t, has = (text?: string) => (empty(text) ? "" : fill(text));
-    const vs = has(t.vs), effect = has(t.effect), critEffect = has(t.critEffect), critType = has(t.critType), extraType = has(t.extraType);
-    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(critEffect ? { critEffect } : {}), ...(critType ? { critType } : {}), ...(extraType ? { extraType } : {}), ...(remove ? { remove } : {}) };
+    const remove = cleanWords(fill(t.remove) ?? "", LIMIT.label).join(", "), tags = cleanWords(fill(t.tags) ?? "", LIMIT.label).join(", ");
+    const { vs: _v, effect: _e, critEffect: _c, critType: _t, extraType: _x, remove: _r, tags: _g, resource: _s, ...u } = t, has = (text?: string) => (empty(text) ? "" : fill(text));
+    const vs = has(t.vs), effect = has(t.effect), critEffect = has(t.critEffect), critType = has(t.critType), extraType = has(t.extraType), resource = has(t.resource);
+    const w: ActionStep = { ...u, ...(vs ? { vs } : {}), ...(effect ? { effect } : {}), ...(critEffect ? { critEffect } : {}), ...(critType ? { critType } : {}), ...(extraType ? { extraType } : {}), ...(tags ? { tags } : {}), ...(resource ? { resource } : {}), ...(remove ? { remove } : {}) };
     return w.label?.includes("%") ? [{ ...w, label: w.label.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m) }] : [w];
   });
   // what it does when its bearer is hit, from its fields, when it says nothing itself (a power that's Durão or Armadura arcana)

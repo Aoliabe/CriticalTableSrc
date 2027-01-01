@@ -1,6 +1,6 @@
 // Rolls on targets: which "/r" opens the pop-up, what a hit does to a resource, and what players are told.
 import { describe, expect, it } from "vitest";
-import { turnDamage, type HurtRules, armorCut, amountOn, damageParts, hitAmount, hitParts, diceText, effectsOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
+import { turnDamage, type HurtRules, pierceLeft, armorCut, amountOn, damageParts, hitAmount, hitParts, diceText, effectsOn, cleanSystem, turnsOnSave, aimedRoll, afterHit, marksOf, spread, forPlayers, outcomeOf, ruled, ruledStack, rulesFor, signedDice, type TargetRule, type ChatMessage } from "@criticaltable/shared";
 
 describe("rolls on targets", () => {
   it("open for signed dice, not for checks", () => {
@@ -43,6 +43,36 @@ describe("rolls on targets", () => {
     expect(rulesFor([ward], [{ name: "fire ward" }], ["slashing", "fire"])).toHaveLength(1);
     expect(rulesFor([ward], [{ name: "fire ward" }], ["acid"])).toHaveLength(1);                 // any of its types
     expect(rulesFor([{ ...ward, types: [] }], [{ name: "fire ward" }], ["slashing"])).toHaveLength(1);    // none: all damage
+  });
+  it("a weakness adds a flat amount, once per attack, only to damage that gets through", () => {
+    const r = (kind: string, value = 0, types: string[] = [], more = {}) => ({ name: "", kind, types, value, ...more }) as TargetRule;
+    const silver = r("weak", 5, ["silver"]);
+    expect(ruled(10, 12, "hurt", [silver], "flat")).toBe(15);
+    expect(ruled(0, 12, "hurt", [silver], "flat")).toBe(0);
+    expect(ruled(10, 12, "hurt", [silver, r("immune")], "flat")).toBe(0);
+    expect(ruled(10, 12, "heal", [silver], "flat")).toBe(10);
+    expect(ruled(4, 12, "hurt", [silver, r("reduce", 7)], "flat")).toBe(2);                     // before the reductions
+    expect(rulesFor([silver], undefined, ["slashing"])).toEqual([]);
+    expect(rulesFor([silver], undefined, ["slashing", "Silver"])).toHaveLength(1);
+    expect(ruledStack([{ amount: 6, rules: [silver] }, { amount: 4, rules: [silver] }], "hurt", "flat")).toBe(15);
+    expect(ruledStack([{ amount: 0, rules: [silver] }, { amount: 4, rules: [silver] }], "hurt", "flat")).toBe(9);
+  });
+  it("an attack ignores some of the flat reductions, then of the flat armor", () => {
+    const rd = { name: "", kind: "reduce", types: [], value: 10 } as TargetRule, fire = { ...rd, types: ["fire"], value: 3 };
+    expect(ruled(8, 12, "hurt", [rd], "flat", 5)).toBe(3);
+    expect(ruled(8, 12, "hurt", [rd], "flat", 999)).toBe(8);
+    expect(ruledStack([{ amount: 8, rules: [rd] }, { amount: 6, rules: [rd, fire] }], "hurt", "flat", 11)).toBe(12);
+    expect(pierceLeft(5, [[rd]])).toBe(0);
+    expect(pierceLeft(12, [[rd], [rd]])).toBe(2);                                               // the same rule on two parts: once
+    expect(armorCut(8, "flat", "4", () => null, 3)).toBe(7);
+    expect(armorCut(8, "flat", "4", () => null, 9)).toBe(8);
+    expect(armorCut(8, "percent", "50", () => null, 9)).toBe(4);
+  });
+  it("only the biggest of each kind of rule, when the table says so", () => {
+    const r = (kind: string, value: number, types: string[] = []) => ({ name: "", kind, types, value }) as TargetRule;
+    const all = [r("weak", 5, ["fire"]), r("weak", 10, ["magic"]), r("reduce", 3), r("reduce", 8)];
+    expect(ruled(20, 20, "hurt", rulesFor(all, undefined, ["fire", "magic"]), "flat")).toBe(24);
+    expect(ruled(20, 20, "hurt", rulesFor(all, undefined, ["fire", "magic"], undefined, undefined, true), "flat")).toBe(22);
   });
   it("rules for every token, and reductions by one of the token's resources", () => {
     const soak: TargetRule = { name: "", kind: "reduce", types: ["fire"], value: 0, by: "Fire soak" };

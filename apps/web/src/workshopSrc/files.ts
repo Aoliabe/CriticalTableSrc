@@ -9,7 +9,8 @@ import { libText } from "../shared/libCache";
 import { isScript, myLibrary, nameOf, type LibItem } from "../shared/library";
 import { cleanSheet, parseSheetJson, type JsonSheet } from "../shared/sheet/json";
 import { t } from "../i18n/i18n";
-import { toRaw, type Draft } from "./draft";
+import { sheetWarnings } from "../shared/sheet/warnings";
+import { fromSheet, toRaw, type Draft } from "./draft";
 
 /** Where the sheet in the workshop came from: one of your library's files (saved over), or none yet. */
 export type Origin = { assetId: number | null; shared: boolean };
@@ -75,6 +76,12 @@ export async function readLibrarySheet(assetId: number): Promise<{ sheet: JsonSh
 /** A sheet's text read; throws what to tell people when it isn't one. */
 export function readSheet(text: string): JsonSheet {
   try { return parseSheetJson(text); } catch { throw new Error(t("workshop.notSheet")); }
+}
+
+/** A sheet's text to edit, with what wasn't read of it. */
+export function draftFrom(text: string): Draft {
+  const draft = fromSheet(readSheet(text)), unread = sheetWarnings(text);
+  return unread.length ? { ...draft, unread } : draft;
 }
 
 /**

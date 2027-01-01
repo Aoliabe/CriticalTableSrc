@@ -131,7 +131,7 @@ export type TableState = {
   side: Side | null;
   tab: TabName;
   masterTab: MasterTab;
-  /** a part of the System tab to show next */
+  /** what the System tab shows next: one of its parts, or "newResource" */
   systemAsked: string | null;
   sceneTab: SceneTab;
   /** the map of the scene being changed, in the Maps tab */

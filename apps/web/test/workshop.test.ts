@@ -50,10 +50,10 @@ describe("sheet workshop draft", () => {
 
   it("writes what an attack's critical does, and reads it back; one with no test has none", () => {
     const d = draft(), a = d.sections[2]!.entries[0]!;
-    Object.assign(a, { dtype: "Slashing", critType: "Necrotic", effects: [newEffect({ name: "Prone" }), newEffect({ name: "Bleeding", turns: "1d4", crit: true })] });
+    Object.assign(a, { dtype: "Slashing", critType: "Necrotic", critDamage: "+1d6", tags: "silver, magic", pierce: "5", effects: [newEffect({ name: "Prone" }), newEffect({ name: "Bleeding", turns: "1d4", crit: true })] });
     const sheet = parseSheetJson(JSON.stringify(toRaw(d)));
     expect(sheet.sections[2]!.entries[0]).toMatchObject({ type: "Slashing", critType: "Necrotic", effects: [{ name: "Prone" }, { name: "Bleeding", turns: "1d4", crit: true }] });
-    expect(jsonRollables(sheet).find(r => r.label === "Sword")).toMatchObject({ setup: { critType: "Necrotic", effects: [{ name: "Prone" }, { name: "Bleeding", crit: true }] } });
+    expect(jsonRollables(sheet).find(r => r.label === "Sword")).toMatchObject({ setup: { critType: "Necrotic", critDamage: "+1d6", tags: ["silver", "magic"], pierce: 5, effects: [{ name: "Prone" }, { name: "Bleeding", crit: true }] } });
     expect(toRaw(fromSheet(sheet))).toEqual(toRaw(d));
     a.tests = false;
     const untested = parseSheetJson(JSON.stringify(toRaw(d))).sections[2]!.entries[0]!;

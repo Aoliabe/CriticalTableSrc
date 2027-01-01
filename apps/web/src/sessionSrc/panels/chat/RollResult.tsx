@@ -176,6 +176,7 @@ function Hits({ t, id, author }: { t: Targeted; id: number; author?: string }) {
       {t.more?.map((m, i) => <Fragment key={i}><p className="chat-hits-attack">{m.kind || tr("chat.damage")}: {m.expression} = <strong>{Math.max(0, m.total)}</strong>{m.only && ` (${[...new Set(t.hits.filter(h => m.only!.includes(h.token)).map(h => h.name))].join(", ")})`}</p><DiceRow r={m} /></Fragment>)}
       {!t.second && !t.more?.length && (t.type || t.element || t.tags?.length) && <p className="chat-hits-attack">{[t.type, t.element, ...(t.tags ?? [])].filter(Boolean).join(" · ")}</p>}
       {(t.second || !!t.more?.length) && !!t.tags?.length && <p className="chat-hits-attack">{t.tags.join(" · ")}</p>}
+      {!!t.pierce && <p className="chat-hits-attack">{t.pierce >= 999 ? tr("chat.piercesAll") : tr("chat.pierces", { n: t.pierce })}</p>}
       {t.entered && <p className="chat-hits-attack">{tr("chat.enteredArea")}</p>}
       {t.hits.length > 0 && <ul>
         {t.hits.map((h, i) => (

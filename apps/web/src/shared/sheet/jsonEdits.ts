@@ -30,7 +30,7 @@ import { grownValues } from "./grown";
 
 export const NOTES_PIECE = 4000;
 export const NOTES_PIECES = 10;
-export const FIELDS = ["value", "label", "roll", "damage", "text", "max", "threat", "times", "use", "source"] as const;
+export const FIELDS = ["value", "label", "roll", "damage", "text", "max", "threat", "times", "critDamage", "use", "source"] as const;
 export type EntryField = (typeof FIELDS)[number];
 
 /** Each entry's key, in the sheet's order (sections, then entries). */

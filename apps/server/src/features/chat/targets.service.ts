@@ -3,7 +3,7 @@
 // the table says so (System -> Rolls). Those who run the table apply a waiting one, or undo one, from its chat message.
 import crypto from "crypto";
 import {
-  FACTORS, LIMITS, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, hitParts, diceOf, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
+  FACTORS, LIMITS, pierceLeft, REACT_DOES, reacted, guardOf, type HitReact, cleanCost, pinnedPicks, threats, hitParts, diceOf, marksOf, spread, kindOf, armorCut, MAX_TARGETS, afterHit, outcomeOf, ruled, ruledStack, rulesFor, canAddEffects, canEditToken, clampNumber, personKey, turnsOf, runsTable, seesHidden, unseen,
   cleanVars, formulasOf, refsOf, type TableEffect, type ChatMessage, type Effect, type Roll, type RolledDice, type RollPart, type Rolls, type TargetRules, type Hit, type Resource, type RollEffect, type Targeted, type Token, type TokenPatch, type TurnUse,
   aimsOf, awaits, working, type AreaAim, isUntil, putWith, takeOff, takeSpent, missOf, MAX_DAMAGE_PARTS, MAX_COSTS, costsWithin, isArea, sheetChange, type SheetChange,
   bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, effectsLeft, effectsOn, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
@@ -345,21 +345,23 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         const token = scene.tokens.get(id), mine = t.hits.filter(h => h.token === id && lands(t, h));
         if (!token || !mine.length) continue;
         const own = ownOf(token), h = mine[0]!, look = (n: string) => { const r = named(n, own); const v = r && token.res[r.id]; return v ? v.v ?? v.m : null; };
-        const worded = rulesWithWords(rules.rules, token.effects), kindsOf = (kinds: string[]) => rulesFor(worded, token.effects, kinds, look, groupOf);
+        const worded = rulesWithWords(rules.rules, token.effects), kindsOf = (kinds: string[]) => rulesFor(worded, token.effects, kinds, look, groupOf, rules.highest);
         const part = (amount: number, max: number | undefined, kinds: string[], k: number) =>
-          ruled(Math.floor(amount * k), max === undefined ? undefined : Math.floor(max * k), t.way, kindsOf(kinds), rules.order);
+          ruled(Math.floor(amount * k), max === undefined ? undefined : Math.floor(max * k), t.way, kindsOf(kinds), rules.order, t.pierce);
         const scaled = (amount: number, max: number | undefined, kinds: string[], k: number) =>
           ({ amount: Math.floor(amount * k), ...(max === undefined ? {} : { max: Math.floor(max * k) }), rules: kindsOf(kinds) });
         // damage in parts (types and elements rolled apart): attacks of their own (each its own reductions, armor and marks),
         // or one whose flat reductions count once
         const parts = hitParts(t, h, rules.save, look);
         const pieces = parts.length === 1 || t.apart ? parts.map(p => part(p.amount, p.max, p.kinds, p.by))
-          : [ruledStack(parts.map(p => scaled(p.amount, p.max, p.kinds, p.by)), t.way, rules.order)];
+          : [ruledStack(parts.map(p => scaled(p.amount, p.max, p.kinds, p.by)), t.way, rules.order, t.pierce)];
+        // what it ignores and no rule used up goes past flat armor: each piece's own, or the whole attack's
+        const past = pieces.map((_, i) => (t.pierce ? pierceLeft(t.pierce, (pieces.length === 1 ? parts : [parts[i]!]).map(p => kindsOf(p.kinds))) : 0));
         let share = pieces.reduce((n, p) => n + p, 0);
         if (t.way === "hurt") {
           const marked = (n: number, drop = 0) => (rules.marks.steps.length ? marksOf(n, rules.marks, look, drop) : n);
           const does = rules.armorDoes, plain = pieces.reduce((n, p) => n + marked(p), 0);
-          const lower = pieces.reduce((n, p) => n + (does === "off" ? marked(p) : does === "step" ? marked(p, 1) : marked(armorCut(p, does, rules.armorBy, look))), 0);
+          const lower = pieces.reduce((n, p, i) => n + (does === "off" ? marked(p) : does === "step" ? marked(p, 1) : marked(armorCut(p, does, rules.armorBy, look, past[i]))), 0);
           share = plain;
           if (lower < plain && !rules.armor) share = lower;                          // nothing to spend: always on
           else if (lower < plain && armor && own.includes(armor)) {
@@ -684,6 +686,8 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // attack tags (melee, magic…): each one the master named, once; and the picks of the lists pinned to the pop-up (System -> Actions);
       // an opposed roll keeps them with no damage too: a size may count for those rolls alone
       const tags = noDamage && !vs.length ? [] : [...rules.tags, ...pinnedPicks(system.actions).filter(x => !rules.tags.some(y => y.toLowerCase() === x.toLowerCase()))].filter(x => (Array.isArray(raw.tags) ? raw.tags : []).some((v: unknown) => textOf(v).trim().toLowerCase() === x.toLowerCase()));
+      // how much of its targets' flat reduction its damage ignores (999: all of it)
+      const pierce = way === "hurt" && !noDamage ? Math.round(clampNumber(raw.pierce, 0, 999, 0)) : 0;
       // better or worse (System -> Rolls): what of the roller's makes it so, and each target's own effects; the same dice for all of them
       const luck = luckAsked(raw.luck), mayLuck = !!attackText && lucky(system.rolls, attackText, 1) !== null;
       const netOf = (t?: Token) => (mayLuck ? netLuck(system.rolls, luck, t && !vs.length ? luckAt(working(t.effects, t.id, scene.drawings), system.effects, tags, roller?.id) : undefined) : 0), net = netOf(tokens[0]);
@@ -749,7 +753,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         ...(critRoll ? { critical: { expression: critRoll.expression, total: Math.max(0, critRoll.total), ...diceOf(critRoll), ...(maxes ? { max: Math.max(0, maxOf(critRoll)) } : {}) } } : {}),
         ...(type ? { type } : {}), ...(element ? { element } : {}), ...(maxes && !noDamage ? { max: Math.max(0, maxOf(result)) } : {}),
         ...(second ? { second: { expression: second.expression, total: second.total, ...diceOf(second), ...(rules.rules.some(r => r.kind === "max") ? { max: Math.max(0, maxOf(second)) } : {}) } } : {}),
-        ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}), ...(tags.length ? { tags } : {}),
+        ...(more.length ? { more } : {}), ...(noDamage ? { noDamage: true } : {}), ...(tags.length ? { tags } : {}), ...(pierce ? { pierce } : {}),
         ...((second || more.length) && (rules.stacking === "apart" || (rules.stacking === "ask" && raw.stack === false)) ? { apart: true } : {}) };
       const waits = !runsTable(seat.role) && system.targets.players === "approve" && tokens.some(t => !canEditToken(seat.role, key, t));
       // a saving throw the targets roll (System -> Rolls): it waits for those it reaches, then goes on by itself (unless the master approves it)

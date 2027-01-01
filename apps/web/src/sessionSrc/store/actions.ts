@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { missingRolls, sizeEffect, working, type Area, type Exit, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type OutsideRoll, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { missingRolls, sizeEffect, working, type Area, type Exit, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type OutsideRoll, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type Texts, type Vars, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -89,7 +89,7 @@ export const removeFighter = (id: string) => ask("fight:remove", { id });
 export const nextTurn = (turn: string | null) => ask("fight:next", { turn });
 export const backTurn = (turn: string | null) => ask("fight:back", { turn });
 export const endFight = () => ask("fight:end", {});
-export const addEffect = (id: string, name: string, turns: number | string | null, hold?: string) => ask("effect:add", { id, name, turns, ...(hold ? { hold } : {}) });
+export const addEffect = (id: string, name: string, turns: number | string | null, hold?: string, told?: { vars: Vars; texts: Texts }) => ask("effect:add", { id, name, turns, ...(hold ? { hold } : {}), ...told });
 export const removeEffect = (id: string, effect: string) => ask("effect:remove", { id, effect });
 /** +1 or -1 to an effect's count, or to an action's uses left. */
 export const countEffect = (id: string, effect: string, by: 1 | -1) => ask("effect:count", { id, effect, by });

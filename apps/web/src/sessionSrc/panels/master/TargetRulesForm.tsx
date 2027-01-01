@@ -33,6 +33,7 @@ export function DamageForm() {
       <label>{t("gm.reductionOrder")} <select className="select-dropdown" aria-label={t("gm.reductionOrder")} value={tg.order} onChange={e => set({ order: e.target.value as RuleOrder })}>
         <option value="flat">{t("gm.flatFirst")}</option><option value="percent">{t("gm.percentFirst")}</option>
       </select></label>
+      <label className="gp-check" title={t("gm.highestHint")}><input type="checkbox" checked={!!tg.highest} onChange={e => set({ highest: e.target.checked || undefined })} /> {t("gm.highest")}</label>
     </div>
   );
 }

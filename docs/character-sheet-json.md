@@ -13,6 +13,12 @@ New to it? [Building a game, step by step](guide-building-a-game.md) makes a D&D
    (It is kept in your Google Drive/OneDrive like your other files.)
 3. Open the token's sheet. Click a gold button to roll.
 
+### When something isn't read
+
+A field the app doesn't know, or can't understand, is left out and the rest of the sheet opens as usual. Whoever opens the
+sheet sees **what wasn't read** at the top of the sheet: where it is, and the name it looks like (*treat: did you mean threat?*).
+The sheet workshop says the same when a file is opened. A field starting with `_` (`"_note"`) is yours: nothing is said of it.
+
 ### An empty sheet for new characters
 
 A master can give the table a **model sheet** (Game master panel → System → Sheets → Model sheet): a fillable PDF, or a
@@ -61,16 +67,19 @@ Each entry:
 | `roll` | Something to roll: `"+5"` (the table's main dice plus 5, as set in the System tab), `"1d20+5"`, `"2d6+1"`. |
 | `kind` | `"initiative"` (rolls into the turn order; a label starting with *Initiative*/*Iniciativa*/*Init* counts too) or `"attack"` (rolls to hit, then `damage`). |
 | `damage` | An attack's damage: `"1d8+3"`. Gets its own button. |
-| `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). |
+| `threat`, `times` | An attack's critical: from this number on (default 20), and its multiplier (default 2). `threat` may be a formula: `"=19-%{Aim}"`. |
 | `test`, `hurts` | `"test": false`: the attack doesn't roll to hit (*no test*); `"hurts": false`: it rolls no damage (*no damage*). Left out, it does both. |
 | `type` | An attack's damage type or element, by its name in System → Targets: `"Fire"`. |
 | `critType` | The type or element its damage has on a critical, instead of `type`: `"Necrotic"`. Only on the targets it crits; added damage (an enchantment's fire) keeps its own. Left out, the system's (System → Rolls → Criticals), if it has one. |
+| `critDamage` | An attack's own critical damage, when the system's rule isn't enough. `"4d6+5"` is rolled **in place of** what the rule gives; with a `+` in front, `"+1d10"` is **added** to it once, not multiplied. May be a formula: `"=2*(1d10+%Strength)+1d10"`, `"+%{Deadly}"`. Extra damage of another type isn't part of it. |
+| `tags` | What an attack is, by the table's attack tags (System → Damage): `["silver", "ranged"]`, or `"silver, ranged"`. They come ticked in the pop-up, and wake the targets' weaknesses and resistances to them. |
+| `pierce` | How much of its targets' flat damage reduction (and flat armor) an attack ignores: `5`; `999`: all of it. May be a formula: `"=2+%{Aim}"`. |
 | `effects` | The effects an attack puts on its targets, by their names in System → Effects: `[{ "name": "Burning", "turns": "1d4" }]`. `turns` is a number or dice; left out, the effect's own duration. `"crit": true`: only on the targets it crits (`{ "name": "Bleeding", "turns": "1d4", "crit": true }`), in place of those the system puts on every critical. Up to 5. |
 | `turn` | What an attack costs the turn: `"action"`, `"action2"`, `"action3"`, `"bonus"`, `"reaction"` or `"free"`. |
 | `text` | What is written about it (a power's description, a spell's details), up to 4000 characters; it opens under the entry when the label is clicked. Line breaks are kept. |
 | `source` | Where it comes from, up to 80 characters: `"Player's Handbook, p. 212"`. Shown small under its `text`; the sheet's search box finds it too. |
 | `use` | A chat command for a power, spell or item: `"/r heal 2d8+%Sabedoria"`, `"/r atk 1d10+%Magia Raio"`, `"/r save Fortitude"`. Its chat button (💬) says the entry in the chat, then opens the roll pop-up with it filled in, the character's token rolling; targets, resource and costs are picked there. |
-| `action` | What using it does, step by step, in place of `use`: `{ "kind": "Magia", "fields": { "Círculo": 1, "Alcance": "Curto" }, "resist": { "save": "Vontade", "onSuccess": "half" }, "steps": [{ "do": "heal", "dice": "2d8+%Sabedoria", "label": "Cura" }] }`. Each step's `do` is `atk` (with `dice` for damage, `hit` for the roll to hit, `defense` for which of the table's defenses it's compared to, `vs` for an opposed test the targets roll instead (`"Luta, Atletismo"`) `effect` for an effect put on those it hits, `critEffect` for one put only on those it crits, `critType` for the damage's type on a critical, and `extra` with `extraType` for more damage of another type), `heal`, `save`, `effect` or `say` (its `label` said in the chat); an `atk`, `heal` or `effect` step's `remove` (`"Poisoned, Disease"`) ends those effects on its targets, by name or tag, and its `"save": false` leaves the action's `resist` out of that step; `dice` may use formulas, and the action's own fields (`%Círculo`). `fields` fills in the fields of its `kind` in the system file's `actions`; the kind's costs are worked out from them and the sheet into the entry's `cost`. Its chat button opens the cast panel over the chat when there's more to it than one roll (several steps, a resistance, fields): its fields and DC worked out on the sheet, its cost against the kind's limit (marked when over), and its steps in order. The words before the first roll are said and that roll's pop-up opens with the cost; when a pop-up closes, the next step is offered (any step may be clicked again). With one roll only, the pop-up opens straight away. `options` (up to 12) are enhancements picked in the panel before **Cast**: `{ "name": "Aumentar dano", "cost": "1", "dice": "+1d6", "step": "atk", "max": 5 }`. Each adds `cost` to the cost, `dice` to the rolls (`step`: only `atk` or only `heal` steps), `dc` to the DC, and `fields` set fields (`{ "Alcance": "Longo" }`), or add to a number field with a sign (`{ "Bônus": "+1" }`, per time taken); `max` (up to 9, or a formula like `"floor(%Nível/4)"`) lets it be taken more than once, each time adding again. `effects` (`"Clarão"`, names with commas) puts effects on along with the action's own; they end with it. `resisted` (`"Desespero (+2, resistiu)"`) is the effect left on who makes the save when the option is taken, in place of the action's. Cost, dice and DC may use formulas. `resisted` names the effect left on who makes the save, instead of the action's (`"resisted": "Abalado"`), and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`) is paid at the cast and at each of the caster's turns while the effect lasts. `hold` names how its caster keeps it going, one of the system file's `holds` (`"hold": "Concentration"`): its effects end when the caster stops. `whenHit` makes it a reaction to being hit (Durão and the like): `{ "does": "half" }` halves the damage, `{ "does": "cut", "by": "2+%Constituição" }` takes that much off, `{ "does": "save", "by": "+2" }` adds to the save, `{ "does": "defense", "by": "%Inteligência" }` raises the defense against the attack (Armadura arcana). Half, cut and defense show as buttons under the bearer's name on the roll's chat card (one per roll; half and cut are paid when the damage goes on and given back if it's undone). Defense is paid when used, compares the attack again (a hit may become a miss, a critical a hit; a natural 20 that always hits still does), and lasts as the system's `targets.guardLasts` says; *adds to the save* is a box in the save pop-up. Its options that raise the field `by` names (`{ "Redução": "+10" }`) are offered next to the button, each with how many times to take it (up to its `max`): each time adds its `cost` to the cost and what it adds to the amount (Força dos Penhascos: 1 PM more, 10 less damage). A kind may fill `whenHit` from its fields with the roles `react` and `reactBy`. |
+| `action` | What using it does, step by step, in place of `use`: `{ "kind": "Magia", "fields": { "Círculo": 1, "Alcance": "Curto" }, "resist": { "save": "Vontade", "onSuccess": "half" }, "steps": [{ "do": "heal", "dice": "2d8+%Sabedoria", "label": "Cura" }] }`. Each step's `do` is `atk` (with `dice` for damage, `hit` for the roll to hit, `defense` for which of the table's defenses it's compared to, `vs` for an opposed test the targets roll instead (`"Luta, Atletismo"`) `effect` for an effect put on those it hits, `critEffect` for one put only on those it crits, `critType` for the damage's type on a critical, `critDamage`, `tags` and `pierce` as on an attack's entry, and `extra` with `extraType` for more damage of another type), `heal`, `save`, `effect` or `say` (its `label` said in the chat); an `atk` or `heal` step's `resource` (`"Ammo"`) is the one it takes or fills, left out: the table's first; an `atk`, `heal` or `effect` step's `remove` (`"Poisoned, Disease"`) ends those effects on its targets, by name or tag, and its `"save": false` leaves the action's `resist` out of that step; `dice` may use formulas, and the action's own fields (`%Círculo`). `fields` fills in the fields of its `kind` in the system file's `actions`; the kind's costs are worked out from them and the sheet into the entry's `cost`. Its chat button opens the cast panel over the chat when there's more to it than one roll (several steps, a resistance, fields): its fields and DC worked out on the sheet, its cost against the kind's limit (marked when over), and its steps in order. The words before the first roll are said and that roll's pop-up opens with the cost; when a pop-up closes, the next step is offered (any step may be clicked again). With one roll only, the pop-up opens straight away. `options` (up to 12) are enhancements picked in the panel before **Cast**: `{ "name": "Aumentar dano", "cost": "1", "dice": "+1d6", "step": "atk", "max": 5 }`. Each adds `cost` to the cost, `dice` to the rolls (`step`: only `atk` or only `heal` steps), `dc` to the DC, and `fields` set fields (`{ "Alcance": "Longo" }`), or add to a number field with a sign (`{ "Bônus": "+1" }`, per time taken); `max` (up to 9, or a formula like `"floor(%Nível/4)"`) lets it be taken more than once, each time adding again. `effects` (`"Clarão"`, names with commas) puts effects on along with the action's own; they end with it. `resisted` (`"Desespero (+2, resistiu)"`) is the effect left on who makes the save when the option is taken, in place of the action's. Cost, dice and DC may use formulas. `resisted` names the effect left on who makes the save, instead of the action's (`"resisted": "Abalado"`), and `upkeep` (`[{ "resource": "PM", "formula": "1" }]`) is paid at the cast and at each of the caster's turns while the effect lasts. `hold` names how its caster keeps it going, one of the system file's `holds` (`"hold": "Concentration"`): its effects end when the caster stops. `whenHit` makes it a reaction to being hit (Durão and the like): `{ "does": "half" }` halves the damage, `{ "does": "cut", "by": "2+%Constituição" }` takes that much off, `{ "does": "save", "by": "+2" }` adds to the save, `{ "does": "defense", "by": "%Inteligência" }` raises the defense against the attack (Armadura arcana). Half, cut and defense show as buttons under the bearer's name on the roll's chat card (one per roll; half and cut are paid when the damage goes on and given back if it's undone). Defense is paid when used, compares the attack again (a hit may become a miss, a critical a hit; a natural 20 that always hits still does), and lasts as the system's `targets.guardLasts` says; *adds to the save* is a box in the save pop-up. Its options that raise the field `by` names (`{ "Redução": "+10" }`) are offered next to the button, each with how many times to take it (up to its `max`): each time adds its `cost` to the cost and what it adds to the amount (Força dos Penhascos: 1 PM more, 10 less damage). A kind may fill `whenHit` from its fields with the roles `react` and `reactBy`. |
 | `passive` | What it changes just by being on the sheet (below). |
 | `cost` | What using it costs whoever rolls: `[{ "resource": "PM", "value": 10 }]`. The roll pop-up opens with it filled in (from the attack button or the `use` button), and it is paid when the roll is made. `resource` is the name of one of the table's resources; `"each": true` makes it a cost paid on each of the roller's turns while the effects last. Up to 4. |
 | `check`, `on` | `"check": true` makes the entry a box that can be turned on and off: an armor taken off, a spell like *Mage armor* not cast. Off, it counts as 0 in every formula and part; `on: true` starts it on (left out, it starts off). |
@@ -154,18 +163,41 @@ token's `"kind": "attack"` entries; picking one fills the pop-up as the sheet's 
 | In the pop-up | From the entry |
 |---|---|
 | Attack test | `roll` (`"+5"` adds to the table's dice; `"1d20+%Luta"` as written). Shown when System → Targets has a defense. No `roll`: *no test*. |
-| Critical | `threat` and `times`; `critType` for the damage's type on one |
+| Critical | `threat` and `times`; `critType` for the damage's type on one, `critDamage` for what it rolls |
 | Damage | `damage`; with none, *no damage* is ticked |
 | No test / no damage | `"test": false` / `"hurts": false` |
 | Damage type or element | `type` (if the table has it) |
 | Against | `defense`: which of the table's defenses (`"Toque"`); none: the first |
+| Tags | `tags` (the ones the table has) |
+| Ignores reduction | `pierce` (shown when the table has reductions or flat armor) |
 | Effects | `effects` (only effects the table has, for whoever may add effects) |
 | Turn cost | `turn` (if the table's turns have it) |
 | Costs | `cost` (only resources the table has) |
 | Label in the chat | `Token: label` |
 
 Picked at the table, not in the file: extra damage parts, the attribute the damage adds (System → "damage adds from"),
-the resource it hits, and targets and areas.
+and targets and areas. The resource it hits too, unless a step of its `action` names one.
+
+**An attack in steps:** when it does more than one thing, give it an `action` instead of `roll` and `damage`. This one hits
+with a silver bullet that ignores 5 of reduction, then asks for a save against a blast:
+
+```json
+{ "label": "Silver burst", "cost": [{ "resource": "Ammo", "value": 3 }],
+  "action": { "resist": { "save": "Reflex", "dc": "15", "onSuccess": "half" },
+    "steps": [
+      { "do": "atk", "hit": "+7", "dice": "2d6+3", "tags": "silver", "pierce": "5", "effect": "Bleeding", "save": false },
+      { "do": "atk", "dice": "2d6", "label": "Blast" }
+    ] } }
+```
+
+**Ammunition:** make *Ammo* a resource of the table (Game master panel → Tokens) that rolls can target, and each shot costs 1 of it. Reloading pays
+a magazine and fills it, never over its maximum (`"+6"`: six, with no dice; *Ammo*'s maximum is the magazine's size):
+
+```json
+{ "label": "Pistol", "kind": "attack", "roll": "+7", "damage": "2d6", "cost": [{ "resource": "Ammo", "value": 1 }] },
+{ "label": "Reload", "cost": [{ "resource": "Magazines", "value": 1 }],
+  "action": { "steps": [{ "do": "heal", "dice": "+6", "resource": "Ammo" }] } }
+```
 
 **Changing it at the table:** with the sheet's ✎ on, whoever plays the character can change any entry, tick boxes, fill in
 table cells, add entries to a section (an attack in a section that has attacks), remove them, and write in the notes. Labels,

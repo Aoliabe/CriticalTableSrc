@@ -10,12 +10,14 @@ import { libText, ownSheetUrl } from "../../shared/libCache";
 import { toast } from "../../shared/notice";
 import { SHEET_FORMAT, isOff, liveSheet, parseSheetJson, type JsonSheet } from "../../shared/sheet/json";
 import { notesChange, turnChange, withEdits, type EditedEntry, type EditedSheet } from "../../shared/sheet/jsonEdits";
+import { sheetWarnings, type SheetWarning } from "../../shared/sheet/warnings";
 import { Modal } from "../../ui/Modal";
 import { SheetForm, changesNote, partsText, useEntryDrag, wrongText, type Change } from "../../ui/sheets/JsonSheetForm";
 import { SheetList, SheetTable, fieldTag, opens, type TableRow } from "../../ui/sheets/SheetTable";
 import { Sections, sectionDrawn, sheetDrawn } from "../../ui/sheets/Looked";
 import { useSheetTabs, type SheetTabs } from "../../ui/sheets/SheetTabs";
 import { useCreation } from "../../ui/sheets/Creation";
+import { SheetWarnings } from "../../ui/sheets/SheetWarnings";
 import { SheetNotes } from "../../ui/sheets/SheetNotes";
 import { keepShadow, shadowOf } from "../../shared/sheet/shadow";
 import { DocWindow } from "../assets/DocWindow";
@@ -26,7 +28,7 @@ type Foreign = { text: string; from: "roll20" | "other" };
 /** `edit`: opens as the form (a sheet just made). */
 type Props = { character: Character; file: CharacterFile; edit?: boolean; onClose: () => void };
 /** `from`: the file's own text, when it isn't one of ours. */
-type Read = { sheet: JsonSheet; from?: Foreign } | { convert: Foreign } | { text: true } | { failed: true };
+type Read = { sheet: JsonSheet; from?: Foreign; warnings?: SheetWarning[] } | { convert: Foreign } | { text: true } | { failed: true };
 
 /** `values` with `change`: null takes a field back to what the file says. */
 const over = (values: SheetValues, change: Change) => {
@@ -46,7 +48,7 @@ export function JsonSheetViewer({ character: c, file, edit = false, onClose }: P
         let raw: any = null;
         try { raw = JSON.parse(text.replace(/^﻿/, "")); } catch { /* not JSON: as text */ }
         let now: Read = { text: true };
-        if (raw?.format === SHEET_FORMAT) now = { sheet: parseSheetJson(text) };
+        if (raw?.format === SHEET_FORMAT) now = { sheet: parseSheetJson(text), warnings: sheetWarnings(text) };
         else if (raw && typeof raw === "object") {
           const from = { text, from: Array.isArray((raw.character ?? raw).attribs) ? "roll20" as const : "other" as const }, made = await shadowOf(c.id, file.id);
           now = made ? { sheet: parseSheetJson(made.sheet), from } : { convert: from };
@@ -103,6 +105,7 @@ export function JsonSheetViewer({ character: c, file, edit = false, onClose }: P
         </div>
       </div>
       <div className="json-sheet-scroll">
+        {read && "sheet" in read && read.warnings && <SheetWarnings of={read.warnings} />}
         {read && "failed" in read ? <p className="drawer-hint">{t("assets.previewFailed")}</p>
           : read && "convert" in read ? (
             <ConvertFile character={c} {...read.convert} seeFile={() => setAsText(true)}

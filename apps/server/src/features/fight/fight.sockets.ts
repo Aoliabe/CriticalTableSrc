@@ -40,8 +40,8 @@ export function fightSockets({ fight, nameOf, log, post }: FightEvents) {
     socket.on("fight:back", ({ turn }, ack) => answer(ack, "Could not go back", () => fight.back(seatOf(socket), turn)));
     socket.on("fight:end", (_, ack) => answer(ack, "Could not end it", () => fight.end(seatOf(socket))));
 
-    socket.on("effect:add", ({ id, name, turns, hold }, ack) =>
-      answer(ack, "Could not add the effect", () => say(() => kept(id, () => fight.addEffect(seatOf(socket), id, name, turns, hold)))));
+    socket.on("effect:add", ({ id, name, turns, hold, vars, texts }, ack) =>
+      answer(ack, "Could not add the effect", () => say(() => kept(id, () => fight.addEffect(seatOf(socket), id, name, turns, hold, { vars, texts })))));
     socket.on("effect:remove", ({ id, effect }, ack) =>
       answer(ack, "Could not remove the effect", () => kept(id, () => fight.removeEffect(seatOf(socket), id, effect))));
     socket.on("effect:count", ({ id, effect, by }, ack) =>

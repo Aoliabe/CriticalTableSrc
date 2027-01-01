@@ -8,7 +8,7 @@ import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sum
 import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
 import { cleanSectionLook, cleanSheetLook, type SectionLook, type SheetLook } from "./look";
 import { applyMods, cleanMods, modPowers, type EntryMod } from "./mods";
-import { TIGHT, tight, actionLookup, cleanAction, costResource, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type ActionStep, type Passive } from "./action";
+import { TIGHT, tight, actionLookup, cleanAction, costResource, critText, isCritDice, pierceOf, formulaNotes, withDiceFields, cleanPassive, kindFilled, workCosts, workFields, workOptions, workPassives, type Action, type ActionStep, type Passive } from "./action";
 
 export const SHEET_FORMAT = "criticaltable-sheet";
 
@@ -91,11 +91,11 @@ export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
 export const isOff = (e: Pick<JsonEntry, "check" | "on">) => !!e.check && !e.on;
-export type Calculated = "value" | "max" | "roll" | "damage" | "use";
-const CALCULATED: Calculated[] = ["value", "max", "roll", "damage"];      // `use` is worked out on its own (only its dice)
+export type Calculated = "value" | "max" | "roll" | "damage" | "threat" | "critDamage" | "pierce" | "use";
+const CALCULATED: Exclude<Calculated, "use">[] = ["value", "max", "roll", "damage", "threat", "critDamage", "pierce"];      // `use` is worked out on its own (only its dice)
 /** A value is a formula when it starts with "="; a roll, damage or max also when it names an entry ("+%Luta"). */
 export const isFormulaOf = (f: Calculated, v: unknown): v is string =>
-  typeof v === "string" && (/^\s*=/.test(v) || (f !== "value" && v.includes("%")) || (formulaLike(v) && !v.includes("%")));
+  typeof v === "string" && (/^\s*=/.test(v) || (f !== "value" && v.includes("%")) || (f === "critDamage" && /[*(×]/.test(v)) || (formulaLike(v) && !v.includes("%")));
 /**
  * One thing a total adds: a number, or the number of another entry (`of`: its label, "Destreza"); `check` makes it a box that
  * counts only when ticked (`on`). A number may be a formula ("=floor(%Nível/2)"): `formula` holds it, `value` what it came to.
@@ -198,7 +198,7 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
       const damage = str(e.damage, LIMIT.roll).replace(TIGHT, tight);
       if (damage && DICE.test(damage) && !formulas.damage) out.damage = damage;
       const threat = num(e.threat), times = num(e.times), max = num(e.max);
-      if (threat !== undefined && threat >= 2 && threat <= 100) out.threat = Math.round(threat);
+      if (threat !== undefined && threat >= 2 && threat <= 100 && !formulas.threat) out.threat = Math.round(threat);
       if (times !== undefined && times >= 1 && times <= 10) out.times = Math.round(times);
       if (max !== undefined && !formulas.max) out.max = max;
       const about = str(e.text, LIMIT.about);
@@ -378,6 +378,12 @@ export function cleanSetup(e: any): AttackSetup {
   if (type) out.type = type;
   const critType = str(e.critType, 40);
   if (critType) out.critType = critType;
+  const critDamage = str(e.critDamage, LIMIT.roll).replace(TIGHT, tight);
+  if (isCritDice(critDamage)) out.critDamage = critDamage;
+  const tags = cleanWords(e.tags, LIMITS.effectName);
+  if (tags.length) out.tags = tags;
+  const pierce = pierceOf(e.pierce);
+  if (pierce) out.pierce = pierce;
   const defense = str(e.defense, 40);
   if (defense) out.defense = defense;
   const effects: SheetEffect[] = [];
@@ -561,6 +567,9 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
         const s = calc(formula, lookup);
         if (f === "value") e.value = sumHasDice(s) ? sumText(s) : Math.round(s.k * 100) / 100;
         else if (f === "max") { if (sumHasDice(s)) throw new FormulaError("dice"); e.max = Math.round(s.k); }
+        else if (f === "threat") { if (sumHasDice(s)) throw new FormulaError("dice"); e.threat = Math.min(100, Math.max(2, Math.round(s.k))); }
+        else if (f === "critDamage") e.critDamage = critText(formula, s);
+        else if (f === "pierce") { if (sumHasDice(s)) throw new FormulaError("dice"); e.pierce = pierceOf(s.k); }
         else {
           const text = sumText(s, true);
           if (!DICE.test(text)) throw new FormulaError("dice");
@@ -593,15 +602,18 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     for (const step of e.action?.steps ?? []) {
       delete step.notes;
       delete step.tests;
-      const notes = e.action ? [step.dice, step.hit, step.extra, step.formula, step.hitFormula, step.extraFormula].flatMap(f => f ? formulaNotes(f, e.action!) : []) : [];
+      const notes = e.action ? [step.dice, step.hit, step.extra, step.formula, step.hitFormula, step.extraFormula, step.critFormula, step.pierceFormula].flatMap(f => f ? formulaNotes(f, e.action!) : []) : [];
       if (notes.length) step.notes = [...new Set(notes)];
-      if (!step.formula && !step.hitFormula && !step.extraFormula) continue;
+      if (!step.formula && !step.hitFormula && !step.extraFormula && !step.critFormula && !step.pierceFormula) continue;
       delete step.wrong;
-      for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"], ["extraFormula", "extra"]] as const) {
+      for (const [from, to] of [["formula", "dice"], ["hitFormula", "hit"], ["extraFormula", "extra"], ["critFormula", "critDamage"], ["pierceFormula", "pierce"]] as const) {
         const f = step[from];
         if (!f) continue;
         try {
-          const worked = sumText(calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), to === "hit" ? hitLook(step) : look), true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
+          const came = calc(withDiceFields(f.replace(/^\s*=/, ""), e.action!), to === "hit" ? hitLook(step) : look);
+          if (to === "critDamage") { step.critDamage = critText(f, came, e.action!.fields); continue; }
+          if (to === "pierce") { if (sumHasDice(came)) throw new FormulaError("dice"); step.pierce = pierceOf(came.k); continue; }
+          const worked = sumText(came, true), text = to === "hit" && /^\d+$/.test(worked) ? `+${worked}` : worked;
           if (!DICE.test(text)) throw new FormulaError("dice");
           step[to] = to === "extra" ? text.replace(/^\+/, "") : text;
         } catch (err) {

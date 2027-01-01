@@ -12,7 +12,7 @@ import { cleanEffectLight, cleanEffectVision, cleanVision, type EffectLight, typ
 import { EFFECT_TRIGGERS, EFFECT_WHEN, EFFECT_WORDS, type TriggerSave, adds, cleanEffectRes, cleanEffectValue, cleanWords, isUntil, withParams, type EffectRes, type EffectTrigger, type EffectValue, type EffectWhen } from "./effectResources";
 import type { Effect } from "./fight";
 import { modKey, withTexts } from "./effectTexts";
-import { PLAYER_TARGETS, RULE_KINDS, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, cleanDegrees, type SaveDegree, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
+import { PLAYER_TARGETS, RULE_KINDS, ruleMost, RULE_LIMITS, SAVES, SAVE_EFFECTS, SAVE_BY, type SaveBy, GUARD_LASTS, type GuardLasts, TIES, type Ties, type SaveEffects, cleanDegrees, type SaveDegree, type Beats, type SaveRule, type TargetWay, MARK_LIMITS, type MarkStep, type DamageMarks, DAMAGE_STACKING, type DamageStacking, ARMOR_WAYS, ARMOR_DOES, type ArmorWay, type ArmorDoes, type PlayerTargets, type RuleKind, type RuleOrder, type TargetRule } from "./targets";
 
 /**
  * What a critical does to the damage: more dice, with what's added to them once; more of both; the total that was rolled, multiplied;
@@ -267,6 +267,8 @@ export type TargetRules = {
   players: PlayerTargets; defense: string[]; beats: Beats; margin: number;
   /** damage types the master named; the rules tokens may follow; flat reductions first or percentages first */
   types: string[]; rules: TargetRule[]; order: RuleOrder;
+  /** of the rules a token follows, only the biggest of each kind counts (of two weaknesses, the bigger) */
+  highest?: true;
   /** elements (fire, cold…), named apart from damage types (slashing…): a roll may have one of each */
   elements: string[];
   /** attack tags (melee, ranged, magic…): a roll may have any of them, and rules may be about them or let them past ("DR 5/magic") */
@@ -449,7 +451,7 @@ export const defenseOf = (list: string[], asked?: unknown) =>
   list.find(n => typeof asked === "string" && n.toLowerCase() === asked.trim().toLowerCase()) ?? list[0] ?? "";
 
 /** Damage types and rules, within limits: each type once, each rule named, of a known kind, about a known type (or any). */
-function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] = []): Pick<TargetRules, "typesList" | "elementsList" | "tagsList" | "types" | "rules" | "order" | "elements" | "tags" | "save" | "saveEffects" | "degrees" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "reactWait" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
+function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] = []): Pick<TargetRules, "typesList" | "elementsList" | "tagsList" | "types" | "rules" | "order" | "highest" | "elements" | "tags" | "save" | "saveEffects" | "degrees" | "attackFrom" | "damageFrom" | "stacking" | "saveFrom" | "saveBy" | "guardLasts" | "reactWait" | "ties" | "soak" | "marks" | "armorDoes" | "armorBy" | "armor" | "armorPc" | "armorNpc" | "down"> {
   const names = (list: unknown) => {
     const out: string[] = [];
     for (const t of Array.isArray(list) ? list : []) {
@@ -472,12 +474,12 @@ function cleanRules(raw: any, picks: string[] = [], lists: ActionRules["lists"] 
     if (!kind || rules.length >= RULE_LIMITS.rules) continue;                 // no name: every token
     const asked: unknown[] = Array.isArray(r?.types) ? r.types : r?.type ? [r.type] : [];      // "type": one, as files had it before
     const of = kinds(asked), except = kinds(Array.isArray(r?.except) ? r.except : []).filter(x => !of.includes(x));
-    const value = kind === "immune" || kind === "max" ? 0 : Math.round(clampNumber(r?.value, 0, kind === "reduce" ? 999 : 100, 0));
+    const value = kind === "immune" || kind === "max" ? 0 : Math.round(clampNumber(r?.value, 0, ruleMost(kind), 0));
     const by = kind === "immune" || kind === "max" ? "" : line(r?.by, RULE_LIMITS.by);
     rules.push({ name, kind, types: of, value, ...(by ? { by } : {}), ...(except.length ? { except } : {}) });
   }
   return { ...(typesList ? { typesList: typesList.name } : {}), ...(elementsList ? { elementsList: elementsList.name } : {}), ...(tagsList ? { tagsList: tagsList.name } : {}),
-    types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", save: SAVES.includes(raw?.save) ? raw.save : "half",
+    types, elements, tags, rules, order: raw?.order === "percent" ? "percent" : "flat", ...(raw?.highest === true ? { highest: true as const } : {}), save: SAVES.includes(raw?.save) ? raw.save : "half",
     saveEffects: SAVE_EFFECTS.includes(raw?.saveEffects) ? raw.saveEffects : "none", degrees: cleanDegrees(raw?.degrees),
     attackFrom: names(raw?.attackFrom), damageFrom: names(raw?.damageFrom), stacking: DAMAGE_STACKING.includes(raw?.stacking) ? raw.stacking : "stack", saveFrom: names(raw?.saveFrom), saveBy: SAVE_BY.includes(raw?.saveBy) ? raw.saveBy : "hand", guardLasts: GUARD_LASTS.includes(raw?.guardLasts) ? raw.guardLasts : "attack", reactWait: raw?.reactWait === true, ties: TIES.includes(raw?.ties) ? raw.ties : "bonus", soak: names(raw?.soak).slice(0, MARK_LIMITS.soak),
     marks: {
@@ -708,6 +710,16 @@ export function criticalDamage(damage: string, effect: CritEffect, times: number
     return `${sign}${n * times}d${sides}${mods}`;
   });
   return { roll: most ? `${roll}+${most * (times - 1)}` : roll, times: 1 };
+}
+
+/** What's written as an attack's own critical damage: dice ("4d6+5") in place of what the table's rule gives, or, after a "+" ("+1d10"),
+ *  dice added to it once, not multiplied. `damage`: the attack's, as it's rolled. "": nothing of its own to roll. */
+export function ownCritical(damage: string, own: string, effect: CritEffect, times: number): string {
+  const said = own.trim();
+  if (!said.startsWith("+")) return said;
+  const c = criticalDamage(damage.replace(/\s+\p{L}{3,}.*$/u, "").trim(), effect, times), added = said.slice(1).trim();
+  if (!c.roll || !added) return "";
+  return `${c.times === 1 ? c.roll : `(${c.roll})*${c.times}`}${added.startsWith("-") ? "" : "+"}${added}`;
 }
 
 /** Whether a critical multiplies all of an attack's damage, its "Extra damage" and parts added by hand too; the other ways add those once. */

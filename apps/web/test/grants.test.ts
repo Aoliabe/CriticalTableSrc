@@ -11,7 +11,7 @@ import { draftOf, grantsFrom, newLine } from "../src/shared/sheet/grantsDraft";
 
 const { system, library, raw, player } = exampleSystem("dnd5e-system.json");
 
-describe.each([["dnd5e-system.json", 38], ["dnd5e-2024-system.json", 58]] as const)("what %s gives", (file, count) => {
+describe.each([["dnd5e-system.json", 38], ["dnd5e-2024-system.json", 58], ["pathfinder2-system.json", 233]] as const)("what %s gives", (file, count) => {
   const { system, library, raw, model } = exampleSystem(file);
   it("names only what the system and its model sheet have", () => {
     const wrong: string[] = [], sections = new Set(model.sections.map(s => nameKey(s.title))), entries = new Map(model.sections.flatMap(s => s.entries).map(e => [nameKey(e.label), e]));

@@ -214,6 +214,8 @@ export type Targeted = {
   noDamage?: boolean;
   /** attack tags the master named (melee, magic…): every part of the damage has them, for the targets' rules */
   tags?: string[];
+  /** how much of its targets' flat damage reduction it ignores (999: all) */
+  pierce?: number;
   /** the parts counted as attacks of their own (System -> Damage "Damage rolls"): rules, armor and marks on each */
   apart?: boolean;
   /** the map the targets are on */
@@ -248,6 +250,7 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   crit?: { threat: number; times: number; /** the critical's own damage, instead of the first part times `times` */ dice?: string;
     /** on the targets it crits, the first part's damage is of this type or element, instead of its own */ type?: string };
   type?: string; element?: string; /** attack tags (System -> Damage), for the targets' rules */ tags?: string[];
+  /** how much of the targets' flat damage reduction it ignores (999: all) */ pierce?: number;
   /** the element's damage, rolled apart from the type's */ second?: string; /** per token, one of FACTORS */ factors?: Record<string, number>;
   /** more damage, each part its own dice and a damage type or element (the first part is `dice` with `type` or `element`) */
   more?: { dice: string; kind?: string; /** a critical doesn't multiply it (damage other than the main one, as System -> Criticals says) */ once?: true; /** only these targets (tokens) take it: an effect on them adds it */ only?: string[] }[];
@@ -342,50 +345,58 @@ export function forPlayers(m: ChatMessage): ChatMessage {
 
 /**
  * The master's rules for tokens (System -> Rolls). A token follows a rule while it has an effect of the rule's name.
- * resist / vuln: % less / more damage; immune: none; reduce: that much less; heal: % less healing; max: the dice give their most.
+ * resist / vuln: % less / more damage; immune: none; reduce: that much less; weak: that much more, when any damage is taken;
+ * heal: % less healing; max: the dice give their most.
  * `types`: the damage types, elements and attack tags it's about, any of them (none = all damage); `except`: damage with any of these
  * goes past it ("DR 5/magic"). `name` "": every token follows it, with no effect needed.
  * `by`: the value is read on the token, not `value`: its resources and numbers added ("DR", "DR + 2"); 0 or less: the rule does nothing.
  */
-export const RULE_KINDS = ["resist", "vuln", "immune", "reduce", "heal", "max"] as const;
+export const RULE_KINDS = ["resist", "vuln", "immune", "reduce", "weak", "heal", "max"] as const;
 export type RuleKind = (typeof RULE_KINDS)[number];
 export type TargetRule = { name: string; kind: RuleKind; types: string[]; value: number; by?: string; except?: string[] };
-/** Flat reductions before or after the percentages. */
+/** The most a rule of this kind may be worth: an amount of damage, or a percentage. */
+export const ruleMost = (kind: RuleKind) => (kind === "reduce" || kind === "weak" ? 999 : 100);
+/** Flat reductions (and weaknesses) before or after the percentages. */
 export type RuleOrder = "flat" | "percent";
 export const RULE_LIMITS = { types: 20, rules: 50, name: 30, by: 40 };
 
 /** The rules a token with these effects follows, for a roll of these damage types, elements and tags (`kinds`);
  *  `look`: the token's resource values by name, for rules whose value is read on it. `groupOf`: an effect's stacking group
- *  (System -> Effects): of the rules its effects give, only the biggest of each kind counts. */
+ *  (System -> Effects): of the rules its effects give, only the biggest of each kind counts. `highest`: the same for all rules. */
 export function rulesFor(rules: TargetRule[], effects: { name: string }[] | undefined, kinds: string[], look?: (name: string) => number | null,
-  groupOf?: (effect: string) => string | undefined): TargetRule[] {
+  groupOf?: (effect: string) => string | undefined, highest?: boolean): TargetRule[] {
   const on = new Set((effects ?? []).map(e => e.name.toLowerCase())), of = new Set(kinds.filter(Boolean).map(k => k.toLowerCase()));
   const about = (list: string[] | undefined) => !!list?.some(x => of.has(x.toLowerCase()));
   const found = rules.filter(r => (!r.name || on.has(r.name.toLowerCase())) && (!r.types.length || about(r.types)) && !about(r.except))
     .flatMap(r => {
       if (!r.by) return [r];
       const v = amountOn(r.by, n => look?.(n) ?? null);
-      return !Number.isFinite(v) || v <= 0 ? [] : [{ ...r, value: Math.round(Math.min(v, r.kind === "reduce" ? 999 : 100)) }];
+      return !Number.isFinite(v) || v <= 0 ? [] : [{ ...r, value: Math.round(Math.min(v, ruleMost(r.kind))) }];
     });
-  if (!groupOf) return found;
-  const best = new Map<string, TargetRule>();                 // group|kind: the biggest
+  if (!groupOf && !highest) return found;
+  // what a rule is compared with: those of its kind, in its effect's group (or all of them); none: it always counts
+  const among = (r: TargetRule) => { const g = highest ? "*" : r.name && groupOf?.(r.name)?.toLowerCase(); return g ? `${g}|${r.kind}` : ""; };
+  const best = new Map<string, TargetRule>();
   for (const r of found) {
-    const g = r.name && groupOf(r.name)?.toLowerCase();
-    if (!g) continue;
-    const key = `${g}|${r.kind}`, had = best.get(key);
-    if (!had || r.value > had.value) best.set(key, r);
+    const key = among(r), had = best.get(key);
+    if (key && (!had || r.value > had.value)) best.set(key, r);
   }
-  return found.filter(r => { const g = r.name && groupOf(r.name)?.toLowerCase(); return !g || best.get(`${g}|${r.kind}`) === r; });
+  return found.filter(r => { const key = among(r); return !key || best.get(key) === r; });
 }
+/** What's left of an attack's `pierce` (reduction it ignores) for flat armor, once the token's flat reductions had theirs. */
+export const pierceLeft = (pierce: number, rules: TargetRule[][]) =>
+  Math.max(0, pierce - [...new Map(rules.flat().filter(r => r.kind === "reduce").map(r => [ruleKey(r), r.value])).values()].reduce((n, v) => n + v, 0));
+const ruleKey = (r: TargetRule) => `${r.name}|${r.types.join(",")}|${r.by ?? ""}|${r.value}`;
 
-/** `amount` after a token's rules (`max`: what the dice could give at most). */
-export function ruled(amount: number, max: number | undefined, way: TargetWay, rules: TargetRule[], order: RuleOrder): number {
+/** `amount` after a token's rules (`max`: what the dice could give at most; `pierce`: how much flat reduction it ignores). */
+export function ruled(amount: number, max: number | undefined, way: TargetWay, rules: TargetRule[], order: RuleOrder, pierce = 0): number {
   const sum = (k: RuleKind) => rules.filter(r => r.kind === k).reduce((n, r) => n + r.value, 0);
   let a = rules.some(r => r.kind === "max") && max !== undefined ? max : amount;
   if (way === "heal") return Math.floor(a * Math.max(0, 100 - Math.min(100, sum("heal"))) / 100);
   if (rules.some(r => r.kind === "immune")) return 0;
-  const pct = Math.max(0, 100 - sum("resist") + sum("vuln")) / 100, flat = sum("reduce");
-  a = order === "flat" ? Math.max(0, a - flat) * pct : Math.max(0, a * pct - flat);
+  const pct = Math.max(0, 100 - sum("resist") + sum("vuln")) / 100, flat = Math.max(0, sum("reduce") - pierce);
+  const weak = (n: number) => (n > 0 ? n + sum("weak") : n);                 // no damage wakes no weakness
+  a = order === "flat" ? Math.max(0, weak(a) - flat) * pct : Math.max(0, weak(a * pct) - flat);
   return Math.floor(a);
 }
 
@@ -394,22 +405,32 @@ export function ruled(amount: number, max: number | undefined, way: TargetWay, r
 export const DAMAGE_STACKING = ["stack", "apart", "ask"] as const;
 export type DamageStacking = (typeof DAMAGE_STACKING)[number];
 /** An attack's parts that stack: each part's percentages, immunity and "max" on it. Each flat reduction is taken once: one about
- *  some damage types or elements only from the parts it's about, one about all damage from what's left of the whole attack. */
-export function ruledStack(parts: { amount: number; max?: number; rules: TargetRule[] }[], way: TargetWay, order: RuleOrder): number {
+ *  some damage types or elements only from the parts it's about, one about all damage from what's left of the whole attack. Each
+ *  weakness adds once, to the first part it's about that does damage. `pierce`: how much of the flat reductions it ignores. */
+export function ruledStack(parts: { amount: number; max?: number; rules: TargetRule[] }[], way: TargetWay, order: RuleOrder, pierce = 0): number {
   if (way === "heal") return parts.reduce((n, p) => n + ruled(p.amount, p.max, way, p.rules.filter(r => r.kind !== "reduce"), order), 0);
-  const keyOf = (r: TargetRule) => `${r.name}|${r.types.join(",")}|${r.by ?? ""}|${r.value}`;
+  const keyOf = ruleKey;
   const left = new Map<string, number>();                                   // what each reduction still has to take
   for (const p of parts) for (const r of p.rules) if (r.kind === "reduce") left.set(keyOf(r), r.value);
   const cut = (n: number, keys: string[]) => keys.reduce((a, k) => { const c = Math.min(left.get(k) ?? 0, a); left.set(k, (left.get(k) ?? 0) - c); return a - c; }, n);
   const typed = (p: { rules: TargetRule[] }) => [...new Set(p.rules.filter(r => r.kind === "reduce" && r.types.length).map(keyOf))];
   const all = [...new Set(parts.flatMap(p => p.rules.filter(r => r.kind === "reduce" && !r.types.length).map(keyOf)))];
+  // what it ignores comes off those about all damage first, then off the others
+  let past = pierce;
+  for (const k of new Set([...all, ...left.keys()])) { const c = Math.min(past, left.get(k) ?? 0); left.set(k, (left.get(k) ?? 0) - c); past -= c; }
+  const woken = new Set<string>();                                          // the weaknesses that already added theirs
+  const weak = (n: number, rules: TargetRule[]) => (n <= 0 ? n : rules.reduce((a, r) => {
+    if (r.kind !== "weak" || woken.has(keyOf(r))) return a;
+    woken.add(keyOf(r));
+    return a + r.value;
+  }, n));
   const now = parts.map(p => {
     const rules = p.rules.filter(r => r.kind !== "reduce");
     if (rules.some(r => r.kind === "immune")) return { a: 0, pct: 0 };
     const sum = (k: RuleKind) => rules.filter(r => r.kind === k).reduce((n, r) => n + r.value, 0);
     const pct = Math.max(0, 100 - sum("resist") + sum("vuln")) / 100;
     const a = rules.some(r => r.kind === "max") && p.max !== undefined ? p.max : p.amount;
-    return { a: order === "flat" ? cut(a, typed(p)) : cut(a * pct, typed(p)), pct };
+    return { a: order === "flat" ? cut(pct ? weak(a, rules) : a, typed(p)) : cut(weak(a * pct, rules), typed(p)), pct };
   });
   return now.reduce((n, x) => {
     if (!x.pct && order === "flat") return n;
@@ -441,10 +462,10 @@ export function amountOn(text: string, look: (name: string) => number | null): n
   }, 0);
 }
 
-/** The damage once armor that reduces it took its amount off (flat, or a percentage up to 100). */
-export function armorCut(damage: number, does: ArmorDoes, by: string, look: (name: string) => number | null): number {
+/** The damage once armor that reduces it took its amount off (flat, less what the attack ignores of it; or a percentage up to 100). */
+export function armorCut(damage: number, does: ArmorDoes, by: string, look: (name: string) => number | null, pierce = 0): number {
   const n = amountOn(by, look);
-  if (does === "flat") return Math.max(0, damage - n);
+  if (does === "flat") return Math.max(0, damage - (n > 0 ? Math.max(0, n - pierce) : n));
   if (does === "percent") return Math.floor(damage * (100 - Math.min(100, Math.max(0, n))) / 100);
   return damage;
 }
@@ -480,7 +501,7 @@ export function spread(amount: number, way: TargetWay, now: (number | null)[]): 
 }
 
 /** What of the table's rules damage goes by. */
-export type HurtRules = { rules: TargetRule[]; order: RuleOrder; soak: string[]; marks: DamageMarks; armor: string; armorDoes: ArmorDoes; armorBy: string };
+export type HurtRules = { rules: TargetRule[]; order: RuleOrder; highest?: true; soak: string[]; marks: DamageMarks; armor: string; armorDoes: ArmorDoes; armorBy: string };
 /**
  * Damage with a type an effect deals its bearer each turn (System -> Effects), as a roll's: the rules of the bearer's effects, marks
  * and armor that's always on (none is spent), then the damage order up to the resource it hurts (a shield first). What each loses, by id.
@@ -488,7 +509,7 @@ export type HurtRules = { rules: TargetRule[]; order: RuleOrder; soak: string[];
 export function turnDamage(d: TurnHurt, effects: Effect[], t: HurtRules, all: Pick<Resource, "id" | "name">[], groupOf?: (effect: string) => string | undefined): Record<string, number> {
   const named = (n: string) => all.find(r => r.name.toLowerCase() === n.toLowerCase());
   const look = (n: string) => { const r = named(n), v = r && d.res[String(r.id)]; return v ? v.v ?? v.m : null; };
-  let n = ruled(d.amount, d.max, "hurt", rulesFor(rulesWithWords(t.rules, effects), effects, [d.type], look, groupOf), t.order);
+  let n = ruled(d.amount, d.max, "hurt", rulesFor(rulesWithWords(t.rules, effects), effects, [d.type], look, groupOf, t.highest), t.order);
   const cut = t.armor ? "off" : t.armorDoes;
   if (cut !== "step") n = armorCut(n, cut, t.armorBy, look);
   if (t.marks.steps.length) n = marksOf(n, t.marks, look, cut === "step" ? 1 : 0);

@@ -908,7 +908,10 @@ body:not(.has-background) .fit-controls .icon-button:not(#mapAssetsBtn) { displa
 .gp-row input[type="color"] { width: 40px; height: 28px; padding: 0; border: 1px solid #555; background: none; }
 
 #viewport.dragover { outline: 3px dashed #a67c00; outline-offset: -6px; }
-.res-more { align-self: flex-start; max-width: 100%; }
+.res-add { display: grid; gap: 6px; justify-items: start; }
+.res-add-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 160px; overflow-y: auto; }
+.res-add button { padding: 4px 8px; font-size: 13px; }
+.res-add i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; }
 
 /* dialogs size to their content instead of stretching to the window height */
 .token-dialog { align-items: center; justify-content: center; }
@@ -1512,6 +1515,8 @@ body.drawer-open .elsewhere { left: calc(50% - var(--drawer-w) / 2); max-width: 
 .effect-new .effect-pick { flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 5px 6px; text-overflow: ellipsis; }
 .effect-new .effect-turns { flex: 0 0 auto; width: calc(2ch + 14px); min-width: 0; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .effect-new .effect-turns::-webkit-inner-spin-button, .effect-new .effect-turns::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.effect-new .effect-param { display: flex; flex: 1 1 100%; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.effect-new .effect-param input { width: 0; }
 .effect-cancel { flex: none; align-self: center; box-sizing: border-box; width: 26px; height: 26px; padding: 4px; border: none; border-radius: 5px; background: none; cursor: pointer; opacity: 0.6; }
 .effect-cancel img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .effect-cancel:hover, .effect-cancel:focus-visible { opacity: 1; background: rgba(255,0,0,0.15); outline: none; }

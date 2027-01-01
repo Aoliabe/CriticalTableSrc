@@ -1,6 +1,6 @@
 // What a critical does, by the game's rules.
 import { describe, expect, it } from "vitest";
-import { CRIT_EFFECTS, DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, critMultipliesAll, critPutsFor, criticalDamage, initiativeRoll, mainDice, measured, readRoll, sheetRoll, testOf, skillOf, attackOutcome, type Rolls } from "@criticaltable/shared";
+import { CRIT_EFFECTS, DEFAULT_GRID, DEFAULT_SYSTEM, cleanSystem, cleanTableEffects, convertersFor, isModelSheet, critOf, critMultipliesAll, critPutsFor, criticalDamage, ownCritical, initiativeRoll, mainDice, measured, readRoll, sheetRoll, testOf, skillOf, attackOutcome, type Rolls } from "@criticaltable/shared";
 
 describe("the damage of a critical", () => {
   it.each([
@@ -12,6 +12,12 @@ describe("the damage of a critical", () => {
   ] as const)("%s: %s ×%i", (effect, damage, times, roll, by) => {
     expect(criticalDamage(damage, effect, times)).toEqual({ roll, times: by });
   });
+});
+
+it.each([
+  ["3d10+8", "total", "3d10+8"], ["+1d8", "total", "(2d6+4)*2+1d8"], ["+1d8", "dice", "4d6+4+1d8"], ["+-2", "all", "4d6+8-2"], ["+", "total", ""], ["", "total", ""],
+] as const)("an attack's own critical damage %s with the rule %s is %s", (own, effect, roll) => {
+  expect(ownCritical("2d6+4 slashing", own, effect, 2)).toBe(roll);
 });
 
 it("multiplies an attack's extra damage only when it multiplies everything", () => {

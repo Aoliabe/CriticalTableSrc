@@ -11,7 +11,7 @@ import { ItemList } from "../ui/ItemList";
 import { Modal } from "../ui/Modal";
 import { ReadyMade } from "../systemWorkshopSrc/ReadyMade";
 import { fromSheet, type Draft } from "./draft";
-import { cloneSheet, readLibrarySheet, readSheet, type Origin } from "./files";
+import { cloneSheet, draftFrom, readLibrarySheet, readSheet, type Origin } from "./files";
 import { SheetPreview } from "./SheetPreview";
 
 /** `edit`: the sheet goes into the builder (which asks first when what's there isn't saved). */
@@ -49,7 +49,7 @@ function Row({ asset: a, show, edit }: { asset: LibItem; show: (title: string, s
       <span className="asset-meta">{date}</span>
       <ActionButton className="grey-button" act={async () => show(name, (await readLibrarySheet(a.asset_id)).sheet)}>{t("assets.preview")}</ActionButton>
       {a.mine ? (
-        <ActionButton className="grey-button" act={async () => edit(fromSheet((await readLibrarySheet(a.asset_id)).sheet), { assetId: a.asset_id, shared: true })}>
+        <ActionButton className="grey-button" act={async () => edit(draftFrom((await readLibrarySheet(a.asset_id)).text), { assetId: a.asset_id, shared: true })}>
           {t("workshop.edit")}
         </ActionButton>
       ) : cloned ? (

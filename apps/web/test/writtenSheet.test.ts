@@ -30,6 +30,10 @@ describe.each([["2014", "dnd5e-system.json"], ["2024", "dnd5e-2024-system.json"]
   });
 });
 
+it("writes the Pathfinder 2 models as they were", () => {
+  for (const m of (readSystemFile(text("pathfinder2-system.json")) as any).models) same(read(m.sheet), {}, rulesOf("pathfinder2-system.json"));
+});
+
 describe("what's changed in the form", () => {
   const rules: any = rulesOf("dnd5e-2024-system.json"), goblin = read(readBestiary(text("dnd5e-2024-bestiary.json"))!.monsters.find(m => m.name === "Adult Bronze Dragon")!.sheet);
   const at = (raw: any, title: string, label: string) => raw.sections.find((s: any) => s.title === title).entries.find((e: any) => e.label === label);
