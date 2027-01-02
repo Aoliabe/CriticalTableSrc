@@ -17,11 +17,12 @@ export function cellText(e: JsonEntry, f: JsonField): string {
   if (f.type === "check") return v === true ? "●" : "○";
   return v === undefined ? "" : String(v);
 }
-/** The columns past INLINE this entry fills: what opens under its row. */
-export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry) =>
-  (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== ""));
+/** The columns past INLINE this entry fills: what opens under its row. Where it's written (`writes`), also an empty one that picks
+ *  another row (a bow's arrows), when there's any to pick. */
+export const moreCells = (s: Pick<JsonSection, "fields">, e: JsonEntry, writes = false) =>
+  (s.fields ?? []).slice(INLINE).filter(f => (f.type === "check" ? e.cells?.[f.name] === true : cellText(e, f) !== "" || (writes && !!f.row && !!f.options?.length)));
 /** Whether there's more of it to open: its description, where it comes from, the columns past INLINE. */
-export const opens = (s: Pick<JsonSection, "fields">, e: JsonEntry) => !!e.text || !!e.source || !!e.mods?.length || moreCells(s, e).length > 0;
+export const opens = (s: Pick<JsonSection, "fields">, e: JsonEntry, writes = false) => !!e.text || !!e.source || !!e.mods?.length || moreCells(s, e, writes).length > 0;
 const SourceLine = ({ e }: { e: JsonEntry }) => (e.source ? <small className="json-source">{e.source}</small> : null);
 /** The section's entries show a value or rolls besides their columns. */
 const hasMain = (s: JsonSection) => s.entries.some(e => e.value !== undefined || e.max !== undefined || e.roll || e.kind === "attack" || e.parts || e.use || (e.action && !s.kind) || e.formulas);
@@ -74,14 +75,14 @@ export function SheetTable({ section: s, rows, cell: edit, after }: { section: J
         </thead>
         <tbody>
           {rows.map(r => {
-            const more = moreCells(s, r.e);
+            const more = moreCells(s, r.e, !!edit);
             return [
               <tr key={r.key}>
                 <td {...r.headProps} className={["json-row-head", r.headProps?.className].filter(Boolean).join(" ")}>{r.head}{!r.open && <ModNames e={r.e} />}</td>
                 {main && <td {...r.bodyProps}>{r.body}</td>}
                 {inline.map(f => cell(r.e, f))}
               </tr>,
-              r.open && (opens(s, r.e) || r.mods) ? (
+              r.open && (opens(s, r.e, !!edit) || r.mods) ? (
                 <tr key={`${r.key}+`} className="json-about-row">
                   <td colSpan={width}>
                     {more.length > 0 && <div className="json-more">{more.map(f => <span key={f.name}><b>{f.name}</b> {edit?.(r.e, f) ?? cellText(r.e, f)}</span>)}</div>}

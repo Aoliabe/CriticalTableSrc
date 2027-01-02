@@ -19,7 +19,7 @@ import { useAction } from "../../../ui/useAction";
 import { tokensIn } from "../../engine/tools/drawings";
 import { bonusText, degreeText, luckText, withBonus, type ExtraDamage } from "../../../shared/effectMods";
 import { selectedToken } from "../../engine/tokens/selection";
-import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendReaction, taggedBonus, withEffects } from "../../store/actions";
+import { answerOpposed, answerSave, askedLuck, attackWith, changeToken, diceOnSheet, extraDamage, marksOn, removeDrawing, rollOnTargets, rollerLuck, say, spendCells, spendReaction, taggedBonus, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { reactionText } from "./RollResult";
 import { socket } from "../../network/sockets";
@@ -161,6 +161,9 @@ export function TargetRoll({ at }: { at: Aim }) {
     return r ? [{ n: c.value, res: r.id, each: !!c.each }] : [];
   }).slice(0, MAX_COSTS));
   const cost = (i: number, patch: Partial<Cost>) => setCosts(all => all.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  // what it takes from the number columns of that token's sheet (ammo, charges)
+  const [fromCells, setFromCells] = useState({ of: roller, spend: at.spend ?? [] }), cells = fromCells.of === roller ? fromCells.spend : [];
+  const setCells = (spend: typeof cells) => setFromCells({ of: roller, spend });
   const paid = () => costs.filter(c => c.n > 0 && resources.some(r => r.id === c.res));
   /** Takes the costs from a token, and returns what was paid: all of it, or (those who run the table: no limit) what it has. */
   const payFrom = async <C extends { n: number; res: number }>(tk: { id: string; name: string; res: Record<string, { v: number | null; m: number | null }> }, all: C[]): Promise<C[]> => {
@@ -173,9 +176,11 @@ export function TargetRoll({ at }: { at: Aim }) {
   };
   /** Without targets, the roller's token pays here, once; what the roll's label tells of it. */
   const spend = async (): Promise<string> => {
-    const tk = roller ? table.getState().tokens[roller] : undefined, all = paid();
-    if (!tk || !all.length) return "";
-    return (await payFrom(tk, all)).map(c => tr("chat.spent", { n: c.n, res: resources.find(x => x.id === c.res)!.name })).join(" · ");
+    const tk = roller ? table.getState().tokens[roller] : undefined, all = paid(), takes = cells.filter(c => c.n > 0);
+    if (!tk) return "";
+    const took = takes.length ? await spendCells(tk.id, takes) : "";
+    if (takes.length) setCells([]);                // once, if what follows is refused
+    return [...(all.length ? await payFrom(tk, all) : []).map(c => tr("chat.spent", { n: c.n, res: resources.find(x => x.id === c.res)!.name })), took].filter(Boolean).join(" · ");
   };
   /** A sheet roll's modifier ("+7" of "1d20+7", "7" or "+7"), with the token's effects: what it adds to the table's dice or the damage. */
   const bonusOf = (r: Rollable | undefined) => {
@@ -420,6 +425,7 @@ export function TargetRoll({ at }: { at: Aim }) {
     if (puts[0]) saidOf(puts[0].name, false);
     if (offer(setup.turn)) setTurnCost(offer(setup.turn)!);
     setCosts((hit.cost ?? []).flatMap(x => { const r = resources.find(y => same(y.name, x.resource)); return r ? [{ n: x.value, res: r.id, each: !!x.each }] : []; }).slice(0, MAX_COSTS));
+    setCells(hit.spend ?? []);
   };
   const [noTest, setNoTest] = useState(at.setup?.test === false);
   // what the roller's effects add to its attacks as damage of its own type ("+1d6 Fire"): on a roll with a test to hit (an action
@@ -525,7 +531,7 @@ export function TargetRoll({ at }: { at: Aim }) {
       effects: [...put.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, ...(e.with ? { with: e.with } : {}), ...(e.crit ? { crit: true } : {}), ...saveFor })), ...critPuts.map(e => ({ name: e.name, turns: e.turns.replace(/\s/g, "") || null, crit: true }))], ...(put.length && keptDc !== undefined ? { dc: keptDc } : {}), ...(mayEffect && removes.length ? { remove: removes } : {}), vars: varsOf(putNames),
       ...(Object.keys(textsFor(putNames)).length ? { texts: textsFor(putNames) } : {}), ...(at.secret ? { secret: true } : {}),
       ...(saving ? { save: { name: saveName.trim(), dc: Math.round(dc), ...saveOutcome() } } : {}),
-      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && (lasting || at.cast) && hold ? { hold, ...(!effects.length && at.lasts ? { lasts: at.lasts.replace(/\s/g, "") } : {}) } : {}), ...(roller && (lasting || hold) && at.cast ? { cast: at.cast } : {}),
+      ...(roller ? { roller } : {}), ...(costsTurn ? { cost: turnCost } : {}), ...(roller && cells.some(c => c.n > 0) ? { spend: cells.filter(c => c.n > 0) } : {}), ...(paid().length ? { costs: paid().map(c => ({ res: c.res, n: c.n, ...(c.each && lasting ? { each: true } : {}) })) } : {}), ...(roller && (lasting || at.cast) && hold ? { hold, ...(!effects.length && at.lasts ? { lasts: at.lasts.replace(/\s/g, "") } : {}) } : {}), ...(roller && (lasting || hold) && at.cast ? { cast: at.cast } : {}),
       ...(withTargets && keepArea && drawnArea ? { area: drawnArea, later: table.getState().targets.filter(id => !tokensIn(drawnArea).includes(id)),
         ...(anyone ? { anyone: true, spare: tokensIn(drawnArea).filter(id => !table.getState().targets.includes(id)) } : {}), ...(onlyInside && effects.some(e => e.name.trim()) ? { inside: true } : {}) } : {}) });
     }
@@ -794,7 +800,7 @@ export function TargetRoll({ at }: { at: Aim }) {
         {!big && way !== "save" && (() => {
           // what compact hides: "+n" each, a tap shows everything
           const fxHidden = (alone ? Math.max(0, effects.length - 1) : effects.length) + critPuts.length;
-          const chips = ([[noDamage || alone ? 0 : more.length, "chat.damage"], [mayEffect ? fxHidden : 0, "chat.effect"], [roller ? costs.length : 0, "chat.cost"]] as const).filter(([n]) => n > 0);
+          const chips = ([[noDamage || alone ? 0 : more.length, "chat.damage"], [mayEffect ? fxHidden : 0, "chat.effect"], [roller ? costs.length + cells.length : 0, "chat.cost"]] as const).filter(([n]) => n > 0);
           return chips.length > 0 && (
             <button type="button" className="target-roll-more" title={tr("chat.hiddenMore")} onClick={() => setBig(true)}>
               {chips.map(([n, key]) => <span key={key}>+{n} {tr(key)}</span>)}
@@ -808,9 +814,9 @@ export function TargetRoll({ at }: { at: Aim }) {
             </select>
           </label>
         )}
-        {big && roller && resources.length > 0 && (
+        {big && roller && (resources.length > 0 || cells.length > 0) && (
           <div className="target-roll-effects">
-            {costs.length > 0 && <span className="target-roll-caption">{tr("chat.spends")}</span>}
+            {costs.length + cells.length > 0 && <span className="target-roll-caption">{tr("chat.spends")}</span>}
             {costs.map((c, i) => resources.some(r => r.id === c.res) && (
               <div key={i} className="target-roll-row target-roll-line">
                 <input className="session-input-text target-roll-turns" type="number" min={0} max={999} aria-label={tr("chat.spendAmount")} value={c.n || ""} placeholder="0"
@@ -827,7 +833,15 @@ export function TargetRoll({ at }: { at: Aim }) {
                 <button type="button" className="grey-button" aria-label={tr("chat.removeCost")} onClick={() => setCosts(all => all.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
-            {costs.length < MAX_COSTS && (
+            {cells.map((c, i) => (
+              <div key={`cell${i}`} className="target-roll-row target-roll-line">
+                <input className="session-input-text target-roll-turns" type="number" min={0} max={999} aria-label={tr("chat.spendAmount")} value={c.n || ""} placeholder="0"
+                       onChange={e => setCells(cells.map((x, j) => (j === i ? { ...x, n: Math.min(999, Math.max(0, Number(e.target.value) || 0)) } : x)))} />
+                <span className={c.had < c.n ? "target-roll-cell warn" : "target-roll-cell"}>{c.name} <small>({c.key ? tr("chat.spendHas", { n: c.had }) : tr("chat.spendNotThere")})</small></span>
+                <button type="button" className="grey-button" aria-label={tr("chat.removeCost")} onClick={() => setCells(cells.filter((_, j) => j !== i))}>×</button>
+              </div>
+            ))}
+            {resources.length > 0 && costs.length < MAX_COSTS && (
               <button type="button" className="grey-button" onClick={() => setCosts(all => [...all, { n: 0, res: resources[0]!.id, each: false }])}>+ {tr("chat.cost")}</button>
             )}
           </div>

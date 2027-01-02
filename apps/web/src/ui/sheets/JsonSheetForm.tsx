@@ -158,6 +158,7 @@ export function CellInput({ e, f, save, plain }: { e: EditedEntry; f: JsonField;
   if (f.type === "choice") return (
     <select className="je-of" aria-label={f.name} value={v === undefined ? "" : String(v)} onChange={ev => void save({ [key]: ev.target.value })}>
       <option value="">—</option>
+      {f.row && v !== undefined && v !== "" && !f.options?.includes(String(v)) && <option value={String(v)}>{String(v)}</option>}
       {f.options?.map(o => <option key={o} value={o}>{o}</option>)}
     </select>
   );

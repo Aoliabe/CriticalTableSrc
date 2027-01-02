@@ -1222,6 +1222,9 @@ gm.actions.type.text,Text,Texto
 gm.actions.type.number,Number,Número
 gm.actions.type.choice,From a list,De uma lista
 gm.actions.type.formula,Formula,Fórmula
+gm.actions.type.row,Row of the sheet,Linha da ficha
+gm.actions.rowOf,Rows of this kind are offered,São oferecidas as linhas deste tipo
+gm.actions.rowIs,"has: Ammunition","tem: Munição"
 gm.actions.default,Default,Padrão
 gm.actions.formula,Formula,Fórmula
 gm.actions.role,Role,Papel
@@ -1249,6 +1252,26 @@ gm.actions.game.defenses,Defenses,Defesas
 gm.actions.kindSteps.hint,"What its actions do when they say nothing; % names a field (hit %Bônus, dice %Dano, effect %Efeito)","O que suas ações fazem quando não dizem nada; % nomeia um campo (acerto %Bônus, dados %Dano, efeito %Efeito)"
 gm.actions.costs,Costs,Custos
 gm.actions.costs.hint,"A formula of the action's fields and the sheet: pick(%Circle, 1, 3, 6)","Uma fórmula dos campos da ação e da ficha: pick(%Círculo, 1, 3, 6)"
+gm.actions.spends,Takes from the sheet,Tira da ficha
+gm.actions.spends.hint,"Ammo, charges, potions: each use lowers a number column of a row on the sheet","Munição, cargas, poções: cada uso diminui uma coluna de número de uma linha da ficha"
+gm.actions.spends.add,Column,Coluna
+gm.actions.spends.n,Amount,Quanto
+gm.actions.spends.n.hint,"A number or a formula: 1, %Shots. One naming an empty field takes nothing","Um número ou uma fórmula: 1, %Tiros. Se cita um campo vazio, nada é tirado"
+gm.actions.spends.column,Column,Coluna
+gm.actions.spends.column.hint,"A number column. Several, by commas: the first one filled in pays (Charges, Quantity)","Uma coluna de número. Várias, com vírgulas: a primeira preenchida paga (Cargas, Quantidade)"
+gm.actions.spends.quantity,Quantity,Quantidade
+gm.actions.spends.row,Row that pays,Linha que paga
+gm.actions.spends.row.hint,"Its own row, or the one picked in a field of the type Row of the sheet","A própria linha, ou a escolhida num campo do tipo Linha da ficha"
+gm.actions.spends.itself,Its own row,A própria linha
+gm.actions.spends.of,The row in {field},A linha em {field}
+gm.actions.spends.leaves,Leaves behind,Deixa no lugar
+gm.actions.spends.leaves.hint,"What is left after the use, added to the sheet: Empty flask, %Leaves. Empty: nothing","O que sobra do uso, somado na ficha: Frasco vazio, %Sobra. Vazio: nada"
+gm.actions.spending,Ammo and charges,Munição e cargas
+gm.actions.spending.hint,What happens when a use takes from the sheet,O que acontece quando um uso tira da ficha
+gm.actions.spending.off.hint,Nothing is taken,Nada é tirado
+gm.actions.spending.count.hint,"Taken, without a warning when it runs out","Tira, sem avisar quando acaba"
+gm.actions.spending.warn.hint,"Taken; the chat says when there isn't enough","Tira; o chat avisa quando não há o bastante"
+gm.actions.spending.block.hint,Players can't use it without enough,Jogadores não usam sem ter o bastante
 gm.actions.most,Most per use,Máximo por uso
 gm.actions.resist,Resistance,Resistência
 gm.actions.noKinds,Add a kind above first.,Adicione um tipo acima primeiro.
@@ -2431,6 +2454,8 @@ chat.saveWith,Save with,Resistir com
 chat.saveTest,Saving throw roll,Teste de resistência
 chat.spends,Spends,Gasta
 chat.spendAmount,Amount spent,Quantidade gasta
+chat.spendHas,has {n},tem {n}
+chat.spendNotThere,not on the sheet,não está na ficha
 chat.spendResource,Resource spent,Recurso gasto
 chat.spent,{n} {res} spent,{n} {res} gastos
 chat.notEnough,{name} has only {n} {res},{name} só tem {n} {res}

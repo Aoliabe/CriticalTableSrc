@@ -279,7 +279,7 @@ What actions (spells, powers, skills' uses) are in this game: the kinds of actio
 |---|---|
 | `lists` | Up to 30 lists a field can choose from, each `{ "name", "options" }`; an option is `{ "name", "value" }`, `value` an optional number (a range's distance in the table's unit). `missing` (optional, below): how an option the sheet doesn't list is rolled |
 | `sizes` | The name of the list that is the game's token sizes (below); left out, the standard squares |
-| `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "steps", "mods", "check" }`. `mods` and `check` are below, under **Mods** |
+| `kinds` | Up to 12 sorts of action, each `{ "name", "fields", "costs", "spends", "steps", "mods", "check" }`. `mods` and `check` are below, under **Mods** |
 | `library` | Up to 5,000 actions kept with the game, each `{ "label", "text", "sort", "action", "passive", "grants" }` (`sort` is the game's own word for what it is, "Race", "Class": choices and the creation guide list by it; `grants` is below, under **Grants**; a `passive` alone is enough: a feat, a worn item; see the sheet's `passive`): `action` as a sheet entry's (up to 4,000 characters of JSON), `text` its rule text (up to 4,000). The builder's *Save to list* adds one (or updates the one with that name). The list, folded above the builder, imports them from a file (a system file's `actions.library`, a JSON sheet's entries with an `action`, or copied sheet entries; one of the same name is replaced), finds them by name or kind, loads one into the builder, copies it as a sheet entry, or takes it out |
 
 An action may also carry `options` (enhancements picked when it's cast: added cost, dice, DC, fields, `effects`: names with commas, which go on along with the action's own effect and end with it, and `resisted`: the effect left on who makes the save, in place of the action's); the builder edits them under its steps. See the sheet's `action`.
@@ -290,7 +290,7 @@ An action's `degrees`, `[{ "degree": "Critical failure", "effect": "Paralyzed" }
 
 An action may carry `uses`: `{ "n": 1–99, "per": "round" | "scene" | "day" }`, how many times it may be used each round, scene or day. Casting it spends one; with none left it isn't cast, except by the master. Its bearer keeps what's left as an effect named `◷ ` and the action's name (`◷ Fúria`, shown `1/3`), gone (all back) at its bearer's next turn (`round`), at the scene's end (`scene`), or when the master removes it (`day`).
 
-A kind's `fields` (up to 20) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`) or `"formula"`; `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own), or `"save"` (text or a choice like *Vontade anula*, *Fortitude metade*: the resistance, its first word the save and *metade/anula/parcial* what a success does; *nenhuma* or *-* removes it), `"defense"` (a choice from `"@defenses"`: what an attack is compared to), `"threat"` and `"times"` (a number or formula: an attack's critical range and multiplier, 19 and 3 for *19/x3*) or `"type"` (text or a choice: an attack's damage type, *Corte*, *Fogo*), `"react"` (text or a choice: what the entry does when its bearer is hit, in the maker's own words, *metade*, *reduz o dano em*, *aumenta a defesa em*, *teste*) and `"reactBy"` (a number or formula: how much, for all but *metade*), `"duration"` (text or a choice: how long the effects it puts on last, *Cena*, *3 rodadas*, *1d4 rodadas*, *1 minuto* (10 rounds), *1 dia* (until taken off); *Instantânea*, *Sustentada* and others leave each effect its own). One of each per kind.
+A kind's `fields` (up to 20) are `{ "name", "type", "list", "default", "role" }`. `type` is `"text"`, `"number"`, `"choice"` (from the list named by `list`), `"formula"` or `"row"` (another row of the sheet, below); `default` is what an action that leaves the field out gets. `role` tells the table what a field is for: `"range"` (a number or a choice; its option's number is the distance) or `"dc"` (a formula or a number: the resistance's difficulty, unless the action gives its own), or `"save"` (text or a choice like *Vontade anula*, *Fortitude metade*: the resistance, its first word the save and *metade/anula/parcial* what a success does; *nenhuma* or *-* removes it), `"defense"` (a choice from `"@defenses"`: what an attack is compared to), `"threat"` and `"times"` (a number or formula: an attack's critical range and multiplier, 19 and 3 for *19/x3*) or `"type"` (text or a choice: an attack's damage type, *Corte*, *Fogo*), `"react"` (text or a choice: what the entry does when its bearer is hit, in the maker's own words, *metade*, *reduz o dano em*, *aumenta a defesa em*, *teste*) and `"reactBy"` (a number or formula: how much, for all but *metade*), `"duration"` (text or a choice: how long the effects it puts on last, *Cena*, *3 rodadas*, *1d4 rodadas*, *1 minuto* (10 rounds), *1 dia* (until taken off); *Instantânea*, *Sustentada* and others leave each effect its own). One of each per kind.
 
 `"list"` may also name one of the game's own lists, kept elsewhere in the file: `"@resources"` (PV, PM…), `"@damage"` (`targets.types` and `elements`), `"@saves"` (`targets.saveFrom`), `"@attacks"` (`targets.attackFrom`), `"@defenses"` (`targets.defense`) and `"@effects"` (the names of `effects`).
 
@@ -427,6 +427,22 @@ It isn't needed for the button to be there. The steps used are the first of thes
 ```
 
 Only a sheet made in the app is offered numbers. A finished one (converted, a PDF, from another site) already has them: it's offered only the `entries`, unticked, with their bonuses off.
+
+A kind's `spends` (up to 4) take from the **sheet** instead of a resource: ammo, charges, potions. Each is `{ "column", "formula", "row", "leaves" }`:
+
+- `column`: the number column that pays. Several, by commas, and the first one filled in on that row pays: `"Charges, Quantity"`.
+- `formula`: how much, from the action's fields: `"1"`, `"%Spends"`. One that names an empty field takes nothing, so a rope of the same kind as the potion isn't used up.
+- `row` (optional): a field of the kind with the type `"row"`, naming the row that pays (a bow's arrows). Left out, the action's own row pays (a potion, a wand).
+- `leaves` (optional): a row that gains what was taken, added to the sheet when it isn't there: `"Empty flask"`, or a field, `"%Leaves"`. Left out, nothing is left.
+
+A field of type `"row"` is filled in with the name of another row of the same sheet. `"of": { "kind": "Item", "field": "Type", "is": "Ammunition" }` says which rows are offered; `field` and `is` are optional.
+
+```json
+{ "name": "Weapon", "fields": [ { "name": "Ammunition", "type": "row", "of": { "kind": "Item", "field": "Type", "is": "Ammunition" } } ],
+  "spends": [ { "column": "Charges, Quantity", "formula": "1", "row": "Ammunition" } ] }
+```
+
+`spending`, beside `kinds`, is what happens: `"off"` (nothing is taken), `"count"` (taken, with no warning), `"warn"` (the default: the chat says when there wasn't enough) or `"block"` (players can't use it without enough; those who run the table can). A column never goes below 0. Undoing the roll gives it back. A token with no sheet spends nothing.
 
 A kind's `costs` (up to 4) are `{ "resource", "formula", "most" }`: what using one spends, worked out from the action's fields and the user's sheet. `"pick(%Círculo, 1, 3, 6)"` is 1, 3 or 6 by circle; `most` is a formula the cost may not pass (`"%Nível"`). A field's name works in a formula like a sheet entry's; a choice field gives its option's number, or, when the option has none, the sheet entry it names (*Luta*, *Força*: `%{Perícia utilizada}` is the sheet's Luta). A text field holding dice (`1d8+%Força`) is rolled by the step that names it.
 

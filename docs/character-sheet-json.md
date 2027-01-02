@@ -122,6 +122,7 @@ columns in its `cells`, by name:
   weight of an armor carried but not worn). On a `check` column it counts the ticked ones. Formulas name it as `%{Section.Column}`:
   `"=%{Equipamento.Peso}"`.
 - `"formula"` on a number column works it out on each row: `{ "name": "Total", "type": "number", "formula": "=%Quantidade*%Espaços", "total": true }`. A name of the section's columns is that row's cell, any other a sheet entry; `"blank": 1` on a number column makes an empty cell of it count as 1 in these formulas (a quantity left out). The cell can't be typed.
+- `"row": { "kind": "Item", "field": "Type", "is": "Ammunition" }` on a choice column offers the sheet's own rows of that kind (`field` and `is` are optional): a bow's *Ammunition* column lists the arrows in the equipment.
 - A choice cell gives its option's number in formulas (*Curto* is 9 when the list says so).
 - The first 4 columns show in the row; the rest open under it with its `text`. Entries keep their `value`, rolls and buttons.
 - Up to 20 columns; names up to 24 characters. At the table, with ✎ on, cells are typed in place (a box ticks, a choice picks); a cell with a formula is changed in the ✎ form.
@@ -190,7 +191,9 @@ with a silver bullet that ignores 5 of reduction, then asks for a save against a
     ] } }
 ```
 
-**Ammunition:** make *Ammo* a resource of the table (Game master panel → Tokens) that rolls can target, and each shot costs 1 of it. Reloading pays
+**Ammunition on the sheet:** the system can take arrows, charges and potions from a number column of the sheet (a kind's `spends`, see [system file](system-file.md)). Give the equipment a *Charges* column and the weapons an *Ammunition* one.
+
+**Ammunition on the token:** make *Ammo* a resource of the table (Game master panel → Tokens) that rolls can target, and each shot costs 1 of it. Reloading pays
 a magazine and fills it, never over its maximum (`"+6"`: six, with no dice; *Ammo*'s maximum is the magazine's size):
 
 ```json

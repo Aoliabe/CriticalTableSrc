@@ -26,7 +26,7 @@ function writtenEntry(e: EditedEntry, s: Pick<JsonSection, "kind" | "fields">): 
     const fields = Object.fromEntries(Object.entries(a.fields ?? {}).filter(([k, v]) => {
       const f = s.kind ? columns.find(x => nameKey(x.name) === nameKey(k)) : undefined;
       if (!f || !(f.name in cells)) return true;
-      if (f.type !== "choice" || f.list || f.options?.some(o => o.toLowerCase() === String(v).toLowerCase())) return false;
+      if (f.type !== "choice" || f.list || f.row || f.options?.some(o => o.toLowerCase() === String(v).toLowerCase())) return false;
       delete cells[f.name];                                      // not among what the column offers: the action keeps it
       return true;
     }));

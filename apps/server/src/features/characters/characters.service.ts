@@ -1,7 +1,7 @@
 // characters.service.ts — characters live with their user (Level 1: a name, a picture, sheet files).
 // Who may open a sheet at a table: its owner; the session's owner, admins and master; and everyone at the
 // table when the owner switched "visible to everyone" on.
-import { BESTIARY, LIMITS, MARKS, MAX_BESTIARIES, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanMonsterId, cleanSheetChange, bestiariesOf, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type Character, type CharacterAudit, type CharacterSystem, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
+import { BESTIARY, LIMITS, MARKS, MAX_BESTIARIES, SHEET_MODEL, SHEET_SHADOW, SHEET_VALUES, cleanCrop, cleanFileLink, cleanMark, cleanMonsterId, cleanSheetChange, bestiariesOf, isManager, isModelSheet, personKey, runsTable, sees, seesEverySheet, type CellSpend, type CellSpent, type Character, type CharacterAudit, type CharacterSystem, type Identity, type Marks, type Role, type SheetCharacter, type SheetConverter, type SheetShadow, type SheetValue, type SheetValues, type System, type TableCharacters, type Token } from "@criticaltable/shared";
 import { idOf, nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
 import type { StoredFile } from "../../core/files";
@@ -182,6 +182,36 @@ export function createCharacterService({ repo, library, read, access, live, scen
     if (versions) await keepVersion(characterId, asset, before, next);
     tellTables(characterId, asset, tables);
     return repo.sheetValues(characterId, asset);
+  }
+  /** A sheet's cells changed by the game itself (ammo spent by a roll): in the version the table uses, when it controls changes. */
+  async function gameValues(sessionId: string, character: number, asset: number, work: (values: SheetValues) => Record<string, SheetValue | null>): Promise<void> {
+    const version = (await repo.controlled(sessionId)) ? await tableVersion(sessionId, character, asset) ?? await repo.addVersion(character, asset, await repo.sheetValues(character, asset), false) : null;
+    const before = version ? (await repo.version(version))!.values : await repo.sheetValues(character, asset), change = work(before);
+    if (!Object.keys(change).length) return;
+    const next = applied(before, change);
+    if (version) {
+      await repo.changeVersion(version, change);
+      return tellTables(character, asset, [sessionId]);
+    }
+    const tables = [...new Set([sessionId, ...await tablesOf(character)])];
+    await repo.changeSheetValues(character, asset, change);
+    if ((await repo.controlledOf(tables)).length) await keepVersion(character, asset, before, next);
+    tellTables(character, asset, tables);
+  }
+  /** What a cell holds: what's typed in it, else what its sheet shows (`had`); null for a formula or words. */
+  const cellNumber = (v: SheetValue | undefined, had: number): number | null => {
+    if (v === undefined || (typeof v === "string" && !v.trim())) return had;
+    const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : NaN;
+    return Number.isFinite(n) ? n : null;
+  };
+  const rounded = (n: number) => String(Math.round(n * 100) / 100);
+  /** One sheet at a time: two shots at once take two arrows. */
+  const spending = new Map<number, Promise<unknown>>();
+  function oneByOne<T>(character: number, work: () => Promise<T>): Promise<T> {
+    const next = (spending.get(character) ?? Promise.resolve()).catch(() => {}).then(work);
+    spending.set(character, next);
+    void next.catch(() => {}).then(() => { if (spending.get(character) === next) spending.delete(character); });
+    return next;
   }
   /** Emptying fields is let through, however full it is. */
   const grows = (change: Record<string, SheetValue | null>) => Object.values(change).some(v => v !== null);
@@ -486,6 +516,53 @@ export function createCharacterService({ repo, library, read, access, live, scen
       if (Object.keys(marks).length > MARKS.most) throw invalid("That's a lot of corrections on one sheet");
       await repo.saveMarks(of, model, marks);
       return { ...await repo.marks({ session: sessionId }, model), ...await repo.marks({ user: character.owner }, model) };
+    },
+
+    /** Of what an action takes from a sheet's cells, the names of those without enough. Whoever calls it checked the token. */
+    async missingCells(sessionId: string, character: number, spends: CellSpend[]): Promise<string[]> {
+      const out: string[] = [], left = new Map<string, number>();
+      for (const s of spends) {
+        const asset = await sheetAsset(character, s.file), version = (await repo.controlled(sessionId)) ? await tableVersion(sessionId, character, asset) : null;
+        const values = version ? (await repo.version(version))!.values : await repo.sheetValues(character, asset), k = `${asset}|${s.key}`;
+        const has = left.get(k) ?? (s.key ? cellNumber(values[s.key], s.had) ?? 0 : 0);
+        if (has < s.n) out.push(s.name);
+        left.set(k, has - s.n);
+      }
+      return out;
+    },
+    /** Takes them: never more than there is. What was taken, to give back. */
+    spendCells: (sessionId: string, character: number, spends: CellSpend[]): Promise<CellSpent[]> => oneByOne(character, async () => {
+      const out: CellSpent[] = [];
+      for (const s of spends) {
+        const asset = await sheetAsset(character, s.file);
+        let took = 0, left = 0;
+        if (s.key) await gameValues(sessionId, character, asset, values => {
+          const has = values[`${s.key.split("|")[0]}|gone`] === true ? null : cellNumber(values[s.key], s.had);
+          if (has === null) return {};
+          took = Math.min(Math.max(0, has), s.n);
+          left = Math.round((has - took) * 100) / 100;
+          const l = s.leaves, lies = l && took ? cellNumber(values[l.key], l.had) : null;
+          return { ...(took ? { [s.key]: rounded(left) } : {}), ...(l && lies !== null ? { ...(values[l.key] === undefined ? l.row : {}), [l.key]: rounded(lies + took) } : {}) };
+        });
+        out.push({ ...s, character, took, left });
+      }
+      return out;
+    }),
+    /** Gives back what was taken (`on` false), or takes it again. An entry made for what it left goes once there's none of it. */
+    async carryCells(sessionId: string, spent: CellSpent[], on: boolean): Promise<CellSpent[]> {
+      const out: CellSpent[] = [];
+      for (const s of spent) {
+        if (!s.took || !!s.back !== on) { out.push(s); continue; }
+        const way = on ? -1 : 1;
+        await oneByOne(s.character, async () => gameValues(sessionId, s.character, await sheetAsset(s.character, s.file), values => {
+          const has = cellNumber(values[s.key], s.had), l = s.leaves, lies = l ? cellNumber(values[l.key], l.had) : null, now = Math.max(0, (lies ?? 0) - way * s.took);
+          return { ...(has !== null ? { [s.key]: rounded(Math.max(0, has + way * s.took)) } : {}),
+            ...(l && lies !== null ? (l.row && !now ? Object.fromEntries([...Object.keys(l.row), l.key].map(k => [k, null])) : { ...(values[l.key] === undefined ? l.row : {}), [l.key]: rounded(now) }) : {}) };
+        })).then(() => { const { back: _b, ...rest } = s; out.push(on ? rest : { ...rest, back: true }); },
+          // its sheet left the character since: the rest goes on
+          err => { console.warn("[sheet] what a roll took:", (err as Error).message); out.push(s); });
+      }
+      return out;
     },
 
     /** What's typed in one of the sheet's files, over what the file says. */

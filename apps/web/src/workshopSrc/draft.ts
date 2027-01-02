@@ -84,7 +84,7 @@ export function ofKind(s: DraftSection, kind: ActionKind | undefined): DraftSect
   if (!kind) return { ...s, kind: undefined };
   const has = new Set(s.fields.map(f => f.name.trim().toLowerCase()));
   const more = kind.fields.filter(f => !has.has(f.name.toLowerCase())).map(f => newField({
-    name: f.name, type: f.type === "choice" ? "choice" : f.type === "text" ? "text" : "number", ...(f.list ? { list: f.list } : {}),
+    name: f.name, type: f.type === "choice" ? "choice" : f.type === "text" || f.type === "row" ? "text" : "number", ...(f.list ? { list: f.list } : {}),
   }));
   return { ...s, kind: kind.name, fields: [...s.fields, ...more] };
 }

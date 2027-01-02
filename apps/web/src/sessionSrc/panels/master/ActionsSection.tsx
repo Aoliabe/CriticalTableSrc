@@ -6,7 +6,7 @@
 // loaded into the builder, copied or taken out. On the table's System tab and in the workshop.
 import { useEffect, useId, useState } from "react";
 import {
-  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, renamedInMissing, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
+  COLUMN_KINDS, OUTCOMES, OUTCOME_EFFECTS, outcomeLists, FIELD_ROLES, FIELD_TYPES, SPEND_MODES, DEFAULT_SPENDING, type SpendRule, GAME_LISTS, roleFits, sizeList, type ListColumn, KIND_STEPS, OPTION_ROLES, actionKind, actionList, cleanActionRules, renamedInMissing, cleanSystem, gameLists, withGame, type ActionCostRule, type ActionFieldDef, type ActionKind,
   type ActionList, type ActionOption, type ActionRules, type KindMods, type KindStep, type LibraryAction, type OptionTurn, ACTION_RULES, type TargetRules,
   USES_MAX, USES_PER, type UsesPer,
 } from "@criticaltable/shared";
@@ -81,6 +81,14 @@ export function KindsSection() {
     <Section id="system-kinds" title={t("gm.actions.kinds")}>
       <div className="system-form actions-rules">
         <p className="drawer-hint">{t("gm.actions.hint")}</p>
+        <div className="turns-modes" role="radiogroup" aria-label={t("gm.actions.spending")} title={t("gm.actions.spending.hint")}>
+          <span>{t("gm.actions.spending")}</span>
+          {SPEND_MODES.map(m => (
+            <label key={m} className="gp-check" title={t(`gm.actions.spending.${m}.hint`)}>
+              <input type="radio" name="spendMode" checked={(a.spending ?? DEFAULT_SPENDING) === m} onChange={() => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, spending: m }) }))} /> {t(`gm.turnMode.${m}`)}
+            </label>
+          ))}
+        </div>
         <Kinds kinds={a.kinds} lists={a.lists} set={kinds => setSystem(cleanSystem({ ...system, actions: cleanActionRules({ ...a, kinds }) }))} />
       </div>
     </Section>
@@ -276,6 +284,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
       {kinds.map((k, i) => {
         const putField = (j: number, f: Partial<ActionFieldDef>) => set(at(kinds, i, { fields: at(k.fields, j, f) }));
         const putCost = (j: number, c: Partial<ActionCostRule>) => set(at(kinds, i, { costs: at(k.costs, j, c) }));
+        const spends = k.spends ?? [], putSpend = (j: number, x: Partial<SpendRule>) => set(at(kinds, i, { spends: at(spends, j, x) }));
         const steps = k.steps ?? [], putStep = (j: number, x: Partial<KindStep>) => set(at(kinds, i, { steps: at(steps, j, x) }));
         const mods = k.mods ?? [], putMod = (j: number, m: Partial<KindMods>) => set(at(kinds, i, { mods: at(mods, j, m) }));
         return (
@@ -291,7 +300,7 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                 <span className="actions-cells">
                 <SavedInput className="session-input-text" aria-label={t("gm.actions.name")} value={f.name} onSave={v => putField(j, { name: v })} />
                 <select className="select-dropdown" aria-label={t("gm.actions.type")} value={f.type}
-                        onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name ?? GAME_LISTS[0] : undefined }); }}>
+                        onChange={e => { const type = e.target.value as ActionFieldDef["type"]; putField(j, { type, list: type === "choice" ? f.list ?? lists[0]?.name ?? GAME_LISTS[0] : undefined, of: type === "row" ? f.of ?? { kind: k.name } : undefined }); }}>
                   {FIELD_TYPES.map(x => <option key={x} value={x}>{t(`gm.actions.type.${x}`)}</option>)}
                 </select>
                 {f.type === "choice" && (
@@ -302,6 +311,16 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
                     </optgroup>
                   </select>
                 )}
+                {f.type === "row" && <>
+                  <select className="select-dropdown" aria-label={t("gm.actions.rowOf")} title={t("gm.actions.rowOf")} value={f.of?.kind ?? ""} onChange={e => putField(j, { of: { ...f.of, kind: e.target.value } })}>
+                    {!kinds.some(x => x.name === f.of?.kind) && <option value={f.of?.kind ?? ""}>{f.of?.kind ?? ""}</option>}
+                    {kinds.map(x => <option key={x.name} value={x.name}>{x.name}</option>)}
+                  </select>
+                  <SavedInput className="session-input-text" aria-label={t("gm.actions.mods.field")} placeholder={t("gm.actions.mods.field")} value={f.of?.field ?? ""}
+                              onSave={v => putField(j, { of: { kind: k.name, ...f.of, field: v || undefined } })} />
+                  <SavedInput className="session-input-text" aria-label={t("gm.actions.mods.is")} placeholder={t("gm.actions.rowIs")} value={f.of?.is ?? ""}
+                              onSave={v => putField(j, { of: { kind: k.name, ...f.of, is: v || undefined } })} />
+                </>}
                 {f.type === "formula" && lists.length > 0 && (
                   <select className="select-dropdown" aria-label={t("gm.actions.dieSteps")} title={t("gm.actions.dieSteps.hint")} value={f.list ?? ""} onChange={e => putField(j, { list: e.target.value || undefined })}>
                     <option value="">{t("gm.actions.dieSteps.none")}</option>
@@ -350,6 +369,29 @@ function Kinds({ kinds, lists, set }: { kinds: ActionKind[]; lists: ActionList[]
             <div className="actions-sub">
               <Add label={t("gm.actions.cost")} onClick={() => set(at(kinds, i, { costs: [...k.costs, { resource: resources[0]?.name ?? "PM", formula: "1" }] }))} />
             </div>
+            <span className="actions-label" title={t("gm.actions.spends.hint")}>{t("gm.actions.spends")}</span>
+            {spends.map((x, j) => (
+              <div key={j} className="actions-row actions-sub">
+                <span className="actions-cells">
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.spends.n")} title={t("gm.actions.spends.n.hint")} placeholder="1" value={x.formula} onSave={v => putSpend(j, { formula: v })} />
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.spends.column")} title={t("gm.actions.spends.column.hint")} placeholder={t("gm.actions.spends.column")} value={x.column}
+                            onSave={v => putSpend(j, { column: v })} />
+                <select className="select-dropdown" aria-label={t("gm.actions.spends.row")} title={t("gm.actions.spends.row.hint")} value={x.row ?? ""} onChange={e => putSpend(j, { row: e.target.value || undefined })}>
+                  <option value="">{t("gm.actions.spends.itself")}</option>
+                  {x.row && !k.fields.some(f => f.type === "row" && f.name === x.row) && <option value={x.row}>{x.row}</option>}
+                  {k.fields.filter(f => f.type === "row").map(f => <option key={f.name} value={f.name}>{t("gm.actions.spends.of", { field: f.name })}</option>)}
+                </select>
+                <SavedInput className="session-input-text" aria-label={t("gm.actions.spends.leaves")} title={t("gm.actions.spends.leaves.hint")} placeholder={t("gm.actions.spends.leaves")} value={x.leaves ?? ""}
+                            onSave={v => putSpend(j, { leaves: v || undefined })} />
+                </span>
+                <Remove onClick={() => set(at(kinds, i, { spends: without(spends, j) }))} />
+              </div>
+            ))}
+            {spends.length < ACTION_RULES.costs && (
+              <div className="actions-sub">
+                <Add label={t("gm.actions.spends.add")} onClick={() => set(at(kinds, i, { spends: [...spends, { column: t("gm.actions.spends.quantity"), formula: "1" }] }))} />
+              </div>
+            )}
             <span className="actions-label" title={t("gm.actions.kindSteps.hint")}>{t("gm.actions.steps")}</span>
             {steps.map((x, j) => (
               <div key={j} className="actions-row actions-sub">
@@ -813,6 +855,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   });
   workCosts(a, look);
   const cost = (a.cost ?? []).map(c => `${c.value ?? c.formula} ${costResource(c)}${c.most ? ` (${t("gm.actions.most")}: ${c.max ?? c.most})` : ""}`).join(", ");
+  const spends = (a.spend ?? []).map(x => `${x.n ?? x.formula} ${x.from ?? x.column}`).join(", ");
   const upkeep = (a.upkeep ?? []).map(c => `${c.value ?? c.formula} ${costResource(c)}`).join(", ");
   const dcField = kind?.fields.find(f => f.role === "dc" && a.resist?.dc === `%{${f.name}}`);
   const dc = a.resist?.dc && worked(dcField ? String(a.fields?.[dcField.name] ?? a.resist.dc) : a.resist.dc);
@@ -821,7 +864,7 @@ export function actionLines(label: string, raw: Action, rules: ActionRules, unit
   const options = (a.options ?? []).map(o => `+ ${o.name}: ${optionText(o, costOf(a.cost?.[0]) ?? t("gm.actions.cost"), t("gm.actions.dc"), t("gm.actions.resisted"))}${o.max !== undefined && o.max !== 1 ? ` (x${o.max})` : ""}`);
   const hitBy = a.whenHit ? `${t("gm.actions.whenHit")}: ${t(`gm.actions.whenHit.${a.whenHit.does}`)}${a.whenHit.by ? ` ${worked(a.whenHit.by)}` : ""}` : "";
   const uses = a.uses ? `${t("gm.actions.uses")}: ${a.uses.n}/${t(`gm.actions.uses.${a.uses.per}`)}` : "";
-  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, a.hold ? `${t("gm.actions.hold")}: ${a.hold}` : "", resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);
+  return [label.trim() || t("gm.actions.noName"), a.kind ?? "", facts.join(" · "), cost && `${t("gm.actions.cost")}: ${cost}`, spends && `${t("gm.actions.spends")}: ${spends}`, upkeep && `${t("gm.actions.upkeep")}: ${upkeep}`, a.hold ? `${t("gm.actions.hold")}: ${a.hold}` : "", resist, a.resisted ? `${t("gm.actions.resisted")}: ${a.resisted}` : "", hitBy, uses, ...steps, ...options].filter(Boolean);
 }
 
 /** What a cost line pays with, as the action now says it (a field's resource as its value). */

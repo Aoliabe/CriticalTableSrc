@@ -11,6 +11,7 @@ import { detect } from "../../../shared/sheet/detect";
 import { detectPrinted } from "../../../shared/sheet/printed";
 import { jsonRollables, jsonValues, liveSheet, numberOnSheet, plainNumber, resourceEntry, resourceGiven, resourceOnSheet, type JsonSheet } from "../../../shared/sheet/json";
 import { convertWith, numbersOfSheet, type Converted } from "../../../shared/sheet/convert";
+import { cellSpends } from "../../../shared/sheet/spends";
 import { turnChange, withEdits, type EditedSheet } from "../../../shared/sheet/jsonEdits";
 import { t as tr } from "../../../i18n/i18n";
 import { TORMENTA20 } from "../../../shared/sheet/tormenta20";
@@ -19,10 +20,10 @@ import { changeToken, liveOf, sheetDice } from "../../store/actions";
 import { inUseFirst } from "./currentSheet";
 import { actionOf, attacksWith, costResource, timesOf, type HitReaction } from "../../../shared/sheet/action";
 import { attackEntry, attackFound, pickEntry, rollsOf, takeAction } from "./entryAction";
-import { mayEdit, noteSheetInit, ownResources, table, tableRules } from "../../store/tableStore";
+import { mayEdit, noteSheetInit, ownResources, spendingMode, table, tableRules } from "../../store/tableStore";
 
-/** A PDF's fields and words; a JSON sheet has none, only `json`. */
-export type Pages = { fields: SheetField[]; words: SheetWord[]; json?: JsonSheet };
+/** A PDF's fields and words; a JSON sheet has none, only `json`. `file`: of a character's, the sheet's id in the library. */
+export type Pages = { fields: SheetField[]; words: SheetWord[]; json?: JsonSheet; file?: number };
 type Values = Record<string, ResourceValue>;
 
 // ------------------------------------------------------------------ a JSON sheet, ours or through the table's converters
@@ -94,7 +95,7 @@ async function sheetsOfCharacter(character: number): Promise<{ name: string; pag
 async function pagesOfFile(base: string, f: SheetCharacter["files"][number], kind?: TokenKind): Promise<Pages> {
   if (f.type === "json") {                                   // with the changes made to it (shared/sheet/jsonEdits.ts)
     const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`, true, kind, f), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
-    return { ...pages, json: withEdits(pages.json!, values, tableRules()) };
+    return { ...pages, file: f.id, json: withEdits(pages.json!, values, tableRules()) };
   }
   const [pages, { values }] = await Promise.all([pagesOf(f.id, async () => `${base}/file/${f.id}`), api.get<{ values: SheetValues }>(`${base}/values/${f.id}`)]);
   return { ...pages, fields: withTyped(pages.fields, values) };
@@ -209,7 +210,15 @@ export async function sheetOfToken(id: string): Promise<{ rollables: Rollable[];
   const c = table.getState().tokens[id]?.character;
   if (!c) return { rollables: [], numberOf: () => undefined };
   const pages = await pagesOfCharacter(c), seen = new Set<string>(), rollables: Rollable[] = [];
-  const all = pages.flatMap(p => rollablesOf(p, id));
+  const counts = spendingMode() !== "off", all = pages.flatMap(p => {
+    const rolls = rollablesOf(p, id), live = counts && p.json && p.file ? liveOf(p.json as EditedSheet, id).sheet : undefined;
+    if (!live) return rolls;
+    return rolls.map(r => {                                                                // what an attack takes from the sheet
+      const e = r.kind === "attack" ? live.sections.flatMap(s => s.entries).find(x => x.label === r.label && x.action?.spend) : undefined;
+      const spend = e ? cellSpends(live, e, actionOf(e), p.file!, table.getState().system.actions.library) : [];
+      return spend.length ? { ...r, spend } : r;
+    });
+  });
   for (const r of [...all.filter(r => !r.missing), ...all.filter(r => r.missing)]) {      // what one of the sheets lists wins
     const k = `${r.kind}:${r.label.trim().toLowerCase()}`;
     if (!seen.has(k)) { seen.add(k); rollables.push(r); }
@@ -348,8 +357,8 @@ export async function attacksOfToken(id: string): Promise<SheetAttack[]> {
     const rollables = rollablesOf(p, id);
     if (p.json) {
       const live = liveOf(p.json as EditedSheet, id), entries = live.sheet.sections.flatMap(s => s.entries), attacks = entries.filter(e => e.kind === "attack");
-      for (const e of attacks) if (rollsOf(rollables, e).length) put(e.label, secret => attackEntry(name, id, rollables, e, secret));
-      for (const e of entries) if (e.kind !== "attack" && attacksWith(e)) put(e.label, secret => takeAction(name, id, e, live, secret));
+      for (const e of attacks) if (rollsOf(rollables, e).length) put(e.label, secret => attackEntry(name, id, live, p.file, rollables, e, secret));
+      for (const e of entries) if (e.kind !== "attack" && attacksWith(e)) put(e.label, secret => takeAction(name, id, e, live, p.file, secret));
     } else for (const r of rollables) if (r.kind === "attack") put(r.label, secret => attackFound(name, id, rollables, r, secret));
   }
   return [...out.values()];
@@ -372,7 +381,7 @@ export async function switchesOf(id: string): Promise<{ save: (entry: string, on
   const pins = sheet.sections.flatMap(s => s.entries.filter(e => e.pin).map(e => ({ id: e.id, label: e.label })));
   const pick = (entry: string) => {                                       // the sheet as the token's effects leave it now
     const live = liveOf(sheet, id), e = live.sheet.sections.flatMap(s => s.entries).find(x => x.id === entry);
-    if (e) pickEntry(name, id, live, jsonRollables(live.sheet, mainDice(table.getState().system.rolls)), e);
+    if (e) pickEntry(name, id, live, f.id, jsonRollables(live.sheet, mainDice(table.getState().system.rolls)), e);
   };
   return { switches, pins, pick, save: async (entry, on) => { await api.patch(`${base}/values/${f.id}`, { values: turnChange(sheet, entry, on) }); } };
 }

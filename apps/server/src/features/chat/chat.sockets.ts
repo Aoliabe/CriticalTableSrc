@@ -20,6 +20,7 @@ export function chatSockets({ chat, targets, nameOf }: { chat: ChatService; targ
     socket.on("chat:damage", (damage, ack) => answer(ack, "Could not roll", () => chat.damage(seatOf(socket), damage, pace, () => nameOf(socket))));
     socket.on("chat:outside", (d, ack) => answer(ack, "Could not roll", () => chat.outside(seatOf(socket), (d ?? {}) as Record<string, unknown>, pace, () => nameOf(socket))));
     socket.on("chat:target", (d, ack) => answer(ack, "Could not roll", () => targets.roll(seatOf(socket), (d ?? {}) as Record<string, unknown>, pace, () => nameOf(socket))));
+    socket.on("sheet:spend", (d, ack) => answer(ack, "Could not use it", () => targets.spend(seatOf(socket), d ?? {}, pace, () => nameOf(socket))));
     socket.on("chat:armor", (d, ack) => answer(ack, "Could not spend the armor", () => targets.armor(seatOf(socket), d ?? {})));
     socket.on("chat:saved", (d, ack) => answer(ack, "Could not mark the save", () => targets.saved(seatOf(socket), d ?? {})));
     socket.on("chat:save", (d, ack) => answer(ack, "Could not roll the save", () => targets.answer(seatOf(socket), d ?? {}, pace)));

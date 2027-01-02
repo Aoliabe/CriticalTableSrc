@@ -1,7 +1,7 @@
 // actions.ts — what people do at the table: changed here at once where that's safe, and sent to everyone.
 import { dicePrefs } from "../dice3d/prefs";
 import type { Socket } from "socket.io-client";
-import { missingRolls, sizeEffect, working, type Area, type Exit, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type OutsideRoll, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type Texts, type Vars, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
+import { type CellSpend, DEFAULT_SPENDING, spentText, missingRolls, sizeEffect, working, type Area, type Exit, drawFog, netLuck, playEffects, fogShape, followPicture, measured, patched, sheetRoll, type Ack, type OutsideRoll, type Attack, type AttackDamage, type ClientToServerEvents, type Crop, type FogOp, type Grid, type Handout, type HandoutChanges, type HpView, type Light, type MapLight, type Picture, type PicturePatch, type SceneFile, type Wall, type DoorLook, type Luck, type Lucks, type NewDrawing, type NewToken, type Point, type Repeat, type ShownTo, type ResourceDraft, type Role, type System, type TableEffect, type TargetRoll, type Texts, type Vars, type HitReact, type TokenPatch, type Track } from "@criticaltable/shared";
 import { Refused, Unreachable, api } from "../../shared/api";
 import { toast } from "../../shared/notice";
 import type { Rollable } from "../../shared/sheet/types";
@@ -17,7 +17,7 @@ import { liveSheet, withMissing, type JsonSheet, type SheetFx } from "../../shar
 
 const { getState: get, setState: set } = table;
 
-type Asked = "token:add" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:outside" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "log:undo" | "log:redo" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
+type Asked = "token:add" | "sheet:spend" | "fight:react" | "token:update" | "token:remove" | "token:removeMany" | "resources:save" | "chat:send" | "chat:remove" | "effect:add" | "effect:remove" | "effect:count" | "effect:use" | "settings:set" | "token:send" | "fog:draw" | "fog:undo" | "chat:attack" | "chat:outside" | "chat:damage" | "chat:target" | "chat:apply" | "chat:armor" | "chat:saved" | "chat:save" | "chat:oppose" | "chat:react" | "chat:take" | "chat:reroll" | "log:undo" | "log:redo" | "invite:email" | "draw:add" | "draw:move" | "draw:remove" | "draw:clear" | "area:enter" | "area:inside"
   | `map:${"look" | "add" | "rename" | "move" | "copy" | "remove" | "show" | "light" | "lights" | "import"}`
   | `picture:${"add" | "update" | "move" | "remove"}` | `wall:${"add" | "remove" | "door"}` | "scene:entrance" | "scene:exits"
   | `music:${"add" | "rename" | "move" | "remove" | "play" | "pause" | "stop" | "seek" | "skip" | "set"}`
@@ -285,6 +285,13 @@ function myDiceLook() {
 }
 /** A roll on targets: damage or healing on the picked tokens. */
 export const rollOnTargets = (d: TargetRoll) => ask("chat:target", d);
+/** What a use with no roll on targets takes from its token's sheet; returns what to say of it ("-1 Arrows → 19"). */
+export async function spendCells(token: string, spend: CellSpend[]): Promise<string> {
+  await ask("sheet:spend", { token, spend });
+  const mode = get().system.actions.spending ?? DEFAULT_SPENDING;
+  if (mode === "off" || !get().tokens[token]?.character) return "";
+  return spentText(spend.map(s => ({ ...s, took: Math.min(s.had, s.n), left: Math.round(Math.max(0, s.had - s.n) * 100) / 100 })), mode !== "count");
+}
 /** Applies a roll on targets that waits, or undoes it (owner, admin, master). */
 export const spendArmor = (id: number, token: string) => { ask("chat:armor", { id, token }).catch(err => toast((err as Error).message, "err")); };
 /** A waiting roll rolled again (its roller or the master). */

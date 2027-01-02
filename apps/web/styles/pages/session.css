@@ -2040,6 +2040,8 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .target-roll-actions { flex-wrap: wrap; justify-content: flex-end; }
 .target-roll-actions button { height: 32px; box-sizing: border-box; padding-block: 0; line-height: 1; white-space: nowrap; }
 .chat-hits-attack { margin: 2px 0; }
+.chat-spent { font-size: 0.85em; color: #aaa; }
+.chat-spent[data-back] { text-decoration: line-through; opacity: 0.6; }
 .chat-hits li em { font-style: normal; font-size: 0.85em; color: #c9a227; }
 .chat-hits li[data-outcome="miss"] { opacity: 0.6; }
 .target-chip-row { display: flex; align-items: center; gap: 2px; }
@@ -2119,7 +2121,8 @@ body:has(.youtube-box) .fw-dock { bottom: 246px; }            /* minimized windo
 .cast-panel-bar .drawer-close { margin-left: auto; }
 .cast-panel-icon { width: 22px; height: 22px; }
 .cast-panel-facts { margin: 0; font-size: 0.85em; color: #ccc; }
-.cast-panel-over { color: #ff6b6b; }
+.cast-panel-over, .cast-panel-facts.warn, .target-roll-cell.warn { color: #ff6b6b; }
+.target-roll-cell { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cast-panel-options { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 0.9em; }
 .cast-panel-options li { display: flex; align-items: center; gap: 6px; }
 .cast-panel-options small { color: #aaa; }

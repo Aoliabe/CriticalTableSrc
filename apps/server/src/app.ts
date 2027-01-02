@@ -277,10 +277,11 @@ export function createServerApp({
     changed: async (id, m) => { await board.changed(id, m); log.rolled(id, m); },
   };
   const targets = createTargetService({ scenes, sight, views, board: told, repo: chatRepo, resources: id => resourceRepo.list(id), drawings, fight, turn: (...a) => fight.take(...a),
+    cells: { missingCells: characters.missingCells, spendCells: characters.spendCells, carryCells: characters.carryCells, log: (...a) => log.spent(...a) },
     roleOf: (id, owner) => access.roleOf(id, identityOf(owner)) });
   const log: UndoService = createUndoService({
     repo: createUndoRepository(db), scenes, access, live, resources: id => resourceRepo.list(id), views, sight, fog, fight,
-    removeTokens: tokens.remove, setRoll: targets.set, tidy: characters.tidy,
+    removeTokens: tokens.remove, setRoll: targets.set, cells: characters.carryCells, tidy: characters.tidy,
   });
   const resources = createResourceService({ repo: resourceRepo, access, live, saved: async id => { await sight.refresh(id); await views.resettle(id); } });
   const macros = createMacroService({ repo: createMacroRepository(db), access, live });

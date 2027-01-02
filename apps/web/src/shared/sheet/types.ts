@@ -1,5 +1,5 @@
 // What a fillable sheet is made of, and what can be rolled on it. Nothing here knows of PDFs.
-import type { EffectCost, TurnCost } from "@criticaltable/shared";
+import type { CellSpend, EffectCost, TurnCost } from "@criticaltable/shared";
 
 /** Left, bottom, right, top; y grows upwards, as on paper. */
 export type Rect = readonly [number, number, number, number];
@@ -63,6 +63,8 @@ export type Rollable = {
   roll: string;
   /** of an attack: what it does */
   damage?: string;
+  /** of an attack: what it takes from the sheet's number columns (ammo, charges) */
+  spend?: CellSpend[];
   /** of damage: its attack's label; of an attack: the label its damage goes by, when it's another */
   of?: string;
   /** a critical from this number on, and what it multiplies */

@@ -12,7 +12,7 @@ import { actionLasts, actionPicks, addedCost, castFacts, costResource, holdOf, o
 import { stepAimed } from "../sheets/entryAction";
 import { toast } from "../../../shared/notice";
 import { wrongText } from "../../../ui/sheets/JsonSheetForm";
-import { addEffect, changeToken, removeDrawing, say, spendUse } from "../../store/actions";
+import { addEffect, changeToken, removeDrawing, say, spendCells, spendUse } from "../../store/actions";
 import { aim, cast, ownResources, table, tableRules, type Aim, type Cast } from "../../store/tableStore";
 import { useTable } from "../../store/useTable";
 import { t } from "../../../i18n/i18n";
@@ -41,14 +41,16 @@ export function CastPanel({ at }: { at: Cast }) {
   const unit = (at.action.cost?.[0] && costResource(at.action.cost[0])) ?? at.costs?.[0]?.resource ?? "";
   const [begun, setBegun] = useState(false);
   const [done, setDone] = useState<number[]>([]);
-  const paid = useRef(!costs?.length);
+  const paid = useRef(false);
+  // what it takes from the sheet's number columns (ammo, charges), as the options left it
+  const spends = useMemo(() => at.spends?.(applied.action) ?? [], [at, applied]);
   const holds = useTable(s => s.system.holds), hold = holdOf(tableRules(), holds, applied.action);
   // what keeps it going goes with every step that puts an effect on (there it can last), all of them kept by the same effect of
   // the caster's (its id is the cast's key); what it takes each turn, with the first of them
   const lasting = (s: ActionStep) => s.do === "effect" || !!s.effect || !!s.critEffect || !!s.with, lasts = steps.some(lasting);
   const open = useRef<number | null>(null);                          // the step whose pop-up is open
   const aiming = useTable(s => !!s.aiming);
-  const quiet = !steps.some(s => s.do !== "say") && (!!costs?.length || !!hold || !steps.length);   // nothing to roll: no pop-up pays for it
+  const quiet = !steps.some(s => s.do !== "say") && (!!costs?.length || !!spends.length || !!hold || !steps.length);   // nothing to roll: no pop-up pays for it
   const next = steps.findIndex((_, i) => !done.includes(i));
   const finish = (i: number) => setDone(d => (d.includes(i) ? d : [...d, i]));
 
@@ -65,7 +67,7 @@ export function CastPanel({ at }: { at: Cast }) {
     const costsNow = [...(!paid.current && costs ? costs : []), ...(lasting(s) && !going ? upkeepOf(applied.action) : [])];
     const a = stepAimed(s, applied.action, at.label)!, { system } = table.getState(), picks = actionPicks(system.actions, applied.action, system.turns.list);
     aim({ ...a, ...(Object.keys(picks).length ? { picks } : {}), label: (a.label || (a.way === "save" ? "" : at.label)).slice(0, 90), secret: !!at.secret, roller: at.roller,
-      ...(costsNow.length ? { costs: costsNow } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
+      ...(costsNow.length ? { costs: costsNow } : {}), ...(!paid.current && spends.length ? { spend: spends } : {}), ...(saves && facts.resist ? { resist: resistFor(facts.resist) } : {}),
       ...(saves && facts.resisted ? { resisted: facts.resisted } : {}), ...(saves && facts.degrees ? { degrees: facts.degrees } : {}), ...(hold && (lasting(s) || !lasts) ? { hold } : {}), ...(hold && !lasts ? { lasts: actionLasts(tableRules(), applied.action) } : {}), action: at.name ?? "", cast: at.key });
     open.current = i;
     return true;
@@ -91,7 +93,7 @@ export function CastPanel({ at }: { at: Cast }) {
   };
 
   // started: the options taken and its resistance said, the words before the first roll said, that roll's pop-up opened (once)
-  const started = useRef(false);
+  const started = useRef(false), took = useRef("");
   const begin = async () => {
     if (started.current) return;
     started.current = true;
@@ -107,7 +109,11 @@ export function CastPanel({ at }: { at: Cast }) {
     }
     let spent = "";
     if (quiet) {
-      try { spent = await pay(owed); }
+      // the sheet first: a table that blocks a use without ammo refuses here, before anything else is paid
+      try {
+        if (spends.length && !paid.current) { took.current = await spendCells(at.roller, spends); paid.current = true; }
+        spent = [await pay(owed), took.current].filter(Boolean).join(" · ");
+      }
       catch (err) { again(err); return; }
       paid.current = true;
     }
@@ -145,6 +151,9 @@ export function CastPanel({ at }: { at: Cast }) {
   }, [aiming]);
 
   const over = facts.costs.some(c => c.over);
+  // a field that only says how much is spent isn't said twice
+  const told = (name: string) => spends.length > 0 && !!applied.action.spend?.some(s => s.formula.trim().replace(/^%\{?|\}$/g, "").toLowerCase() === name.toLowerCase());
+  const shown = facts.fields.filter(f => !told(f.name));
   return (
     <section className="cast-panel" aria-label={at.label}>
       <div className="cast-panel-bar">
@@ -152,13 +161,14 @@ export function CastPanel({ at }: { at: Cast }) {
         <strong>{at.label}</strong>{at.action.kind && <small>{at.action.kind}</small>}
         <button type="button" className="drawer-close" title={t("common.close")} aria-label={t("common.close")} onClick={() => cast(null)}>×</button>
       </div>
-      {facts.fields.length > 0 && <p className="cast-panel-facts">{facts.fields.map(f => `${f.name}: ${f.value}`).join(" · ")}</p>}
+      {shown.length > 0 && <p className="cast-panel-facts">{shown.map(f => `${f.name}: ${f.value}`).join(" · ")}</p>}
       {facts.costs.length > 0 && (
         <p className={over ? "cast-panel-facts cast-panel-over" : "cast-panel-facts"}>
           {t("gm.actions.cost")}: {facts.costs.map(c => `${c.value ?? "?"} ${c.resource}${c.max !== undefined ? ` (${t("gm.actions.most")}: ${c.max})` : ""}`).join(", ")}
           {over && ` · ${t("chat.cast.over")}`}
         </p>
       )}
+      {spends.length > 0 && <p className={spends.some(s => s.had < s.n) ? "cast-panel-facts warn" : "cast-panel-facts"}>{t("chat.spends")}: {spends.map(s => `${s.n} × ${s.name} (${t("chat.spendHas", { n: s.had })})`).join(", ")}</p>}
       {facts.upkeep.length > 0 && <p className="cast-panel-facts">{t("gm.actions.upkeep")}: {facts.upkeep.map(c => `${c.value ?? "?"} ${c.resource}`).join(", ")}</p>}
       {hold && <p className="cast-panel-facts">{t("gm.actions.hold")}: {hold}</p>}
       {facts.resist && <p className="cast-panel-facts">{t("gm.actions.resist")}: {resistText(facts.resist)}{facts.resisted && ` · ${t("gm.actions.resisted")}: ${facts.resisted}`}{facts.degrees?.map(d => ` · ${d.degree}: ${d.effect}`)}</p>}

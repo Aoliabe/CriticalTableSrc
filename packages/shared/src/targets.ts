@@ -200,6 +200,8 @@ export type Targeted = {
     /** the same dice, better or worse, for the targets whose own effects change it */ others?: AttackRoll[];
     /** its own critical (threat, multiplier, dice): kept so it can be rolled again; `type`: see `TargetRoll` */ crit?: { threat: number; times: number; dice?: string; type?: string };
     /** with no targets: what its dice alone made of it (a critical and its multiplier, a natural miss) */ outcome?: Outcome; times?: number };
+  /** what it took from its roller's sheet (ammo, charges), to give back on undo */
+  spent?: CellSpent[];
   /** how many times its roller (or the master) rolled it again while it waited */
   again?: number;
   /** a critical's own damage, rolled once: on a target the attack crits, it stands for the first part (`amount`), not multiplied */
@@ -272,12 +274,38 @@ export type TargetRoll = { way: TargetWay; dice: string; /** an attack roll, com
   /** the roller's token: it pays the costs, and the effects' trade-offs go on it */ roller?: string;
   /** what the roll costs the roller, by resource id: once, or also at the end of each of their turns while its effects or area last */
   costs?: RollCost[];
+  /** what it takes from the roller's sheet (System -> Actions, a kind's `spends`) */ spend?: CellSpend[];
   /** the table's hold (its name) the roller keeps its effects with: concentration, sustained… */ hold?: string;
   /** the cast it's a step of (an id its caster's browser made up): its steps' effects are kept going together */ cast?: string;
   /** how long a hold with nothing put on lasts (concentration on a spell that only does damage): as an effect's `turns` */ lasts?: string;
   /** a kept area (drawing id), and the targets out of it now: the roll reaches them once they come in */ area?: string; later?: string[];
   /** the kept area reaches anyone who comes in, but these (in it now, not picked) */ anyone?: boolean; spare?: string[];
   /** the kept area's effects work only on the turns their bearer stands in it */ inside?: boolean };
+/**
+ * A number cell of the roller's sheet that a roll takes `n` from. `key`: its key among the sheet's values (jsonEdits.ts), "" when
+ * the sheet has no such entry; `had`: what it shows, for a cell nobody typed in. `leaves`: the cell that gets as many (an empty
+ * flask); `row`: what makes that entry, when the sheet hasn't it.
+ */
+export type CellSpend = { file: number; key: string; name: string; n: number; had: number; leaves?: { key: string; name: string; had: number; row?: Record<string, string> } };
+/** One that was taken: `took` of the `n`, and what was left. `back`: given back since. */
+export type CellSpent = CellSpend & { character: number; took: number; left: number; back?: true };
+const CELL = /^[^|]{1,180}\|c:[^|]{1,80}$/;
+/** As sent by a browser; one that makes no sense is left out. */
+export function cleanSpends(raw: unknown): CellSpend[] {
+  const text = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
+  const amount = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.max(0, Math.min(n, 999_999)) * 100) / 100 : 0; };
+  return (Array.isArray(raw) ? raw : []).slice(0, MAX_COSTS).flatMap((c): CellSpend[] => {
+    const file = Number(c?.file), n = amount(c?.n), name = text(c?.name, 80), key = typeof c?.key === "string" ? c.key : "";
+    if (!Number.isSafeInteger(file) || file < 1 || !n || !name || (key && !CELL.test(key))) return [];
+    const l = c.leaves, id = typeof l?.key === "string" && CELL.test(l.key) ? (l.key as string).split("|")[0]! : "", row: Record<string, string> = {};
+    for (const part of ["new", "from", "label"]) { const v = l?.row?.[`${id}|${part}`]; if (typeof v === "string") row[`${id}|${part}`] = text(v, 200); }
+    const leaves = id && text(l.name, 80) ? { key: l.key as string, name: text(l.name, 80), had: amount(l.had), ...(Object.keys(row).length ? { row } : {}) } : undefined;
+    return [{ file, key, name, n, had: amount(c.had), ...(leaves ? { leaves } : {}) }];
+  });
+}
+/** "-1 Flechas (20) → 19", for the chat; with `warn`, what was missing too. */
+export const spentText = (spent: Pick<CellSpent, "name" | "n" | "took" | "left" | "leaves">[], warn = false) => spent.map(s =>
+  (s.took || !warn ? `-${s.took} ${s.name} → ${s.left}` : s.name) + (warn && s.took < s.n ? ` ⚠ ${s.took}/${s.n}` : "") + (s.leaves && s.took ? `, +${s.took} ${s.leaves.name}` : "")).join(" · ");
 export type RollCost = { res: number; n: number; each?: boolean };
 export const MAX_COSTS = 4;
 /** What a token can pay of some costs, in their order: never more than it has left (0 of a resource it lacks). */

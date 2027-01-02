@@ -2,7 +2,7 @@
 // an entry is a line of text, a number, something to roll, an attack, or a resource the token tracks (HP…). How to write one:
 // docs/character-sheet-json.md. Nothing here knows of the table.
 import { givenTwice } from "../effectMods";
-import { cleanCreation, cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type CreationStep, type EffectCost, type Resource, type ResourceValue } from "@criticaltable/shared";
+import { cleanCreation, cleanWords, LIMITS, actionKind, actionList, cleanEffectCosts, type ActionRules, type CreationStep, type EffectCost, type KindMods, type Resource, type ResourceValue } from "@criticaltable/shared";
 import type { AttackSetup, Rollable, SheetEffect, SheetField } from "./types";
 import { FormulaError, calc, fixedOf, formulaLike, nameKey, num, sumHasDice, sumText, type FormulaWhy } from "./formula";
 import { countedChanges, makeChange, ownText, targetsOf, workChange, type ChangePart, type ChangeWrong, type PassiveChange } from "./changes";
@@ -85,8 +85,9 @@ export type CellValue = string | number | boolean;
 /**
  * A number column's `formula` works it out for each row ("=%Quantidade*%Espaços"): a name of the section's columns is that row's
  * cell (an empty one counts as its column's `blank`, 0 when not given), any other the sheet's entry.
+ * `row`: a choice of the sheet's own entries ("Munição": a row of the equipment), only those it says ({}: any kind's).
  */
-export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean | "all"; list?: string; formula?: string; blank?: number };
+export type JsonField = { name: string; type: FieldType; options?: string[]; total?: boolean | "all"; list?: string; formula?: string; blank?: number; row?: Partial<KindMods> };
 export const FIELD_TYPES = ["text", "number", "check", "choice"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** Turned off: it counts as 0 wherever it's named. */
@@ -251,10 +252,28 @@ export function cleanSheet(raw: any, rules?: SheetRules): JsonSheet {
   const name = str(raw.name, LIMIT.label);
   if (!name) throw new Error('The sheet needs a "name"');
   const sheet: JsonSheet = { name, sections }, sheetLook = cleanSheetLook(raw.look);
+  offerRows(sections);
   settle(sheet);
   const creation = cleanCreation(raw.creation);
   return { name, sections, ...(sheetLook ? { look: sheetLook } : {}), ...(str(raw.system, LIMIT.label) ? { system: str(raw.system, LIMIT.label) } : {}), ...(str(raw.notes, SHEET_NOTES) ? { notes: str(raw.notes, SHEET_NOTES) } : {}),
     ...(raw.made === true ? { made: true } : {}), ...(creation.length ? { creation } : {}) };
+}
+
+/** The columns that pick another of the sheet's entries offer what it has now, by name. */
+function offerRows(sections: JsonSection[]) {
+  const words = (v: unknown) => String(v ?? "").split(",").map(x => nameKey(x)).filter(Boolean);
+  for (const s of sections) for (const f of s.fields ?? []) {
+    const of = f.row;
+    if (!of) continue;
+    const labels = sections.flatMap(x => x.entries.filter(e => {
+      const kind = e.action?.kind ?? x.kind;
+      if (!kind || (of.kind && nameKey(kind) !== nameKey(of.kind))) return false;
+      if (!of.field || !of.is) return true;
+      const all: Record<string, unknown> = { ...e.cells, ...e.action?.fields }, k = Object.keys(all).find(y => nameKey(y) === nameKey(of.field!));
+      return k !== undefined && words(all[k]).some(w => words(of.is).includes(w));
+    }).map(e => e.label));
+    f.options = [...new Set(labels)].slice(0, LIMIT.options);
+  }
 }
 
 /** A section's columns as written: named once each (any case), a known type ("text" otherwise), a choice's options. */
@@ -269,8 +288,10 @@ export function cleanFields(raw: unknown): JsonField[] {
     if (type === "choice") {
       const options = [...new Set((Array.isArray(f.options) ? f.options : []).map((o: unknown) => str(o, LIMIT.option)).filter(Boolean))].slice(0, LIMIT.options) as string[];
       const list = str(f.list, LIMIT.field);
-      if (!options.length && !list) continue;
+      const row = f.row && typeof f.row === "object" ? f.row : undefined, says = (k: keyof KindMods) => str(row?.[k], LIMIT.field);
+      if (!options.length && !list && !row) continue;
       field.options = options;
+      if (row) field.row = Object.fromEntries((["kind", "field", "is"] as const).flatMap(k => (says(k) ? [[k, says(k)]] : [])));
       if (list) field.list = list;
     }
     if ((type === "number" || type === "check") && (f.total === true || f.total === "all")) field.total = f.total;
@@ -293,7 +314,7 @@ function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cel
       else if (num(raw) !== undefined) cells[f.name] = num(raw)!;
       else if (typeof raw === "string" && /\d*d\d/i.test(raw) && /^[\d\s+\-*/()d]+$/i.test(raw)) cells[f.name] = raw.replace(/\s+/g, "");  // dice: a kind's Dano
     } else if (f.type === "check") { if (raw === true) cells[f.name] = true; }
-    else if (f.type === "choice") { const v = str(raw, LIMIT.option), o = optionOf(f, v); if (o ?? (f.list && v)) cells[f.name] = o ?? v; }
+    else if (f.type === "choice") { const v = str(raw, LIMIT.option), o = optionOf(f, v); if (o ?? ((f.list || f.row) && v)) cells[f.name] = o ?? v; }
     else { const v = str(raw, LIMIT.cell); if (v) cells[f.name] = v; }
   }
   return { ...(Object.keys(cells).length ? { cells } : {}), ...(Object.keys(formulas).length ? { cellFormulas: formulas } : {}) };
@@ -303,7 +324,8 @@ function cleanCells(e: any, fields: JsonField[]): Pick<JsonEntry, "cells" | "cel
 const optionOf = (f: JsonField, v: string) => f.options?.find(o => o.toLowerCase() === v.toLowerCase());
 /** A kind's field as a column: words, a number (a formula's too: "=…" makes one), or a pick of its list. */
 const kindColumn = (f: ActionRules["kinds"][number]["fields"][number]): JsonField =>
-  f.type === "choice" ? { name: f.name, type: "choice", options: [], ...(f.list ? { list: f.list } : {}) } : { name: f.name, type: f.type === "text" ? "text" : "number" };
+  f.type === "choice" ? { name: f.name, type: "choice", options: [], ...(f.list ? { list: f.list } : {}) }
+  : f.type === "row" ? { name: f.name, type: "choice", options: [], row: { ...f.of } } : { name: f.name, type: f.type === "text" ? "text" : "number" };
 
 /**
  * A section's columns at a table with these rules: those it writes, in its order (a kind's field takes the kind's type and list),
@@ -638,7 +660,7 @@ function settle(sheet: JsonSheet, fx: SheetFx[] = [], felt?: Map<JsonEntry, Felt
     }
     if (e.action) {
       workFields(e.action, look);
-      if (e.action.cost || e.action.upkeep) workCosts(e.action, look);
+      if (e.action.cost || e.action.upkeep || e.action.spend) workCosts(e.action, look);
       if (e.action.options) workOptions(e.action, look);
       // the passives that count now (a box unticked turns one off)
       workPassives(e.action, e.label, passives.filter(p => !isOff(p)).map((p): { label: string; passive: Passive; own?: boolean } => ({ label: p.label, passive: p.passive! }))

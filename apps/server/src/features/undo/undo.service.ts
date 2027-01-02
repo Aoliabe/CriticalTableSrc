@@ -1,12 +1,13 @@
 // undo.service.ts — the last changes at a table, for those who run it to undo or redo: moves, resources and effects by hand,
 // applied rolls and deleted tokens. A change is only taken back while what it left is still there: it never overwrites a newer one.
 import {
-  LIMITS, effectText, forSheet, identityOf, personKey, playEffects, resBefore, runsTable, sheetChange, sizedBy,
-  type ChatMessage, type Effect, type LogEntry, type Resource, type SheetChange, type Token, type TokenPatch,
+  LIMITS, effectText, forSheet, identityOf, personKey, playEffects, resBefore, runsTable, sheetChange, sizedBy, spentText,
+  type CellSpent, type ChatMessage, type Effect, type LogEntry, type Resource, type SheetChange, type Token, type TokenPatch,
 } from "@criticaltable/shared";
 import { conflict, forbidden, invalid, notFound } from "../../core/errors";
 import type { Live } from "../../core/live";
 import type { Seat } from "../../core/socket";
+import type { CharacterService } from "../characters/characters.service";
 import type { FightService } from "../fight/fight.service";
 import type { FogService } from "../scene/fog.service";
 import type { Scene, SceneStore } from "../scene/scene.store";
@@ -29,10 +30,14 @@ export type UndoNeeds = {
   removeTokens: TokenService["remove"];
   /** applies a roll again, or takes it back */
   setRoll(seat: Seat, roll: { id: number; on: boolean }): Promise<unknown>;
+  /** gives back to the sheets what actions took from them, or takes it again */
+  cells: CharacterService["carryCells"];
   /** the characters of tokens that can't come back any more */
   tidy(characters: number[]): Promise<void>;
 };
 
+type Took = { spent: CellSpent[]; names: string[] };
+const NOTHING: Took = { spent: [], names: [] };
 /** What a change may have touched: a token's place, its resources and effects by hand, or effects (on any token). */
 type Watched = { token: string; place?: boolean; res?: boolean; effects?: boolean };
 type Shot = { map: string; tokens: Map<string, Token>; order: { id: string; init: number | null }[] }[];
@@ -71,7 +76,7 @@ function textOfItem(i: Item, all: Resource[]): string {
   return said.join(", ");
 }
 
-export function createUndoService({ repo, scenes, access, live, resources, views, sight, fog, fight, removeTokens, setRoll, tidy }: UndoNeeds) {
+export function createUndoService({ repo, scenes, access, live, resources, views, sight, fog, fight, removeTokens, setRoll, cells, tidy }: UndoNeeds) {
   // ---------------------------------------------------------------- one thing at a time, in order
   const lines = new Map<string, Promise<unknown>>();
   function inLine<T>(sessionId: string, work: () => Promise<T>): Promise<T> {
@@ -150,10 +155,10 @@ export function createUndoService({ repo, scenes, access, live, resources, views
     const sheet = i.sheet ? addSheet(old.sheet, i.sheet) : old.sheet;
     return { ...old, was, now, ...(sheet ? { sheet } : {}) };
   }
-  async function dataOf(sessionId: string, items: Item[]): Promise<LogData> {
-    const all = await resources(sessionId), texts = [...new Set(items.map(i => textOfItem(i, all)).filter(Boolean))];
+  async function dataOf(sessionId: string, items: Item[], took: Took = NOTHING): Promise<LogData> {
+    const all = await resources(sessionId), texts = [...new Set([...items.map(i => textOfItem(i, all)), ...(took.spent.length ? [spentText(took.spent)] : [])].filter(Boolean))];
     const what = texts.join(" · ");
-    return { items, names: items.map(i => i.name), ...(what ? { what: what.length > WHAT_MAX ? `${what.slice(0, WHAT_MAX)}…` : what } : {}) };
+    return { items, names: [...new Set([...items.map(i => i.name), ...took.names])], ...(took.spent.length ? { spent: took.spent } : {}), ...(what ? { what: what.length > WHAT_MAX ? `${what.slice(0, WHAT_MAX)}…` : what } : {}) };
   }
 
   async function add(sessionId: string, who: string, e: { kind: LogRow["kind"]; message?: number; data: LogData }) {
@@ -163,7 +168,7 @@ export function createUndoService({ repo, scenes, access, live, resources, views
     return id;
   }
   /** One more change by hand: with the one just before it, when they go together. */
-  async function put(seat: Seat, who: Name, kind: "move" | "change", items: Item[]) {
+  async function put(seat: Seat, who: Name, kind: "move" | "change", items: Item[], took: Took = NOTHING) {
     const { sessionId } = seat, key = `${personKey(seat.who)}|${kind}`, at = Date.now(), before = latest.get(sessionId);
     const last = before && before.key === key && at - before.at < TOGETHER_MS ? (await repo.list(sessionId))[0] : undefined;
     if (last && last.id === before!.id && last.done) {
@@ -172,9 +177,10 @@ export function createUndoService({ repo, scenes, access, live, resources, views
         const k = `${i.map}|${i.token}`, old = by.get(k), one = old ? joined(old, i) : i;
         if (one) by.set(k, one); else by.delete(k);
       }
-      if (by.size) { await repo.set(last.id, true, await dataOf(sessionId, [...by.values()])); latest.set(sessionId, { id: last.id, key, at }); }
+      const both: Took = { spent: [...(last.data.spent ?? []), ...took.spent], names: last.data.spent ? [...last.data.names, ...took.names] : took.names };
+      if (by.size || both.spent.length) { await repo.set(last.id, true, await dataOf(sessionId, [...by.values()], both)); latest.set(sessionId, { id: last.id, key, at }); }
       else { await repo.remove(last.id); latest.delete(sessionId); }
-    } else latest.set(sessionId, { id: await add(sessionId, await who(), { kind, data: await dataOf(sessionId, items) }), key, at });
+    } else latest.set(sessionId, { id: await add(sessionId, await who(), { kind, data: await dataOf(sessionId, items, took) }), key, at });
     await tell(sessionId);
   }
 
@@ -306,6 +312,9 @@ export function createUndoService({ repo, scenes, access, live, resources, views
       return done;
     },
 
+    /** An action took from a token's sheet, with nothing rolled. */
+    spent(seat: Seat, who: Name, name: string, spent: CellSpent[]) { later(seat.sessionId, () => put(seat, who, "change", [], { spent, names: [name] })); },
+
     /** A roll on targets, new or changed: once it did something it's one of the changes. */
     rolled(sessionId: string, m: ChatMessage) {
       const t = m.result?.targeted;
@@ -315,7 +324,7 @@ export function createUndoService({ repo, scenes, access, live, resources, views
         if (e && t.void) await repo.remove(e.id);
         else if (e) { if (e.done === t.applied) return; await repo.set(e.id, t.applied, e.data); }
         else {
-          if (!t.applied || t.void || !(t.hits.some(h => h.delta) || t.placed?.length || t.did?.some(d => d.off?.length))) return;
+          if (!t.applied || t.void || !(t.hits.some(h => h.delta) || t.placed?.length || t.did?.some(d => d.off?.length) || t.spent?.some(s => s.took))) return;
           const names = [...new Set(t.hits.map(h => h.name))], what = m.result!.label?.trim() || m.body.trim();
           await add(sessionId, m.name, { kind: "roll", message: m.id, data: { items: [], names, ...(what ? { what: what.slice(0, WHAT_MAX) } : {}) } });
         }
@@ -332,8 +341,10 @@ export function createUndoService({ repo, scenes, access, live, resources, views
         if (e.done === on) return null;
         if (e.kind === "roll") return e.message;
         let data = e.data;
-        if (e.kind !== "gone") await carryAll(sessionId, on ? data.items : data.items.map(flipped));
-        else if (!on) await back(seat, data);
+        if (e.kind !== "gone") {
+          await carryAll(sessionId, on ? data.items : data.items.map(flipped));
+          if (data.spent) data = { ...data, spent: await cells(sessionId, data.spent, on) };
+        } else if (!on) await back(seat, data);
         else {
           const map = data.gone![0]!.map, there = { ...seat, mapId: map }, ids = data.gone!.map(g => g.token.id);
           const left = await leave(there, () => removeTokens(there, ids));

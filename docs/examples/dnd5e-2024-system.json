@@ -4327,9 +4327,25 @@
             "name": "Effect",
             "type": "choice",
             "list": "@effects"
+          },
+          {
+            "name": "Ammunition",
+            "type": "row",
+            "of": {
+              "kind": "Item",
+              "field": "Type",
+              "is": "Ammunition"
+            }
           }
         ],
         "costs": [],
+        "spends": [
+          {
+            "column": "Charges, Quantity",
+            "formula": "1",
+            "row": "Ammunition"
+          }
+        ],
         "steps": [
           {
             "do": "atk",
@@ -4579,8 +4595,12 @@
             "list": "Attunement"
           },
           {
-            "name": "Uses",
-            "type": "text"
+            "name": "Charges",
+            "type": "number"
+          },
+          {
+            "name": "Spends",
+            "type": "number"
           },
           {
             "name": "Healing",
@@ -4614,6 +4634,12 @@
           }
         ],
         "costs": [],
+        "spends": [
+          {
+            "column": "Charges, Quantity",
+            "formula": "%Spends"
+          }
+        ],
         "steps": [
           {
             "do": "heal",
@@ -26708,7 +26734,8 @@
             "Damage": "2d6",
             "Damage type": "acid",
             "Save": "Dexterity negates",
-            "DC": "8+%DEX+%Proficiency"
+            "DC": "8+%DEX+%Proficiency",
+            "Spends": 1
           },
           "steps": []
         }
@@ -26726,7 +26753,8 @@
             "Damage type": "fire",
             "Save": "Dexterity negates",
             "DC": "8+%DEX+%Proficiency",
-            "Effect": "Burning"
+            "Effect": "Burning",
+            "Spends": 1
           },
           "steps": []
         }
@@ -26738,7 +26766,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Consumable",
-            "Cost": "50 gp"
+            "Cost": "50 gp",
+            "Spends": 1
           },
           "steps": []
         }
@@ -27148,7 +27177,8 @@
             "Type": "Gear",
             "Cost": "5 gp",
             "Weight": 3,
-            "Uses": "10"
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -27165,7 +27195,8 @@
             "Damage": "2d8",
             "Damage type": "radiant",
             "Save": "Dexterity negates",
-            "DC": "8+%DEX+%Proficiency"
+            "DC": "8+%DEX+%Proficiency",
+            "Spends": 1
           },
           "steps": []
         }
@@ -27365,7 +27396,8 @@
           "fields": {
             "Type": "Consumable",
             "Cost": "1 sp",
-            "Weight": 1
+            "Weight": 1,
+            "Spends": 1
           },
           "steps": []
         }
@@ -27401,7 +27433,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Consumable",
-            "Cost": "5 gp"
+            "Cost": "5 gp",
+            "Spends": 1
           },
           "steps": []
         }
@@ -27413,7 +27446,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Poison",
-            "Cost": "100 gp"
+            "Cost": "100 gp",
+            "Spends": 1
           },
           "steps": []
         }
@@ -27697,7 +27731,8 @@
           "fields": {
             "Type": "Ammunition",
             "Cost": "1 gp",
-            "Weight": 1
+            "Weight": 1,
+            "Charges": 20
           },
           "steps": []
         }
@@ -27710,7 +27745,8 @@
           "fields": {
             "Type": "Ammunition",
             "Cost": "1 gp",
-            "Weight": 1.5
+            "Weight": 1.5,
+            "Charges": 20
           },
           "steps": []
         }
@@ -27723,7 +27759,8 @@
           "fields": {
             "Type": "Ammunition",
             "Cost": "3 gp",
-            "Weight": 2
+            "Weight": 2,
+            "Charges": 10
           },
           "steps": []
         }
@@ -27736,7 +27773,8 @@
           "fields": {
             "Type": "Ammunition",
             "Cost": "4 cp",
-            "Weight": 1.5
+            "Weight": 1.5,
+            "Charges": 20
           },
           "steps": []
         }
@@ -27749,7 +27787,8 @@
           "fields": {
             "Type": "Ammunition",
             "Cost": "1 gp",
-            "Weight": 1
+            "Weight": 1,
+            "Charges": 50
           },
           "steps": []
         }
@@ -28691,7 +28730,8 @@
             "Damage type": "poison",
             "Save": "Constitution half",
             "DC": "10",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28707,7 +28747,8 @@
             "Damage": "3d6",
             "Damage type": "poison",
             "Save": "Constitution negates",
-            "DC": "13"
+            "DC": "13",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28722,7 +28763,8 @@
             "Cost": "200 gp",
             "Save": "Constitution negates",
             "DC": "13",
-            "Effect": "Paralyzed"
+            "Effect": "Paralyzed",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28737,7 +28779,8 @@
             "Cost": "300 gp",
             "Save": "Constitution negates",
             "DC": "15",
-            "Effect": "Unconscious"
+            "Effect": "Unconscious",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28752,7 +28795,8 @@
             "Cost": "250 gp",
             "Save": "Constitution negates",
             "DC": "15",
-            "Effect": "Blinded"
+            "Effect": "Blinded",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28768,7 +28812,8 @@
             "Damage": "9d6",
             "Damage type": "poison",
             "Save": "Constitution half",
-            "DC": "17"
+            "DC": "17",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28783,7 +28828,8 @@
             "Cost": "400 gp",
             "Save": "Constitution negates",
             "DC": "13",
-            "Effect": "Unconscious"
+            "Effect": "Unconscious",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28800,7 +28846,8 @@
             "Damage type": "poison",
             "Save": "Constitution negates",
             "DC": "16",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28816,7 +28863,8 @@
             "Damage": "10d6",
             "Damage type": "poison",
             "Save": "Constitution half",
-            "DC": "21"
+            "DC": "21",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28832,7 +28880,8 @@
             "Damage": "3d6",
             "Damage type": "poison",
             "Save": "Constitution half",
-            "DC": "11"
+            "DC": "11",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28847,7 +28896,8 @@
             "Cost": "200 gp",
             "Save": "Constitution negates",
             "DC": "13",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28862,7 +28912,8 @@
             "Cost": "600 gp",
             "Save": "Constitution negates",
             "DC": "15",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28877,7 +28928,8 @@
             "Cost": "150 gp",
             "Save": "Constitution negates",
             "DC": "11",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -28893,7 +28945,8 @@
             "Damage": "7d6",
             "Damage type": "poison",
             "Save": "Constitution half",
-            "DC": "14"
+            "DC": "14",
+            "Spends": 1
           },
           "steps": []
         }
@@ -29971,8 +30024,9 @@
             "Type": "Wondrous item",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "3 charges",
-            "Effect": "Invisible"
+            "Effect": "Invisible",
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30119,7 +30173,8 @@
           "fields": {
             "Type": "Wondrous item",
             "Rarity": "Legendary",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30268,7 +30323,8 @@
             "Type": "Wondrous item",
             "Rarity": "Artifact",
             "Attunement": "Required",
-            "Uses": "7 charges"
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30484,7 +30540,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -30572,10 +30629,11 @@
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
             "Attunement": "Required",
-            "Uses": "3 charges",
             "Save": "Wisdom negates",
             "DC": "13",
-            "Effect": "Charmed"
+            "Effect": "Charmed",
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30722,7 +30780,8 @@
           "fields": {
             "Type": "Wondrous item",
             "Rarity": "Rare",
-            "Uses": "24 charges"
+            "Charges": 24,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30875,10 +30934,11 @@
           "fields": {
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
-            "Uses": "50 charges",
             "Save": "Constitution negates",
             "DC": "15",
-            "Effect": "Blinded"
+            "Effect": "Blinded",
+            "Charges": 50,
+            "Spends": 1
           },
           "steps": []
         }
@@ -30892,7 +30952,8 @@
             "Type": "Wondrous item",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -31238,7 +31299,8 @@
             "Type": "Wondrous item",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -31860,7 +31922,8 @@
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
             "Attunement": "Required",
-            "Uses": "5 charges"
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -32247,7 +32310,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32259,7 +32323,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Very rare"
+            "Rarity": "Very rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32271,7 +32336,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Uncommon"
+            "Rarity": "Uncommon",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32337,7 +32403,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Uncommon"
+            "Rarity": "Uncommon",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32350,10 +32417,11 @@
           "fields": {
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
-            "Uses": "3 charges",
             "Save": "Wisdom negates",
             "DC": "15",
-            "Effect": "Frightened"
+            "Effect": "Frightened",
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -32367,7 +32435,8 @@
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
             "Attunement": "Required",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -32392,7 +32461,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Acid resistance"
+            "Effect": "Acid resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32407,7 +32477,8 @@
             "Rarity": "Uncommon",
             "Save": "Wisdom negates",
             "DC": "13",
-            "Effect": "Charmed"
+            "Effect": "Charmed",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32419,7 +32490,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32431,7 +32503,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Common"
+            "Rarity": "Common",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32443,7 +32516,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Very rare"
+            "Rarity": "Very rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32456,7 +32530,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Cold resistance"
+            "Effect": "Cold resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32469,7 +32544,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Rare",
-            "Effect": "Reduced"
+            "Effect": "Reduced",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32481,7 +32557,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32494,7 +32571,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Fire resistance"
+            "Effect": "Fire resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32506,7 +32584,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Very rare"
+            "Rarity": "Very rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32519,7 +32598,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Force resistance"
+            "Effect": "Force resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32531,7 +32611,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32544,7 +32625,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Rare",
-            "Effect": "Gaseous Form"
+            "Effect": "Gaseous Form",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32558,7 +32640,8 @@
             "Type": "Potion",
             "Rarity": "Uncommon",
             "Weight": 0.5,
-            "Healing": "4d4+4"
+            "Healing": "4d4+4",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32571,7 +32654,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Enlarged"
+            "Effect": "Enlarged",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32586,7 +32670,8 @@
             "Rarity": "Common",
             "Weight": 0.5,
             "Healing": "2d4+2",
-            "Cost": "50 gp"
+            "Cost": "50 gp",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32599,7 +32684,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Rare",
-            "Effect": "Blessed"
+            "Effect": "Blessed",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32611,7 +32697,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Uncommon"
+            "Rarity": "Uncommon",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32624,7 +32711,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Rare",
-            "Effect": "Invisible"
+            "Effect": "Invisible",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32636,7 +32724,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32649,7 +32738,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Lightning resistance"
+            "Effect": "Lightning resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32661,7 +32751,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Very rare"
+            "Rarity": "Very rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32673,7 +32764,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32686,7 +32778,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Necrotic resistance"
+            "Effect": "Necrotic resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32703,7 +32796,8 @@
             "Damage type": "poison",
             "Save": "Constitution negates",
             "DC": "13",
-            "Effect": "Poisoned"
+            "Effect": "Poisoned",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32716,7 +32810,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Poison resistance"
+            "Effect": "Poison resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32729,7 +32824,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Psychic resistance"
+            "Effect": "Psychic resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32742,7 +32838,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Radiant resistance"
+            "Effect": "Radiant resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32755,7 +32852,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Very rare",
-            "Effect": "Hasted"
+            "Effect": "Hasted",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32767,7 +32865,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Rare"
+            "Rarity": "Rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32779,7 +32878,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Legendary"
+            "Rarity": "Legendary",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32793,7 +32893,8 @@
             "Type": "Potion",
             "Rarity": "Rare",
             "Weight": 0.5,
-            "Healing": "8d4+8"
+            "Healing": "8d4+8",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32807,7 +32908,8 @@
             "Type": "Potion",
             "Rarity": "Very rare",
             "Weight": 0.5,
-            "Healing": "10d4+20"
+            "Healing": "10d4+20",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32820,7 +32922,8 @@
           "fields": {
             "Type": "Potion",
             "Rarity": "Uncommon",
-            "Effect": "Thunder resistance"
+            "Effect": "Thunder resistance",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32832,7 +32935,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Very rare"
+            "Rarity": "Very rare",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32844,7 +32948,8 @@
           "kind": "Item",
           "fields": {
             "Type": "Potion",
-            "Rarity": "Uncommon"
+            "Rarity": "Uncommon",
+            "Spends": 1
           },
           "steps": []
         }
@@ -32952,7 +33057,8 @@
           "fields": {
             "Type": "Ring",
             "Rarity": "Rare",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -32992,8 +33098,9 @@
             "Type": "Ring",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "5 charges",
-            "Effect": "Lightning resistance"
+            "Effect": "Lightning resistance",
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33007,8 +33114,9 @@
             "Type": "Ring",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "5 charges",
-            "Effect": "Acid resistance"
+            "Effect": "Acid resistance",
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33022,8 +33130,9 @@
             "Type": "Ring",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "5 charges",
-            "Effect": "Fire immunity"
+            "Effect": "Fire immunity",
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33037,7 +33146,8 @@
             "Type": "Ring",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "5 charges"
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33051,7 +33161,8 @@
             "Type": "Ring",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33256,11 +33367,12 @@
             "Type": "Ring",
             "Rarity": "Very rare",
             "Attunement": "Required",
-            "Uses": "6 charges",
             "Damage": "5d4",
             "Damage type": "radiant",
             "Save": "Dexterity half",
-            "DC": "15"
+            "DC": "15",
+            "Charges": 6,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33325,9 +33437,10 @@
             "Type": "Ring",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "3 charges",
             "Damage": "2d10",
-            "Damage type": "force"
+            "Damage type": "force",
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33417,10 +33530,11 @@
             "Type": "Wondrous item",
             "Rarity": "Very rare",
             "Attunement": "Required",
-            "Uses": "3 charges",
             "Save": "Wisdom negates",
             "DC": "15",
-            "Effect": "Stunned"
+            "Effect": "Stunned",
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33597,7 +33711,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "5 charges"
+            "Charges": 5,
+            "Spends": 1
           },
           "steps": []
         }
@@ -33666,7 +33781,8 @@
             "Type": "Wondrous item",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "12 charges"
+            "Charges": 12,
+            "Spends": 1
           },
           "steps": []
         },
@@ -33914,7 +34030,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Common",
-            "DC": "13"
+            "DC": "13",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33927,7 +34044,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Common",
-            "DC": "13"
+            "DC": "13",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33940,7 +34058,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Uncommon",
-            "DC": "13"
+            "DC": "13",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33953,7 +34072,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Uncommon",
-            "DC": "15"
+            "DC": "15",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33966,7 +34086,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Rare",
-            "DC": "15"
+            "DC": "15",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33979,7 +34100,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Rare",
-            "DC": "17"
+            "DC": "17",
+            "Spends": 1
           },
           "steps": []
         }
@@ -33992,7 +34114,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Very rare",
-            "DC": "17"
+            "DC": "17",
+            "Spends": 1
           },
           "steps": []
         }
@@ -34005,7 +34128,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Very rare",
-            "DC": "18"
+            "DC": "18",
+            "Spends": 1
           },
           "steps": []
         }
@@ -34018,7 +34142,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Very rare",
-            "DC": "18"
+            "DC": "18",
+            "Spends": 1
           },
           "steps": []
         }
@@ -34031,7 +34156,8 @@
           "fields": {
             "Type": "Scroll",
             "Rarity": "Legendary",
-            "DC": "19"
+            "DC": "19",
+            "Spends": 1
           },
           "steps": []
         }
@@ -34078,7 +34204,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "10 charges"
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34092,8 +34219,9 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Very rare",
             "Attunement": "Required",
-            "Uses": "10 charges",
-            "Effect": "Fire resistance"
+            "Effect": "Fire resistance",
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34107,8 +34235,9 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Very rare",
             "Attunement": "Required",
-            "Uses": "10 charges",
-            "Effect": "Cold resistance"
+            "Effect": "Cold resistance",
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34122,7 +34251,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "10 charges"
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34240,7 +34370,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "10 charges"
+            "Charges": 10,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34571,9 +34702,10 @@
             "Type": "Wondrous item",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Damage": "8d6",
-            "Damage type": "radiant"
+            "Damage type": "radiant",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         },
@@ -34608,9 +34740,10 @@
             "Type": "Wondrous item",
             "Rarity": "Legendary",
             "Attunement": "Required",
-            "Uses": "6 charges",
             "Damage": "8d6",
-            "Damage type": "necrotic"
+            "Damage type": "necrotic",
+            "Charges": 6,
+            "Spends": 1
           },
           "steps": []
         },
@@ -34801,10 +34934,11 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Save": "Wisdom negates",
             "DC": "17",
-            "Effect": "Held"
+            "Effect": "Held",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34818,7 +34952,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges"
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34832,10 +34967,11 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Save": "Wisdom negates",
             "DC": "15",
-            "Effect": "Frightened"
+            "Effect": "Frightened",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34849,11 +34985,12 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Damage": "8d6",
             "Damage type": "fire",
             "Save": "Dexterity half",
-            "DC": "15"
+            "DC": "15",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34867,11 +35004,12 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Damage": "8d6",
             "Damage type": "lightning",
             "Save": "Dexterity half",
-            "DC": "15"
+            "DC": "15",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34884,7 +35022,8 @@
           "fields": {
             "Type": "Rod, staff or wand",
             "Rarity": "Uncommon",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34897,9 +35036,10 @@
           "fields": {
             "Type": "Rod, staff or wand",
             "Rarity": "Uncommon",
-            "Uses": "7 charges",
             "Damage": "1d4+1",
-            "Damage type": "force"
+            "Damage type": "force",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34913,10 +35053,11 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Save": "Constitution negates",
             "DC": "15",
-            "Effect": "Paralyzed"
+            "Effect": "Paralyzed",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34930,10 +35071,11 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Very rare",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Save": "Wisdom negates",
             "DC": "15",
-            "Effect": "Polymorphed"
+            "Effect": "Polymorphed",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -34946,7 +35088,8 @@
           "fields": {
             "Type": "Rod, staff or wand",
             "Rarity": "Uncommon",
-            "Uses": "3 charges"
+            "Charges": 3,
+            "Spends": 1
           },
           "steps": []
         }
@@ -35023,10 +35166,11 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Uncommon",
             "Attunement": "Required",
-            "Uses": "7 charges",
             "Save": "Dexterity negates",
             "DC": "13",
-            "Effect": "Restrained"
+            "Effect": "Restrained",
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -35040,7 +35184,8 @@
             "Type": "Rod, staff or wand",
             "Rarity": "Rare",
             "Attunement": "Required",
-            "Uses": "7 charges"
+            "Charges": 7,
+            "Spends": 1
           },
           "steps": []
         }
@@ -35192,7 +35337,8 @@
             "Type": "Wondrous item",
             "Rarity": "Uncommon",
             "Attunement": "Required",
-            "Uses": "4 charges"
+            "Charges": 4,
+            "Spends": 1
           },
           "steps": []
         }
@@ -36073,6 +36219,16 @@
                 "name": "Weight",
                 "type": "number",
                 "total": "all"
+              },
+              {
+                "name": "Ammunition",
+                "type": "choice",
+                "options": [],
+                "row": {
+                  "kind": "Item",
+                  "field": "Type",
+                  "is": "Ammunition"
+                }
               }
             ],
             "entries": []
@@ -37080,6 +37236,10 @@
                 "name": "Quantity",
                 "type": "number",
                 "blank": 1
+              },
+              {
+                "name": "Charges",
+                "type": "number"
               },
               {
                 "name": "Weight",

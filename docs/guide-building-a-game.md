@@ -370,7 +370,8 @@ Gear, potions, magic items. It needs three more lists: **Item type** (Gear, Ammu
 | Cost | Text | | |
 | Weight | Number | | |
 | Attunement | From a list | Attunement | |
-| Uses | Text | | |
+| Charges | Number | | |
+| Spends | Number | | |
 | Healing | Formula | | |
 | Damage | Formula | | |
 | Damage type | From a list | The game's *Damage types* | Damage type |
@@ -381,10 +382,16 @@ Gear, potions, magic items. It needs three more lists: **Item type** (Gear, Ammu
 **Steps**: **Heal** `%Healing` · **Attack** `%Damage` · **Effect** `%Effect`. A step whose field is empty is left out, so a
 backpack rolls nothing and a potion heals.
 
+**Takes from the sheet**: amount `%Spends`, column `Charges, Quantity`, its own row. A potion with *Spends* 1 loses one of its Quantity; a
+wand with *Charges* 7 loses a charge; a backpack, with *Spends* empty, loses nothing. In *Weapon*, add a field **Ammunition** of the type
+**Row of the sheet** (rows of *Item* whose *Type* is *Ammunition*) and the same rule with the amount `1`, paid by the row in *Ammunition*.
+One *Arrows (20)* is a single item with *Charges* 20. **Ammo and charges**, above the kinds, says what happens when they run out: nothing
+is counted, only counted, a warning, or players are stopped.
+
 A magic item that changes the sheet is a library entry with a *passive*: *Cloak of Protection*, *Gauntlets of Ogre Power*.
 
 The library holds the SRD's equipment and magic items, with their text. Only simple things are automated: healing, damage, saves,
-one effect, fixed bonuses. Charges and the rest are in the text.
+one effect, fixed bonuses, charges. How they come back is in the text.
 
 #### Kinds 5 and 6 · Armor, Magic bonus
 
@@ -535,8 +542,9 @@ With both boxes on, AC is 18; with both off, 12.
   "passive": { "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" } }
 ```
 
-**Equipment**: a section with **Actions of** *Item*, and **Players add/remove** on. Give it three columns of its own: **Quantity**
-(a number; empty counts as 1), **Weight**, and **Total**, `=%Quantity*%Weight`, added up. Pick the entries from the library: two Potions of Healing, bolts, a backpack and rations.
+**Equipment**: a section with **Actions of** *Item*, and **Players add/remove** on. Give it four columns of its own: **Quantity**
+(a number; empty counts as 1), **Charges** (a number), **Weight**, and **Total**, `=%Quantity*%Weight`, added up. Pick the entries from the library: two Potions of Healing, bolts, a backpack and rations.
+The crossbow's **Ammunition**, in *Weapons*, then offers the bolts.
 
 A passive may also change the sheet's own numbers: *Cloak of Protection* in the library is `AC, Saving throws +1`, and *Gauntlets of
 Ogre Power* `Strength = max(%Strength,19)`. Make the entry a box to take the item off.
@@ -611,7 +619,7 @@ The SRD's 317 are ready in [`dnd5e-2014-monsters`](examples/dnd5e-2014-monsters/
 7. **Legendary actions.** At the end of someone's turn, use one from *Legendary options*: the bar pays for it. *Detect* rolls
    nothing: use its speech balloon, then **Cast**. Lower *Legendary Resistance*'s bar by hand.
 8. **Bruna is hurt.** *Second Wind* heals `1d10+3` as her bonus action and spends her one use. A *Potion of Healing* from her
-   Equipment heals `2d4+2`; lower its Quantity by hand.
+   Equipment heals `2d4+2` and takes one from its Quantity. Undoing the roll gives it back.
 9. At 0 HP, a character gets *Dying*: each turn it rolls its `1d20` death save. HP goes below 0, to tell an instant death: set it
    to 0 before healing.
 

@@ -5,8 +5,9 @@
 // Nothing here is any one game's: Tormenta20's circles, costs and DC are fields and formulas a maker writes
 // (docs/examples/tormenta20-actions.json). Damage types, elements and saves are the targets' own (`targets.types`, `saveFrom`).
 
-/** What a kind's field holds: words, a number, one of a list's options, or a formula of the sheet and the action's own fields. */
-export const FIELD_TYPES = ["text", "number", "choice", "formula"] as const;
+/** What a kind's field holds: words, a number, one of a list's options, a formula of the sheet and the action's own fields, or
+ *  another entry of the sheet it's on ("Munição": a row of the equipment). */
+export const FIELD_TYPES = ["text", "number", "choice", "formula", "row"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 /** What the table reads a field as, beyond showing it: how far the action reaches; its resistance's difficulty; the resistance
  *  itself ("Vontade anula": the test, and what a success does); an attack's critical (from what number, and what it multiplies);
@@ -110,6 +111,8 @@ export type ActionFieldDef = {
   type: FieldType;
   /** a choice's list, by name; a formula's, the dice its "+1" moves along ("Passos de Dano": apps/web dieSteps.ts) */
   list?: string;
+  /** a row's: which entries it offers, as `KindMods` says it (none: any kind's) */
+  of?: KindMods;
   /** what a new action starts with (a formula field's formula: "10+floor(%Nível/2)+%Sabedoria") */
   default?: string;
   role?: FieldRole;
@@ -117,6 +120,17 @@ export type ActionFieldDef = {
 /** What using one costs: the resource, a formula of the action's fields and the sheet ("pick(%Círculo, 1, 3, 6, 10, 15)"),
  *  and the most one may spend at once ("%Nível"). */
 export type ActionCostRule = { resource: string; formula: string; most?: string };
+/**
+ * What using one takes from a number column of the sheet (ammo, charges, a potion): `formula` from `column`, the first of its names
+ * (commas) the row has a number in. `row`: the field that names the entry that pays ("Munição"); none: the entry itself. An empty
+ * field in either leaves it out. `leaves`: the entry that gets as many, in the last column named ("Frasco vazio", "%Deixa"); none: nothing.
+ */
+export type SpendRule = { column: string; formula: string; row?: string; leaves?: string };
+/** off: nothing is taken; count: what there is, said in the chat; warn: and it says when there wasn't enough; block: players can't without it. */
+export const SPEND_MODES = ["off", "count", "warn", "block"] as const;
+export type SpendMode = (typeof SPEND_MODES)[number];
+/** What a system that doesn't say does (it only matters where its kinds spend). */
+export const DEFAULT_SPENDING: SpendMode = "warn";
 /** A step every action of a kind takes when it says none of its own, written with the action's fields: an attack
  *  `{ "do": "atk", "hit": "%{Bônus}", "dice": "%{Dano}" }`. Its type is the action's damage type field's, when it has one. */
 /** `vs`: an opposed test's names ("Luta, Atletismo"); `effect`: an effect put on the targets it hits; `remove`: effects it ends on them, by name or tag
@@ -133,7 +147,7 @@ export const KIND_STEPS = ["atk", "heal", "save", "effect", "say"] as const;
  * whose `field` has one of the words of `is` (both lists with commas; "%Type" in `is` is the entry's own field), or all of them.
  * `check`: its entries on a sheet have a box, ticked until someone unticks it (an armor worn or not).
  */
-export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; steps?: KindStep[]; mods?: KindMods[]; check?: true };
+export type ActionKind = { name: string; fields: ActionFieldDef[]; costs: ActionCostRule[]; spends?: SpendRule[]; steps?: KindStep[]; mods?: KindMods[]; check?: true };
 export type KindMods = { kind: string; field?: string; is?: string };
 /** An action kept in the game's list (its library): its name, its rule text, the action itself (apps/web `cleanAction` reads it). */
 export type LibraryAction = { label: string; text?: string; action: Record<string, unknown>;
@@ -190,8 +204,8 @@ export type CreationStep = { title: string; text?: string; sort?: string; to?: s
  * ("Gold", "T$ (Amount)"). `when`: only with one of these words on the sheet (a class, a proficiency); `unless`: not with any of these.
  */
 export type KitPart = { title: string; to: string; from?: string[]; all?: true; roll?: string; when?: string[]; unless?: string[] };
-/** `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
-export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; sizes?: string; creation?: CreationStep[]; game?: ActionList[] };
+/** `spending`: what the kinds' `spends` do (none: `DEFAULT_SPENDING`); `sizes`: the list the token sizes come from (none: the standard ones); `game`: the lists the game has elsewhere (`gameLists`), at hand at a table; never written to the file. */
+export type ActionRules = { lists: ActionList[]; kinds: ActionKind[]; library: LibraryAction[]; spending?: SpendMode; sizes?: string; creation?: CreationStep[]; game?: ActionList[] };
 /**
  * Lists a choice field may name that the game keeps elsewhere: its resources (PV, PM…), its damage types and elements, its
  * saves, what attacks roll with and what they're compared to (System -> Targets). Named with "@", they're filled at the table,
@@ -288,6 +302,9 @@ export function cleanActionRules(raw: unknown): ActionRules {
       } else if (type === "formula" && f.list) {
         const list = actionList({ lists }, word(f.list))?.name;
         if (list) def.list = list;
+      } else if (type === "row") {
+        const of = cleanMods(f.of);
+        if (of) def.of = of;
       }
       const d = word(typeof f.default === "number" ? String(f.default) : f.default, type === "formula" ? ACTION_RULES.formula : ACTION_RULES.text);
       if (d) def.default = d;
@@ -302,6 +319,13 @@ export function cleanActionRules(raw: unknown): ActionRules {
       const most = word(c.most, ACTION_RULES.formula);
       costs.push({ resource, formula, ...(most ? { most } : {}) });
     }
+    const spends: SpendRule[] = [];
+    for (const c of Array.isArray(k.spends) ? k.spends : []) {
+      const column = word(c?.column, ACTION_RULES.text), formula = word(typeof c?.formula === "number" ? String(c.formula) : c?.formula, ACTION_RULES.formula);
+      if (!column || !formula || spends.length >= ACTION_RULES.costs) continue;
+      const row = word(c.row), leaves = word(c.leaves, ACTION_RULES.label);
+      spends.push({ column, formula, ...(row ? { row } : {}), ...(leaves ? { leaves } : {}) });
+    }
     const steps: KindStep[] = [];
     for (const x of Array.isArray(k.steps) ? k.steps : []) {
       if (!x || !KIND_STEPS.includes(x.do) || steps.length >= ACTION_RULES.steps) continue;
@@ -312,16 +336,21 @@ export function cleanActionRules(raw: unknown): ActionRules {
     }
     const mods: KindMods[] = [];
     for (const m of Array.isArray(k.mods) ? k.mods : []) {
-      const kind = word(m?.kind), field = word(m?.field), is = word(m?.is, ACTION_RULES.formula);
-      if (kind && mods.length < ACTION_RULES.mods) mods.push({ kind, ...(field ? { field, ...(is ? { is } : {}) } : {}) });
+      const of = cleanMods(m);
+      if (of && mods.length < ACTION_RULES.mods) mods.push(of);
     }
-    return { name, fields, costs, ...(steps.length ? { steps } : {}), ...(mods.length ? { mods } : {}), ...(k.check === true ? { check: true as const } : {}) };
+    return { name, fields, costs, ...(spends.length ? { spends } : {}), ...(steps.length ? { steps } : {}), ...(mods.length ? { mods } : {}), ...(k.check === true ? { check: true as const } : {}) };
   });
   const sizes = actionList({ lists }, word(r.sizes))?.name;
   const creation = cleanCreation(r.creation);
-  return { lists, kinds, library: cleanLibrary(r.library), ...(sizes ? { sizes } : {}), ...(creation.length ? { creation } : {}) };
+  const spending = SPEND_MODES.find(m => m === r.spending);
+  return { lists, kinds, library: cleanLibrary(r.library), ...(spending ? { spending } : {}), ...(sizes ? { sizes } : {}), ...(creation.length ? { creation } : {}) };
 }
 
+function cleanMods(m: any): KindMods | undefined {
+  const kind = word(m?.kind), field = word(m?.field), is = word(m?.is, ACTION_RULES.formula);
+  return kind ? { kind, ...(field ? { field, ...(is ? { is } : {}) } : {}) } : undefined;
+}
 const wordList = (v: unknown, most: number, count: number) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).map(x => word(x, most)).filter(Boolean).slice(0, count);
 /** The steps of creating a character; one that asks for nothing is left out. */
 export function cleanCreation(raw: unknown): CreationStep[] {

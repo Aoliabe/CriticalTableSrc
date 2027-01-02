@@ -95,6 +95,9 @@ export function reactionOf(text: string): HitReaction | undefined {
 export type ActionCost = { resource: string; formula: string; most?: string; value?: number; max?: number; of?: string; wrong?: Wrong };
 /** The resource a cost line spends: the one its field names, or the one it says. */
 export const costResource = (c: Pick<ActionCost, "resource" | "of">) => c.of ?? c.resource;
+/** What using it takes from a number column of the sheet, as its kind says it (shared `SpendRule`): `from`, the entry that pays by name
+ *  (none: itself); `n`, how many, worked out. */
+export type ActionSpend = { column: string; formula: string; from?: string; leaves?: string; n?: number; wrong?: Wrong };
 export type Action = {
   /** what sort it is, in the system's words: "Magia", "Poder"… */
   kind?: string;
@@ -113,6 +116,8 @@ export type Action = {
   /** used when its bearer is hit, paying its cost (a button on the chat's roll, or a box in the save pop-up); `n`: `by` worked out on the sheet */
   whenHit?: { does: HitReaction; by?: string; n?: number };
   cost?: ActionCost[];
+  /** ammo, charges…: always its kind's (`kindFilled`), never kept by an action */
+  spend?: ActionSpend[];
   /** what it costs too on each of its caster's turns, while what it put on lasts */
   upkeep?: ActionCost[];
   /** kept going by its caster, as one of the system's holds (System -> Effects "Held by the caster"): "Concentration"; what it put on ends with it */
@@ -469,7 +474,7 @@ export function addedCost(extra: Record<string, number>, c: { resource: string; 
  */
 export function withOptions(a: Action, times: readonly number[], how: { rules?: ListRules; rework?: (a: Action) => Action | undefined } = {}): { action: Action; extra: Record<string, number>; chosen: string[]; reworked: boolean } {
   let out: Action = { ...a, steps: a.steps.map(s => ({ ...s })), ...(a.cost ? { cost: a.cost.map(c => ({ ...c })) } : {}),
-    ...(a.upkeep ? { upkeep: a.upkeep.map(c => ({ ...c })) } : {}),
+    ...(a.upkeep ? { upkeep: a.upkeep.map(c => ({ ...c })) } : {}), ...(a.spend ? { spend: a.spend.map(s => ({ ...s })) } : {}),
     ...(a.resist ? { resist: { ...a.resist } } : {}), ...(a.whenHit ? { whenHit: { ...a.whenHit } } : {}), ...(a.fields ? { fields: { ...a.fields } } : {}), ...(a.worked ? { worked: { ...a.worked } } : {}),
     ...(a.picked ? { picked: { ...a.picked } } : {}) };
   const chosen: string[] = [], changed: string[] = [], taken = (a.options ?? []).map((o, i) => (o.n ? Math.max(0, Math.min(timesOf(o), Math.round(times[i] ?? 0))) : 0));
@@ -510,6 +515,7 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
     out.steps = now.steps;
     if (now.resisted) out.resisted = now.resisted; else delete out.resisted;
     if (now.degrees) out.degrees = now.degrees; else delete out.degrees;
+    if (now.spend) out.spend = now.spend.map((s, i) => ({ n: out.spend?.[i]?.n, ...s })); else delete out.spend;
   }
   const again = changed.length && how.rework ? how.rework(out) : undefined;
   if (again) out = again;
@@ -664,6 +670,16 @@ export function workCosts(a: Action, look: (ref: string) => number) {
       }
     } catch (err) {
       c.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
+    }
+  }
+  for (const s of a.spend ?? []) {
+    delete s.wrong; delete s.n;
+    try {
+      const sum = calc(s.formula, look);
+      if (sumHasDice(sum)) throw new FormulaError("dice");
+      s.n = Math.max(0, Math.round(sum.k));
+    } catch (err) {
+      s.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
   }
 }
@@ -849,7 +865,7 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const said = saveName ? saidResist(save, fields[saveName]!, rules) : undefined;
   const was = said === null ? undefined : said ? { ...a.resist, ...said } : a.resist;
   const resist = was && !was.dc && dcName ? { ...was, dc: `%{${dcName}}` } : was;
-  const { resist: _, resisted: _r, degrees: _d, ...rest } = a;
+  const { resist: _, resisted: _r, degrees: _d, ...other } = a;
   const named = (role: string) => { const d = kind.fields.find(f => f.role === role); return d && Object.keys(fields).find(k => same(k, d.name)); };
   // its kind's steps when it has none of its own; an attack's damage type and defense from its fields when it names none
   const type = named("type"), typed = type !== undefined ? String(fields[type]).trim() : "";
@@ -893,9 +909,17 @@ export function kindFilled(a: Action, rules: Pick<ActionRules, "kinds"> & Partia
   const { picked, cells } = listPicks(kind, fields, rules);
   const ladders = Object.fromEntries(kind.fields.flatMap(f => { const l = f.type === "formula" && f.list && rules.lists ? actionList({ lists: rules.lists }, f.list) : undefined; return l ? [[f.name, l]] : []; }));
   const costs = kind.costs.filter(c => !empty(c.formula) && !empty(c.resource));
+  // what it takes from the sheet: not with a field left empty (a sword has no Munição, a rope no Gasta)
+  const spend = (kind.spends ?? []).flatMap((s): ActionSpend[] => {
+    const from = s.row ? valueOf(s.row) : undefined;
+    if (empty(s.formula) || (s.row && !from)) return [];
+    const leaves = empty(s.leaves) ? "" : s.leaves?.replace(REF, (m, x?: string, y?: string) => valueOf((x ?? y)!) ?? m).trim();
+    return [{ column: s.column, formula: s.formula, ...(from ? { from } : {}), ...(leaves ? { leaves } : {}) }];
+  });
+  const { spend: _sp, ...rest } = other;
   return { ...rest, ...(Object.keys(ladders).length ? { ladders } : {}), kind: kind.name, steps, ...(again ? { asSaid: { steps: asSaid, ...(a.resisted ? { resisted: a.resisted } : {}), ...(a.degrees ? { degrees: a.degrees } : {}) } } : {}), ...(Object.keys(fields).length ? { fields } : {}), ...(resist ? { resist } : {}), ...(resisted ? { resisted } : {}), ...(degrees?.length ? { degrees } : {}), ...(whenHit ? { whenHit } : {}),
     // a cost naming a field the entry left empty is left out (a power with no Custo costs nothing)
-    ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}),
+    ...(!a.cost?.length && costs.length ? { cost: costs.map(c => ({ ...c })) } : {}), ...(spend.length ? { spend } : {}),
     ...(Object.keys(roles).length ? { roles } : {}), ...(picked ? { picked } : {}), ...(cells ? { cells } : {}) };
 }
 

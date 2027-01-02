@@ -12,7 +12,7 @@ export const MAX_WARNINGS = 100;
 const words = (s: string) => s.split(" ");
 const SHEET = words("format name system portrait notes look sections made creation");
 const SECTION = words("title entries columns fields labels addable kind tab look totals");
-const COLUMN = words("name type options total list formula blank");
+const COLUMN = words("name type options total list formula blank row");
 const ATTACK = words("test hurts type critType critDamage tags pierce defense effects remove turn");
 const ENTRY = [...words("label value roll kind damage threat times max text source use action from passive parts cost check on mods pin picks say cells formulas cellFormulas"), ...ATTACK];
 const PART = words("label value of formula check on");

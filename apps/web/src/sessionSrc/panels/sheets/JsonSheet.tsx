@@ -142,11 +142,11 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
   if (!sheet || !live) return <p className="sw-empty">{tr("sheets.openingSheet")}</p>;
   const roll = (r: Rollable) => { rollFromSheet(c.name, r, token, luck); if (r.kind !== "damage") rolled(); };
   const of = (e: EditedEntry) => rollsOf(rollables, e);
-  const attackWith = (e: EditedEntry) => attackEntry(c.name, token, rollables, e);
+  const attackWith = (e: EditedEntry) => attackEntry(c.name, token, live, asset, rollables, e);
   /** Said in the chat; one with a `use` ("/r heal 2d8+3") then opens the chat's roll pop-up with it, this token rolling. */
-  const share = (e: EditedEntry) => shareAndUse(c.name, token, live, e);
+  const share = (e: EditedEntry) => shareAndUse(c.name, token, live, asset, e);
   /** An action's rolls (a spell that attacks): the cast panel or the roll pop-up, without saying it in the chat first. */
-  const act = (e: EditedEntry) => takeAction(c.name, token, e, live);
+  const act = (e: EditedEntry) => takeAction(c.name, token, e, live, asset);
   /** An entry turned on or off (Mage armor cast, the armor taken off): kept for the character, and said in the chat. */
   const turn = (e: EditedEntry) => {
     const on = isOff(e);
@@ -188,7 +188,7 @@ export function JsonSheet({ base, url, asset, part, partId, character: c, token,
           const input = <CellInput e={e} f={f} save={save} plain={(v, put) => <InPlace value={v} label={`${e.label}: ${f.name}`} put={put} />} />;
           return was === undefined ? input : <>{input}<strong className="json-now"> → {cellText(e, f)}</strong></>;
         } : undefined;
-        const mods = may && takesMods(actionRules, s.kind), opens = (x: typeof s, e: EditedEntry) => mods || hasMore(x, e);
+        const mods = may && takesMods(actionRules, s.kind), opens = (x: typeof s, e: EditedEntry) => mods || hasMore(x, e, may);
         const rows: TableRow[] = shownNow.map(e => {
               const rolls = of(e), k = e.id, shown = open.has(k), box = e.parts?.find(p => p.check && p.on) ?? e.parts?.find(p => p.check), felt = live.felt.get(e);
               const at = may ? drag.target(i, s.entries.map(x => x.id), k) : {}, drop = drag.drop(k);

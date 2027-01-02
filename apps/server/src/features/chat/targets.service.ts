@@ -9,7 +9,7 @@ import {
   bestOf, worstOf, defenseOf, saveMade, saveMargin, degreeOf, effectsLeft, effectsOn, MAX_DEGREES, SAVE_OUTCOMES, SAVE_EFFECTS, cleanMath, attackOutcome, goalIn, skillOf, type Ties, type Outcome, type System, type RollSave,
   playEffects, takeCalled, cleanWords, withParams, withTexts, cleanTexts, EFFECT_LIFE, rulesWithWords, fire, unfire, triggered, TABLE_EFFECTS, holdNamed, type Hold,
   act, escapes, triggerDc, type TriggerAsk, attackFor, bonusOf, luckAt, lucky, netLuck, readRoll, type AttackRoll, type Lucks,
-  sizedBy,
+  sizedBy, cleanSpends, spentText, DEFAULT_SPENDING, type CellSpent, type SpendMode,
 } from "@criticaltable/shared";
 import { nameLine, textOf } from "../../core/clean";
 import { forbidden, invalid, notFound } from "../../core/errors";
@@ -18,6 +18,7 @@ import type { Seat } from "../../core/socket";
 import type { Scene, SceneStore } from "../scene/scene.store";
 import type { SightService } from "../scene/sight.service";
 import type { TokenViews } from "../tokens/tokens.view";
+import type { CharacterService } from "../characters/characters.service";
 import type { ChatRepository } from "./chat.repository";
 import type { Board } from "./chat.service";
 import type { DrawingService } from "../drawings/drawings.service";
@@ -39,6 +40,8 @@ export type TargetNeeds = {
   turn?(seat: Seat, scene: Scene, t: Token, use: TurnUse): Promise<() => Promise<void>>;
   /** what casters keep going: the oldest ends when one more is too many, and what nobody keeps any more ends */
   fight?: Pick<FightService, "makeRoom" | "release">;
+  /** the characters' sheets: what actions take from them (ammo, charges); `log`: it was taken with nothing rolled */
+  cells?: Pick<CharacterService, "missingCells" | "spendCells" | "carryCells"> & { log(seat: Seat, nameOf: () => Promise<string>, token: string, spent: CellSpent[]): void };
 };
 
 /** A saving throw an effect asks for by itself: `bearer` has the effect, `saver` rolls (token ids); `damage`: what the bearer just took. */
@@ -187,7 +190,7 @@ const untilOf = (e: RollEffect, made: { duration?: string } | undefined): RollEf
 /** How much of each resource (by id, as tokens keep them). */
 const sums = (costs: Cost[]) => costs.reduce((m, c) => m.set(String(c.res), (m.get(String(c.res)) ?? 0) + c.n), new Map<string, number>());
 
-export function createTargetService({ scenes, sight, views, board, repo, resources, roleOf, drawings, turn, fight }: TargetNeeds) {
+export function createTargetService({ scenes, sight, views, board, repo, resources, roleOf, drawings, turn, fight, cells }: TargetNeeds) {
   // what changes a roll's message (saves answered at once, armor, the master's buttons) waits for what came before on it
   const queues = new Map<string, Promise<unknown>>();
   function inTurn<T>(sessionId: string, id: number, work: () => Promise<T>): Promise<T> {
@@ -585,6 +588,18 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
     await inTurn(seat.sessionId, reached.id, () => followUp(seat.sessionId, reached));
   }
 
+  /**
+   * What an action takes from its token's sheet, as the table has it (System -> Actions): nothing when it's off or the token has no
+   * sheet. Throws when a player hasn't enough and the table blocks it; otherwise call what it returns to take it.
+   */
+  async function cellsOf(seat: Seat, t: Token, raw: unknown, mode: SpendMode = DEFAULT_SPENDING): Promise<(() => Promise<CellSpent[]>) | null> {
+    const spends = mode === "off" ? [] : cleanSpends(raw), character = t.character;
+    if (!cells || !spends.length || typeof character !== "number") return null;
+    const short = mode === "block" && !runsTable(seat.role) ? await cells.missingCells(seat.sessionId, character, spends) : [];
+    if (short.length) throw invalid(`Not enough left: ${short.join(", ")}`);
+    return () => cells.spendCells(seat.sessionId, character, spends);
+  }
+
   return {
     ask, unask,
     /** Rolls the dice and puts them on the targets (or leaves them waiting for the master). */
@@ -617,6 +632,7 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       // no limit for those who run the table: it pays what it has
       const pays = roller ? costsWithin(costs, roller.res) : [];
       if (!runsTable(seat.role) && pays.some((c, i) => c.n < costs[i]!.n)) throw invalid("Your token hasn't enough to pay for it");
+      const takes = mayPay ? await cellsOf(seat, roller!, raw.spend, (await scenes.table(seat.sessionId)).system.actions.spending) : null;
       const usable = new Map(all.filter(r => r.target).map(r => [r.id, r]));
       const res = [...new Set((Array.isArray(raw.resources) ? raw.resources : []).map(Number))].filter(id => usable.has(id));
       if (!res.length && !alone) throw invalid("Pick a resource it changes");
@@ -772,11 +788,14 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       const said = textOf(raw.lasts).trim().toLowerCase(), holding: RollEffect[] = hold && !effects.length && said ? [{ name: "", ...(isUntil(said) ? { turns: null, until: said } : { turns: turnsOf(said, dice => roll(dice).total) }) }] : [];
       const held = mayPay && (costs.length || selves.length || hold || joins) ? await pay(seat.sessionId, scene, roller!, key, costs, selves, holding.length ? holding : crits ? effects : effects.filter(e => !e.crit), label || effects[0]?.name || "", area?.id, hold, cast, joins) : undefined;
       if (held && effects.length) targeted = { ...targeted, held };
+      const spent = takes ? await takes() : [];
+      if (spent.length) targeted = { ...targeted, spent };
       if (!waits && !waiting(targeted)) targeted = await apply(seat.sessionId, scene, targeted, true, key, rules);
       const body = noDamage ? label || "—"
         : `${way === "hurt" ? "-" : "+"}${[result.expression, ...(second ? [second.expression] : []), ...more.map(m => m.expression)].join(" + ")}${critRoll ? ` (crit: ${critRoll.expression})` : ""}${label ? ` ${label}` : ""}`;
       const name = (await nameOf()) || "Someone";
-      const paid = costs.map((c, i) => ({ ...c, n: c.each ? c.n : pays[i]!.n })).filter(c => c.n).map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("");
+      const paid = costs.map((c, i) => ({ ...c, n: c.each ? c.n : pays[i]!.n })).filter(c => c.n).map(c => ` · -${c.n} ${all.find(r => r.id === c.res)!.name}${c.each ? " ⟳" : ""}`).join("")
+        + (spent.length ? ` · ${spentText(spent, system.actions.spending !== "count")}` : "");
       const m = await board.post(seat.sessionId, { author: key, name, kind: "roll", body: body + paid, result: { ...result, label, targeted }, mentions: [], ...(secret ? { private: true } : {}) });
       await inTurn(seat.sessionId, m.id, () => followUp(seat.sessionId, m));
       await acted?.();
@@ -873,6 +892,18 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
       for (const aim of here) await reach(seat, scene, t, aim);
     },
 
+    /** An action with nothing to roll takes from its token's sheet (a potion, a wand's charge). */
+    async spend(seat: Seat | null, raw: { token?: unknown; spend?: unknown }, pace: Pace, nameOf: () => Promise<string>) {
+      if (!seat) throw forbidden("You're not at this table");
+      const scene = await scenes.at(seat), t = scene.tokens.get(textOf(raw.token));
+      if (!t || (!runsTable(seat.role) && !canEditToken(seat.role, personKey(seat.who), t))) throw invalid("Pick your token to pay for it");
+      const takes = await cellsOf(seat, t, raw.spend, (await scenes.table(seat.sessionId)).system.actions.spending);
+      if (!takes) return;
+      pace();
+      const spent = await takes();
+      if (spent.some(s => s.took)) cells!.log(seat, nameOf, nameOfToken(t), spent);
+    },
+
     /** Applies a waiting roll (`on`), or undoes an applied one. Those who run the table. */
     async set(seat: Seat | null, raw: { id?: unknown; on?: unknown }) {
       if (!seat) throw forbidden("You're not at this table");
@@ -887,7 +918,10 @@ export function createTargetService({ scenes, sight, views, board, repo, resourc
         if (t.applied === on) return;
         const table = await scenes.table(seat.sessionId), scene = table.maps.find(s => s.id === t.map);
         if (!scene) throw notFound("That map is gone");
-        const next: ChatMessage = { ...m, result: { ...m.result!, targeted: await apply(seat.sessionId, scene, byHand(t), on, m.author, table.system.targets) } };
+        let targeted = await apply(seat.sessionId, scene, byHand(t), on, m.author, table.system.targets);
+        // ammo and charges go back to the sheet (and are taken again only if they did)
+        if (cells && targeted.spent) targeted = { ...targeted, spent: await cells.carryCells(seat.sessionId, targeted.spent, on) };
+        const next: ChatMessage = { ...m, result: { ...m.result!, targeted } };
         await settled(seat.sessionId, next);
       });
     },

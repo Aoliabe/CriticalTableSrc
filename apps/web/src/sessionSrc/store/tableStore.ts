@@ -5,7 +5,7 @@ import {
   DEFAULT_SYSTEM, gameLists, withGame, type SaveOutcomeSaid,
   DEFAULT_GRID, canAddTokens, canEditGrid, isLightTable, canEditToken, canHide, clampNumber, cleanGrid, kindOf, measured, noFight, seesHidden, unpackFog, unpackShades, noShades,
   type Area, type AreaKind, type ChatMessage, type Cone, type Drawing, type Eye, type Fight, type FogMask, type Shade, type Shades, type Grid, type DiscordStatus, type Handout, type HpView, type MapState, type MapSummary, type InviteLink, type JoinRequest, type Light, type LogEntry, type MapLight, type Member, type Music, type Picture, type Point, type Resource, type Role, type System, type Token, type TokenKind, type TokenPatch, type Track, type Wall, type WallBlocks, type AimWay, type EffectCost, type TableMode,
-  forKind, plays, type Exit, type ResourceValue,
+  forKind, plays, type Exit, type ResourceValue, DEFAULT_SPENDING, type CellSpend,
 } from "@criticaltable/shared";
 import type { AttackSetup } from "../../shared/sheet/types";
 import type { Action } from "../../shared/sheet/action";
@@ -308,6 +308,8 @@ export type Aim = {
   parts?: { dice: string; kind: string }[];
   /** what it costs the roller, by resource name (a sheet entry's `cost`): the pop-up starts with them */
   costs?: EffectCost[];
+  /** what it takes from the number columns of the roller's sheet (ammo, charges) */
+  spend?: CellSpend[];
   /** a sheet attack's: no test or no damage, damage type, effects, turn cost */
   setup?: AttackSetup;
   /** the action's DC, which the effects it puts on keep; and the effects its options put on along with its own */
@@ -344,8 +346,8 @@ export type Aim = {
   lasts?: string;
 };
 /** A sheet entry's action, cast by a token: `label` names it in the chat ("Ayla: Bola de Fogo"). */
-/** `rework`: the action worked out again on its sheet, its fields as options changed them. */
-export type Cast = { label: string; /** the entry's own name */ name?: string; roller: string; action: Action; costs?: EffectCost[]; rework?: (a: Action) => Action | undefined; id: number;
+/** `rework`: the action worked out again on its sheet, its fields as options changed them; `spends`: what it then takes from its columns. */
+export type Cast = { label: string; /** the entry's own name */ name?: string; roller: string; action: Action; costs?: EffectCost[]; spends?: (a: Action) => CellSpend[]; rework?: (a: Action) => Action | undefined; id: number;
   /** all it says and rolls is for those who run the table */ secret?: boolean;
   /** its steps' rolls all say it: what they put on is kept going together (the caster's effect has it as its id) */ key: string };
 /** The area a cast's step drew, for its next ones; `kept`: it stays on the map, effects may go with it. */
@@ -358,6 +360,8 @@ export function tableRules(s: Pick<TableState, "system" | "resources"> = get()) 
     rulesMade = { a: actions, t: targets, r: s.resources, e: effects, out: withGame(actions, gameLists(targets, s.resources, effects)) };
   return rulesMade.out;
 }
+/** What the table does of what a use takes from a sheet (System -> Actions): "off" counts nothing. */
+export const spendingMode = () => table.getState().system.actions.spending ?? DEFAULT_SPENDING;
 /** A random id (crypto.randomUUID isn't there on a page without https). */
 const newId = () => {
   const b = crypto.getRandomValues(new Uint8Array(16));

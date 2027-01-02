@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, testOf, damageParts, effectsOn, formulasText, hitAmount, runsTable, worstOf, type Die, type Goal, type Roll, type RolledDice, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
+import { attackFor, netLuck, shownTotal, bestOf, checkRoll, goalIn, skillOf, spentText, testOf, damageParts, effectsOn, formulasText, hitAmount, runsTable, worstOf, type Die, type Goal, type Roll, type RolledDice, type RollPart, type Rolls, type Targeted, type HitReact } from "@criticaltable/shared";
 import { answerOpposed, answerSave, applyRoll, rerollRoll, markSaved, spendArmor, reactToHit, rollerLuck, takeHit, taggedBonus, withEffects } from "../../store/actions";
 import { reactionsOfToken, sheetOfToken, type Reaction } from "../sheets/sheetValues";
 import { degreeText, withBonus } from "../../../shared/effectMods";
@@ -262,7 +262,7 @@ const critTotal = (t: Targeted) => {
 
 /** A roll: each die, and the total. */
 export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; author?: string }) {
-  const rolls = useTable(s => s.system.rolls), n = natural(r, rolls), { goal } = r;
+  const rolls = useTable(s => s.system.rolls), n = natural(r, rolls), { goal } = r, warnsSpent = useTable(s => s.system.actions.spending !== "count");
   // the attack's own number, when it's a pool or under it
   const hit = r.targeted?.attack, hitGoal = hit && goalOf(hit);
   // the critical's own damage; when nobody takes the usual one, that fades
@@ -297,6 +297,7 @@ export function RollResult({ roll: r, id, author }: { roll: Roll; id: number; au
         <div className="chat-total">{critical.total}</div>
       </>}
       </>}
+      {!!r.targeted?.spent?.length && <p className="chat-hits-attack chat-spent" data-back={r.targeted.spent.every(s => s.back) || undefined}>{spentText(r.targeted.spent, warnsSpent)}</p>}
       {r.targeted && <Hits t={r.targeted} id={id} author={author} />}
     </div>
   );

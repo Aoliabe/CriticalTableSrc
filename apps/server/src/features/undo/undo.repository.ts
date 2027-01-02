@@ -1,5 +1,5 @@
 // undo.repository.ts — the last changes at each table (session_logs, 055).
-import { LOG_SIZE, type Effect, type LogKind, type SheetChange, type Token } from "@criticaltable/shared";
+import { LOG_SIZE, type CellSpent, type Effect, type LogKind, type SheetChange, type Token } from "@criticaltable/shared";
 import type { Db } from "../../core/db";
 
 /** What a change moved of a token: only what it did. */
@@ -10,6 +10,8 @@ export type LogData = {
   names: string[];
   what?: string;
   items: Item[];
+  /** what an action took from a sheet with nothing rolled (ammo, charges) */
+  spent?: CellSpent[];
   /** deleted tokens, whole; `init`: their place in the turn order, when they had one */
   gone?: { map: string; token: Token; init?: number | null }[];
   /** the deleted tokens' characters: kept while they may come back */
