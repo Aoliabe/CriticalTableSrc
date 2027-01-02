@@ -542,6 +542,8 @@ With both boxes on, AC is 18; with both off, 12.
   "passive": { "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" } }
 ```
 
+`"perDie": "1"` in place of `"dice"` adds 1 for each die of the weapon's own damage. An action's options have it too, as *Added per die*.
+
 **Equipment**: a section with **Actions of** *Item*, and **Players add/remove** on. Give it four columns of its own: **Quantity**
 (a number; empty counts as 1), **Charges** (a number), **Weight**, and **Total**, `=%Quantity*%Weight`, added up. Pick the entries from the library: two Potions of Healing, bolts, a backpack and rations.
 The crossbow's **Ammunition**, in *Weapons*, then offers the bolts.

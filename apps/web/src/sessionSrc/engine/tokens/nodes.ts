@@ -1,5 +1,5 @@
 // nodes.ts — a token as it's drawn on the table: its picture, effects, bars, chips and name.
-import { DEFAULT_CROP, effectText, type Condition, type Effect, type Grid, type Resource, type Token } from "@criticaltable/shared";
+import { DEFAULT_CROP, effectText, holdsResource, type Condition, type Effect, type Grid, type Resource, type Token } from "@criticaltable/shared";
 import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
 import { effectLook } from "../../../shared/effectLook";
 import { applyCrop, createMedia } from "../../../shared/tokenEditor";
@@ -135,7 +135,7 @@ async function showPicture(el: HTMLElement, { id, asset, owner }: Token) {
 /** "HP 7/12 · Defense 15" */
 const summary = (t: Token, resources: Resource[]) => t.blur ? (t.blur.condition ? conditionName(t.blur.condition) : "") : resources.flatMap(r => {
   const v = t.res?.[r.id];
-  if (!v || (v.v === null && v.m === null)) return [];
+  if (!holdsResource(r, v)) return [];
   return [`${r.name} ${v.v ?? "–"}${r.kind === "bar" && v.m !== null ? `/${v.m}` : ""}`];
 }).join(" · ");
 
@@ -178,7 +178,7 @@ function conditionChip(c: Condition): HTMLElement {
 /** A bar for a "bar" resource with a max; a small "Name 12" chip for a single value. */
 function gauge(t: Token, r: Resource): HTMLElement | null {
   const v = t.res?.[r.id];
-  if (!v || v.v === null) return null;
+  if (!holdsResource(r, v) || v.v === null) return null;
   if (r.kind === "bar" && v.m && v.m > 0) {
     const fill = div("token-bar-fill");
     fill.style.width = `${Math.max(0, Math.min(1, v.v / v.m)) * 100}%`;

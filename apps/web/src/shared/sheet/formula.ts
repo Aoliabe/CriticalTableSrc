@@ -131,6 +131,8 @@ export function sumText(s: Sum, signedAlone = false): string {
   return k ? `${parts.join("")}${k > 0 ? "+" : ""}${k}` : parts.join("");
 }
 export const sumHasDice = hasDice;
+/** How many dice a roll has: "2d10+1d6+4" → 3. Those taken away don't count. */
+export const diceIn = (roll: string) => [...roll.replace(/\s/g, "").matchAll(/(-?)(\d*)d\d+/gi)].reduce((n, [, minus, c]) => (minus ? n : n + Number(c || 1)), 0);
 /** A plain number, written as one or as text ("+3", "7,5"); undefined for anything else. */
 export const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && /^[+-]?\d+(\.\d+|,\d{1,2})?$/.test(v.trim()) ? Number(v.replace(",", ".")) : undefined);
 /** The number a roll has besides its dice: "1d20+7" is 7. */

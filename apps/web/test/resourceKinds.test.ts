@@ -1,6 +1,6 @@
 // Resources that only some kinds of token have.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SYSTEM, forKind, namedFor, readSystemFile, systemFile, type TokenKind } from "@criticaltable/shared";
+import { DEFAULT_SYSTEM, forKind, holdsResource, namedFor, readSystemFile, systemFile, type TokenKind } from "@criticaltable/shared";
 import { cardResources } from "../src/sessionSrc/panels/tokens/fields";
 
 const res = (id: number, name: string, more: { for?: TokenKind[]; pinned?: boolean } = {}) => ({ id, name, color: "#ff0000", kind: "bar" as const, ...more });
@@ -26,5 +26,12 @@ describe("resources by kind", () => {
     const own = [hp, luck, troops];
     expect(cardResources(own, { 2: { v: 40, m: null }, 4: { v: null, m: null } }, null)).toEqual({ top: [hp, troops], others: [luck], shown: undefined });
     expect(cardResources(own, { 4: { v: 1, m: null } }, 4)).toEqual({ top: [hp], others: [luck, troops], shown: luck });   // being typed: it stays put
+  });
+  it("a bar of 0 of 0 is as if it weren't there, unless it's pinned; a spent one stays", () => {
+    const zero = { v: 0, m: 0 }, own = [hp, luck, mana, troops];
+    expect(cardResources(own, { 1: zero, 2: { v: 0, m: 3 }, 3: zero, 4: { v: null, m: 0 } }, null)).toEqual({ top: [hp, troops], others: [luck, mana], shown: undefined });
+    expect(holdsResource(hp, { v: 5, m: 0 })).toBe(true);                       // temporary HP above its maximum
+    expect(holdsResource(hp, { v: 0, m: null })).toBe(true);                    // no maximum known: it may be HP at 0
+    expect(holdsResource({ kind: "value" }, { v: 0, m: null })).toBe(true);     // a Defense of 0 is a number
   });
 });

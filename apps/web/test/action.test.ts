@@ -156,6 +156,29 @@ describe("passives", () => {
   });
 });
 
+describe("so much for each damage die", () => {
+  const made = (action: object, passive: object) => cleanSheet({ name: "x", sections: [{ title: "", entries: [
+    { label: "Mod", value: 2 }, { label: "Pólvora", passive }, { label: "Bomba", action }] }] }).sections[0]!.entries[2]!.action!;
+  const bomb = { kind: "Item", fields: { Dano: "6d6" }, steps: [{ do: "atk", dice: "%Dano" }, { do: "heal", dice: "1d8+1d6+3" }, { do: "atk", dice: "5" }] };
+
+  it("a power adds it to the step's own dice: a number or a formula, beside its flat dice", () => {
+    expect(made(bomb, { kind: "Item", perDie: "1" }).steps.map(s => s.boost)).toEqual(["+6", "+2", undefined]);
+    expect(made(bomb, { kind: "Item", step: "atk", perDie: "%Mod", dice: "1d4" }).steps.map(s => s.boost)).toEqual(["+1d4+12", undefined, "+1d4"]);
+    expect(made(bomb, { kind: "Magia", perDie: "1" }).passives).toBeUndefined();
+  });
+
+  it("an option counts the dice its own fields leave, once per time taken", () => {
+    const sheet = cleanSheet({ name: "x", sections: [{ title: "", entries: [{ label: "Falchion", action: { fields: { Dice: 2 }, steps: [{ do: "atk", dice: "1d10*%Dice+4" }],
+      options: [{ name: "2nd", perDie: "1" }, { name: "3rd", perDie: "2", max: 2 }, { name: "Rune", fields: { Dice: "+1" } }] } }] }] });
+    const e = sheet.sections[0]!.entries[0]!, a = e.action!, rework = (x: typeof a) => reworkAction(sheet, [], e, x);
+    expect(a.options![0]!.n).toEqual({ cost: 0, dc: 0, dice: "", perDie: 1 });
+    expect(stepAim(withOptions(a, [1]).action.steps[0]!)!.dice).toBe("2d10+4+2");
+    expect(stepAim(withOptions(a, [0, 2]).action.steps[0]!)!.dice).toBe("2d10+4+8");
+    expect(stepAim(withOptions(a, [1, 0, 1], { rework }).action.steps[0]!)!.dice).toBe("3d10+4+3");
+    expect(optionText(a.options![1]!, "PM", "CD", "Se resistir", "por dado")).toBe("+2 por dado");
+  });
+});
+
 describe("options adding and taken by formula", () => {
   it("a signed field adds per time; max may be a formula", () => {
     const raw = { fields: { Bônus: 1, Alcance: "Curto" }, steps: [{ do: "effect", effect: "Bênção" }],

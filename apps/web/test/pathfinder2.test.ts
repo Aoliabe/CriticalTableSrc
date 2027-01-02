@@ -1,6 +1,6 @@
 // The Pathfinder 2 example, made step by step: what its classes, ancestries, backgrounds and gear give.
 import { describe, expect, it } from "vitest";
-import { stepAim } from "../src/shared/sheet/action";
+import { stepAim, withOptions } from "../src/shared/sheet/action";
 import { nextOf } from "../src/shared/sheet/grants";
 import { sheetWarnings } from "../src/shared/sheet/warnings";
 import { exampleSystem } from "./filling";
@@ -33,6 +33,15 @@ describe("the Pathfinder 2 example", () => {
     expect(library).toHaveLength(raw.actions.library.length);
     expect(system.effects).toHaveLength(raw.effects.length);
     for (const m of raw.models) expect(sheetWarnings(JSON.stringify(m.sheet)), m.title).toEqual([]);
+  });
+
+  it("adds a forceful, twin or jousting weapon's damage for each of its dice", () => {
+    const each = (label: string) => raw.actions.library.find((x: { label: string }) => x.label === label).action.options.map((o: { perDie?: string }) => o.perDie);
+    for (const w of ["Falchion", "Glaive", "Scimitar", "Elven curve blade", "Orc necksplitter"]) expect(each(w), w).toEqual(["1", "2"]);
+    for (const w of ["Lance", "Sawtooth saber"]) expect(each(w), w).toEqual([undefined, undefined, "1"]);
+    const { p } = fighter(), e = p.pick("Weapons", "Falchion"), a = p.live("Falchion").action!;
+    expect(e).toBeTruthy();
+    expect(stepAim(withOptions(a, [0, 1]).action.steps.find(s => s.do === "atk")!)!.dice).toBe(`${stepAim(a.steps.find(s => s.do === "atk")!)!.dice}+2`);
   });
 
   it("makes a character from ancestry, background and class", () => {

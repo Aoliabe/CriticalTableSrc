@@ -101,7 +101,7 @@ Each entry:
 - They may be typed as lines too, as in the workshop: `"changes": "Strength = 19\nHP (max) +10"`.
 - `check` is its switch: off, it changes nothing. `group`: of several passives of the same group only the biggest bonus counts. `one`: of those with the same word only one is on at a time; turning one on turns the others off.
 - It can't make a roll better or worse (advantage): use an effect.
-- A passive with a `kind` changes other actions instead: `{ "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" }` adds 2 to the damage of one-handed weapons.
+- A passive with a `kind` changes other actions instead: `{ "kind": "Weapon", "field": "Hands", "is": "One hand", "step": "atk", "dice": "2" }` adds 2 to the damage of one-handed weapons. `"perDie": "1"` adds 1 for each die of their own damage (+6 on 6d6); extra, critical and effects' dice don't count.
 - An entry linked to the system's list (`from`) takes that action's fields, over what its own row says. For values of its own (a longsword that crits on 19), leave `from` out.
 - A power linked to the system's list (`from`) takes that action's `passive`. Take out a bonus typed by hand before, or it counts twice.
 

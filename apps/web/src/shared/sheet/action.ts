@@ -8,7 +8,7 @@ import { withEffectsRoll } from "../effectMods";
 import { cleanWords, LIMITS, MAX_DEGREES, aimedRoll, holdNamed, type Hold, actionKind, durationOfText, actionList, listColumn, USES_MAX, USES_PER, type ActionFieldDef, type ActionKind, type ActionList, type ActionRules, type AimWay, type EffectCost, type UsesPer } from "@criticaltable/shared";
 import { cleanChanges, type PassiveChange } from "./changes";
 import { stepsIn, steppedDice } from "./dieSteps";
-import { FormulaError, calc, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
+import { FormulaError, calc, diceIn, formulaLike, notesOf, sumHasDice, sumText, type FormulaWhy } from "./formula";
 
 /** A formula without its spaces, but for those in a %{name}: "%{Dano Extra} + 2" → "%{Dano Extra}+2". */
 export const TIGHT = /(%\{[^}]*\})|\s+/g;
@@ -161,13 +161,15 @@ export type Action = {
  */
 export type ActionOption = {
   name: string; cost?: string; dice?: string; step?: "atk" | "heal"; dc?: string; effects?: string; resisted?: string;
+  /** added once for each die of the step's own dice (as its fields leave them) */
+  perDie?: string;
   fields?: Record<string, string | number>;
   costs?: Record<string, string>;
   /** how many times it may be taken (1 when not given): a number, or a formula ("floor(%Nível/4)") */
   max?: number | string;
   text?: string;
   /** worked out on a sheet; `hit`: what one time adds to the action's "when hit" amount (its fields raised) */
-  n?: { cost: number; dc: number; dice: string; max?: number; hit?: number; costs?: Record<string, number> };
+  n?: { cost: number; dc: number; dice: string; perDie?: number; max?: number; hit?: number; costs?: Record<string, number> };
   wrong?: Wrong;
 };
 export const MAX_OPTION_TIMES = 9, OPTION_EFFECTS = 6;
@@ -183,6 +185,8 @@ export type Passive = {
   /** the steps it adds `dice` to: attacks' damage or healing (both when not given) */
   step?: "atk" | "heal";
   dice?: string; dc?: string; cost?: string; say?: string;
+  /** added to those steps once for each die of their own dice: "1" on 6d6 is +6 */
+  perDie?: string;
   /** what it changes in the sheet's own numbers (changes.ts): "+2" to Strength, 19 in Dexterity… */
   changes?: PassiveChange[];
   /** its changes don't add up with those of the same group (powers and effects): only the biggest bonus and the biggest penalty */
@@ -220,7 +224,7 @@ export function cleanPassive(raw: unknown): Passive | undefined {
   const r = raw as Record<string, unknown>, out: Passive = {};
   for (const k of ["kind", "field", "is", "label"] as const) { const v = str(r[k], LIMIT.word); if (v) out[k] = v; }
   if (r.step === "atk" || r.step === "heal") out.step = r.step;
-  for (const k of ["dice", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
+  for (const k of ["dice", "perDie", "dc", "cost"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
   const say = str(r.say, LIMIT.label);
   if (say) out.say = say;
   const changes = cleanChanges(r.changes);
@@ -236,7 +240,7 @@ export function cleanPassive(raw: unknown): Passive | undefined {
     return name && /^\s*=|^[\d\s+\-*/().d]+$/i.test(n.replace(/\[[^[\]\n]{0,80}\]/g, "")) ? [[name, n] as const] : [];
   }).slice(0, LIMIT.fields) : [];
   if (fields.length) out.fields = Object.fromEntries(fields);
-  return out.dice || out.dc || out.cost || out.say || out.changes || out.one || out.fields ? out : undefined;
+  return out.dice || out.perDie || out.dc || out.cost || out.say || out.changes || out.one || out.fields ? out : undefined;
 }
 
 const same = (a: unknown, b: string) => String(a).trim().toLowerCase() === b.trim().toLowerCase();
@@ -251,6 +255,8 @@ export function passiveFits(p: Passive, a: Action, label: string): boolean {
 }
 
 const signedDice = (d: string) => (/^[+-]/.test(d) ? d : `+${d}`);
+/** What so much for each die adds to a step: "+6" for 1 on "6d6"; "" when it has no dice. */
+const perDieOf = (s: ActionStep, each: number) => { const n = each * diceIn(s.dice ?? ""); return n ? signedDice(String(n)) : ""; };
 /** The sheet's passives (those that count; `own`: its mods, which need no fitting) on an action: its DC, its costs' values and its steps' `boost` changed, what changed it
  *  kept in `passives`. Worked out after its fields and costs; a passive whose formula can't be worked out is left out. */
 export function workPassives(a: Action, label: string, all: { label: string; passive: Passive; own?: boolean }[], look: (ref: string) => number) {
@@ -265,15 +271,16 @@ export function workPassives(a: Action, label: string, all: { label: string; pas
   };
   for (const { label: from, passive: p, own } of all) {
     if (!own && !passiveFits(p, a, label)) continue;
-    let dc: number, cost: number, dice: string;
-    try { dc = n(p.dc); cost = n(p.cost); dice = p.dice ? sumText(calc(p.dice.replace(/^\s*=/, ""), look)) : ""; }
+    let dc: number, cost: number, each: number, dice: string;
+    try { dc = n(p.dc); cost = n(p.cost); each = n(p.perDie); dice = p.dice ? sumText(calc(p.dice.replace(/^\s*=/, ""), look)) : ""; }
     catch { continue; }
-    const steps = dice && dice !== "0" ? a.steps.filter(s => (s.do === "atk" || s.do === "heal") && (!p.step || s.do === p.step)) : [];
+    const flat = dice && dice !== "0" ? signedDice(dice) : "";
+    const adds = a.steps.filter(s => (s.do === "atk" || s.do === "heal") && (!p.step || s.do === p.step)).map(s => [s, flat + perDieOf(s, each)] as const).filter(([, x]) => x);
     const dcs = dc && a.resist?.n !== undefined, costs = cost && a.cost?.some(c => c.value !== undefined);
-    if (!dcs && !costs && !steps.length && !p.say) continue;
+    if (!dcs && !costs && !adds.length && !p.say) continue;
     if (dcs) a.resist!.n! += dc;
     if (costs) for (const c of a.cost!) if (c.value !== undefined) c.value = Math.max(0, c.value + cost);
-    for (const s of steps) boosts.set(s, [...(boosts.get(s) ?? []), signedDice(dice)]);
+    for (const [s, x] of adds) boosts.set(s, [...(boosts.get(s) ?? []), x]);
     used.push({ label: from, ...(p.say ? { say: p.say } : {}) });
   }
   for (const [s, b] of boosts) s.boost = b.join("");
@@ -373,7 +380,7 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
   const r = raw as Record<string, unknown>, name = str(r.name, LIMIT.word);
   if (!name) return undefined;
   const out: ActionOption = { name };
-  for (const k of ["cost", "dice", "dc"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
+  for (const k of ["cost", "dice", "perDie", "dc"] as const) { const v = str(r[k], LIMIT.formula).replace(TIGHT, tight); if (v) out[k] = v; }
   if (r.step === "atk" || r.step === "heal") out.step = r.step;
   if (r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)) {
     const fields: Record<string, string | number> = {};
@@ -400,7 +407,7 @@ export function cleanOption(raw: unknown): ActionOption | undefined {
   if (effects) out.effects = effects;
   const resisted = str(r.resisted, LIMITS.effectName);
   if (resisted) out.resisted = resisted;
-  return out.cost || out.dice || out.dc || out.effects || out.resisted || out.fields || out.costs || out.text ? out : undefined;
+  return out.cost || out.dice || out.perDie || out.dc || out.effects || out.resisted || out.fields || out.costs || out.text ? out : undefined;
 }
 
 /** Its options' numbers worked out with `look` (`n`), or why not (`wrong`). */
@@ -416,8 +423,9 @@ export function workOptions(a: Action, look: (ref: string) => number) {
       };
       const costs = o.costs ? Object.fromEntries(Object.entries(o.costs).map(([k, f]) => [k, num(f)])) : undefined;
       // `cost`: the first line's; with named lines too, all it adds (a reaction's cost, paid as one)
+      const each = num(o.perDie);
       o.n = { cost: num(o.cost) + Object.values(costs ?? {}).reduce((x, y) => x + y, 0), dc: num(o.dc), dice: o.dice ? sumText(calc(o.dice.replace(/^\s*=/, ""), look)) : "",
-        ...(costs ? { costs } : {}), ...(typeof o.max === "string" ? { max: Math.max(0, Math.min(MAX_OPTION_TIMES, num(o.max))) } : {}) };
+        ...(each ? { perDie: each } : {}), ...(costs ? { costs } : {}), ...(typeof o.max === "string" ? { max: Math.max(0, Math.min(MAX_OPTION_TIMES, num(o.max))) } : {}) };
     } catch (err) {
       o.wrong = { why: err instanceof FormulaError ? err.why : "syntax", ...(err instanceof FormulaError && err.ref ? { ref: err.ref } : {}) };
     }
@@ -447,12 +455,12 @@ const fieldNumber = (a: Action, name: string) => {
 };
 
 /** What an option adds once, as the builder and the cast panel say it: "+1 PM · +1d6 · CD +2 · Alcance: Longo". */
-export function optionText(o: ActionOption, resource = "", dcWord = "DC", resistedWord = "If resisted") {
+export function optionText(o: ActionOption, resource = "", dcWord = "DC", resistedWord = "If resisted", perDieWord = "per die") {
   const named = Object.values(o.n?.costs ?? {}).reduce((x, y) => x + y, 0);
-  const cost = o.n ? o.n.cost - named : o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice;
+  const cost = o.n ? o.n.cost - named : o.cost, dc = o.n?.dc ?? o.dc, dice = o.n?.dice || o.dice, each = o.n ? o.n.perDie : o.perDie;
   const costs = Object.entries(o.costs ?? {}).map(([k, f]) => [costName(k), o.n?.costs?.[k] ?? f] as const).filter(([, v]) => v !== 0 && v !== "0");
   return [cost && cost !== "0" && `${signedDice(String(cost))}${resource ? ` ${resource}` : ""}`, ...costs.map(([k, v]) => `${signedDice(String(v))} ${k}`),
-    dice && dice !== "0" && signedDice(dice), dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`,
+    dice && dice !== "0" && signedDice(dice), each && each !== "0" && `${signedDice(String(each))} ${perDieWord}`, dc && dc !== "0" && `${dcWord} ${signedDice(String(dc))}`,
     ...Object.entries(o.fields ?? {}).map(([k, v]) => `${k}: ${v}`), ...cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS).map(n => `+ ${n}`),
     o.resisted && `${resistedWord}: ${o.resisted}`].filter(Boolean).join(" · ");
 }
@@ -530,6 +538,8 @@ export function withOptions(a: Action, times: readonly number[], how: { rules?: 
     if (out.resist?.n !== undefined) out.resist.n += o.n.dc * k;
     if (o.n.dice && o.n.dice !== "0")
       for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step) && s.dice) s.boost = `${s.boost ?? ""}${signedDice(o.n.dice).repeat(k)}`;
+    if (o.n.perDie)
+      for (const s of out.steps) if ((s.do === "atk" || s.do === "heal") && (!o.step || s.do === o.step)) { const x = perDieOf(s, o.n.perDie * k); if (x) s.boost = `${s.boost ?? ""}${x}`; }
   });
   (out.cost ?? []).forEach((c, j) => { const n = addedCost(extra, c, j === 0); if (n && c.value !== undefined) c.value = Math.max(0, c.value + n); });
   const puts = cleanWords((a.options ?? []).flatMap((o, i) => (taken[i] ? cleanWords(o.effects, LIMITS.effectName, OPTION_EFFECTS) : [])), LIMITS.effectName, OPTION_EFFECTS);

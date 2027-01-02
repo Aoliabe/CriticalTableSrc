@@ -1344,6 +1344,8 @@ gm.actions.label,Label,Rótulo
 gm.actions.enhance,Option,Aprimoramento
 gm.actions.option.cost,Added cost,Custo a mais
 gm.actions.option.dice,Added dice,Dados a mais
+gm.actions.option.perDie,Added per die,A mais por dado
+gm.actions.perDie,per die,por dado
 gm.actions.option.dc,Added DC,CD a mais
 gm.actions.option.effects,Also puts on,Também aplica
 gm.actions.option.effectsHint,"Effects, with commas: they go on with the action's own and end with it","Efeitos, com vírgulas: entram com o da ação e terminam com ele"

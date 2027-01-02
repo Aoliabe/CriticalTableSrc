@@ -18,8 +18,8 @@ const ENTRY = [...words("label value roll kind damage threat times max text sour
 const PART = words("label value of formula check on");
 const ACTION = words("kind fields resist resisted degrees hold whenHit cost upkeep uses steps options circle tags activation range target area duration");
 const STEP = words("do formula dice hit hitFormula extra extraFormula extraType type defense vs effect critEffect critType critDamage critFormula tags pierce pierceFormula resource remove save label");
-const OPTION = words("name cost dice dc step fields costs max text effects resisted");
-const PASSIVE = words("kind field is label step dice dc cost say changes group one fields");
+const OPTION = words("name cost dice perDie dc step fields costs max text effects resisted");
+const PASSIVE = words("kind field is label step dice perDie dc cost say changes group one fields");
 /** Other words people try, and the field that holds it. */
 const TRIED: Record<string, string> = { notes: "text", note: "text", description: "text", desc: "text", about: "text", name: "label", title: "label", bonus: "roll", hit: "roll",
   crit: "threat", critical: "threat", multiplier: "times", costs: "cost", resource: "cost", maximum: "max", dmg: "damage" };

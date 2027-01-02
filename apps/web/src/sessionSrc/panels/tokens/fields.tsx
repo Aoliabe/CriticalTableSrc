@@ -1,6 +1,6 @@
 // fields.tsx — the pieces that a token's card, its details and "Add a token" share.
 import { useEffect, useState } from "react";
-import { LIMITS, canEditResources, forKind, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
+import { LIMITS, canEditResources, forKind, holdsResource, seesHidden, sizeNamed, tokenSizes, type HpView, type Resource, type ResourceValue, type Token, type TokenKind, type TokenPatch } from "@criticaltable/shared";
 import { CONDITION_COLORS, conditionName } from "../../../shared/conditionLook";
 import { SavedInput, SavedTextarea } from "../../../ui/SavedField";
 import { InlineNotice } from "../../../ui/InlineNotice";
@@ -36,8 +36,7 @@ type RowsProps = { values: Values; kind: TokenKind; onSave: (id: number, v: Reso
 
 /** What a token's card shows, and what waits behind its "+ Add resource" (with the one picked from it, which stays there while it's filled in). */
 export function cardResources(own: Resource[], values: Values | undefined, picked: number | null) {
-  const has = (r: Resource) => { const v = values?.[r.id]; return !!v && (v.v !== null || v.m !== null); };
-  const top = own.filter(r => r.pinned || (r.id !== picked && has(r))), others = own.filter(r => !top.includes(r));
+  const top = own.filter(r => r.pinned || (r.id !== picked && holdsResource(r, values?.[r.id]))), others = own.filter(r => !top.includes(r));
   return { top, others, shown: others.find(r => r.id === picked) };
 }
 

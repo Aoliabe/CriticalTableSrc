@@ -19,6 +19,9 @@ export type Resource = { id: number; name: string; color: string; kind: "bar" | 
 /** A resource as it's being edited: no id yet when it's new. */
 export type ResourceDraft = Omit<Resource, "id"> & { id?: number };
 export type ResourceValue = { v: number | null; m: number | null };
+/** Whether a token has anything of it to show. Not a bar of 0 of 0 (a spell slot of a level it doesn't have yet); a spent one, 0 of 3, yes. */
+export const holdsResource = (r: Pick<Resource, "kind">, v: ResourceValue | undefined): v is ResourceValue =>
+  !!v && (v.v !== null || v.m !== null) && !(r.kind === "bar" && v.m === 0 && !v.v);
 
 /** A player's character; or someone, or something, of whoever runs the table. */
 export const TOKEN_KINDS = ["pc", "npc", "monster"] as const;
